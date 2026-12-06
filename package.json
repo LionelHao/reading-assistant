@@ -1,0 +1,18 @@
+{
+  "name": "reading-assistant",
+  "productName": "阅读助理",
+  "version": "0.1.0",
+  "private": true,
+  "description": "阅读助理桌面应用",
+  "type": "module",
+  "main": "src/main/index.js",
+  "scripts": {
+    "start": "electron ."
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "devDependencies": {
+    "electron": "45.6.1"
+  }
+}
