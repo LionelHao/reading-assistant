@@ -137,6 +137,7 @@ export function createReadingMarks({ body, pane, layer, onOpen, onSelection }) {
   let refreshRequest = 0;
   let frame;
   let live;
+  let selecting = false;
 
   function resolve(anchor) {
     if (!index || !anchor?.text || (anchor.page ?? null) !== page) return null;
@@ -213,6 +214,7 @@ export function createReadingMarks({ body, pane, layer, onOpen, onSelection }) {
   }
 
   function updateSelection() {
+    if (selecting) return;
     const next = selection();
     live = next?.anchor;
     if (!next) return onSelection(null);
@@ -243,6 +245,20 @@ export function createReadingMarks({ body, pane, layer, onOpen, onSelection }) {
     pane.classList.toggle('mark-hover', hits(event).length > 0);
   });
   pane.addEventListener('pointerleave', () => pane.classList.remove('mark-hover'));
+  // A floating action underneath the pointer can take the end of a drag outside the text layer.
+  body.addEventListener('pointerdown', event => {
+    if (event.button !== 0) return;
+    selecting = true;
+    onSelection(null);
+  });
+  function finishSelection() {
+    if (!selecting) return;
+    selecting = false;
+    updateSelection();
+  }
+  window.addEventListener('pointerup', finishSelection);
+  window.addEventListener('pointercancel', finishSelection);
+  window.addEventListener('blur', finishSelection);
   document.addEventListener('selectionchange', updateSelection);
   pane.addEventListener('scroll', () => { if (live) updateSelection(); }, { passive: true });
   new ResizeObserver(schedulePaint).observe(body);
@@ -267,7 +283,7 @@ export function createReadingMarks({ body, pane, layer, onOpen, onSelection }) {
       const request = ++refreshRequest;
       const saved = await discussion.list(id);
       if (request !== refreshRequest) return;
-      records = saved.filter(record => record.turns && record.anchor.text);
+      records = saved.filter(record => (record.turns || record.anchor.highlighted) && record.anchor.text);
       schedulePaint();
     },
     matches(saved, wanted) {

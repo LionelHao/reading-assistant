@@ -10,7 +10,8 @@ const workspace = $('#reader-view');
 const shelfShade = $('#shelf-shade');
 const openShelf = $('#open-shelf');
 const importDialog = $('#import-dialog');
-const bubble = $('#discuss-selection');
+const bubble = $('#selection-actions');
+const highlightSelection = $('#highlight-selection');
 const discussionToggle = $('#open-discussion');
 const studyToggle = $('#open-chapter-study');
 const shelfItems = $('#shelf-items');
@@ -33,6 +34,10 @@ const chapterControl = $('#chapter-control');
 const chapterSelect = $('#chapter-select');
 const pdfControls = $('#pdf-controls');
 const pageNumber = $('#page-number');
+const zoomMenu = $('#pdf-zoom');
+const zoomOut = $('#pdf-zoom-out');
+const zoomIn = $('#pdf-zoom-in');
+const zoomSteps = [...zoomMenu.options].map(option => Number(option.value)).filter(Number.isFinite);
 const previous = $('#previous-page');
 const next = $('#next-page');
 
@@ -48,7 +53,7 @@ let selection = '';
 let transitioning = false;
 let pendingWeChatUrl;
 let resizeTimer;
-let readingWidth = 0;
+let renderedPercent = 100;
 let feedbackTimer;
 const home = createShelfHome({
   open: openDocument,
@@ -89,8 +94,9 @@ const marks = createReadingMarks({
       selection = anchor.text;
       scheduleSave();
     }
-    const rightSpace = line.right + 44 <= innerWidth;
-    bubble.style.left = Math.max(8, Math.min(innerWidth - 43, rightSpace ? line.right + 6 : line.right - 36)) + 'px';
+    const width = bubble.offsetWidth;
+    const rightSpace = line.right + width + 8 <= innerWidth;
+    bubble.style.left = Math.max(8, Math.min(innerWidth - width - 6, rightSpace ? line.right + 6 : line.right - width)) + 'px';
     const top = rightSpace ? line.top + (line.height - 36) / 2 : line.top - 40;
     bubble.style.top = Math.max(bounds.top + 4, Math.min(bounds.bottom - 40, top)) + 'px';
   },
@@ -215,6 +221,7 @@ function savePosition() {
   if (!current || transitioning) return Promise.resolve();
   return library.saveLocation(current.id, {
     page: current.page, scroll: pane.scrollTop, selection,
+    ...(pdf && { pdfZoom: zoomMenu.value, scrollLeft: pane.scrollLeft }),
     progress: pane.scrollHeight > pane.clientHeight ? pane.scrollTop / (pane.scrollHeight - pane.clientHeight) * 100 : 100,
   }).catch(() => {
     readerStatus.textContent = '无法保存阅读位置';
@@ -286,13 +293,13 @@ function showText(text) {
 }
 
 /** 更换 PDF 页码并在页面可阅读后持久化位置。 */
-async function showPdfPage(value, scroll = 0) {
+async function showPdfPage(value, scroll = 0, left = 0, center) {
   if (!pdf || !current || !Number.isInteger(value)) return false;
   clearTimeout(resizeTimer);
   const id = current.id;
   const request = ++pageRequest;
   const page = Math.max(1, Math.min(value, pdf.pageCount));
-  current.pendingPdfPosition = { page, scroll };
+  current.pendingPdfPosition = { page, scroll, left, center };
   citationExcerpt.hidden = true;
   marks.setContext(id, page, false);
   pageNumber.value = page;
@@ -300,12 +307,27 @@ async function showPdfPage(value, scroll = 0) {
   next.disabled = page >= pdf.pageCount;
   readerStatus.textContent = `正在打开第 ${page} 页…`;
   try {
-    await pdf.show(page);
+    const style = getComputedStyle(reader);
+    const available = {
+      width: Math.max(1, pane.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)),
+      height: Math.max(1, pane.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom)),
+    };
+    const result = await pdf.show(page, zoomMenu.value, available);
     if (request !== pageRequest || current?.id !== id) return false;
+    const { percent, recognition } = result;
+    renderedPercent = percent;
+    zoomOut.disabled = percent <= zoomSteps[0];
+    zoomIn.disabled = percent >= zoomSteps.at(-1);
     current.page = page;
-    pane.scrollTop = scroll;
+    pane.scrollTo(left, scroll);
+    if (center) {
+      const surface = body.firstElementChild.getBoundingClientRect();
+      const bounds = pane.getBoundingClientRect();
+      pane.scrollBy(surface.left + center.x * surface.width - bounds.left - pane.clientWidth / 2,
+        surface.top + center.y * surface.height - bounds.top - pane.clientHeight / 2);
+    }
     marks.setContext(id, page);
-    readerStatus.textContent = `第 ${page} 页，共 ${pdf.pageCount} 页`;
+    readerStatus.textContent = [`第 ${page} 页，共 ${pdf.pageCount} 页`, Math.round(percent) + '%', recognition].filter(Boolean).join(' · ');
     await savePosition();
     return request === pageRequest && current?.id === id;
   } catch {
@@ -348,7 +370,9 @@ async function openDocument(id, { keepDiscussion = false } = {}) {
   chapterControl.hidden = pdfControls.hidden = true;
   try {
     await previousPdf?.close();
-    const contents = await library.get(id);
+    const contents = await library.get(id, (page, total) => {
+      if (request === documentRequest) readerStatus.textContent = `正在本机识别扫描文字 · 第 ${page} / ${total} 页`;
+    });
     if (request !== documentRequest) return;
     const { item, location } = contents;
     current = { ...item, page: location?.page || 1 };
@@ -386,7 +410,7 @@ async function openDocument(id, { keepDiscussion = false } = {}) {
     } else {
       source.textContent = item.filename;
       const { openPdf } = await import('./pdf-reader.js');
-      const candidate = await openPdf(contents.bytes, body);
+      const candidate = await openPdf(contents.bytes, body, contents.body);
       if (request !== documentRequest) {
         await candidate.close();
         return;
@@ -394,18 +418,22 @@ async function openDocument(id, { keepDiscussion = false } = {}) {
       pdf = candidate;
       pageNumber.max = pdf.pageCount;
       $('#page-total').textContent = `/ ${pdf.pageCount}`;
+      zoomMenu.value = location?.pdfZoom || 'page';
+      if (!zoomMenu.value) zoomMenu.value = 'page';
       pdfControls.hidden = false;
-      await showPdfPage(current.page, location?.scroll || 0);
+      await showPdfPage(current.page, location?.scroll || 0, location?.scrollLeft || 0);
     }
     if (request !== documentRequest) return;
-    pane.scrollTop = location?.scroll || 0;
-    if (!pdf) readerStatus.textContent = '';
+    if (!pdf) {
+      pane.scrollTop = location?.scroll || 0;
+      readerStatus.textContent = '';
+    }
     transitioning = false;
     studyToggle.hidden = item.kind !== 'pdf';
     discussion.setDocument(item, keepDiscussion);
     if (!pdf) marks.setContext(id);
     void refreshMarks(id);
-    if (!keepDiscussion) $('#document-title').focus({ preventScroll: true });
+    if (!keepDiscussion) (pdf ? pane : $('#document-title')).focus({ preventScroll: true });
     await savePosition();
   } catch (error) {
     if (request !== documentRequest) return;
@@ -437,7 +465,9 @@ async function runImports(entries, importer, progress = '正在导入…') {
     for (const entry of entries) {
       report(progress);
       try {
-        const { data, error, code } = await importer(entry);
+        const { data, error, code } = await importer(entry, (page, total) => {
+          report(`正在本机识别扫描文字 · 第 ${page} / ${total} 页`);
+        });
         if (error) {
           errors.push(error);
           if (code === 'WECHAT_VERIFICATION_REQUIRED') pendingWeChatUrl = entry;
@@ -514,7 +544,25 @@ for (const button of [bubble, discussionToggle]) {
     if (marks.navigatorAnchor()) event.preventDefault();
   });
 }
-bubble.addEventListener('click', () => openDiscussion(discussionToggle, true));
+$('#discuss-selection').addEventListener('click', () => openDiscussion(discussionToggle, true));
+highlightSelection.addEventListener('click', async () => {
+  const anchor = marks.navigatorAnchor();
+  if (!current || !anchor || highlightSelection.disabled) return;
+  const id = current.id;
+  highlightSelection.disabled = true;
+  try {
+    await window.readingAssistant.discussion.create(id, { ...anchor, highlighted: true });
+    if (current?.id === id) {
+      window.getSelection()?.removeAllRanges();
+      await refreshMarks(id);
+      feedback('已标记原文');
+    }
+  } catch (error) {
+    feedback(error.message, true);
+  } finally {
+    highlightSelection.disabled = false;
+  }
+});
 discussionToggle.addEventListener('click', () => {
   if (discussion.visible) discussion.close();
   else openDiscussion(discussionToggle, true);
@@ -586,20 +634,33 @@ pane.addEventListener('scroll', scheduleSave, { passive: true });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) void savePosition();
 });
-new ResizeObserver(entries => {
-  const width = Math.round(entries[0].contentRect.width);
-  if (width === readingWidth) return;
-  readingWidth = width;
+function redrawPdf() {
+  if (!pdf || !current) return;
+  const pending = current.pendingPdfPosition;
+  if (pending) return void showPdfPage(pending.page, pending.scroll, pending.left, pending.center);
+  const surface = body.firstElementChild?.getBoundingClientRect();
+  if (!surface?.width) return;
+  const bounds = pane.getBoundingClientRect();
+  const center = {
+    x: (bounds.left + pane.clientWidth / 2 - surface.left) / surface.width,
+    y: (bounds.top + pane.clientHeight / 2 - surface.top) / surface.height,
+  };
+  void showPdfPage(current.page, pane.scrollTop, pane.scrollLeft, center);
+}
+zoomMenu.addEventListener('change', redrawPdf);
+function stepZoom(increase) {
+  const percent = Number(zoomMenu.value) || renderedPercent;
+  const step = increase ? zoomSteps.find(n => n > percent) : zoomSteps.findLast(n => n < percent);
+  if (!step) return;
+  zoomMenu.value = String(step);
+  redrawPdf();
+}
+zoomOut.addEventListener('click', () => stepZoom(false));
+zoomIn.addEventListener('click', () => stepZoom(true));
+new ResizeObserver(() => {
   clearTimeout(resizeTimer);
-  if (pdf && current && !transitioning) {
-    resizeTimer = setTimeout(() => {
-      if (pdf && current && !transitioning) {
-        const position = current.pendingPdfPosition || { page: current.page, scroll: pane.scrollTop };
-        void showPdfPage(position.page, position.scroll);
-      }
-    }, 80);
-  }
-}).observe(body);
+  if (pdf) resizeTimer = setTimeout(redrawPdf, 80);
+}).observe(pane);
 try {
   const state = await library.list();
   showLibrary(state);

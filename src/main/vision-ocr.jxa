@@ -1,0 +1,30 @@
+// Invoked by osascript. The page bitmap arrives on stdin and stays in memory.
+ObjC.import('Foundation');
+ObjC.import('Vision');
+
+function run() {
+  const data = $.NSFileHandle.fileHandleWithStandardInput.readDataToEndOfFile;
+  const handler = $.VNImageRequestHandler.alloc.initWithDataOptions(data, $({}));
+  const request = $.VNRecognizeTextRequest.alloc.init;
+  request.recognitionLevel = $.VNRequestTextRecognitionLevelAccurate;
+  const supported = ObjC.deepUnwrap(request.supportedRecognitionLanguagesAndReturnError(null));
+  request.recognitionLanguages = $(['zh-Hans', 'zh-Hant', 'en-US'].filter(lang => supported.includes(lang)));
+  request.usesLanguageCorrection = true;
+  const error = Ref();
+  if (!handler.performRequestsError($([request]), error)) {
+    throw Error(ObjC.unwrap(error[0].localizedDescription));
+  }
+  const lines = [];
+  const results = request.results;
+  for (let i = 0; i < results.count; i++) {
+    const observation = results.objectAtIndex(i);
+    const candidates = observation.topCandidates(1);
+    if (!candidates.count) continue;
+    const text = ObjC.unwrap(candidates.firstObject.string).trim();
+    const { origin, size } = observation.boundingBox;
+    if (text && size.width > 0 && size.height > 0) {
+      lines.push({ text, x: origin.x, y: 1 - origin.y - size.height, w: size.width, h: size.height });
+    }
+  }
+  return JSON.stringify(lines);
+}

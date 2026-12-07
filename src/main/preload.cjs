@@ -52,14 +52,33 @@ contextBridge.exposeInMainWorld('readingAssistant', {
   },
   library: {
     list: () => libraryCall('library:list'),
-    get: id => libraryCall('library:get', id),
+    get: async (id, onProgress) => {
+      if (!onProgress) return libraryCall('library:get', id);
+      const listener = (_event, documentId, page, total) => {
+        if (documentId === id) onProgress(page, total);
+      };
+      ipcRenderer.on('library:open-ocr-progress', listener);
+      try {
+        return await libraryCall('library:get', id);
+      } finally {
+        ipcRenderer.removeListener('library:open-ocr-progress', listener);
+      }
+    },
     saveLocation: (id, location) => libraryCall('library:save', id, location),
     setStarred: (id, starred) => libraryCall('library:star', id, starred),
     remove: id => libraryCall('library:remove', id),
     addWeb: url => ipcRenderer.invoke('library:web', url),
     verifyWeChat: url => ipcRenderer.invoke('library:wechat', url),
     chooseFiles: () => libraryCall('library:choose'),
-    addFile: path => ipcRenderer.invoke('library:file', path),
+    addFile: async (path, onProgress) => {
+      const listener = (_event, page, total) => onProgress?.(page, total);
+      ipcRenderer.on('library:ocr-progress', listener);
+      try {
+        return await ipcRenderer.invoke('library:file', path);
+      } finally {
+        ipcRenderer.removeListener('library:ocr-progress', listener);
+      }
+    },
     filePath: file => webUtils.getPathForFile(file),
     openLink: url => libraryCall('library:open-link', url),
   },

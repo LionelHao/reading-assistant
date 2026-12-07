@@ -136,7 +136,17 @@ export function createDiscussions({ library, store, shelf, projects, suggestArch
     const { start, end } = selection;
     const offsets = Number.isSafeInteger(start) && Number.isSafeInteger(end) && start >= 0 && end > start &&
       end - start <= 8000 ? { start, end } : {};
-    return store.create(document, { text, page, scroll: Number.isFinite(scroll) ? Math.max(0, scroll) : 0, ...offsets });
+    const highlighted = selection.highlighted === true;
+    if (highlighted && offsets.start !== undefined) {
+      const existing = (await store.list(document)).find(({ anchor, turns }) =>
+        (anchor.highlighted || turns) && anchor.page === page && anchor.start === start &&
+        anchor.end === end && anchor.text === text);
+      if (existing) return store.read(existing.id);
+    }
+    return store.create(document, {
+      text, page, scroll: Number.isFinite(scroll) ? Math.max(0, scroll) : 0, ...offsets,
+      ...(highlighted && { highlighted }),
+    });
   }
 
   /** 把上次进程未完成的回复标记为中断，保留已保存的回复片段。 */

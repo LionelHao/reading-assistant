@@ -121,7 +121,9 @@ export function createDiscussionPanel({ openSource, onVisibility, onChanged, sam
     const active = session && running.has(session.id);
     ask.disabled = creating || Boolean(active);
     cancel.hidden = !active;
-    deleteButton.hidden = !session?.id || !session.turns.length;
+    const markOnly = session?.anchor.highlighted && !session.turns.length;
+    deleteButton.hidden = !session?.id || (!session.turns.length && !markOnly);
+    deleteButton.textContent = markOnly ? '删除标记…' : '删除讨论…';
     deleteButton.disabled = deleting || creating || Boolean(active);
     messages.replaceChildren(...(session?.turns || []).map(renderTurn));
     messages.scrollTop = follow ? messages.scrollHeight : previousScroll;
@@ -228,7 +230,7 @@ export function createDiscussionPanel({ openSource, onVisibility, onChanged, sam
 
   /** 更新历史菜单并保留当前线程。 */
   function renderHistory(records, ids) {
-    const saved = records.filter(record => record.turns && (!ids || ids.includes(record.id)));
+    const saved = records.filter(record => (record.turns || record.anchor.highlighted) && (!ids || ids.includes(record.id)));
     history.replaceChildren(new Option('选择历史讨论…', ''), ...saved.map(record =>
       new Option(record.anchor.text.slice(0, 56) || '全文讨论', record.id)));
     historyControl.hidden = saved.length === 0;
@@ -378,6 +380,11 @@ export function createDiscussionPanel({ openSource, onVisibility, onChanged, sam
   deleteButton.addEventListener('click', () => {
     if (!session?.id) return;
     deleteTarget = session;
+    const markOnly = session.anchor.highlighted && !session.turns.length;
+    document.querySelector('#delete-discussion-title').textContent = markOnly ? '删除这处标记？' : '删除这条讨论？';
+    document.querySelector('#delete-discussion-description').textContent = markOnly ? '这处高亮将从原文移除。' :
+      '将删除本机的整条讨论及原文标记，并同步删除个人知识库中对应的讨论记录和提炼观点。';
+    deleteConfirm.textContent = markOnly ? '删除标记' : '删除讨论';
     const excerpt = session.turns[0]?.question || session.anchor.text;
     document.querySelector('#delete-discussion-name').textContent = excerpt ?
       excerpt.slice(0, 120) + (excerpt.length > 120 ? '…' : '') : '全文讨论';

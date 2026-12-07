@@ -119,7 +119,9 @@ function registerLibrary() {
       return { github, ollama, projectIndex };
     },
     'library:list': () => library.list(),
-    'library:get': (_event, id) => library.get(id),
+    'library:get': (event, id) => library.get(id, (page, total) => {
+      if (!event.sender.isDestroyed()) event.sender.send('library:open-ocr-progress', id, page, total);
+    }),
     'library:save': (_event, id, position) => library.saveLocation(id, position),
     'library:star': async (_event, id, starred) => {
       await library.setStarred(id, starred);
@@ -146,7 +148,9 @@ function registerLibrary() {
       });
       return result.canceled ? [] : result.filePaths;
     },
-    'library:file': (_event, path) => indexNew(library.addFile(path)),
+    'library:file': (event, path) => indexNew(library.addFile(path, (page, total) => {
+      if (!event.sender.isDestroyed()) event.sender.send('library:ocr-progress', page, total);
+    })),
     'library:open-link': (_event, value) => {
       publicWebUrl(value);
       return shell.openExternal(new URL(value).href);

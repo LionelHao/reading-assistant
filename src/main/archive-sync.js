@@ -157,7 +157,7 @@ export function createArchiveSync({ database, library, publisher, projects, disc
     const id = deletionJobId(sessionId);
     try {
       await discussionStore.remove(sessionId, session => {
-        if (deletion.get(id)) return;
+        if (deletion.get(id) || (session.anchor.highlighted && !session.turns.length)) return;
         const scope = "document=? AND kind IN ('discussion','archive') AND json_extract(payload,'$.sessionId')=?";
         db.exec('BEGIN');
         try {

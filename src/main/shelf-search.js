@@ -7,7 +7,7 @@ import { buildBookStructure, matchBookSection, readBookOutline } from './book-st
 const model = 'bge-m3:latest';
 const api = 'http://127.0.0.1:11434/api/';
 const batchSize = 24;
-const bookIndexVersion = 1;
+const bookIndexVersion = 2;
 const activeSnippets = 'snippets s JOIN documents d ON d.id=s.document AND d.active_generation=s.generation';
 const chapterTitle = /^(?:第\s*[〇零一二两三四五六七八九十百千万\d]+\s*章|chapter\s+\d+|\d+\s+\p{L}|附录|appendix\b)/iu;
 const ancillary = /^(?:封面|扉页|封底|版权|数字版权|作译者|作者介绍|译者介绍|目录|目次|前言|序言|译者序|致谢|参考文献|参考资料|索引|连接图灵|看完了|O[’']Reilly|contents|copyright|preface|foreword|acknowledg|bibliography|references|index\b)/iu;
@@ -253,6 +253,7 @@ export function createShelfSearch(path, library) {
       activeBook = { document: item.id, controller };
       try {
         const { body } = await library.text(item.id);
+        if (body.ocrUnavailable) throw new Error('扫描文字尚未就绪。');
         const outline = await readBookOutline(await library.original(item.id), body.pages.length, controller.signal);
         const { snippets, sections } = buildBookStructure(body.pages, outline);
         const current = getDocument.get(item.id);

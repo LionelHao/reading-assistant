@@ -1,10 +1,13 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { mkdir, mkdtemp, open, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
 import { basename, extname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { recognizePage } from './pdf-ocr.js';
 import { importArticle, isWeChatVerificationUrl } from './web-import.js';
 
 const maxFileBytes = 64 * 1024 * 1024;
 const documentId = /^[a-f0-9]{64}$/;
+const contentId = (kind, bytes) => createHash('sha256').update(kind).update('\0').update(bytes).digest('hex');
 const missing = error => error.code === 'ENOENT';
 const readJson = async path => JSON.parse(await readFile(path, 'utf8'));
 
@@ -25,22 +28,43 @@ function decodeText(bytes) {
 }
 
 /** 验证 PDF 并按页保存文字层，原始文件仍用于重现页面版式。 */
-async function readPdfText(bytes) {
+async function readPdfText(bytes, onProgress, previous) {
   const { getDocument } = await import('pdfjs-dist/legacy/build/pdf.mjs');
-  const task = getDocument({ data: Uint8Array.from(bytes), verbosity: 0, isEvalSupported: false });
+  const assets = fileURLToPath(new URL('../../node_modules/pdfjs-dist/', import.meta.url));
+  const task = getDocument({
+    data: Uint8Array.from(bytes), verbosity: 0, isEvalSupported: false,
+    wasmUrl: assets + 'wasm/', cMapUrl: assets + 'cmaps/', cMapPacked: true,
+    standardFontDataUrl: assets + 'standard_fonts/', iccUrl: assets + 'iccs/',
+  });
   try {
     const pdf = await task.promise;
-    const pages = [];
+    const pages = previous?.pages.slice() || [];
+    const ocrPages = { ...previous?.ocrPages };
+    let ocrUnavailable = false;
     for (let number = 1; number <= pdf.numPages; number += 1) {
+      if (previous && (pages[number - 1]?.trim() || Object.hasOwn(ocrPages, number))) continue;
       const page = await pdf.getPage(number);
-      const { items } = await page.getTextContent();
-      pages.push(items.map(item => (item.str || '') + (item.hasEOL ? '\n' : '')).join(''));
-      page.cleanup();
+      try {
+        if (!previous) {
+          const { items } = await page.getTextContent();
+          pages[number - 1] = items.map(item => (item.str || '') + (item.hasEOL ? '\n' : '')).join('');
+        }
+        if (!pages[number - 1].trim() && process.platform === 'darwin') {
+          onProgress?.(number, pdf.numPages);
+          try {
+            const lines = await recognizePage(pdf, page);
+            ocrPages[number] = lines;
+            pages[number - 1] = lines.map(line => line.text).join('\n');
+          } catch {
+            // Leave this page eligible for retry while publishing all successful pages.
+            ocrUnavailable = true;
+          }
+        }
+      } finally {
+        page.cleanup();
+      }
     }
-    if (!pages.some(text => text.trim())) {
-      throw new Error('该 PDF 没有可用的文字层。当前可导入可选中文字的 PDF。');
-    }
-    return { pages };
+    return process.platform === 'darwin' ? { pages, ocrPages, ...(ocrUnavailable && { ocrUnavailable }) } : { pages };
   } catch (error) {
     if (error.name === 'PasswordException') throw new Error('该 PDF 需要密码。请先解锁后再导入。');
     if (error.name === 'InvalidPDFException') throw new Error('PDF 无法读取，文件可能已损坏。');
@@ -90,7 +114,7 @@ export function createLibrary(root) {
 
   /** 按原始内容和来源建立稳定 ID，写完之后才让书架看到新资料。 */
   async function publish(kind, meta, content, original, versionData) {
-    const id = createHash('sha256').update(kind).update('\0').update(versionData).digest('hex');
+    const id = contentId(kind, versionData);
     const target = directory(id);
     const metadata = { id, kind, ...meta, importedAt: new Date().toISOString() };
     await mkdir(documents, { recursive: true, mode: 0o700 });
@@ -128,7 +152,7 @@ export function createLibrary(root) {
   }
 
   /** 导入一份本地 TXT 或 PDF，保留原始字节。 */
-  async function addFile(path) {
+  async function addFile(path, onProgress) {
     if (typeof path !== 'string') throw new Error('请选择要导入的文件。');
     const extension = extname(path).toLowerCase();
     if (extension !== '.txt' && extension !== '.pdf') throw new Error('请选择 TXT 或 PDF 文件。');
@@ -144,25 +168,73 @@ export function createLibrary(root) {
     } finally {
       await handle.close();
     }
-    const body = extension === '.txt' ? decodeText(bytes) : await readPdfText(bytes);
+    const kind = extension.slice(1);
+    const target = directory(contentId(kind, bytes));
+    try {
+      return { item: await readJson(join(target, 'info.json')), duplicate: true };
+    } catch (error) {
+      if (!missing(error)) throw error;
+    }
+    const body = kind === 'txt' ? decodeText(bytes) : await readPdfText(bytes, onProgress);
     const filename = basename(path);
-    return publish(extension.slice(1), { title: filename.slice(0, -extension.length), filename,
+    return publish(kind, { title: filename.slice(0, -extension.length), filename,
       encoding: body.encoding, pageCount: body.pages?.length }, body, bytes, bytes);
   }
 
+  const upgrading = new Map();
+
+  async function upgradeScannedPages(base, previous, onProgress) {
+    const body = await readPdfText(await readFile(join(base, 'original')), onProgress, previous);
+    return serialize(async () => {
+      const temp = join(base, '.body-' + randomUUID());
+      try {
+        await writeFile(temp, JSON.stringify(body), { mode: 0o600 });
+        await rename(temp, join(base, 'body.json'));
+      } finally {
+        await rm(temp, { force: true });
+      }
+      return body;
+    });
+  }
+
   /** 读取规范化正文，用于上下文和索引，避免同时加载 PDF 原件。 */
-  async function text(id) {
+  async function text(id, onProgress) {
     const base = directory(id);
     const [item, body] = await Promise.all([
       readJson(join(base, 'info.json')), readJson(join(base, 'body.json')),
     ]);
+    // Older mixed PDFs already have stable document IDs and native-page annotation offsets.
+    if (item.kind === 'pdf' && process.platform === 'darwin' &&
+        body.pages.some((page, i) => !page.trim() && !Object.hasOwn(body.ocrPages || {}, i + 1))) {
+      let upgrade = upgrading.get(id);
+      if (!upgrade) {
+        upgrade = { listeners: new Set() };
+        upgrading.set(id, upgrade);
+        upgrade.result = upgradeScannedPages(base, body, (page, total) => {
+          upgrade.progress = [page, total];
+          for (const listener of upgrade.listeners) listener(page, total);
+        }).finally(() => upgrading.delete(id));
+      }
+      if (onProgress) {
+        upgrade.listeners.add(onProgress);
+        if (upgrade.progress) onProgress(...upgrade.progress);
+      }
+      try {
+        return { item, body: await upgrade.result };
+      } catch (error) {
+        if (missing(error)) throw error;
+        return { item, body: { ...body, ocrUnavailable: true } };
+      } finally {
+        upgrade.listeners.delete(onProgress);
+      }
+    }
     return { item, body };
   }
 
   /** 读取资料内容及 PDF 原件。 */
-  async function get(id) {
+  async function get(id, onProgress) {
     const base = directory(id);
-    const [{ item, body }, state] = await Promise.all([text(id), readingState()]);
+    const [{ item, body }, state] = await Promise.all([text(id, onProgress), readingState()]);
     const bytes = item.kind === 'pdf' ? await readFile(join(base, 'original')) : null;
     return { item, body, bytes, location: state.locations[id] };
   }
@@ -205,6 +277,9 @@ export function createLibrary(root) {
         scroll: Math.max(0, Math.min(1_000_000_000, Number(location?.scroll) || 0)),
         progress: Math.max(0, Math.min(100, Math.round(Number(location?.progress) || 0))),
         selection: typeof location?.selection === 'string' ? location.selection.slice(0, 4000) : '',
+        ...(/^(page|width|25|50|75|100|125|150|200|300|400)$/.test(location?.pdfZoom) && {
+          pdfZoom: location.pdfZoom, scrollLeft: Math.max(0, Math.min(1_000_000_000, Number(location.scrollLeft) || 0)),
+        }),
         visitedAt: new Date().toISOString(),
       };
       await writeState(state);
