@@ -1,10 +1,47 @@
 import assert from 'node:assert/strict';
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, open, readFile, readdir, rm, stat, truncate, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { createLibrary } from '../src/main/library.js';
+
+test('大于 64 MiB 的 PDF 可导入、去重并打开，超限文件不会留下半成品', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'reading-large-pdf-'));
+  try {
+    const store = join(root, 'library');
+    const library = createLibrary(store);
+    const pdf = join(root, 'large.pdf');
+    const fixture = await readFile(new URL('./fixtures/scanned-table.pdf', import.meta.url));
+    const trailer = fixture.lastIndexOf('startxref');
+    // PDF 允许空白填充。在交叉引用表后留出稀疏区，保持原有对象偏移有效。
+    const handle = await open(pdf, 'wx');
+    try {
+      await handle.writeFile(fixture.subarray(0, trailer));
+      await handle.write(fixture.subarray(trailer), 0, fixture.length - trailer, 64 * 1024 * 1024);
+    } finally {
+      await handle.close();
+    }
+    const { item, duplicate } = await library.addFile(pdf);
+    assert.equal(duplicate, false);
+    assert.equal(item.pageCount, 3);
+    assert.equal((await library.addFile(pdf)).duplicate, true);
+    const reader = await library.get(item.id, undefined, { includePdfBytes: false });
+    assert.equal(reader.body.pages[1], 'Existing native text.');
+    assert.equal(reader.bytes, null);
+    assert.equal((await stat(join(store, 'documents', item.id, 'original'))).size, (await stat(pdf)).size);
+
+    const txt = join(root, 'large.txt');
+    await writeFile(txt, '');
+    await truncate(txt, 64 * 1024 * 1024 + 1);
+    await assert.rejects(library.addFile(txt), /TXT.*64 MiB/);
+    await truncate(pdf, 512 * 1024 * 1024 + 1);
+    await assert.rejects(library.addFile(pdf), /PDF.*512 MiB/);
+    assert.deepEqual(await readdir(join(store, 'documents')), [item.id]);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
 
 test('沿用旧版进度，标星和删除只处理本机书架副本', async () => {
   const root = await mkdtemp(join(tmpdir(), 'reading-shelf-test-'));

@@ -1,11 +1,13 @@
 import { createHash, randomUUID } from 'node:crypto';
+import { createWriteStream } from 'node:fs';
+import { pipeline } from 'node:stream/promises';
 import { mkdir, mkdtemp, open, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
 import { basename, extname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { recognizePage } from './pdf-ocr.js';
 import { importArticle, isWeChatVerificationUrl } from './web-import.js';
 
-const maxFileBytes = 64 * 1024 * 1024;
+const fileLimitMiB = { pdf: 512, txt: 64 };
 const documentId = /^[a-f0-9]{64}$/;
 const contentId = (kind, bytes) => createHash('sha256').update(kind).update('\0').update(bytes).digest('hex');
 const missing = error => error.code === 'ENOENT';
@@ -28,11 +30,12 @@ function decodeText(bytes) {
 }
 
 /** 验证 PDF 并按页保存文字层，原始文件仍用于重现页面版式。 */
-async function readPdfText(bytes, onProgress, previous) {
+async function readPdfText(path, onProgress, previous) {
   const { getDocument } = await import('pdfjs-dist/legacy/build/pdf.mjs');
   const assets = fileURLToPath(new URL('../../node_modules/pdfjs-dist/', import.meta.url));
   const task = getDocument({
-    data: Uint8Array.from(bytes), verbosity: 0, isEvalSupported: false,
+    url: pathToFileURL(path).href, disableStream: true, disableAutoFetch: true, rangeChunkSize: 1024 * 1024,
+    verbosity: 0, isEvalSupported: false,
     wasmUrl: assets + 'wasm/', cMapUrl: assets + 'cmaps/', cMapPacked: true,
     standardFontDataUrl: assets + 'standard_fonts/', iccUrl: assets + 'iccs/',
   });
@@ -112,38 +115,38 @@ export function createLibrary(root) {
     return { items, ...state, starred: state.starred || [], weChatRetryUrl: interrupted?.source };
   }
 
-  /** 按原始内容和来源建立稳定 ID，写完之后才让书架看到新资料。 */
-  async function publish(kind, meta, content, original, versionData) {
-    const id = contentId(kind, versionData);
-    const target = directory(id);
-    const metadata = { id, kind, ...meta, importedAt: new Date().toISOString() };
+  async function withDraft(operation) {
     await mkdir(documents, { recursive: true, mode: 0o700 });
     const draft = await mkdtemp(join(documents, '.import-'));
     try {
-      await Promise.all([
-        writeFile(join(draft, 'info.json'), JSON.stringify(metadata), { mode: 0o600 }),
-        writeFile(join(draft, 'body.json'), JSON.stringify(content), { mode: 0o600 }),
-        original && writeFile(join(draft, 'original'), original, { mode: 0o600 }),
-      ]);
-      return await serialize(async () => {
-        try {
-          await rename(draft, target);
-          return { item: metadata, duplicate: false };
-        } catch (error) {
-          if (error.code !== 'EEXIST' && error.code !== 'ENOTEMPTY') throw error;
-          return { item: await readJson(join(target, 'info.json')), duplicate: true };
-        }
-      });
+      return await operation(draft);
     } finally {
       await rm(draft, { recursive: true, force: true });
     }
   }
 
+  /** 原件、正文和元数据就绪后，原子发布整个资料目录。 */
+  async function publish(draft, id, kind, meta, content) {
+    const target = directory(id);
+    const metadata = { id, kind, ...meta, importedAt: new Date().toISOString() };
+    await writeFile(join(draft, 'info.json'), JSON.stringify(metadata), { mode: 0o600 });
+    await writeFile(join(draft, 'body.json'), JSON.stringify(content), { mode: 0o600 });
+    return serialize(async () => {
+      try {
+        await rename(draft, target);
+        return { item: metadata, duplicate: false };
+      } catch (error) {
+        if (error.code !== 'EEXIST' && error.code !== 'ENOTEMPTY') throw error;
+        return { item: await readJson(join(target, 'info.json')), duplicate: true };
+      }
+    });
+  }
+
   /** 按最终来源和正文版本保存已经提取的全文。 */
   function addArticle(article) {
     const { title, source, finalUrl, byline, importMethod, ...body } = article;
-    return publish('web', { title, source, finalUrl, byline, importMethod }, body, null,
-      JSON.stringify([finalUrl, body.text || body.html]));
+    const id = contentId('web', JSON.stringify([finalUrl, body.text || body.html]));
+    return withDraft(draft => publish(draft, id, 'web', { title, source, finalUrl, byline, importMethod }, body));
   }
 
   /** 调用网页导入，再保存提取结果。 */
@@ -156,35 +159,48 @@ export function createLibrary(root) {
     if (typeof path !== 'string') throw new Error('请选择要导入的文件。');
     const extension = extname(path).toLowerCase();
     if (extension !== '.txt' && extension !== '.pdf') throw new Error('请选择 TXT 或 PDF 文件。');
-    const handle = await open(path, 'r');
-    let bytes;
-    try {
-      const stat = await handle.stat();
-      if (!stat.isFile() || stat.size === 0 || stat.size > maxFileBytes) {
-        throw new Error('请选择不超过 64 MiB 的有效文件。');
-      }
-      bytes = await handle.readFile();
-      if (bytes.length > maxFileBytes) throw new Error('文件太大，无法导入。');
-    } finally {
-      await handle.close();
-    }
     const kind = extension.slice(1);
-    const target = directory(contentId(kind, bytes));
-    try {
-      return { item: await readJson(join(target, 'info.json')), duplicate: true };
-    } catch (error) {
-      if (!missing(error)) throw error;
+    const limit = fileLimitMiB[kind];
+    function checkSize(bytes) {
+      if (bytes > limit * 1024 * 1024) throw new Error(`${kind.toUpperCase()} 文件超过 ${limit} MiB，无法导入。`);
     }
-    const body = kind === 'txt' ? decodeText(bytes) : await readPdfText(bytes, onProgress);
-    const filename = basename(path);
-    return publish(kind, { title: filename.slice(0, -extension.length), filename,
-      encoding: body.encoding, pageCount: body.pages?.length }, body, bytes, bytes);
+    return withDraft(async draft => {
+      const originalPath = join(draft, 'original');
+      const hash = createHash('sha256').update(kind).update('\0');
+      const handle = await open(path, 'r');
+      try {
+        const stat = await handle.stat();
+        if (!stat.isFile() || !stat.size) throw new Error('请选择非空的有效文件。');
+        checkSize(stat.size);
+        let copied = 0;
+        await pipeline(handle.createReadStream(), async function* (chunks) {
+          for await (const chunk of chunks) {
+            copied += chunk.length;
+            checkSize(copied);
+            hash.update(chunk);
+            yield chunk;
+          }
+        }, createWriteStream(originalPath, { mode: 0o600 }));
+      } finally {
+        await handle.close();
+      }
+      const id = hash.digest('hex');
+      try {
+        return { item: await readJson(join(directory(id), 'info.json')), duplicate: true };
+      } catch (error) {
+        if (!missing(error)) throw error;
+      }
+      const body = kind === 'pdf' ? await readPdfText(originalPath, onProgress) : decodeText(await readFile(originalPath));
+      const filename = basename(path);
+      return publish(draft, id, kind, { title: filename.slice(0, -extension.length), filename,
+        encoding: body.encoding, pageCount: body.pages?.length }, body);
+    });
   }
 
   const upgrading = new Map();
 
   async function upgradeScannedPages(base, previous, onProgress) {
-    const body = await readPdfText(await readFile(join(base, 'original')), onProgress, previous);
+    const body = await readPdfText(join(base, 'original'), onProgress, previous);
     return serialize(async () => {
       const temp = join(base, '.body-' + randomUUID());
       try {
@@ -232,10 +248,10 @@ export function createLibrary(root) {
   }
 
   /** 读取资料内容及 PDF 原件。 */
-  async function get(id, onProgress) {
+  async function get(id, onProgress, { includePdfBytes = true } = {}) {
     const base = directory(id);
     const [{ item, body }, state] = await Promise.all([text(id, onProgress), readingState()]);
-    const bytes = item.kind === 'pdf' ? await readFile(join(base, 'original')) : null;
+    const bytes = includePdfBytes && item.kind === 'pdf' ? await readFile(join(base, 'original')) : null;
     return { item, body, bytes, location: state.locations[id] };
   }
 

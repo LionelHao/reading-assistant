@@ -410,7 +410,7 @@ async function openDocument(id, { keepDiscussion = false } = {}) {
     } else {
       source.textContent = item.filename;
       const { openPdf } = await import('./pdf-reader.js');
-      const candidate = await openPdf(contents.bytes, body, contents.body);
+      const candidate = await openPdf(item.id, body, contents.body);
       if (request !== documentRequest) {
         await candidate.close();
         return;

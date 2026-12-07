@@ -1,6 +1,6 @@
 import { loadEnvFile } from 'node:process';
 import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { stripVTControlCharacters } from 'node:util';
 import { app, BrowserWindow, dialog, ipcMain, net, protocol, safeStorage, shell } from 'electron';
 import { runReadingRequest } from './reading-request.ts';
@@ -23,7 +23,7 @@ const rendererFolder = new URL('../renderer/', import.meta.url);
 const pdfFolder = new URL('../../node_modules/pdfjs-dist/', import.meta.url);
 const preloadPath = fileURLToPath(new URL('./preload.cjs', import.meta.url));
 const bundledAssets = new Set(['index.html', 'index.js', 'shelf.js', 'pdf-reader.js', 'discussion-panel.js', 'sync-panel.js',
-  'settings-panel.js', 'shelf-home.js', 'reading-marks.js', 'chapter-study-panel.js', 'styles.css',
+  'settings-panel.js', 'shelf-home.js', 'reading-marks.js', 'chapter-study-panel.js', 'discussion-markdown.js', 'styles.css',
   'assets/reading-hero.jpg', 'assets/reading-covers.jpg']);
 protocol.registerSchemesAsPrivileged([
   { scheme: 'reader', privileges: { standard: true, secure: true, supportFetchAPI: true } },
@@ -35,7 +35,17 @@ function registerAssets() {
     const url = new URL(request.url);
     if (url.hostname !== 'app' || request.method !== 'GET') return new Response(null, { status: 404 });
     const path = url.pathname.slice(1);
+    const pdf = /^books\/([a-f0-9]{64})\/original\.pdf$/.exec(path);
+    if (pdf) {
+      const original = join(app.getPath('userData'), 'library', 'documents', pdf[1], 'original');
+      return net.fetch(pathToFileURL(original).href).then(response => new Response(response.body, {
+        status: response.status, headers: { 'Content-Type': 'application/pdf', 'X-Content-Type-Options': 'nosniff' },
+      }));
+    }
     if (bundledAssets.has(path)) return net.fetch(new URL(path, rendererFolder).href);
+    if (path === 'node_modules/markdown-it/dist/browser/markdown-it.esm.min.mjs') {
+      return net.fetch(new URL('../../' + path, import.meta.url).href);
+    }
     if (path === 'shared/citations.js') return net.fetch(new URL('../shared/citations.js', import.meta.url).href);
     if (/^pdfjs\/pdf(?:\.worker|\.renderer)?\.mjs$/.test(path)) {
       return net.fetch(new URL(`legacy/build/${path.slice(6)}`, pdfFolder).href);
@@ -121,7 +131,7 @@ function registerLibrary() {
     'library:list': () => library.list(),
     'library:get': (event, id) => library.get(id, (page, total) => {
       if (!event.sender.isDestroyed()) event.sender.send('library:open-ocr-progress', id, page, total);
-    }),
+    }, { includePdfBytes: false }),
     'library:save': (_event, id, position) => library.saveLocation(id, position),
     'library:star': async (_event, id, starred) => {
       await library.setStarred(id, starred);

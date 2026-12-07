@@ -1,4 +1,5 @@
 import { citationNumbers } from '../shared/citations.js';
+import { renderDiscussionReply } from './discussion-markdown.js';
 
 const discussion = window.readingAssistant.discussion;
 const openButton = document.querySelector('#open-discussion');
@@ -48,18 +49,20 @@ export function createDiscussionPanel({ openSource, onVisibility, onChanged, sam
   let deleteTarget;
   let deleted;
 
-  /** 通过普通文本显示回复，点击真实编号对应的来源卡片回查。 */
+  /** 排版模型回复，并用保存的来源编号生成可回查的引用卡片。 */
   function renderTurn(turn) {
     const node = document.createElement('section');
     node.className = 'discussion-turn';
     const question = document.createElement('p');
     question.className = 'discussion-question';
     question.textContent = turn.question;
-    const reply = document.createElement('p');
-    reply.className = 'discussion-reply';
-    reply.textContent = turn.reply;
     node.append(question);
-    if (turn.reply) node.append(reply);
+    if (turn.reply) {
+      const reply = document.createElement('div');
+      reply.className = 'discussion-reply';
+      reply.innerHTML = renderDiscussionReply(turn.reply);
+      node.append(reply);
+    }
 
     if (turn.sources.length && turn.reply) {
       const cited = citationNumbers(turn.reply);
@@ -376,6 +379,12 @@ export function createDiscussionPanel({ openSource, onVisibility, onChanged, sam
     }
   }
 
+  messages.addEventListener('click', event => {
+    const link = event.target.closest('.discussion-reply a');
+    if (!link) return;
+    event.preventDefault();
+    void window.readingAssistant.library.openLink(link.href).catch(error => { status.textContent = error.message; });
+  });
   closeButton.addEventListener('click', () => close());
   deleteButton.addEventListener('click', () => {
     if (!session?.id) return;

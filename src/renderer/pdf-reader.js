@@ -1,12 +1,12 @@
 import { getDocument, PDFWorker, TextLayer } from './pdfjs/pdf.mjs';
 
 /** 创建按页读取的 PDF 阅读器，画布保留原版面，独立文字层支持圈选。 */
-export async function openPdf(bytes, container, body) {
+export async function openPdf(id, container, body) {
   const port = new Worker(new URL('./pdfjs/pdf.worker.mjs', import.meta.url), { type: 'module' });
   const worker = new PDFWorker({ port });
   const assets = new URL('./pdfjs/', import.meta.url).href;
   const loading = getDocument({
-    data: new Uint8Array(bytes),
+    url: new URL(`./books/${id}/original.pdf`, import.meta.url).href,
     worker,
     isEvalSupported: false,
     cMapUrl: assets + 'cmaps/',
