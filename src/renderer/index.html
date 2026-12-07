@@ -3,13 +3,31 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; form-action 'none'">
     <title>阅读助理</title>
     <link rel="stylesheet" href="./styles.css">
+    <script src="./index.js" defer></script>
   </head>
   <body>
     <main>
       <h1>阅读助理</h1>
+      <form id="model-form">
+        <label for="prompt">提示词</label>
+        <textarea id="prompt" rows="5" placeholder="请用一句话解释什么是主题阅读。" required></textarea>
+        <div class="form-actions">
+          <button type="submit">调用模型</button>
+          <button id="example" type="button">试算字符数</button>
+          <p id="status" role="status"></p>
+        </div>
+      </form>
+      <section id="tools" hidden>
+        <h2>工具结果</h2>
+        <ul id="tool-results"></ul>
+      </section>
+      <section id="result" hidden>
+        <h2>模型返回</h2>
+        <pre id="response"></pre>
+      </section>
     </main>
   </body>
 </html>
