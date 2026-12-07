@@ -58,7 +58,7 @@ function nearAnchor(body, anchor) {
 }
 
 /** 组织选区绑定、持久化流式讨论和按意图检索。 */
-export function createDiscussions({ library, store, shelf, projects }) {
+export function createDiscussions({ library, store, shelf, projects, suggestArchive, sync }) {
   const active = new Map();
 
   /** 只有存在的本机资料和真实选区才能发起讨论。 */
@@ -94,6 +94,39 @@ export function createDiscussions({ library, store, shelf, projects }) {
   function cancel(id) {
     active.get(id)?.abort();
     return true;
+  }
+
+  /** 新建授权请求，明确归档结束于哪一轮讨论。 */
+  async function propose(id, through, projectHint = '') {
+    return store.update(id, current => {
+      if (current.proposal?.state === 'offered') return;
+      const recent = through || current.turns.at(-1)?.id;
+      const turn = current.turns.find(item => item.id === recent);
+      if (!turn || turn.state === 'streaming') throw new Error('讨论还没有可供保存的回复。');
+      current.proposal = { id: randomUUID(), through: recent, projectHint, state: 'offered' };
+    });
+  }
+
+  /** 确认的项目和对话快照在点击同意时形成，之后的消息不会进入该任务。 */
+  async function respondToProposal(id, proposalId, project, approved) {
+    if (!sync) throw new Error('知识库同步未连接。');
+    return store.update(id, current => {
+      const proposal = current.proposal;
+      if (proposal?.id !== proposalId) throw new Error('这项归档提议已更新。');
+      if (proposal.state !== 'offered') return;
+      if (approved !== true) {
+        proposal.state = 'declined';
+        return;
+      }
+      const ending = current.turns.findIndex(turn => turn.id === proposal.through);
+      if (ending < 0) throw new Error('找不到待保存的讨论。');
+      const snapshot = { sessionId: id, through: proposal.through, project, document: current.document,
+        anchor: current.anchor, turns: current.turns.slice(0, ending + 1), approvedAt: new Date().toISOString() };
+      const jobId = sync.approve(snapshot);
+      proposal.project = project;
+      proposal.jobId = jobId;
+      proposal.state = 'approved';
+    });
   }
 
   /** 在确定用户消息已保存后开始模型请求，每段回复和引用先存后显。 */
@@ -234,7 +267,13 @@ export function createDiscussions({ library, store, shelf, projects }) {
       if (!turn.reply.trim()) throw new Error('模型未返回可显示的回复。');
       turn.state = 'complete';
       if (final.stopReason === 'length') turn.truncated = true;
-      return await publish();
+      const saved = await publish();
+      if (!suggestArchive || saved.proposal?.state === 'offered' || signal.aborted) return saved;
+      // 额外判断只返回是否提议保存。实际提炼只由受授权的同步任务触发。
+      const suggestion = await suggestArchive({ title: item.title, question: text, reply: turn.reply }, signal)
+        .catch(() => null);
+      if (!suggestion || signal.aborted) return saved;
+      return propose(id, turn.id, suggestion.projectHint).catch(() => saved);
     } catch (error) {
       // 参数错误发生在创建消息之前，避免将无效重试写入讨论。
       if (!(await store.read(id)).turns.some(item => item.id === turn.id)) throw error;
@@ -246,7 +285,7 @@ export function createDiscussions({ library, store, shelf, projects }) {
     }
   }
 
-  return { create, get, list: store.list, cancel, ask };
+  return { create, get, list: store.list, cancel, ask, propose, respondToProposal };
 }
 
 /** 校验工具名和参数类型，不将模型参数当成文件路径或命令。 */

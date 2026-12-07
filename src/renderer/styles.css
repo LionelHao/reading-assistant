@@ -248,3 +248,23 @@ h1, h2, h3, p { margin-top: 0; }
   resize: vertical;
   margin-bottom: 7px;
 }
+
+#knowledge-sync {
+  margin-top: auto;
+  flex-shrink: 0;
+  max-height: 35vh;
+  overflow: auto;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+#knowledge-sync summary { cursor: pointer; color: var(--green); font-weight: 600; }
+.sync-project, #archive-project-label { display: flex; align-items: center; gap: 6px; margin: 7px 0; }
+.sync-project select, #archive-project { flex: 1; min-width: 0; padding: 5px; background: var(--paper); border: 1px solid var(--line); }
+.sync-actions { display: flex; flex-wrap: wrap; gap: 4px; }
+.sync-actions button, #sync-jobs button { font-size: 12px; padding: 3px 6px; }
+#sync-feedback, .sync-job { font-size: 12px; color: var(--muted); margin: 5px 0; }
+.sync-job small { display: block; color: #923b2f; }
+.sync-job button { margin-left: 6px; }
+#archive-proposal { padding: 8px 10px; border: 1px solid #d0dacc; border-radius: 8px; background: #eef3ec; }
+#archive-caption { margin: 0 0 5px; }
+#offer-archive { align-self: flex-start; font-size: 12px; padding: 4px 7px; }

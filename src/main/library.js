@@ -160,6 +160,11 @@ export function createLibrary(root) {
     return { item, body, bytes, location: state.locations[id] };
   }
 
+  /** 返回磁盘上保存的 TXT 原始字节，供全文同步校验。 */
+  async function original(id) {
+    return readFile(join(directory(id), 'original'));
+  }
+
   /** 串行更新阅读状态，避免并发切换时相互覆盖。 */
   function saveLocation(id, location) {
     directory(id);
@@ -184,5 +189,5 @@ export function createLibrary(root) {
     return operation;
   }
 
-  return { list, addWeb, addArticle, addFile, get, text, saveLocation };
+  return { list, addWeb, addArticle, addFile, get, text, original, saveLocation };
 }

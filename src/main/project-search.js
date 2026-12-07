@@ -15,6 +15,7 @@ export function createProjectSearch(database) {
   const python = join(root, '.venv', 'bin', 'python');
   const available = process.env.DEVBRAIN_RAG_ENABLED !== '0' && existsSync(python);
   let refreshTask;
+  let followUp;
   let state = available ? 'checking' : 'unavailable';
 
   /** 用显式参数调用已有实现，查询或资料内容不会作为 shell 命令执行。 */
@@ -33,9 +34,16 @@ export function createProjectSearch(database) {
   }
 
   /** 合并重复刷新。刷新失败时现有候选索引由 dev-brain 服务保留。 */
-  function refresh() {
+  function refresh(afterCurrent = false) {
     if (!available) return Promise.resolve(undefined);
-    if (refreshTask) return refreshTask;
+    if (refreshTask) {
+      if (!afterCurrent) return refreshTask;
+      followUp ??= refreshTask.then(() => {
+        followUp = undefined;
+        return refresh();
+      });
+      return followUp;
+    }
     state = 'checking';
     refreshTask = execute('refresh', [], { timeout: 480_000 })
       .then(result => { state = 'ready'; return result; })

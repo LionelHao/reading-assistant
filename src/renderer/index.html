@@ -8,6 +8,7 @@
     <link rel="stylesheet" href="./styles.css">
     <script src="./index.js" defer></script>
     <script type="module" src="./shelf.js"></script>
+    <script type="module" src="./sync-panel.js"></script>
   </head>
   <body>
     <aside class="shelf" aria-label="书架">
@@ -27,6 +28,20 @@
       <p id="shelf-status" role="status" aria-live="polite"></p>
       <button id="verify-wechat" type="button" hidden>打开微信验证窗口</button>
       <nav id="shelf-items" aria-label="全部资料"></nav>
+      <details id="knowledge-sync">
+        <summary>知识库同步</summary>
+        <label class="sync-project">
+          <span>新资料归入</span>
+          <select id="sync-project" aria-label="资料归属项目"></select>
+        </label>
+        <div class="sync-actions">
+          <button id="sync-projects" type="button">读取项目</button>
+          <button id="sync-configure" type="button">启用文本同步</button>
+          <button id="sync-retry" type="button" hidden>重试待同步</button>
+        </div>
+        <p id="sync-feedback" role="status">启用后，书架已有资料和新导入资料的全文将同步到私有知识库。</p>
+        <div id="sync-jobs"></div>
+      </details>
     </aside>
 
     <main class="workspace">
@@ -80,6 +95,18 @@
             <button id="stop-discussion" type="button" hidden>停止生成</button>
           </div>
         </form>
+        <section id="archive-proposal" hidden>
+          <p id="archive-caption"></p>
+          <label id="archive-project-label">归档项目
+            <select id="archive-project" aria-label="归档项目"></select>
+          </label>
+          <div class="discussion-actions">
+            <button id="archive-approve" type="button" class="primary">同意提炼并归档</button>
+            <button id="archive-decline" type="button">暂不保存</button>
+            <button id="archive-link" type="button" hidden>查看 GitHub</button>
+          </div>
+        </section>
+        <button id="offer-archive" type="button" hidden>保存为项目观点…</button>
       </aside>
       <footer class="workspace-footer">
         <span id="reader-status" role="status" aria-live="polite"></span>

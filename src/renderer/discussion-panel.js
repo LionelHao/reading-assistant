@@ -12,6 +12,14 @@ const form = document.querySelector('#discussion-form');
 const prompt = document.querySelector('#discussion-question');
 const ask = document.querySelector('#ask-discussion');
 const cancel = document.querySelector('#stop-discussion');
+const archive = document.querySelector('#archive-proposal');
+const archiveCaption = document.querySelector('#archive-caption');
+const archiveProjectLabel = document.querySelector('#archive-project-label');
+const archiveProject = document.querySelector('#archive-project');
+const archiveApprove = document.querySelector('#archive-approve');
+const archiveDecline = document.querySelector('#archive-decline');
+const archiveLink = document.querySelector('#archive-link');
+const offerArchive = document.querySelector('#offer-archive');
 const states = { failed: '生成失败', cancelled: '已停止', interrupted: '上次生成中断', streaming: '正在回复' };
 
 /** 让历史讨论和当前选区共用同一对话面板。 */
@@ -21,6 +29,10 @@ export function createDiscussionPanel(openSource) {
   let session;
   let generation = 0;
   const running = new Set();
+  let syncState;
+  let focusedArchive;
+  let shownProposal;
+  let changingArchive = false;
 
   /** 通过普通文本显示回复，点击真实编号对应的来源卡片回查。 */
   function renderTurn(turn) {
@@ -88,6 +100,67 @@ export function createDiscussionPanel(openSource) {
     cancel.hidden = !active;
     messages.replaceChildren(...(session?.turns || []).map(renderTurn));
     messages.scrollTop = follow ? messages.scrollHeight : previousScroll;
+    renderArchive();
+  }
+
+  /** 显示明确的授权范围和项目，已授权任务随后显示回读状态。 */
+  function renderArchive() {
+    const proposal = session?.proposal;
+    const offered = proposal?.state === 'offered';
+    const approved = proposal?.state === 'approved';
+    const jobId = approved ? proposal.jobId : undefined;
+    if (jobId !== focusedArchive) {
+      focusedArchive = jobId;
+      window.dispatchEvent(new CustomEvent('reading-archive-focus', { detail: jobId }));
+    }
+    archive.hidden = !offered && !approved;
+    offerArchive.hidden = !session?.turns.length || Boolean(offered) || running.has(session?.id);
+    archiveProjectLabel.hidden = !offered;
+    archiveApprove.hidden = archiveDecline.hidden = !offered;
+    archiveLink.hidden = true;
+    if (offered) {
+      const options = ['', ...(syncState?.projects || [])];
+      if (options.join('\n') !== [...archiveProject.options].map(option => option.value).join('\n')) {
+        archiveProject.replaceChildren(new Option('选择项目…', ''), ...options.slice(1).map(project => new Option(project, project)));
+      }
+      if (shownProposal !== proposal.id || !archiveProject.value) {
+        const hint = options.find(value => value && value.toLowerCase() === proposal.projectHint.toLowerCase());
+        archiveProject.value = hint || syncState?.project || '';
+      }
+      shownProposal = proposal.id;
+      const through = session.turns.findIndex(turn => turn.id === proposal.through) + 1;
+      const range = through === 1 ? '第 1 轮' : `第 1 至第 ${through} 轮`;
+      archiveCaption.textContent = `将${range}讨论提炼为观点，和完整讨论一起归档。` +
+        (syncState?.enabled ? '' : '请先启用知识库同步。');
+      archiveApprove.disabled = changingArchive || !archiveProject.value || !syncState?.enabled;
+      archiveDecline.disabled = changingArchive;
+    } else if (approved) {
+      const job = syncState?.jobs.find(item => item.id === proposal.jobId);
+      const labels = { queued: '待处理', working: '正在处理', failed: '失败，可在知识库同步中重试', review: '待 GitHub 合入', published: '已归档' };
+      archiveCaption.textContent = `${proposal.project} · ${labels[job?.status] || '待同步'}`;
+      archiveLink.hidden = !job?.receipt?.url;
+    }
+  }
+
+  /** 确认或拒绝当前授权请求，防止重复点击和跨讨论更新。 */
+  async function respondArchive(approved) {
+    if (!session?.proposal || changingArchive) return;
+    const id = session.id;
+    changingArchive = true;
+    renderArchive();
+    try {
+      const next = await discussion.respond(id, session.proposal.id, archiveProject.value, approved);
+      if (session?.id === id) {
+        session = next;
+        syncState = await window.readingAssistant.sync.status(next.proposal?.jobId);
+        render();
+      }
+    } catch (error) {
+      status.textContent = error.message;
+    } finally {
+      changingArchive = false;
+      renderArchive();
+    }
   }
 
   /** 更新历史菜单并保留当前线程。 */
@@ -204,6 +277,30 @@ export function createDiscussionPanel(openSource) {
   });
   cancel.addEventListener('click', () => {
     if (session) void discussion.cancel(session.id).catch(error => { status.textContent = error.message; });
+  });
+  offerArchive.addEventListener('click', async () => {
+    if (!session || changingArchive) return;
+    const id = session.id;
+    try {
+      const next = await discussion.propose(id);
+      if (session?.id === id) {
+        session = next;
+        renderArchive();
+      }
+    } catch (error) {
+      status.textContent = error.message;
+    }
+  });
+  archiveProject.addEventListener('change', renderArchive);
+  archiveApprove.addEventListener('click', () => void respondArchive(true));
+  archiveDecline.addEventListener('click', () => void respondArchive(false));
+  archiveLink.addEventListener('click', () => {
+    const url = syncState?.jobs.find(item => item.id === session?.proposal?.jobId)?.receipt?.url;
+    if (url) void window.readingAssistant.library.openLink(url).catch(error => { status.textContent = error.message; });
+  });
+  window.addEventListener('reading-sync-status', event => {
+    syncState = event.detail;
+    renderArchive();
   });
 
   return {

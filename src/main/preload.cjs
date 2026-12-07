@@ -14,6 +14,9 @@ contextBridge.exposeInMainWorld('readingAssistant', {
     get: id => libraryCall('discussion:get', id),
     cancel: id => libraryCall('discussion:cancel', id),
     indexStatus: () => libraryCall('discussion:index-status'),
+    propose: id => libraryCall('discussion:propose', id),
+    respond: (id, proposalId, project, approved) =>
+      libraryCall('discussion:respond', id, proposalId, project, approved),
     ask: async (id, prompt, retryOf, onUpdate) => {
       const requestId = globalThis.crypto.randomUUID();
       /** 将属于本次请求的对话进度交给页面。 */
@@ -27,6 +30,12 @@ contextBridge.exposeInMainWorld('readingAssistant', {
         ipcRenderer.removeListener('discussion:update', listener);
       }
     },
+  },
+  sync: {
+    status: focus => libraryCall('sync:status', focus),
+    projects: () => libraryCall('sync:projects'),
+    configure: (enabled, project) => libraryCall('sync:configure', enabled, project),
+    retry: () => libraryCall('sync:retry'),
   },
   library: {
     list: () => libraryCall('library:list'),

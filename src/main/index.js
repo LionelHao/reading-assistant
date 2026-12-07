@@ -11,12 +11,15 @@ import { createDiscussionStore } from './discussion-store.js';
 import { createDiscussions } from './discussion.js';
 import { createShelfSearch } from './shelf-search.js';
 import { createProjectSearch } from './project-search.js';
+import { createArchiveSync } from './archive-sync.js';
+import { createGitHubPublisher } from './github-publisher.js';
+import { suggestArchive } from './archive-agent.js';
 
 const rendererUrl = new URL('reader://app/index.html');
 const rendererFolder = new URL('../renderer/', import.meta.url);
 const pdfFolder = new URL('../../node_modules/pdfjs-dist/', import.meta.url);
 const preloadPath = fileURLToPath(new URL('./preload.cjs', import.meta.url));
-const bundledAssets = new Set(['index.html', 'index.js', 'shelf.js', 'pdf-reader.js', 'discussion-panel.js', 'styles.css']);
+const bundledAssets = new Set(['index.html', 'index.js', 'shelf.js', 'pdf-reader.js', 'discussion-panel.js', 'sync-panel.js', 'styles.css']);
 protocol.registerSchemesAsPrivileged([
   { scheme: 'reader', privileges: { standard: true, secure: true, supportFetchAPI: true } },
 ]);
@@ -50,16 +53,21 @@ function registerLibrary() {
   const library = createLibrary(join(home, 'library'));
   const shelf = createShelfSearch(join(home, 'indexes', 'shelf.sqlite3'), library);
   const projects = createProjectSearch(join(home, 'indexes', 'dev-brain.sqlite3'));
+  const sync = createArchiveSync({
+    database: join(home, 'sync', 'queue.sqlite3'), library, publisher: createGitHubPublisher(), projects,
+  });
   const discussions = createDiscussions({
-    library, shelf, projects, store: createDiscussionStore(join(home, 'discussions')),
+    library, shelf, projects, sync, suggestArchive, store: createDiscussionStore(join(home, 'discussions')),
   });
   void shelf.refresh().catch(() => {});
   void projects.refresh();
+  sync.run();
 
   /** 新资料一旦写入书架，就开始更新本机检索索引。 */
   async function indexNew(operation) {
     const result = await operation;
     if (!result.duplicate) void shelf.refresh().catch(() => {});
+    sync.enqueueDocument(result.item.id);
     return result;
   }
 
@@ -89,6 +97,13 @@ function registerLibrary() {
     'discussion:get': (_event, id) => discussions.get(id),
     'discussion:cancel': (_event, id) => discussions.cancel(id),
     'discussion:index-status': () => ({ shelf: shelf.status(), projects: projects.status() }),
+    'discussion:propose': (_event, id) => discussions.propose(id),
+    'discussion:respond': (_event, id, proposalId, project, approved) =>
+      discussions.respondToProposal(id, proposalId, project, approved),
+    'sync:status': (_event, focus) => sync.status(focus),
+    'sync:projects': () => sync.refreshProjects(),
+    'sync:configure': (_event, enabled, project) => sync.configure(enabled, project),
+    'sync:retry': () => sync.retry(),
     'discussion:ask': async (event, requestId, id, prompt, retryOf) => {
       if (typeof requestId !== 'string') throw new Error('无效的讨论请求。');
       const sender = event.sender;

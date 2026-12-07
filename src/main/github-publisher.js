@@ -1,0 +1,200 @@
+import { createHash } from 'node:crypto';
+import { execFile } from 'node:child_process';
+import { assertNoCredentials } from './archive-format.js';
+
+const defaultRepository = 'LionelHao/dev-brain';
+const commitMutation = `mutation($input:CreateCommitOnBranchInput!) {
+  createCommitOnBranch(input:$input) { commit { oid url } }
+}`;
+const projectPath = /^10-Projects\/([\p{L}\p{N}_-]+)\/\1\.md$/u;
+const shaPattern = /^[a-f\d]{40}$/u;
+
+/** 通过 GitHub CLI 使用现有凭据，HTTP 响应和参数通过标准输入输出传递。 */
+export function githubApi(args, data) {
+  return new Promise((resolve, reject) => {
+    const input = data === undefined ? [] : ['--input', '-'];
+    const child = execFile('gh', ['api', '--hostname', 'github.com', ...args, ...input], {
+      env: { ...process.env, GH_PROMPT_DISABLED: '1',
+        PATH: `/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:${process.env.PATH || ''}` },
+      timeout: 45_000,
+      maxBuffer: 12 * 1024 * 1024,
+    }, (error, stdout, stderr) => {
+      let result;
+      try { result = stdout.trim() ? JSON.parse(stdout) : null; } catch { result = null; }
+      if (error || result?.errors?.length) {
+        const errors = result?.errors || [];
+        const reason = errors.map(item => item.type + ' ' + item.message).join(' ') + ' ' + stderr;
+        if (error?.code === 'ENOENT' || /HTTP 401|not logged|gh auth login/i.test(reason)) {
+          return reject(new Error('GitHub 尚未授权，请确认 GitHub CLI 的登录状态。'));
+        }
+        const failure = new Error('GitHub 请求失败，可在知识库同步面板重试。');
+        if (/STALE_DATA|not a fast forward|expected branch|reference update failed/i.test(reason)) failure.code = 'STALE_HEAD';
+        if (/GH006|protected branch|pull request is required|GH013/i.test(reason)) failure.code = 'BRANCH_PROTECTED';
+        return reject(failure);
+      }
+      resolve(result);
+    });
+    child.stdin.on('error', () => {});
+    child.stdin.end(data === undefined ? undefined : JSON.stringify(data));
+  });
+}
+
+/** 用 Git 对象标识校验远端内容，保留原始字节及编码。 */
+export function blobSha(bytes) {
+  return createHash('sha1').update(`blob ${bytes.length}\0`).update(bytes).digest('hex');
+}
+
+/** 每次从私有库的固定快照读规则和项目，发布用明确的预期分支头。 */
+export function createGitHubPublisher({ api = githubApi, repository = defaultRepository, branch = 'main',
+  verifyRules = true } = {}) {
+  const root = `repos/${repository}`;
+  const url = `https://github.com/${repository}`;
+  const ref = value => `${root}/branches/${encodeURIComponent(value)}`;
+  const read = endpoint => api([endpoint]);
+  const post = (endpoint, data) => api(['-X', 'POST', endpoint], data);
+  const tree = sha => read(`${root}/git/trees/${sha}?recursive=1`);
+
+  /** 读取私有仓库标识、权限、分支头及该提交的目标路径。 */
+  async function snapshot() {
+    const [repo, head] = await Promise.all([read(root), read(ref(branch))]);
+    if (repo.full_name !== repository || repo.private !== true || repo.default_branch !== 'main' || !repo.permissions?.push) {
+      throw new Error('未确认对指定私有知识库的写入权限。');
+    }
+    const sha = head.commit?.sha;
+    if (!shaPattern.test(sha || '')) throw new Error('无法确认 GitHub 分支的当前版本。');
+    const [files, rules, schema] = await Promise.all([
+      tree(sha),
+      verifyRules && read(`${root}/contents/AGENTS.md?ref=${sha}`),
+      verifyRules && read(`${root}/contents/50-Atlas/_tags.md?ref=${sha}`),
+    ]);
+    if (files.truncated || (verifyRules && (!rules?.sha || !schema?.sha))) {
+      throw new Error('无法完整读取该版本的知识库规则与目录。');
+    }
+    const projects = files.tree.flatMap(({ path, type }) => {
+      const match = type === 'blob' && projectPath.exec(path);
+      return match ? [match[1]] : [];
+    });
+    return { sha, projects: projects.sort(), protected: head.protected,
+      rules: rules?.sha, schema: schema?.sha, files: new Map(files.tree.map(entry => [entry.path, entry.sha])) };
+  }
+
+  /** 小批量使用原子提交接口，GitHub 校验分支头后写入。 */
+  async function graphCommit(target, expected, files, headline) {
+    const result = await api(['graphql'], { query: commitMutation, variables: { input: {
+      branch: { repositoryNameWithOwner: repository, branchName: target },
+      expectedHeadOid: expected,
+      message: { headline },
+      fileChanges: { additions: files.map(file => ({ path: file.path, contents: file.bytes.toString('base64') })) },
+    } } });
+    return result.data.createCommitOnBranch.commit.oid;
+  }
+
+  /** 大批量先传 Git blob，最后一次推进分支。分支更新走普通快进。 */
+  async function gitCommit(target, expected, files, headline) {
+    const entries = [];
+    for (let offset = 0; offset < files.length; offset += 4) {
+      const group = await Promise.all(files.slice(offset, offset + 4).map(async file => {
+        const blob = await post(`${root}/git/blobs`, { content: file.bytes.toString('base64'), encoding: 'base64' });
+        if (blob.sha !== file.sha) throw new Error('GitHub 返回了不同的文件校验值。');
+        return { path: file.path, mode: '100644', type: 'blob', sha: blob.sha };
+      }));
+      entries.push(...group);
+    }
+    const base = await read(`${root}/git/commits/${expected}`);
+    const content = await post(`${root}/git/trees`, { base_tree: base.tree.sha, tree: entries });
+    const commit = await post(`${root}/git/commits`, { message: headline, tree: content.sha, parents: [expected] });
+    if ((await read(ref(target))).commit.sha !== expected) throw Object.assign(new Error('GitHub 分支已更新。'), { code: 'STALE_HEAD' });
+    await api(['-X', 'PATCH', `${root}/git/refs/heads/${target}`], { sha: commit.sha, force: false });
+    return commit.sha;
+  }
+
+  /** 根据请求大小选择原子提交方式。 */
+  function commit(target, expected, files, headline) {
+    return files.reduce((total, file) => total + file.bytes.length, 0) <= 2 * 1024 * 1024
+      ? graphCommit(target, expected, files, headline) : gitCommit(target, expected, files, headline);
+  }
+
+  /** 核对回读提交是否包含该批资料的每一份原始 Git 对象。 */
+  async function verify(inputs, references, sha, published) {
+    const head = (await read(ref(branch))).commit.sha;
+    if (head !== sha) {
+      const comparison = await read(`${root}/compare/${sha}...${head}`);
+      if (comparison.status !== 'ahead' && comparison.status !== 'identical') {
+        throw new Error('GitHub 分支暂未回读到该提交。');
+      }
+    }
+    const current = await tree(head);
+    const files = new Map(current.tree.map(entry => [entry.path, entry.sha]));
+    if (current.truncated || inputs.some(file => files.get(file.path) !== file.sha) ||
+        references.some(path => !files.has(path))) {
+      throw new Error('GitHub 回读文件与本地提交内容不同。');
+    }
+    return {
+      status: 'published', sha, head, rules: published.rules,
+      url: `${url}/commit/${sha}`,
+      files: inputs.map(file => ({ path: file.path,
+        url: `${url}/blob/${head}/${file.path.split('/').map(encodeURIComponent).join('/')}` })),
+    };
+  }
+
+  /** 受保护主分支用固定的任务分支与 PR，主分支回读前保持待合入。 */
+  async function submitForReview(base, inputs, headline, jobId) {
+    const target = `codex/reading-assistant-${jobId}`;
+    const params = new URLSearchParams({ state: 'all', head: repository.split('/')[0] + ':' + target, base: branch });
+    const [existing] = await read(`${root}/pulls?${params}`);
+    if (existing?.state === 'open') return { status: 'review', url: existing.html_url };
+    if (existing) throw new Error('GitHub 归档合并请求已关闭，请检查该请求和远端内容。');
+    let existingRef;
+    try { existingRef = await read(ref(target)); } catch { /* may be the first attempt */ }
+    if (!existingRef) {
+      await post(`${root}/git/refs`, { ref: `refs/heads/${target}`, sha: base.sha });
+      await commit(target, base.sha, inputs, headline);
+    } else {
+      const current = await tree(existingRef.commit.sha);
+      const copied = new Map(current.tree.map(entry => [entry.path, entry.sha]));
+      if (inputs.some(file => copied.has(file.path) && copied.get(file.path) !== file.sha)) {
+        throw new Error('归档分支有不同内容，保留远端改动并等待处理。');
+      }
+      const missing = inputs.filter(file => !copied.has(file.path));
+      if (missing.length) await commit(target, existingRef.commit.sha, missing, headline);
+    }
+    const pr = await post(`${root}/pulls`, {
+      title: headline, head: target, base: branch, draft: true,
+      body: '阅读助理同步已确认的资料或讨论归档。合入后，应用会核对主分支中的文件。',
+    });
+    return { status: 'review', url: pr.html_url };
+  }
+
+  /** 冲突只允许重新读取一次并重放缺少的文件，尊重远端已经编辑过的内容。 */
+  async function publish({ files, references = [], headline, project, jobId }) {
+    if (!/^[a-f\d]{16,64}$/u.test(jobId)) throw new Error('同步任务标识无效。');
+    for (const { path, bytes } of files) {
+      assertNoCredentials(path);
+      if (!path.endsWith('.part')) assertNoCredentials(bytes);
+    }
+    const inputs = files.map(file => ({ ...file, sha: blobSha(file.bytes) }));
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      const base = await snapshot();
+      if (project && !base.projects.includes(project)) throw new Error('目标项目已经变更，请重新确认归档位置。');
+      if (references.some(path => !base.files.has(path))) throw new Error('已同步的原文在 GitHub 中找不到，无法验证归档出处。');
+      const prefix = project ? `10-Projects/${project}/` : '00-Inbox/Clippings/';
+      if (inputs.some(file => !file.path.startsWith(prefix) || file.path.split('/').some(part =>
+        !part || part === '..' || part === '.' || /[\\\x00-\x1f]/.test(part)))) throw new Error('归档路径无效。');
+      if (inputs.some(file => base.files.has(file.path) && base.files.get(file.path) !== file.sha)) {
+        throw new Error('GitHub 中有不同的同名内容，待同步记录已保留。');
+      }
+      const missing = inputs.filter(file => !base.files.has(file.path));
+      if (!missing.length) return verify(inputs, references, base.sha, base);
+      try {
+        if (base.protected && branch === 'main') return await submitForReview(base, inputs, headline, jobId);
+        const sha = await commit(branch, base.sha, missing, headline);
+        return await verify(inputs, references, sha, base);
+      } catch (error) {
+        if (error.code === 'BRANCH_PROTECTED' && branch === 'main') return submitForReview(base, inputs, headline, jobId);
+        if (error.code !== 'STALE_HEAD' || attempt) throw error;
+      }
+    }
+  }
+
+  return { snapshot, publish };
+}
