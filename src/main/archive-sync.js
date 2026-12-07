@@ -2,14 +2,14 @@ import { createHash } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { discussionArchive, documentArchive } from './archive-format.js';
+import { booksFolder, discussionArchive, discussionRecord, documentArchive, viewpointsFolder } from './archive-format.js';
 import { distillViewpoint } from './archive-agent.js';
 
 const key = values => createHash('sha256').update(JSON.stringify(values)).digest('hex');
-const initial = { enabled: false, project: '', projects: [] };
+const bookJobId = id => key(['document', 'areas', id]);
 
 /** 配置与队列保存在本机，写入只能由配置好的工作器执行。 */
-export function createArchiveSync({ database, library, publisher, projects, distill = distillViewpoint }) {
+export function createArchiveSync({ database, library, publisher, projects, discussionStore, distill = distillViewpoint }) {
   mkdirSync(dirname(database), { recursive: true, mode: 0o700 });
   const db = new DatabaseSync(database);
   db.exec(`
@@ -22,11 +22,13 @@ export function createArchiveSync({ database, library, publisher, projects, dist
     UPDATE jobs SET status='queued' WHERE status='working';
   `);
   let worker;
+  const removing = new Set();
 
-  /** 读取当前同步目的和已核对的项目。 */
+  /** 读取同步开关和已核对的知识库项目。 */
   function settings() {
     const row = db.prepare('SELECT data FROM settings WHERE id=1').get();
-    return row ? JSON.parse(row.data) : { ...initial };
+    const { enabled = false, projects = [], checkedSha } = row ? JSON.parse(row.data) : {};
+    return { enabled, projects, checkedSha };
   }
 
   /** 单条事务持久化连接配置。 */
@@ -36,28 +38,27 @@ export function createArchiveSync({ database, library, publisher, projects, dist
 
   /** 显示最近的任务、发布链接和需要重试的状态，不返回归档快照正文。 */
   function status(focus) {
-    const fields = 'id,kind,project,status,error,receipt,created';
-    const rows = db.prepare(`SELECT ${fields} FROM jobs ORDER BY rowid DESC LIMIT 40`).all();
+    const fields = "id,kind,project,status,error,receipt,created,json_extract(payload,'$.layout') AS layout";
+    const rows = db.prepare(`SELECT ${fields} FROM jobs WHERE status<>'superseded' ORDER BY rowid DESC LIMIT 40`).all();
     if (typeof focus === 'string' && !rows.some(row => row.id === focus)) {
       const row = db.prepare(`SELECT ${fields} FROM jobs WHERE id=?`).get(focus);
       if (row) rows.push(row);
     }
-    return { ...settings(), jobs: rows.map(job => ({ ...job, receipt: job.receipt ? JSON.parse(job.receipt) : null })) };
+    return {
+      ...settings(), repository: publisher.repository, booksFolder, viewpointsFolder,
+      jobs: rows.map(job => ({ ...job, receipt: job.receipt ? JSON.parse(job.receipt) : null })),
+    };
   }
 
   /** 读取 GitHub 当前私有项目列表，只有显式开启时才授权全库文本同步。 */
-  async function configure(enabled, project) {
+  async function configure(enabled) {
     if (enabled !== true) {
       saveSettings({ ...settings(), enabled: false });
       return status();
     }
-    const scope = typeof project === 'string' ? project : '';
     const remote = await publisher.snapshot();
-    if (scope && !remote.projects.includes(scope)) throw new Error('所选项目已不存在，请重新选择。');
-    saveSettings({ enabled: true, project: scope, projects: remote.projects, checkedSha: remote.sha });
-    const { items } = await library.list();
-    for (const item of items) enqueueDocument(item.id);
-    run();
+    saveSettings({ enabled: true, projects: remote.projects, checkedSha: remote.sha });
+    await start();
     return status();
   }
 
@@ -68,23 +69,92 @@ export function createArchiveSync({ database, library, publisher, projects, dist
     return status();
   }
 
-  /** 按约定给导入的版本建立唯一同步任务。 */
-  function enqueueDocument(id) {
-    const config = settings();
-    if (!config.enabled) return;
-    db.prepare("INSERT OR IGNORE INTO jobs VALUES(?,'document',?,?,?,'queued',NULL,NULL,?)")
-      .run(key(['document', id]), config.project, id, '{}', new Date().toISOString());
+  /** 给正在使用的书架补齐新目录，同时保留历史发布回执。 */
+  async function start() {
+    if (settings().enabled) {
+      const { items } = await library.list();
+      for (const item of items) queueBook(item.id);
+      const available = new Set(items.map(item => item.id));
+      for (const session of await (discussionStore?.all() || [])) {
+        if (available.has(session.document)) session.turns.forEach((turn, index) => queueDiscussion(session, turn, index));
+      }
+    }
     run();
   }
 
-  /** 同意后立即冻结目标项目、选区和消息列表；同一范围重试命中原记录。 */
+  function queueBook(id) {
+    const jobId = bookJobId(id);
+    db.exec('BEGIN');
+    try {
+      db.prepare("INSERT OR IGNORE INTO jobs VALUES(?,'document','',?,?,'queued',NULL,NULL,?)")
+        .run(jobId, id, JSON.stringify({ layout: 'areas' }), new Date().toISOString());
+      db.prepare(`UPDATE jobs SET status='superseded' WHERE document=? AND kind='document' AND id<>?
+        AND status IN ('queued','failed')`).run(id, jobId);
+      db.exec('COMMIT');
+    } catch (error) {
+      db.exec('ROLLBACK');
+      throw error;
+    }
+  }
+
+  /** 为导入版本创建唯一的书籍同步任务。 */
+  function enqueueDocument(id) {
+    if (!settings().enabled) return;
+    queueBook(id);
+    run();
+  }
+
+  function queueDiscussion(session, turn, index) {
+    if (!turn.question || turn.state === 'streaming' || removing.has(session.document)) return;
+    const id = key(['discussion', session.id, turn.id]);
+    const payload = { layout: 'areas', sessionId: session.id, document: session.document, anchor: session.anchor,
+      createdAt: session.createdAt, turn, index };
+    db.prepare("INSERT OR IGNORE INTO jobs VALUES(?,'discussion','',?,?,'queued',NULL,NULL,?)")
+      .run(id, session.document, JSON.stringify(payload), new Date().toISOString());
+  }
+
+  function enqueueDiscussion(session, turn) {
+    if (!settings().enabled) return;
+    queueDiscussion(session, turn, session.turns.findIndex(record => record.id === turn.id));
+    run();
+  }
+
+  /** 返回应用提炼的观点和可用于原文导航的已授权选区。 */
+  function viewpoints() {
+    return db.prepare(`SELECT id,document,payload,status,receipt,created FROM jobs
+      WHERE kind='archive' AND json_type(payload,'$.viewpoint')='object' ORDER BY rowid DESC`).all().map(row => {
+      const { viewpoint, anchor, sessionId, documentTitle } = JSON.parse(row.payload);
+      const receipt = row.receipt ? JSON.parse(row.receipt) : null;
+      const url = receipt?.files?.find(file => file.path.includes('/观点/') && file.path.endsWith('.md'))?.url;
+      return { id: row.id, document: row.document, documentTitle, title: viewpoint.title, markdown: viewpoint.markdown,
+        anchor, sessionId, status: row.status, created: row.created, url };
+    });
+  }
+
+  /** 移除本机资料时撤销尚未发出的全文同步，保留已授权归档和发布回执。 */
+  async function removeDocument(id, remove) {
+    const pending = db.prepare(`SELECT 1 FROM jobs WHERE document=? AND
+      (status='working' OR (kind='archive' AND status IN ('queued','failed','review'))) LIMIT 1`).get(id);
+    if (pending || removing.has(id)) {
+      throw new Error('这份资料有正在同步或尚未完成的授权归档。请先在「知识库同步」查看进度。');
+    }
+    removing.add(id);
+    try {
+      await remove();
+      db.prepare("DELETE FROM jobs WHERE document=? AND kind IN ('document','discussion') AND status IN ('queued','failed')").run(id);
+    } finally {
+      removing.delete(id);
+      run();
+    }
+  }
+
+  /** 同意后立即冻结选区和消息列表，同一范围重试命中原记录。 */
   function approve(snapshot) {
-    const config = settings();
-    if (!config.enabled) throw new Error('请先连接并启用知识库同步。');
-    if (!config.projects.includes(snapshot.project)) throw new Error('请选择一个知识库项目。');
-    const id = key(['archive', snapshot.sessionId, snapshot.through, snapshot.project]);
+    if (removing.has(snapshot.document)) throw new Error('这份资料正在从书架移除。');
+    if (!settings().enabled) throw new Error('请先连接并启用知识库同步。');
+    const id = key(['archive', 'areas', snapshot.sessionId, snapshot.through]);
     db.prepare("INSERT OR IGNORE INTO jobs VALUES(?,'archive',?,?,?,'queued',NULL,NULL,?)")
-      .run(id, snapshot.project, snapshot.document, JSON.stringify(snapshot), new Date().toISOString());
+      .run(id, '', snapshot.document, JSON.stringify({ ...snapshot, layout: 'areas' }), new Date().toISOString());
     run();
     return id;
   }
@@ -100,26 +170,34 @@ export function createArchiveSync({ database, library, publisher, projects, dist
   function run() {
     if (worker || !settings().enabled) return worker;
     worker = Promise.resolve().then(async () => {
-      const next = db.prepare("SELECT * FROM jobs WHERE status='queued' ORDER BY rowid LIMIT 1");
+      const next = db.prepare("SELECT * FROM jobs WHERE status='queued' ORDER BY rowid");
       while (settings().enabled) {
-        const job = next.get();
+        const job = next.iterate().find(job => !removing.has(job.document));
         if (!job) break;
         db.prepare("UPDATE jobs SET status='working',error=NULL WHERE id=?").run(job.id);
         try {
-          const alreadyPublished = job.kind === 'archive' && db.prepare(
-            "SELECT project FROM jobs WHERE kind='document' AND document=? AND status='published'",
-          ).get(job.document);
-          const source = await documentArchive(library, job.document, alreadyPublished?.project ?? job.project);
+          const payload = JSON.parse(job.payload);
+          const layout = payload.layout || 'legacy';
+          const alreadyPublished = job.kind !== 'document' && (layout === 'areas' ? db.prepare(
+            "SELECT project FROM jobs WHERE id=? AND status='published'",
+          ).get(bookJobId(job.document)) : db.prepare(`SELECT project FROM jobs WHERE kind='document'
+            AND document=? AND status='published' AND json_extract(payload,'$.layout') IS NULL LIMIT 1`).get(job.document));
+          const source = await documentArchive(library, job.document, { layout, project: alreadyPublished?.project ?? job.project });
           if (alreadyPublished) source.files = [];
           let files = source.files;
           let headline = '阅读助理：同步导入资料';
+          if (job.kind === 'discussion') {
+            files = [...source.files, ...discussionRecord(payload, source)];
+            headline = '阅读助理：同步书籍讨论记录';
+          }
           if (job.kind === 'archive') {
-            const snapshot = JSON.parse(job.payload);
+            const snapshot = payload;
             if (!snapshot.viewpoint) {
               snapshot.viewpoint = await distill(snapshot);
+              snapshot.documentTitle = source.title;
               db.prepare('UPDATE jobs SET payload=? WHERE id=?').run(JSON.stringify(snapshot), job.id);
             }
-            files = discussionArchive(snapshot, source, snapshot.viewpoint, job.id).files;
+            files = discussionArchive(snapshot, source, snapshot.viewpoint, job.id, layout).files;
             headline = '阅读助理：归档已授权的讨论和观点';
           }
           if (!settings().enabled) {
@@ -127,7 +205,7 @@ export function createArchiveSync({ database, library, publisher, projects, dist
             break;
           }
           const references = alreadyPublished ? [source.note, source.text] : [];
-          const result = await publisher.publish({ files, references, headline, project: job.project, jobId: job.id });
+          const result = await publisher.publish({ files, references, headline, project: job.project, jobId: job.id, layout });
           db.prepare('UPDATE jobs SET status=?,receipt=? WHERE id=?').run(result.status, JSON.stringify(result), job.id);
           if (result.status === 'published') void projects?.refresh(true);
         } catch (error) {
@@ -139,5 +217,5 @@ export function createArchiveSync({ database, library, publisher, projects, dist
     return worker;
   }
 
-  return { status, configure, refreshProjects, enqueueDocument, approve, retry, run };
+  return { status, configure, refreshProjects, enqueueDocument, enqueueDiscussion, viewpoints, approve, retry, run, start, removeDocument };
 }

@@ -38,8 +38,7 @@ export function createDiscussionStore(root) {
     return session;
   }
 
-  /** 返回某篇资料的讨论列表，选择原文后可继续已有讨论。 */
-  async function list(document) {
+  async function all() {
     let entries;
     try {
       entries = await readdir(root);
@@ -47,10 +46,14 @@ export function createDiscussionStore(root) {
       if (error.code === 'ENOENT') return [];
       throw error;
     }
-    const sessions = await Promise.all(entries
+    return Promise.all(entries
       .filter(name => name.endsWith('.json') && uuid.test(name.slice(0, -5)))
       .map(name => read(name.slice(0, -5))));
-    return sessions.filter(session => session.document === document)
+  }
+
+  /** 返回某篇资料的讨论列表，选择原文后可继续已有讨论。 */
+  async function list(document) {
+    return (await all()).filter(session => session.document === document)
       .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
       .map(({ id, anchor, updatedAt, turns }) => ({ id, anchor, updatedAt, turns: turns.length }));
   }
@@ -72,5 +75,5 @@ export function createDiscussionStore(root) {
     return result;
   }
 
-  return { create, list, read, update };
+  return { create, list, all, read, update };
 }

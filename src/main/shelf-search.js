@@ -47,15 +47,16 @@ async function embed(input, signal) {
   });
 }
 
-/** 读取实际安装模型的标识，避免与不同版本生成的旧向量混用。 */
-async function embeddingDigest() {
+/** 区分本机服务未就绪和模型未安装，并返回实际安装模型的标识。 */
+async function embeddingDependency() {
   try {
     const response = await fetch(api + 'tags', { signal: AbortSignal.timeout(2500) });
-    if (!response.ok) return null;
+    if (!response.ok) return { state: 'offline' };
     const { models } = await response.json();
-    return models.find(entry => entry.name === model)?.digest || null;
+    const digest = models.find(entry => entry.name === model)?.digest;
+    return digest ? { state: 'ready', digest } : { state: 'missing' };
   } catch {
-    return null;
+    return { state: 'offline' };
   }
 }
 
@@ -82,13 +83,37 @@ export function createShelfSearch(path, library) {
   /** 给新资料建立关键词索引，复用已有版本的正文片段。 */
   async function registerDocuments() {
     const { items } = await library.list();
+    const retained = new Set(items.map(item => item.id));
+    const stale = db.prepare('SELECT id FROM documents').all().filter(({ id }) => !retained.has(id));
+    if (stale.length) {
+      const removeKeywords = db.prepare('DELETE FROM keywords WHERE rowid IN (SELECT id FROM snippets WHERE document=?)');
+      const removeSnippets = db.prepare('DELETE FROM snippets WHERE document=?');
+      const removeDocument = db.prepare('DELETE FROM documents WHERE id=?');
+      db.exec('BEGIN');
+      try {
+        for (const { id } of stale) {
+          removeKeywords.run(id);
+          removeSnippets.run(id);
+          removeDocument.run(id);
+        }
+        db.exec('COMMIT');
+      } catch (error) {
+        db.exec('ROLLBACK');
+        throw error;
+      }
+    }
     const exists = db.prepare('SELECT 1 FROM documents WHERE id=?');
     const entry = db.prepare('INSERT INTO snippets(document,title,page,text) VALUES(?,?,?,?)');
     const insertKeywords = db.prepare('INSERT INTO keywords(rowid,title,body) VALUES(?,?,?)');
     const doc = db.prepare('INSERT INTO documents VALUES(?)');
     for (const item of items) {
       if (exists.get(item.id)) continue;
-      const { body } = await library.text(item.id);
+      const contents = await library.text(item.id).catch(error => {
+        if (error.code !== 'ENOENT') throw error;
+        return null;
+      });
+      if (!contents) continue;
+      const { body } = contents;
       const parts = chunks(body);
       db.exec('BEGIN');
       try {
@@ -107,7 +132,7 @@ export function createShelfSearch(path, library) {
 
   /** 在后台分批写入向量。导入、阅读和已有关键词检索可继续使用。 */
   async function updateVectors() {
-    const current = await embeddingDigest();
+    const current = (await embeddingDependency()).digest;
     if (!current) {
       digest = null;
       return;
@@ -119,10 +144,10 @@ export function createShelfSearch(path, library) {
     }
     digest = current;
     const pending = db.prepare('SELECT id,title,text FROM snippets WHERE vector IS NULL ORDER BY id DESC LIMIT ?');
-    const save = db.prepare('UPDATE snippets SET vector=? WHERE id=?');
+    const save = db.prepare('UPDATE snippets SET vector=? WHERE id=? AND title=? AND text=?');
     for (let batch = pending.all(batchSize); batch.length; batch = pending.all(batchSize)) {
       const vectors = await embed(batch.map(row => row.title + '\n' + row.text));
-      for (const [index, row] of batch.entries()) save.run(vectors[index], row.id);
+      for (const [index, row] of batch.entries()) save.run(vectors[index], row.id, row.title, row.text);
     }
   }
 
@@ -177,6 +202,7 @@ export function createShelfSearch(path, library) {
     const read = db.prepare('SELECT document,title,page,text FROM snippets WHERE id=?');
     for (const [id] of [...ranking].sort((a, b) => b[1] - a[1])) {
       const row = read.get(id);
+      if (!row) continue;
       const count = perDoc.get(row.document) || 0;
       if (!only && count >= 2) continue;
       perDoc.set(row.document, count + 1);
@@ -192,5 +218,11 @@ export function createShelfSearch(path, library) {
     return { ...row, mode: digest ? 'hybrid' : 'lexical' };
   }
 
-  return { refresh, search, status };
+  async function checkDependency() {
+    const result = await embeddingDependency();
+    if (result.state === 'ready' && result.digest !== digest) void refresh().catch(() => {});
+    return { state: result.state, model, ...status() };
+  }
+
+  return { refresh, search, status, checkDependency };
 }

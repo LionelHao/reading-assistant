@@ -1,8 +1,16 @@
 import { createDiscussionPanel } from './discussion-panel.js';
+import { createShelfHome } from './shelf-home.js';
+import { createReadingMarks } from './reading-marks.js';
 
 const library = window.readingAssistant.library;
 const $ = selector => document.querySelector(selector);
-const shelf = $('.shelf');
+const shelf = $('#shelf-drawer');
+const workspace = $('#reader-view');
+const shelfShade = $('#shelf-shade');
+const openShelf = $('#open-shelf');
+const importDialog = $('#import-dialog');
+const bubble = $('#discuss-selection');
+const discussionToggle = $('#open-discussion');
 const shelfItems = $('#shelf-items');
 const importForm = $('#web-import');
 const importUrl = $('#web-url');
@@ -14,6 +22,8 @@ const readerStatus = $('#reader-status');
 const pane = $('#reading-pane');
 const empty = $('#empty-reader');
 const reader = $('#document-reader');
+const toolbarTitle = $('#current-title');
+const toolbarKind = $('#current-kind');
 const body = $('#document-body');
 const source = $('#document-source');
 const chapterControl = $('#chapter-control');
@@ -36,7 +46,109 @@ let transitioning = false;
 let pendingWeChatUrl;
 let resizeTimer;
 let readingWidth = 0;
-const discussion = createDiscussionPanel(jumpToSource);
+let feedbackTimer;
+const home = createShelfHome({
+  open: openDocument,
+  openSource: entry => jumpToSource({ ...entry.anchor, kind: 'library', document: entry.document, discussionId: entry.sessionId })
+    .catch(error => feedback(error.message, true)),
+  update: showLibrary,
+  report: feedback,
+});
+const discussion = createDiscussionPanel({
+  openSource: jumpToSource,
+  onVisibility(visible) {
+    if (visible) setDrawer(false);
+    $('#discussion-shade').hidden = !visible;
+    pane.inert = visible || !shelf.hidden;
+    bubble.hidden = true;
+  },
+  onRecorded: id => { void refreshMarks(id); },
+  sameAnchor: (saved, wanted) => marks.matches(saved, wanted),
+});
+const marks = createReadingMarks({
+  body, pane, layer: $('#discussion-marks'),
+  onOpen: (ids, from) => { void discussion.open({ ids, from }); },
+  onSelection(position) {
+    bubble.hidden = !position || discussion.visible || !shelf.hidden || transitioning;
+    if (bubble.hidden) return;
+    const { line, bounds, anchor } = position;
+    if (selection !== anchor.text) {
+      selection = anchor.text;
+      scheduleSave();
+    }
+    const rightSpace = line.right + 44 <= innerWidth;
+    bubble.style.left = Math.max(8, Math.min(innerWidth - 43, rightSpace ? line.right + 6 : line.right - 36)) + 'px';
+    const top = rightSpace ? line.top + (line.height - 36) / 2 : line.top - 40;
+    bubble.style.top = Math.max(bounds.top + 4, Math.min(bounds.bottom - 40, top)) + 'px';
+  },
+});
+
+function feedback(message, error = false) {
+  const toast = $('#app-feedback');
+  clearTimeout(feedbackTimer);
+  toast.textContent = message;
+  toast.hidden = !message;
+  toast.classList.toggle('error', error);
+  feedbackTimer = setTimeout(() => { toast.hidden = true; }, 3800);
+}
+
+function showLibrary(state) {
+  items = state.items;
+  showShelf();
+  home.setState(state);
+}
+
+function setDrawer(visible, restoreFocus = false) {
+  if (visible) discussion.close(false);
+  shelf.hidden = shelfShade.hidden = !visible;
+  openShelf.setAttribute('aria-expanded', String(visible));
+  pane.inert = visible || discussion.visible;
+  bubble.hidden = true;
+  if (visible) $('#close-shelf').focus();
+  else if (restoreFocus) openShelf.focus();
+}
+
+async function refreshMarks(id) {
+  try {
+    await marks.refresh(id);
+  } catch (error) {
+    if (current?.id === id) readerStatus.textContent = error.message;
+  }
+}
+
+async function returnToShelf() {
+  const request = ++documentRequest;
+  pageRequest += 1;
+  await savePosition();
+  if (request !== documentRequest) return;
+  transitioning = false;
+  setDrawer(false);
+  discussion.setDocument(undefined);
+  marks.setContext(undefined);
+  current = undefined;
+  workspace.hidden = true;
+  const closing = pdf;
+  pdf = null;
+  home.show(true);
+  try {
+    await closing?.close();
+    const state = await library.list();
+    if (request === documentRequest) showLibrary(state);
+  } catch (error) {
+    feedback(error.message, true);
+  }
+}
+
+function openImport(mode) {
+  for (const tab of document.querySelectorAll('[data-import-kind]')) {
+    tab.setAttribute('aria-pressed', String(tab.dataset.importKind === mode));
+  }
+  importForm.hidden = mode !== 'web';
+  chooseFiles.hidden = mode !== 'file';
+  if (!importDialog.open) importDialog.showModal();
+  if (mode === 'web') importUrl.focus();
+  else chooseFiles.focus();
+}
 
 /** 打开讨论中的书架引文或已固定到 GitHub 提交的项目笔记。 */
 async function jumpToSource(citation) {
@@ -44,11 +156,16 @@ async function jumpToSource(citation) {
     await library.openLink(citation.url);
     return;
   }
-  await openDocument(citation.document, { keepDiscussion: true });
+  await openDocument(citation.document, { keepDiscussion: discussion.visible });
   if (current?.id !== citation.document) throw new Error('无法打开引用资料。');
   if (citation.page && pdf) await showPdfPage(citation.page, citation.scroll || 0);
   else if (typeof citation.scroll === 'number') pane.scrollTop = citation.scroll;
-  const needle = citation.text.normalize('NFKC').replace(/\s+/g, '').slice(0, 45);
+  if (marks.reveal(citation)) return;
+  // 网页的重复标题会从阅读正文移除，索引片段仍可能以该标题开头。
+  const [firstLine, ...remaining] = citation.text.split(/\r?\n/u);
+  const text = current.kind === 'web' && firstLine.trim() === current.title && remaining.length
+    ? remaining.join('\n') : citation.text;
+  const needle = text.normalize('NFKC').replace(/\s+/g, '').slice(0, 45);
   if (!needle) return;
   const walker = document.createTreeWalker(body, NodeFilter.SHOW_TEXT);
   let prefix = '';
@@ -74,6 +191,7 @@ function savePosition() {
   if (!current || transitioning) return Promise.resolve();
   return library.saveLocation(current.id, {
     page: current.page, scroll: pane.scrollTop, selection,
+    progress: pane.scrollHeight > pane.clientHeight ? pane.scrollTop / (pane.scrollHeight - pane.clientHeight) * 100 : 100,
   }).catch(() => {
     readerStatus.textContent = '无法保存阅读位置';
   });
@@ -107,7 +225,7 @@ function showShelf() {
 
 /** 记录章节的位置并建立可直接跳转的目录。 */
 function showChapters(headings) {
-  chapterSelect.replaceChildren(new Option('跳转到…', ''), ...headings.map((heading, index) => {
+  chapterSelect.replaceChildren(new Option('目录', ''), ...headings.map((heading, index) => {
     const anchor = `reading-heading-${index}`;
     heading.dataset.readerAnchor = anchor;
     return new Option(heading.textContent.trim().slice(0, 90), anchor);
@@ -146,9 +264,12 @@ function showText(text) {
 /** 更换 PDF 页码并在页面可阅读后持久化位置。 */
 async function showPdfPage(value, scroll = 0) {
   if (!pdf || !current || !Number.isInteger(value)) return;
+  clearTimeout(resizeTimer);
   const id = current.id;
   const request = ++pageRequest;
   const page = Math.max(1, Math.min(value, pdf.pageCount));
+  current.pendingPdfPosition = { page, scroll };
+  marks.setContext(id, page, false);
   pageNumber.value = page;
   previous.disabled = page <= 1;
   next.disabled = page >= pdf.pageCount;
@@ -158,23 +279,43 @@ async function showPdfPage(value, scroll = 0) {
     if (request !== pageRequest || current?.id !== id) return;
     current.page = page;
     pane.scrollTop = scroll;
+    marks.setContext(id, page);
     readerStatus.textContent = `第 ${page} 页，共 ${pdf.pageCount} 页`;
     await savePosition();
   } catch {
-    if (request === pageRequest && current?.id === id) readerStatus.textContent = '无法打开该 PDF 页面。';
+    if (request === pageRequest && current?.id === id) {
+      marks.setContext(id, current.page);
+      readerStatus.textContent = '无法打开该 PDF 页面。';
+    }
+  } finally {
+    if (request === pageRequest && current?.id === id) delete current.pendingPdfPosition;
   }
 }
 
 /** 加载选中的文档，恢复它的页码和滚动位置。 */
 async function openDocument(id, { keepDiscussion = false } = {}) {
+  if (!id) return;
+  setDrawer(false);
   if (current?.id === id && !transitioning) return;
-  await savePosition();
   const request = ++documentRequest;
+  await savePosition();
+  if (request !== documentRequest) return;
+  if (!keepDiscussion) discussion.close(false);
+  marks.setContext(undefined);
+  workspace.hidden = false;
+  home.hide();
+  $('#app-feedback').hidden = true;
   pageRequest += 1;
   transitioning = true;
   const previousPdf = pdf;
   pdf = null;
   readerStatus.textContent = '正在打开资料…';
+  toolbarTitle.textContent = toolbarTitle.title = '';
+  toolbarKind.textContent = '';
+  reader.hidden = true;
+  empty.hidden = false;
+  discussionToggle.disabled = true;
+  chapterControl.hidden = pdfControls.hidden = true;
   try {
     await previousPdf?.close();
     const contents = await library.get(id);
@@ -188,16 +329,22 @@ async function openDocument(id, { keepDiscussion = false } = {}) {
     body.replaceChildren();
     chapterControl.hidden = true;
     pdfControls.hidden = true;
-    $('#current-kind').textContent = labels[item.kind];
+    toolbarTitle.textContent = toolbarTitle.title = item.title;
+    toolbarKind.textContent = labels[item.kind];
     $('#document-title').textContent = item.title;
     source.replaceChildren();
     showShelf();
 
     if (item.kind === 'web') {
-      const link = document.createElement('a');
-      link.href = item.source;
-      link.textContent = new URL(item.source).hostname;
-      source.append(link);
+      try {
+        const url = new URL(item.source);
+        const link = document.createElement('a');
+        link.href = url.href;
+        link.textContent = url.hostname;
+        source.append(link);
+      } catch {
+        source.textContent = '网页';
+      }
       if (item.byline) source.append(` · ${item.byline}`);
       body.innerHTML = contents.body.html;
       const firstTitle = body.querySelector('h1, h2');
@@ -225,12 +372,18 @@ async function openDocument(id, { keepDiscussion = false } = {}) {
     if (!pdf) readerStatus.textContent = '';
     transitioning = false;
     discussion.setDocument(item, keepDiscussion);
+    if (!pdf) marks.setContext(id);
+    void refreshMarks(id);
+    if (!keepDiscussion) $('#document-title').focus({ preventScroll: true });
     await savePosition();
   } catch (error) {
     if (request !== documentRequest) return;
     transitioning = false;
     current = undefined;
     discussion.setDocument(undefined);
+    marks.setContext(undefined);
+    toolbarTitle.textContent = toolbarTitle.title = '';
+    toolbarKind.textContent = '';
     reader.hidden = true;
     empty.hidden = false;
     readerStatus.textContent = error.message || '无法打开资料。';
@@ -247,7 +400,6 @@ async function runImports(entries, importer, progress = '正在导入…') {
   verifyWeChat.hidden = true;
   pendingWeChatUrl = undefined;
   const errors = [];
-  let latest;
   let imported = 0;
   let duplicates = 0;
   try {
@@ -260,23 +412,27 @@ async function runImports(entries, importer, progress = '正在导入…') {
           if (code === 'WECHAT_VERIFICATION_REQUIRED') pendingWeChatUrl = entry;
           continue;
         }
-        latest = data.item;
         if (data.duplicate) duplicates += 1;
         else imported += 1;
       } catch (error) {
         errors.push(error.message);
       }
     }
-    if (latest) {
-      ({ items } = await library.list());
-      showShelf();
-      await openDocument(latest.id);
+    if (imported || duplicates) {
+      showLibrary(await library.list());
+      if (workspace.hidden) home.clearFilters();
     }
     const outcome = [imported && `已导入 ${imported} 份资料`, duplicates && `${duplicates} 份资料已在书架`,
       errors.length && errors.join(' ')].filter(Boolean);
     report(outcome.join('。'), errors.length > 0);
+    if (!errors.length && outcome.length) {
+      importDialog.close();
+      importUrl.value = '';
+      feedback(outcome.join('。'));
+    } else if (!importDialog.open && outcome.length) feedback(outcome.join('。'), true);
   } catch (error) {
     report(error.message, true);
+    if (!importDialog.open) feedback(error.message, true);
   } finally {
     importing = false;
     importWeb.disabled = false;
@@ -292,6 +448,38 @@ async function importWebArticle(url) {
   report('正在通过微信窗口打开原文。如有验证提示，请在微信页面操作。');
   return library.verifyWeChat(url);
 }
+
+for (const button of document.querySelectorAll('[data-import]')) {
+  button.addEventListener('click', () => openImport('web'));
+}
+for (const tab of document.querySelectorAll('[data-import-kind]')) {
+  tab.addEventListener('click', () => openImport(tab.dataset.importKind));
+}
+$('#close-import').addEventListener('click', () => importDialog.close());
+openShelf.addEventListener('click', () => setDrawer(shelf.hidden, !shelf.hidden));
+$('#close-shelf').addEventListener('click', () => setDrawer(false, true));
+shelfShade.addEventListener('click', () => setDrawer(false, true));
+$('#back-to-shelf').addEventListener('click', () => void returnToShelf());
+document.addEventListener('keydown', event => {
+  if (event.key !== 'Escape' || document.querySelector('dialog[open]')) return;
+  if (!shelf.hidden) setDrawer(false, true);
+  else if (discussion.visible) discussion.close();
+});
+function openDiscussion(from, useSelection) {
+  const anchor = useSelection ? marks.navigatorAnchor() : undefined;
+  window.getSelection()?.removeAllRanges();
+  void discussion.open({ from, anchor });
+}
+for (const button of [bubble, discussionToggle]) {
+  button.addEventListener('pointerdown', event => {
+    if (marks.navigatorAnchor()) event.preventDefault();
+  });
+}
+bubble.addEventListener('click', () => openDiscussion(discussionToggle, true));
+discussionToggle.addEventListener('click', () => {
+  if (discussion.visible) discussion.close();
+  else openDiscussion(discussionToggle, true);
+});
 
 importForm.addEventListener('submit', event => {
   event.preventDefault();
@@ -317,16 +505,18 @@ chooseFiles.addEventListener('click', async () => {
 window.addEventListener('dragover', event => {
   if (!event.dataTransfer.types.includes('Files')) return;
   event.preventDefault();
-  shelf.classList.add('dropping');
+  document.body.classList.add('dropping');
 });
 window.addEventListener('dragleave', event => {
-  if (!event.relatedTarget) shelf.classList.remove('dropping');
+  if (!event.relatedTarget) document.body.classList.remove('dropping');
 });
 window.addEventListener('drop', event => {
   if (!event.dataTransfer.files.length) return;
   event.preventDefault();
-  shelf.classList.remove('dropping');
+  document.body.classList.remove('dropping');
   const paths = [...event.dataTransfer.files].map(library.filePath).filter(Boolean);
+  if (!paths.length || importing) return;
+  openImport('file');
   void runImports(paths, library.addFile);
 });
 shelfItems.addEventListener('click', event => {
@@ -364,25 +554,16 @@ new ResizeObserver(entries => {
   clearTimeout(resizeTimer);
   if (pdf && current && !transitioning) {
     resizeTimer = setTimeout(() => {
-      if (pdf && current && !transitioning) void showPdfPage(current.page, pane.scrollTop);
+      if (pdf && current && !transitioning) {
+        const position = current.pendingPdfPosition || { page: current.page, scroll: pane.scrollTop };
+        void showPdfPage(position.page, position.scroll);
+      }
     }, 80);
   }
 }).observe(body);
-document.addEventListener('selectionchange', () => {
-  const selected = window.getSelection();
-  const text = selected?.toString().trim();
-  if (!text || !body.contains(selected.anchorNode) || !body.contains(selected.focusNode)) return;
-  selection = text;
-  readerStatus.textContent = `已选择 ${text.length} 个字符`;
-  discussion.select({ text, page: current?.kind === 'pdf' ? current.page : null, scroll: pane.scrollTop });
-  void savePosition();
-});
-
 try {
   const state = await library.list();
-  items = state.items;
-  showShelf();
-  if (state.active && items.some(item => item.id === state.active)) await openDocument(state.active);
+  showLibrary(state);
   if (state.weChatRetryUrl) {
     importUrl.value = state.weChatRetryUrl;
     pendingWeChatUrl = state.weChatRetryUrl;
@@ -390,5 +571,7 @@ try {
     report('上次打开的是微信的访问验证页。请完成验证后导入文章。', true);
   }
 } catch (error) {
-  report(error.message, true);
+  feedback(error.message, true);
+} finally {
+  home.show(false);
 }

@@ -8,6 +8,12 @@ async function libraryCall(channel, ...args) {
 }
 
 contextBridge.exposeInMainWorld('readingAssistant', {
+  settings: {
+    model: () => libraryCall('settings:model'),
+    saveModel: input => libraryCall('settings:save-model', input),
+    testModel: () => libraryCall('settings:test-model'),
+    dependencies: () => libraryCall('settings:dependencies'),
+  },
   discussion: {
     create: (id, anchor) => libraryCall('discussion:create', id, anchor),
     list: id => libraryCall('discussion:list', id),
@@ -15,8 +21,8 @@ contextBridge.exposeInMainWorld('readingAssistant', {
     cancel: id => libraryCall('discussion:cancel', id),
     indexStatus: () => libraryCall('discussion:index-status'),
     propose: id => libraryCall('discussion:propose', id),
-    respond: (id, proposalId, project, approved) =>
-      libraryCall('discussion:respond', id, proposalId, project, approved),
+    respond: (id, proposalId, approved) =>
+      libraryCall('discussion:respond', id, proposalId, approved),
     ask: async (id, prompt, retryOf, onUpdate) => {
       const requestId = globalThis.crypto.randomUUID();
       /** 将属于本次请求的对话进度交给页面。 */
@@ -33,14 +39,17 @@ contextBridge.exposeInMainWorld('readingAssistant', {
   },
   sync: {
     status: focus => libraryCall('sync:status', focus),
+    viewpoints: () => libraryCall('sync:viewpoints'),
     projects: () => libraryCall('sync:projects'),
-    configure: (enabled, project) => libraryCall('sync:configure', enabled, project),
+    configure: enabled => libraryCall('sync:configure', enabled),
     retry: () => libraryCall('sync:retry'),
   },
   library: {
     list: () => libraryCall('library:list'),
     get: id => libraryCall('library:get', id),
     saveLocation: (id, location) => libraryCall('library:save', id, location),
+    setStarred: (id, starred) => libraryCall('library:star', id, starred),
+    remove: id => libraryCall('library:remove', id),
     addWeb: url => ipcRenderer.invoke('library:web', url),
     verifyWeChat: url => ipcRenderer.invoke('library:wechat', url),
     chooseFiles: () => libraryCall('library:choose'),

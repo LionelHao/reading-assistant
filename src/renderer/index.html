@@ -9,56 +9,108 @@
     <script src="./index.js" defer></script>
     <script type="module" src="./shelf.js"></script>
     <script type="module" src="./sync-panel.js"></script>
+    <script type="module" src="./settings-panel.js"></script>
   </head>
   <body>
-    <aside class="shelf" aria-label="书架">
-      <header class="shelf-header">
-        <p class="app-title">阅读助理</p>
-        <h1>书架</h1>
+    <div id="shelf-home" hidden>
+      <header class="home-toolbar">
+        <div class="app-title"><span class="app-mark" aria-hidden="true">阅</span>阅读助理</div>
+        <div class="reader-actions">
+          <button id="open-settings" type="button" data-open-settings>设置</button>
+          <button class="primary" type="button" data-import>＋ 导入资料</button>
+        </div>
       </header>
-      <form id="web-import" class="web-import">
-        <label for="web-url">添加网页文章</label>
-        <input id="web-url" type="url" placeholder="粘贴网页链接" required>
-        <button id="import-web" type="submit" class="primary">导入网页</button>
-      </form>
-      <button id="choose-files" class="file-import" type="button">
-        <span>导入 TXT 或 PDF</span>
-        <small>也可拖入文件</small>
-      </button>
-      <p id="shelf-status" role="status" aria-live="polite"></p>
-      <button id="verify-wechat" type="button" hidden>打开微信验证窗口</button>
+      <main class="home-content" id="home-scroll" aria-labelledby="shelf-title">
+        <div class="home-inner">
+          <h1 id="shelf-title" tabindex="-1">我的书架</h1>
+          <p id="library-count" role="status"></p>
+          <section class="continue-card" id="continue-card" aria-labelledby="continue-title" hidden>
+            <p>上次阅读</p>
+            <h2 id="continue-title"></h2>
+            <p id="continue-position"></p>
+            <button id="continue-reading" type="button">继续阅读 →</button>
+          </section>
+          <div class="shelf-tools">
+            <div class="shelf-filters" role="group" aria-label="筛选书架">
+              <button type="button" data-filter="all" aria-pressed="true">全部</button>
+              <button type="button" data-filter="web" aria-pressed="false">网页</button>
+              <button type="button" data-filter="txt" aria-pressed="false">TXT</button>
+              <button type="button" data-filter="pdf" aria-pressed="false">PDF</button>
+              <button type="button" data-filter="starred" aria-pressed="false">☆ 已标星</button>
+            </div>
+            <input id="shelf-search" type="search" aria-label="搜索书架" placeholder="搜索书名或作者">
+          </div>
+          <div id="book-grid" class="book-grid"></div>
+          <div id="shelf-empty" class="shelf-empty" hidden>
+            <p id="shelf-empty-message"></p>
+            <button class="primary" type="button" data-import id="import-empty">＋ 导入资料</button>
+          </div>
+          <section class="shelf-viewpoints" aria-labelledby="viewpoints-title">
+            <h2 id="viewpoints-title">阅读观点</h2>
+            <p id="viewpoints-status" role="status">授权提炼的观点会显示在这里。</p>
+            <div id="viewpoints-list"></div>
+          </section>
+        </div>
+      </main>
+    </div>
+
+    <button id="shelf-shade" class="shelf-shade" type="button" tabindex="-1" aria-label="收起书架侧栏" hidden></button>
+    <aside id="shelf-drawer" class="shelf" aria-labelledby="drawer-title" tabindex="-1" hidden>
+      <header class="settings-header">
+        <h2 id="drawer-title">书架侧栏</h2>
+        <button id="close-shelf" class="reader-icon-button" type="button" aria-label="收起书架侧栏" title="收起书架侧栏">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg>
+        </button>
+      </header>
+      <button class="primary" type="button" data-import>＋ 导入资料</button>
       <nav id="shelf-items" aria-label="全部资料"></nav>
       <details id="knowledge-sync">
         <summary>知识库同步</summary>
-        <label class="sync-project">
-          <span>新资料归入</span>
-          <select id="sync-project" aria-label="资料归属项目"></select>
-        </label>
+        <p id="sync-destination" hidden><strong id="sync-repository"></strong><br>书籍 <code id="sync-books"></code><br>观点 <code id="sync-viewpoints"></code></p>
         <div class="sync-actions">
-          <button id="sync-projects" type="button">读取项目</button>
-          <button id="sync-configure" type="button">启用文本同步</button>
+          <button id="sync-projects" type="button">检查连接</button>
+          <button id="sync-configure" type="button">启用资料与讨论同步</button>
           <button id="sync-retry" type="button" hidden>重试待同步</button>
         </div>
-        <p id="sync-feedback" role="status">启用后，书架已有资料和新导入资料的全文将同步到私有知识库。</p>
+        <p id="sync-feedback" role="status">启用后，资料全文和逐轮讨论都会写入各自的书籍目录。</p>
         <div id="sync-jobs"></div>
       </details>
+      <button type="button" data-open-settings>设置</button>
     </aside>
 
-    <main class="workspace">
+    <main class="workspace" id="reader-view" hidden>
       <header class="reader-toolbar">
-        <span id="current-kind" class="current-kind">阅读区</span>
-        <label id="chapter-control" class="chapters" hidden>
-          <span>目录</span>
-          <select id="chapter-select" aria-label="跳转目录"></select>
-        </label>
-        <div id="pdf-controls" class="pdf-controls" hidden>
-          <button id="previous-page" type="button" aria-label="上一页">←</button>
-          <label for="page-number" class="sr-only">PDF 页码</label>
-          <input id="page-number" inputmode="numeric" type="number" min="1" value="1">
-          <span id="page-total"></span>
-          <button id="next-page" type="button" aria-label="下一页">→</button>
+        <div class="reader-actions reader-navigation">
+          <button id="back-to-shelf" class="reader-icon-button" type="button" aria-label="返回书架" title="返回书架">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5h4v15H3zM7 3h4v17H7zM13 6l4-1 4 14-4 1zM3 9h4m0-2h4"/></svg>
+          </button>
+          <button id="open-shelf" class="reader-icon-button" type="button" aria-label="书架侧栏" title="书架侧栏" aria-controls="shelf-drawer" aria-expanded="false">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="2"/><path d="M9.5 4.5v15M5.8 9h1m-1 3h1"/></svg>
+          </button>
         </div>
-        <button id="open-discussion" type="button" disabled>讨论</button>
+        <div class="reader-context" aria-hidden="true">
+          <span id="current-title" class="current-title"></span>
+          <span id="current-kind" class="current-kind"></span>
+        </div>
+        <div class="reader-actions reader-tools">
+          <label id="chapter-control" class="chapters" hidden>
+            <select id="chapter-select" aria-label="跳转目录" title="跳转目录"></select>
+          </label>
+          <div id="pdf-controls" class="pdf-controls" hidden>
+            <button id="previous-page" class="reader-icon-button" type="button" aria-label="上一页" title="上一页">
+              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg>
+            </button>
+            <label for="page-number" class="sr-only">PDF 页码</label>
+            <input id="page-number" inputmode="numeric" type="number" min="1" value="1">
+            <span id="page-total"></span>
+            <button id="next-page" class="reader-icon-button" type="button" aria-label="下一页" title="下一页">
+              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>
+            </button>
+          </div>
+          <button id="open-discussion" class="reader-icon-button" type="button" aria-label="讨论" title="讨论" aria-controls="discussion-panel" aria-expanded="false" disabled>
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path id="reader-chat-icon" d="M7 4h10a3.5 3.5 0 0 1 3.5 3.5v6A3.5 3.5 0 0 1 17 17h-5.5L6 21v-4.1a3.5 3.5 0 0 1-2.5-3.4v-6A3.5 3.5 0 0 1 7 4Zm1.5 6.5h.01m3.49 0h.01m3.49 0h.01"/></svg>
+          </button>
+        </div>
       </header>
 
       <div id="reading-pane" class="reading-pane" tabindex="0" aria-label="资料正文">
@@ -68,21 +120,26 @@
         </section>
         <section id="document-reader" hidden>
           <header class="document-header">
-            <h2 id="document-title"></h2>
+            <h2 id="document-title" tabindex="-1"></h2>
             <p id="document-source"></p>
           </header>
           <article id="document-body"></article>
+          <div id="discussion-marks"></div>
         </section>
       </div>
+      <button id="discussion-shade" class="shelf-shade" type="button" tabindex="-1" aria-label="收起讨论" hidden></button>
       <aside id="discussion-panel" class="discussion-panel" aria-label="选区讨论" hidden>
         <header class="discussion-header">
           <h2>选区讨论</h2>
-          <button id="close-discussion" type="button" aria-label="收起讨论">收起</button>
+          <button id="close-discussion" class="reader-icon-button" type="button" aria-label="收起讨论" title="收起讨论">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg>
+          </button>
         </header>
         <label id="discussion-history-control" class="discussion-history" hidden>
           <span>历史讨论</span>
           <select id="discussion-history" aria-label="历史讨论"></select>
         </label>
+        <button id="discuss-document" type="button" hidden>讨论整份资料</button>
         <blockquote id="discussion-anchor" hidden></blockquote>
         <button id="discussion-origin" type="button" hidden>回到原文选区</button>
         <div id="discussion-messages" class="discussion-messages" aria-live="polite"></div>
@@ -97,16 +154,13 @@
         </form>
         <section id="archive-proposal" hidden>
           <p id="archive-caption"></p>
-          <label id="archive-project-label">归档项目
-            <select id="archive-project" aria-label="归档项目"></select>
-          </label>
           <div class="discussion-actions">
             <button id="archive-approve" type="button" class="primary">同意提炼并归档</button>
             <button id="archive-decline" type="button">暂不保存</button>
             <button id="archive-link" type="button" hidden>查看 GitHub</button>
           </div>
         </section>
-        <button id="offer-archive" type="button" hidden>保存为项目观点…</button>
+        <button id="offer-archive" type="button" hidden>保存为观点…</button>
       </aside>
       <footer class="workspace-footer">
         <span id="reader-status" role="status" aria-live="polite"></span>
@@ -132,5 +186,73 @@
         </details>
       </footer>
     </main>
+    <button id="discuss-selection" class="reader-icon-button" type="button" aria-label="和 AI 讨论选区" title="和 AI 讨论选区" hidden>
+      <svg aria-hidden="true" viewBox="0 0 24 24"><use href="#reader-chat-icon"/></svg>
+    </button>
+    <div id="book-menu" class="book-menu" role="group" aria-label="资料操作" hidden>
+      <button type="button" id="star-book"></button>
+      <button type="button" id="delete-book" class="danger">删除资料…</button>
+    </div>
+    <dialog id="delete-dialog" class="action-dialog" aria-labelledby="delete-title" aria-describedby="delete-description">
+      <header class="settings-header"><h2 id="delete-title">删除这份资料？</h2></header>
+      <p id="delete-name"></p>
+      <p id="delete-description">将从本机书架移除这份资料和阅读位置。</p>
+      <p id="delete-error" role="alert" hidden></p>
+      <div class="dialog-actions">
+        <button type="button" id="cancel-delete" autofocus>取消</button>
+        <button type="button" id="confirm-delete" class="danger-solid">删除资料</button>
+      </div>
+    </dialog>
+    <dialog id="import-dialog" class="action-dialog" aria-labelledby="import-title">
+      <header class="settings-header">
+        <h2 id="import-title">导入资料</h2>
+        <button id="close-import" type="button" aria-label="关闭导入">×</button>
+      </header>
+      <div class="shelf-filters import-tabs" role="group" aria-label="导入方式">
+        <button type="button" data-import-kind="web" aria-pressed="true">网页链接</button>
+        <button type="button" data-import-kind="file" aria-pressed="false">本地文件</button>
+      </div>
+      <form id="web-import" class="web-import">
+        <label for="web-url">文章链接</label>
+        <input id="web-url" type="url" placeholder="https://" required>
+        <button id="import-web" type="submit" class="primary">导入网页</button>
+      </form>
+      <button id="choose-files" class="file-import" type="button" hidden>
+        <span>选择 TXT 或 PDF</span>
+        <small>可以多选，也可拖入文件</small>
+      </button>
+      <p id="shelf-status" role="status" aria-live="polite"></p>
+      <button id="verify-wechat" type="button" hidden>打开微信验证窗口</button>
+    </dialog>
+    <div id="app-feedback" class="app-feedback" role="status" hidden></div>
+    <dialog id="settings-dialog" aria-labelledby="settings-title">
+      <header class="settings-header">
+        <h2 id="settings-title">设置</h2>
+        <button id="close-settings" type="button">关闭</button>
+      </header>
+      <form id="settings-model-form">
+        <h3>模型连接</h3>
+        <label for="settings-base-url">服务地址</label>
+        <input id="settings-base-url" type="url" required spellcheck="false">
+        <label for="settings-model-name">模型名称</label>
+        <input id="settings-model-name" type="text" required spellcheck="false">
+        <label for="settings-api-key">API 密钥</label>
+        <input id="settings-api-key" type="password" autocomplete="off" spellcheck="false">
+        <p id="settings-key-status" class="settings-note"></p>
+        <div class="form-actions">
+          <button id="settings-save-model" type="submit" class="primary">保存配置</button>
+          <button id="settings-test-model" type="button" disabled>测试已保存的连接</button>
+        </div>
+        <p id="settings-model-status" class="settings-note" role="status" aria-live="polite"></p>
+      </form>
+      <section class="settings-dependencies" aria-labelledby="dependencies-title">
+        <div class="settings-header">
+          <h3 id="dependencies-title">运行依赖</h3>
+          <button id="settings-check-dependencies" type="button">检查依赖</button>
+        </div>
+        <p id="settings-dependencies-status" class="settings-note" role="status"></p>
+        <dl id="settings-dependency-results" aria-live="polite"></dl>
+      </section>
+    </dialog>
   </body>
 </html>

@@ -1,5 +1,6 @@
 const discussion = window.readingAssistant.discussion;
 const openButton = document.querySelector('#open-discussion');
+const fullDocument = document.querySelector('#discuss-document');
 const closeButton = document.querySelector('#close-discussion');
 const panel = document.querySelector('#discussion-panel');
 const history = document.querySelector('#discussion-history');
@@ -14,8 +15,6 @@ const ask = document.querySelector('#ask-discussion');
 const cancel = document.querySelector('#stop-discussion');
 const archive = document.querySelector('#archive-proposal');
 const archiveCaption = document.querySelector('#archive-caption');
-const archiveProjectLabel = document.querySelector('#archive-project-label');
-const archiveProject = document.querySelector('#archive-project');
 const archiveApprove = document.querySelector('#archive-approve');
 const archiveDecline = document.querySelector('#archive-decline');
 const archiveLink = document.querySelector('#archive-link');
@@ -23,15 +22,15 @@ const offerArchive = document.querySelector('#offer-archive');
 const states = { failed: '生成失败', cancelled: '已停止', interrupted: '上次生成中断', streaming: '正在回复' };
 
 /** 让历史讨论和当前选区共用同一对话面板。 */
-export function createDiscussionPanel(openSource) {
+export function createDiscussionPanel({ openSource, onVisibility, onRecorded, sameAnchor }) {
   let documentId;
-  let selection;
+  let trigger;
+  let creating = false;
   let session;
   let generation = 0;
   const running = new Set();
   let syncState;
   let focusedArchive;
-  let shownProposal;
   let changingArchive = false;
 
   /** 通过普通文本显示回复，点击真实编号对应的来源卡片回查。 */
@@ -91,19 +90,23 @@ export function createDiscussionPanel(openSource) {
   function render() {
     const follow = messages.scrollHeight - messages.scrollTop - messages.clientHeight < 120;
     const previousScroll = messages.scrollTop;
-    quote.hidden = !session;
-    origin.hidden = !session;
+    const hasQuote = Boolean(session?.anchor.text);
+    quote.hidden = !hasQuote;
+    origin.hidden = !hasQuote;
+    fullDocument.hidden = Boolean(session);
     form.hidden = !session;
-    quote.textContent = session?.anchor.text || '';
+    quote.textContent = hasQuote ? (session.anchor.page ? '第 ' + session.anchor.page + ' 页 · ' : '') + session.anchor.text : '';
+    panel.querySelector('h2').textContent = hasQuote ? '选区讨论' : session ? '全文讨论' : '讨论历史';
+    prompt.placeholder = hasQuote ? '围绕这段原文提问' : '围绕整份资料提问';
     const active = session && running.has(session.id);
-    ask.disabled = Boolean(active);
+    ask.disabled = creating || Boolean(active);
     cancel.hidden = !active;
     messages.replaceChildren(...(session?.turns || []).map(renderTurn));
     messages.scrollTop = follow ? messages.scrollHeight : previousScroll;
     renderArchive();
   }
 
-  /** 显示明确的授权范围和项目，已授权任务随后显示回读状态。 */
+  /** 显示授权范围和归档位置，已授权任务随后显示回读状态。 */
   function renderArchive() {
     const proposal = session?.proposal;
     const offered = proposal?.state === 'offered';
@@ -115,29 +118,21 @@ export function createDiscussionPanel(openSource) {
     }
     archive.hidden = !offered && !approved;
     offerArchive.hidden = !session?.turns.length || Boolean(offered) || running.has(session?.id);
-    archiveProjectLabel.hidden = !offered;
     archiveApprove.hidden = archiveDecline.hidden = !offered;
     archiveLink.hidden = true;
     if (offered) {
-      const options = ['', ...(syncState?.projects || [])];
-      if (options.join('\n') !== [...archiveProject.options].map(option => option.value).join('\n')) {
-        archiveProject.replaceChildren(new Option('选择项目…', ''), ...options.slice(1).map(project => new Option(project, project)));
-      }
-      if (shownProposal !== proposal.id || !archiveProject.value) {
-        const hint = options.find(value => value && value.toLowerCase() === proposal.projectHint.toLowerCase());
-        archiveProject.value = hint || syncState?.project || '';
-      }
-      shownProposal = proposal.id;
       const through = session.turns.findIndex(turn => turn.id === proposal.through) + 1;
       const range = through === 1 ? '第 1 轮' : `第 1 至第 ${through} 轮`;
-      archiveCaption.textContent = `将${range}讨论提炼为观点，和完整讨论一起归档。` +
+      const destination = syncState?.viewpointsFolder;
+      archiveCaption.textContent = `将${range}讨论提炼为观点${destination ? '，保存到 ' + destination : ''}。完整讨论归入当前资料的目录。` +
         (syncState?.enabled ? '' : '请先启用知识库同步。');
-      archiveApprove.disabled = changingArchive || !archiveProject.value || !syncState?.enabled;
+      archiveApprove.disabled = changingArchive || !syncState?.enabled;
       archiveDecline.disabled = changingArchive;
     } else if (approved) {
       const job = syncState?.jobs.find(item => item.id === proposal.jobId);
       const labels = { queued: '待处理', working: '正在处理', failed: '失败，可在知识库同步中重试', review: '待 GitHub 合入', published: '已归档' };
-      archiveCaption.textContent = `${proposal.project} · ${labels[job?.status] || '待同步'}`;
+      archiveCaption.textContent = [proposal.project || syncState?.viewpointsFolder, labels[job?.status] || '待同步']
+        .filter(Boolean).join(' · ');
       archiveLink.hidden = !job?.receipt?.url;
     }
   }
@@ -149,7 +144,7 @@ export function createDiscussionPanel(openSource) {
     changingArchive = true;
     renderArchive();
     try {
-      const next = await discussion.respond(id, session.proposal.id, archiveProject.value, approved);
+      const next = await discussion.respond(id, session.proposal.id, approved);
       if (session?.id === id) {
         session = next;
         syncState = await window.readingAssistant.sync.status(next.proposal?.jobId);
@@ -164,61 +159,79 @@ export function createDiscussionPanel(openSource) {
   }
 
   /** 更新历史菜单并保留当前线程。 */
-  async function loadHistory(openLatest = false) {
-    const owner = documentId;
-    const version = generation;
-    if (!owner) return;
-    const records = await discussion.list(owner);
-    if (generation !== version || documentId !== owner) return;
-    history.replaceChildren(new Option('选择历史讨论…', ''), ...records.map(record =>
-      new Option(record.anchor.text.slice(0, 56), record.id)));
-    historyControl.hidden = records.length === 0;
+  function renderHistory(records, ids) {
+    const saved = records.filter(record => record.turns && (!ids || ids.includes(record.id)));
+    history.replaceChildren(new Option('选择历史讨论…', ''), ...saved.map(record =>
+      new Option(record.anchor.text.slice(0, 56) || '全文讨论', record.id)));
+    historyControl.hidden = saved.length === 0;
     history.value = session?.id || '';
-    if (!session && openLatest && records.length) await showSession(records[0].id);
   }
 
   /** 载入已保存的消息并恢复原始选区。 */
-  async function showSession(id) {
-    const version = generation;
+  async function showSession(id, version = ++generation) {
     const saved = await discussion.get(id);
     if (generation !== version) return;
     session = saved;
+    prompt.value = '';
     history.value = session.id;
     status.textContent = '';
     render();
     messages.scrollTop = messages.scrollHeight;
   }
 
-  /** 新选区从原文发起，相同页及选区可以回到已有讨论。 */
-  async function open() {
-    if (!documentId) return;
-    panel.hidden = false;
-    if (session && session.document !== documentId) {
-      session = undefined;
-      render();
+  function close(restoreFocus = true) {
+    if (panel.hidden) return;
+    generation += 1;
+    panel.hidden = true;
+    openButton.setAttribute('aria-expanded', 'false');
+    onVisibility(false);
+    if (restoreFocus) {
+      const target = trigger?.isConnected && !trigger.hidden ? trigger : openButton;
+      target.focus({ preventScroll: true });
     }
+  }
+
+  /** 首次提问前只预览选区。只有真实消息才形成书架标记。 */
+  async function open({ anchor, ids, from = openButton } = {}) {
+    if (!documentId) return;
+    const owner = documentId;
+    const version = ++generation;
+    trigger = from;
+    panel.hidden = false;
+    openButton.setAttribute('aria-expanded', 'true');
+    onVisibility(true);
+    session = undefined;
+    prompt.value = '';
+    historyControl.hidden = true;
+    status.textContent = '正在读取讨论…';
+    render();
+    fullDocument.hidden = true;
+    closeButton.focus();
     try {
-      if (selection) {
-        const version = generation;
-        const records = await discussion.list(documentId);
+      const records = await discussion.list(owner);
+      if (generation !== version) return;
+      renderHistory(records, ids?.length > 1 ? ids : undefined);
+      const matching = anchor ? records.find(record => sameAnchor(record.anchor, anchor)) :
+        ids?.length === 1 ? records.find(record => record.id === ids[0]) : undefined;
+      if (matching) {
+        await showSession(matching.id, version);
         if (generation !== version) return;
-        const matching = records.find(record => record.anchor.text === selection.text &&
-          record.anchor.page === selection.page && Math.abs(record.anchor.scroll - selection.scroll) < 150);
-        if (matching) await showSession(matching.id);
-        else {
-          const created = await discussion.create(documentId, selection);
-          if (generation !== version) return;
-          session = created;
-          render();
-        }
-        await loadHistory();
+        if (anchor) prompt.focus();
+        else origin.focus();
+      } else if (anchor) {
+        session = { document: owner, anchor, turns: [] };
+        status.textContent = '发出第一条问题后，原文会留下讨论标记。';
+        render();
         prompt.focus();
       } else {
-        await loadHistory(true);
-        if (!session) status.textContent = '在正文中圈选一段文字，就能开始讨论。';
+        status.textContent = ids?.length > 1 ? '这段原文关联多条讨论，请选择要查看的一条。'
+          : '从历史中选择讨论，或圈选正文开始新讨论。';
+        render();
+        fullDocument.hidden = Boolean(ids);
+        if (ids?.length > 1) history.focus();
       }
     } catch (error) {
-      status.textContent = error.message;
+      if (generation === version) status.textContent = error.message;
     }
   }
 
@@ -233,13 +246,41 @@ export function createDiscussionPanel(openSource) {
 
   /** 提交后用持久化的更新替换该轮，切换会话时旧请求继续独立进行。 */
   async function send(text, retryOf) {
-    if (!session || !text.trim() || running.has(session.id)) return;
-    const id = session.id;
+    if (!session || !text.trim() || creating || running.has(session.id)) return;
+    const draft = session;
+    const owner = session.document;
+    const version = generation;
+    let sentSession = session;
+    if (!draft.id) {
+      creating = true;
+      render();
+      try {
+        sentSession = await discussion.create(owner, draft.anchor);
+        if (session === draft) session = sentSession;
+      } catch (error) {
+        if (generation === version) {
+          status.textContent = error.message;
+          prompt.value = text;
+        }
+        return;
+      } finally {
+        creating = false;
+        render();
+      }
+    }
+    const id = sentSession.id;
+    let recorded = sentSession.turns.length > 0;
     running.add(id);
-    status.textContent = '正在读取当前资料…';
-    render();
+    if (session?.id === id) {
+      status.textContent = '正在读取当前资料…';
+      render();
+    }
     try {
       const result = await discussion.ask(id, text, retryOf, update => {
+        if (update.type === 'turn' && !recorded) {
+          recorded = true;
+          onRecorded(owner);
+        }
         if (session?.id !== id) return;
         if (update.type === 'progress') {
           status.textContent = update.message;
@@ -252,6 +293,10 @@ export function createDiscussionPanel(openSource) {
         render();
       });
       if (session?.id === id) session = result;
+      if (generation === version && documentId === owner && !panel.hidden) {
+        const records = await discussion.list(owner);
+        if (generation === version) renderHistory(records);
+      }
     } catch (error) {
       if (session?.id === id) status.textContent = error.message;
     } finally {
@@ -260,18 +305,22 @@ export function createDiscussionPanel(openSource) {
     }
   }
 
-  openButton.addEventListener('click', () => void open());
-  closeButton.addEventListener('click', () => { panel.hidden = true; });
+  closeButton.addEventListener('click', () => close());
+  document.querySelector('#discussion-shade').addEventListener('click', () => close());
   origin.addEventListener('click', () => {
-    if (session) void goToSource({ kind: 'library', document: session.document, ...session.anchor });
+    if (!session) return;
+    const source = { kind: 'library', document: session.document, ...session.anchor, discussionId: session.id };
+    close(false);
+    void goToSource(source);
   });
   history.addEventListener('change', () => {
     if (history.value) void showSession(history.value).catch(error => { status.textContent = error.message; });
   });
+  fullDocument.addEventListener('click', () => void open({ anchor: { scope: 'document' } }));
   form.addEventListener('submit', event => {
     event.preventDefault();
     const text = prompt.value.trim();
-    if (!text || !session || running.has(session.id)) return;
+    if (!text || !session || creating || running.has(session.id)) return;
     prompt.value = '';
     void send(text, undefined);
   });
@@ -291,7 +340,6 @@ export function createDiscussionPanel(openSource) {
       status.textContent = error.message;
     }
   });
-  archiveProject.addEventListener('change', renderArchive);
   archiveApprove.addEventListener('click', () => void respondArchive(true));
   archiveDecline.addEventListener('click', () => void respondArchive(false));
   archiveLink.addEventListener('click', () => {
@@ -304,24 +352,20 @@ export function createDiscussionPanel(openSource) {
   });
 
   return {
-    /** 进入另一份资料时切换历史列表，点击引用时继续显示原会话。 */
+    open,
+    close,
+    get visible() { return !panel.hidden; },
+    /** 点击引用时继续显示原会话，正常选书时关闭讨论。 */
     setDocument(item, keepThread = false) {
       generation += 1;
       documentId = item?.id;
-      selection = undefined;
-      openButton.textContent = '讨论';
       openButton.disabled = !documentId;
       if (keepThread) return;
+      close(false);
       session = undefined;
       status.textContent = '';
       historyControl.hidden = true;
-      panel.hidden = true;
       render();
-    },
-    /** 从页面选择事件更新讨论入口，不改变已打开的讨论内容。 */
-    select(anchor) {
-      selection = anchor;
-      openButton.textContent = anchor ? '讨论选区' : '讨论';
     },
   };
 }

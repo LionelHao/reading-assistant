@@ -8,6 +8,12 @@ import sys
 from brainrag import index
 
 
+def has_evidence(body):
+    """Ignore chunks that contain only Markdown front matter."""
+    metadata = re.match(r"\A---[^\S\n]*\n.*?^---[^\S\n]*(?:\n|\Z)", body, re.M | re.S)
+    return bool(body[metadata.end():].strip()) if metadata else bool(body.strip())
+
+
 def resolve_scope(db, query, project, hint):
     """Resolve explicit project names against real project homepages in the index."""
     with sqlite3.connect(db.resolve().as_uri() + "?mode=ro", uri=True) as conn:
@@ -44,17 +50,19 @@ def evidence_for_query(db, query, project, overview, hint=""):
         if project and overview:
             homepage = f"10-Projects/{project}/{project}.md"
             rows = connection.execute(
-                """SELECT id FROM chunks WHERE path=? AND length(body)>60
+                """SELECT id, body FROM chunks WHERE path=? AND length(body)>60
                    ORDER BY (heading LIKE '%项目是什么%' OR heading LIKE '%项目介绍%') DESC, rowid
-                   LIMIT 1""",
+                """,
                 (homepage,),
-            ).fetchall()
-            ids = [row["id"] for row in rows] + ids
+            )
+            intro = next((row["id"] for row in rows if has_evidence(row["body"])), None)
+            if intro:
+                ids = [intro] + ids
         results = []
         seen_paths = set()
         for chunk_id in ids:
             row = connection.execute("SELECT * FROM chunks WHERE id=?", (chunk_id,)).fetchone()
-            if row is None or row["path"] in seen_paths:
+            if row is None or row["path"] in seen_paths or not has_evidence(row["body"]):
                 continue
             match = index.evidence(row, meta["sha"], full=True)
             results.append({

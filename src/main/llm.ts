@@ -1,4 +1,5 @@
 import { ModelEventStream, readSSE } from './stream.ts';
+import { modelConfiguration } from './model-settings.ts';
 import type { ToolSpec } from './tools.ts';
 import type { AssistantMessage, Message, ToolCall, Usage } from './types.ts';
 
@@ -89,11 +90,9 @@ function toProviderMessage(message: Message) {
  * const body = await openStream(request, controller.signal); // 需要配置密钥，可把 body 传给 readSSE
  */
 async function openStream(request: ModelRequest, signal: AbortSignal): Promise<ReadableStream<Uint8Array>> {
-  const apiKey = process.env.DEEPSEEK_API_KEY?.trim();
-  const model = process.env.DEEPSEEK_MODEL?.trim() || 'deepseek-flash';
-  const baseUrl = process.env.DEEPSEEK_BASE_URL?.trim() || 'https://api.deepseek.com';
+  const { apiKey, model, baseUrl } = modelConfiguration();
   if (!apiKey) {
-    throw new Error('请在项目根目录的 .env 中设置 DEEPSEEK_API_KEY，再重启应用。');
+    throw new Error('请在「设置」中检查模型配置。');
   }
 
   let endpoint: URL;
@@ -101,7 +100,7 @@ async function openStream(request: ModelRequest, signal: AbortSignal): Promise<R
     endpoint = new URL(baseUrl);
     endpoint.pathname = `${endpoint.pathname.replace(/\/+$/, '')}/chat/completions`;
   } catch {
-    throw new Error('请检查 .env 中的 DEEPSEEK_BASE_URL。');
+    throw new Error('请在「设置」中检查模型服务地址。');
   }
 
   const response = await fetch(endpoint, {
@@ -138,7 +137,7 @@ async function openStream(request: ModelRequest, signal: AbortSignal): Promise<R
       () => {},
     );
     if (response.status === 401) {
-      throw new Error('DeepSeek API 鉴权失败（HTTP 401）。请检查 .env 中的 DEEPSEEK_API_KEY。');
+      throw new Error('模型服务鉴权失败（HTTP 401）。请检查设置中的密钥。');
     }
     throw new Error(`模型服务返回 HTTP ${response.status}。`);
   }

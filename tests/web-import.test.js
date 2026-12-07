@@ -30,6 +30,30 @@ test('微信文章提取只读取正文容器并保留段落结构', async () =>
   assert.doesNotMatch(article.html, /站点操作提示|<script>/);
 });
 
+test('X 长文读取公开正文容器，保留标题、章节、段落和来源', async () => {
+  const url = new URL('https://x.com/example/article/123456789');
+  const markup = `<!doctype html>
+    <meta property="og:title" content="长文样本"><meta name="author" content="样本作者">
+    <div><p>侧栏热门推荐</p>
+    <div class="x-article-body"><h3>第一节</h3><p>一段用于验收正文提取的合成文字。</p><p>这是文章的末段。</p>
+    <script>throw new Error('input page script')</script>
+    </div><button>关注作者</button></div>`;
+  const article = await extractArticleHtml(url, url, markup);
+  assert.equal(article.title, '长文样本');
+  assert.equal(article.byline, '样本作者');
+  assert.equal(article.source, url.href);
+  assert.equal(article.text, '第一节\n一段用于验收正文提取的合成文字。\n这是文章的末段。');
+  assert.match(article.html, /<h3>第一节<\/h3>/);
+  assert.doesNotMatch(article.html, /侧栏热门推荐|关注作者|<script>/);
+});
+
+test('X 长文地址返回登录提示或摘要时不会作为全文保存', async () => {
+  const url = new URL('https://x.com/example/article/123456789');
+  const message = '请登录以阅读长文、回复作者并查看更新。'.repeat(8);
+  const login = `<article><h1>登录以继续</h1><p>${message}</p></article>`;
+  await assert.rejects(extractArticleHtml(url, url, login), /X 页面未返回可导入的文章正文/);
+});
+
 test('旧版本保存的验证页从书架隐藏，保留上次文章的重试入口', async () => {
   const root = await mkdtemp(join(tmpdir(), 'reader-verification-test-'));
   try {

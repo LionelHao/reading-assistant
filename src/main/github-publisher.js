@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { execFile } from 'node:child_process';
-import { assertNoCredentials } from './archive-format.js';
+import { assertNoCredentials, booksFolder, clippingInbox, viewpointsFolder } from './archive-format.js';
 
 const defaultRepository = 'LionelHao/dev-brain';
 const commitMutation = `mutation($input:CreateCommitOnBranchInput!) {
@@ -24,8 +24,11 @@ export function githubApi(args, data) {
       if (error || result?.errors?.length) {
         const errors = result?.errors || [];
         const reason = errors.map(item => item.type + ' ' + item.message).join(' ') + ' ' + stderr;
-        if (error?.code === 'ENOENT' || /HTTP 401|not logged|gh auth login/i.test(reason)) {
-          return reject(new Error('GitHub 尚未授权，请确认 GitHub CLI 的登录状态。'));
+        if (error?.code === 'ENOENT') {
+          return reject(Object.assign(new Error('未找到 GitHub CLI。请安装 gh 后重新检查。'), { code: 'GH_NOT_INSTALLED' }));
+        }
+        if (/HTTP 401|not logged|gh auth login/i.test(reason)) {
+          return reject(Object.assign(new Error('GitHub 尚未授权。请在终端运行 gh auth login 后重试。'), { code: 'GH_NOT_AUTHORIZED' }));
         }
         const failure = new Error('GitHub 请求失败，可在知识库同步面板重试。');
         if (/STALE_DATA|not a fast forward|expected branch|reference update failed/i.test(reason)) failure.code = 'STALE_HEAD';
@@ -166,7 +169,7 @@ export function createGitHubPublisher({ api = githubApi, repository = defaultRep
   }
 
   /** 冲突只允许重新读取一次并重放缺少的文件，尊重远端已经编辑过的内容。 */
-  async function publish({ files, references = [], headline, project, jobId }) {
+  async function publish({ files, references = [], headline, project, jobId, layout = 'legacy' }) {
     if (!/^[a-f\d]{16,64}$/u.test(jobId)) throw new Error('同步任务标识无效。');
     for (const { path, bytes } of files) {
       assertNoCredentials(path);
@@ -177,8 +180,9 @@ export function createGitHubPublisher({ api = githubApi, repository = defaultRep
       const base = await snapshot();
       if (project && !base.projects.includes(project)) throw new Error('目标项目已经变更，请重新确认归档位置。');
       if (references.some(path => !base.files.has(path))) throw new Error('已同步的原文在 GitHub 中找不到，无法验证归档出处。');
-      const prefix = project ? `10-Projects/${project}/` : '00-Inbox/Clippings/';
-      if (inputs.some(file => !file.path.startsWith(prefix) || file.path.split('/').some(part =>
+      const folders = layout === 'areas' ? [booksFolder, viewpointsFolder] :
+        [project ? `10-Projects/${project}` : clippingInbox];
+      if (inputs.some(file => !folders.some(folder => file.path.startsWith(folder + '/')) || file.path.split('/').some(part =>
         !part || part === '..' || part === '.' || /[\\\x00-\x1f]/.test(part)))) throw new Error('归档路径无效。');
       if (inputs.some(file => base.files.has(file.path) && base.files.get(file.path) !== file.sha)) {
         throw new Error('GitHub 中有不同的同名内容，待同步记录已保留。');
@@ -196,5 +200,5 @@ export function createGitHubPublisher({ api = githubApi, repository = defaultRep
     }
   }
 
-  return { snapshot, publish };
+  return { repository, snapshot, publish };
 }

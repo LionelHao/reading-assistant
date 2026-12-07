@@ -36,7 +36,7 @@ export async function openPdf(bytes, container) {
     const page = await pdf.getPage(pageNumber);
     if (request !== revision) return;
     const original = page.getViewport({ scale: 1 });
-    const width = Math.max(200, Math.min(container.clientWidth, 940));
+    const width = Math.max(1, container.clientWidth);
     const viewport = page.getViewport({ scale: width / original.width });
     const scale = Math.min(devicePixelRatio, 2);
     const surface = document.createElement('div');

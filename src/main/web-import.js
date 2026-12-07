@@ -7,6 +7,7 @@ import { JSDOM } from 'jsdom';
 import { Type } from 'typebox';
 import { Agent, fetch } from 'undici';
 import { streamModel } from './llm.ts';
+import { modelConfiguration } from './model-settings.ts';
 
 const redirects = new Set([301, 302, 303, 307, 308]);
 const articleTags = [
@@ -181,6 +182,26 @@ function readWeChatArticle(document, metadata) {
   };
 }
 
+/** X Articles use a separate layout with a dedicated body in the public HTML. */
+function readXArticle(document) {
+  const body = document.querySelector('.x-article-body');
+  if (!body) return null;
+  return {
+    content: body.innerHTML,
+    title: document.querySelector('meta[property="og:title"]')?.content ||
+      document.querySelector('h1.font-article')?.textContent,
+    byline: document.querySelector('meta[name="author"]')?.content,
+  };
+}
+
+/** Keep line boundaries in text extracted from compact article markup. */
+function articleBodyText(body) {
+  const content = body.cloneNode(true);
+  for (const block of content.querySelectorAll('h1,h2,h3,h4,h5,h6,p,li,pre')) block.append('\n');
+  for (const lineBreak of content.querySelectorAll('br')) lineBreak.replaceWith('\n');
+  return content.textContent;
+}
+
 /** 共用下载和验证窗口的正文清理，且验证页永远不会作为资料保存。 */
 export async function extractArticleHtml(originalUrl, pageUrl, html, options = {}) {
   if (isWeChatVerificationUrl(pageUrl.href)) throw weChatVerificationRequired();
@@ -188,15 +209,19 @@ export async function extractArticleHtml(originalUrl, pageUrl, html, options = {
   try {
     const { document } = dom.window;
     const isWeChat = pageUrl.hostname === 'mp.weixin.qq.com';
-    const article = isWeChat
-      ? readWeChatArticle(document, options.metadata)
-      : new Readability(document, { charThreshold: 120, maxElemsToParse: 100_000 }).parse();
+    const isXArticle = /^(?:www\.)?(?:x|twitter)\.com$/i.test(pageUrl.hostname) &&
+      /^\/[a-z0-9_]+\/article\/\d+\/?$/i.test(pageUrl.pathname);
+    let article;
+    if (isWeChat) article = readWeChatArticle(document, options.metadata);
+    else if (isXArticle) article = readXArticle(document);
+    else article = new Readability(document, { charThreshold: 120, maxElemsToParse: 100_000 }).parse();
     if (isWeChat && !article && document.querySelector('#js_verify, #js_verify_btn')) {
       throw weChatVerificationRequired();
     }
-    if (!article?.content) {
-      throw new Error('未能提取可阅读的正文。请确认链接可公开访问。');
-    }
+    const missingBody = isXArticle
+      ? 'X 页面未返回可导入的文章正文。请在浏览器打开并确认可以阅读全文。'
+      : '未能提取可阅读的正文。请确认链接可公开访问。';
+    if (!article?.content) throw new Error(missingBody);
     const body = document.createElement('div');
     body.innerHTML = createDOMPurify(dom.window).sanitize(article.content, {
       ALLOWED_TAGS: articleTags,
@@ -220,9 +245,9 @@ export async function extractArticleHtml(originalUrl, pageUrl, html, options = {
     const images = [...body.querySelectorAll('img[src]')];
     const imageSignal = options.signal || AbortSignal.timeout(12_000);
     await Promise.all(images.map((image, index) => preserveImage(image, index, pageUrl, imageSignal)));
-    const text = (isWeChat ? body.textContent : article.textContent).trim();
+    const text = (isXArticle ? articleBodyText(body) : isWeChat ? body.textContent : article.textContent).trim();
     if ((!isWeChat && text.length < 20) || (isWeChat && !text && !body.querySelector('img[src]'))) {
-      throw new Error('未能提取可阅读的正文。请确认链接可公开访问。');
+      throw new Error(missingBody);
     }
     return {
       title: article.title?.trim() || pageUrl.hostname,
@@ -249,7 +274,7 @@ async function extractArticle(originalUrl) {
 export async function importArticle(value) {
   const url = publicWebUrl(value);
   let viaAgent = false;
-  if (process.env.DEEPSEEK_API_KEY?.trim()) {
+  if (modelConfiguration().apiKey) {
     const stream = streamModel({
       messages: [{ role: 'user', content: '请用 extract_web_article 工具导入用户刚确认的网页。' }],
       tools: [extractTool],

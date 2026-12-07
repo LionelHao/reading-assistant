@@ -1,8 +1,11 @@
 const sync = window.readingAssistant.sync;
 const library = window.readingAssistant.library;
 const panel = document.querySelector('#knowledge-sync');
-const projects = document.querySelector('#sync-project');
-const readProjects = document.querySelector('#sync-projects');
+const destination = document.querySelector('#sync-destination');
+const repository = document.querySelector('#sync-repository');
+const books = document.querySelector('#sync-books');
+const viewpoints = document.querySelector('#sync-viewpoints');
+const checkConnection = document.querySelector('#sync-projects');
 const configure = document.querySelector('#sync-configure');
 const retry = document.querySelector('#sync-retry');
 const feedback = document.querySelector('#sync-feedback');
@@ -12,22 +15,29 @@ let latest;
 let busy = false;
 let focusedArchive;
 
-/** 显示已核对的项目列表和每个同步任务的回读结果。 */
+function syncMessage(state) {
+  const prefix = state.enabled ? '已启用。' : '启用后，';
+  return `${prefix}资料全文和逐轮讨论都会写入各自的书籍目录。`;
+}
+
+/** 显示固定的资料写入位置和每个同步任务的回读结果。 */
 function render(state) {
-  const choice = projects.value;
-  if (!latest && state.enabled) feedback.textContent = '已连接私有 dev-brain。导入全文会同步到 GitHub。';
-  latest = state;
-  const options = ['', ...state.projects];
-  if (options.join('\n') !== [...projects.options].map(option => option.value).join('\n')) {
-    projects.replaceChildren(new Option('Clippings 收件箱', ''), ...state.projects.map(project => new Option(project, project)));
-    projects.value = state.projects.includes(choice) ? choice : state.project;
+  if (!latest) {
+    repository.textContent = state.repository;
+    books.textContent = state.booksFolder + '/';
+    viewpoints.textContent = state.viewpointsFolder + '/';
+    destination.hidden = false;
+    feedback.textContent = syncMessage(state);
   }
-  configure.textContent = state.enabled ? '暂停文本同步' : '启用文本同步';
+  latest = state;
+  configure.textContent = state.enabled ? '暂停资料与讨论同步' : '启用资料与讨论同步';
   retry.hidden = !state.jobs.some(job => ['failed', 'review'].includes(job.status));
   const list = state.jobs.slice(0, 8).map(job => {
     const row = document.createElement('div');
     row.className = 'sync-job';
-    const label = `${job.kind === 'archive' ? '讨论' : '资料'} · ${labels[job.status]} · ${job.project || '收件箱'}`;
+    const archive = job.kind === 'archive';
+    const folder = job.layout === 'areas' ? (archive ? '观点' : '书籍') : (job.project || '原收件箱');
+    const label = `${archive ? '观点归档' : job.kind === 'discussion' ? '讨论记录' : '资料'} · ${labels[job.status]} · ${folder}`;
     row.append(document.createTextNode(label));
     if (job.error) {
       const error = document.createElement('small');
@@ -50,29 +60,26 @@ function render(state) {
 }
 
 /** 处理在平台设置中明确触发的同步操作。 */
-async function run(operation) {
+async function run(operation, message = syncMessage) {
   if (busy) return;
   busy = true;
-  readProjects.disabled = configure.disabled = retry.disabled = true;
+  checkConnection.disabled = configure.disabled = retry.disabled = true;
   try {
     const state = await operation();
     render(state);
-    feedback.textContent = state.enabled ? '已连接私有 dev-brain。导入全文会同步到 GitHub。'
-      : '启用后，书架已有资料和新导入资料的全文将同步到私有知识库。';
+    feedback.textContent = message(state);
   } catch (error) {
     feedback.textContent = error.message;
   } finally {
     busy = false;
-    readProjects.disabled = configure.disabled = retry.disabled = false;
+    checkConnection.disabled = configure.disabled = retry.disabled = false;
   }
 }
 
-readProjects.addEventListener('click', () => void run(sync.projects));
-configure.addEventListener('click', () => void run(() => sync.configure(!latest?.enabled, projects.value)));
+checkConnection.addEventListener('click', () => void run(sync.projects,
+  state => `已连接 ${state.repository}。`));
+configure.addEventListener('click', () => void run(() => sync.configure(!latest?.enabled)));
 retry.addEventListener('click', () => void run(sync.retry));
-projects.addEventListener('change', () => {
-  if (latest?.enabled) void run(() => sync.configure(true, projects.value));
-});
 panel.addEventListener('toggle', () => {
   if (panel.open) void refresh();
 });

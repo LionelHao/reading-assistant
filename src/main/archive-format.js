@@ -4,6 +4,9 @@ import { posix } from 'node:path';
 const chunkSize = 1024 * 1024;
 const splitAbove = 3 * chunkSize;
 const hash = value => createHash('sha256').update(value).digest('hex');
+export const booksFolder = '20-Areas/阅读/书籍';
+export const viewpointsFolder = '20-Areas/观点';
+export const clippingInbox = '00-Inbox/Clippings'; // 旧授权任务的原始位置
 
 /** 用 JSON 字符串写出合法 YAML 字段，标题或来源里的特殊字符不会破坏文档。 */
 function frontmatter(fields) {
@@ -58,9 +61,9 @@ function markdownFiles(path, content) {
 }
 
 /** 封装已进口材料的可读文本及 TXT 原始字节，PDF 全文保留页数。 */
-export async function documentArchive(library, id, project) {
+export async function documentArchive(library, id, { layout = 'areas', project = '' } = {}) {
   const { item, body } = await library.text(id);
-  const base = project ? `10-Projects/${project}/参考` : '00-Inbox/Clippings';
+  const base = layout === 'areas' ? booksFolder : project ? `10-Projects/${project}/参考` : clippingInbox;
   const folder = `${base}/${safeTitle(item.title)}-${id.slice(0, 12)}`;
   const note = `${folder}/资料.md`;
   const bodyPath = `${folder}/全文.txt`;
@@ -76,31 +79,47 @@ export async function documentArchive(library, id, project) {
   const metadata = frontmatter({ type: 'note', project, created: item.importedAt.slice(0, 10),
     updated: item.importedAt.slice(0, 10), source: item.source });
   const page = `${metadata}# ${safeTitle(item.title)}\n\n格式：${item.kind.toUpperCase()}\n版本：\`${id}\`\n\n${details.join(' · ')}\n`;
-  return { title: item.title, note, text: readable[0].path,
+  return { title: item.title, folder, note, text: readable[0].path,
     files: [{ path: note, bytes: Buffer.from(page) }, ...readable, ...original] };
 }
 
+function renderTurn(turn, index, path, document, documentId) {
+  const sources = turn.sources.map(source => {
+    const label = `[${source.number}] ${source.title}${source.page ? ` · 第 ${source.page} 页` : ''}`;
+    const origin = source.document === documentId ? `[全文](${relativeLink(path, document.text)})`
+      : source.url?.startsWith('https://github.com/') ? `[原文](${source.url})` : '';
+    const location = [origin, source.locator].filter(Boolean).join(' · ');
+    return `${label}${location ? `（${location}）` : ''}\n\n> ${source.text.replace(/\n/g, '\n> ')}`;
+  });
+  return [`## 第 ${index + 1} 轮`, '### 提问', turn.question,
+    `### 回复（${turn.state}）`, turn.reply || '（没有可见回复）',
+    ...(sources.length ? ['### 引用', sources.join('\n')] : [])].join('\n\n');
+}
+
+/** 每轮结束后写一份独立的记录。 */
+export function discussionRecord(snapshot, document) {
+  const { sessionId, document: documentId, anchor, turn, index, createdAt } = snapshot;
+  const path = document.folder + '/讨论/' + sessionId + '/第' + String(index + 1).padStart(4, '0') + '轮.md';
+  const date = (turn.createdAt || createdAt).slice(0, 10);
+  const selected = anchor.text ? '\n\n> ' + anchor.text.replace(/\n/g, '\n> ') : '';
+  const page = anchor.page ? ' · 第 ' + anchor.page + ' 页' : '';
+  const content = frontmatter({ type: 'note', created: date, updated: date }) +
+    '# 阅读讨论\n\n[原文](' + relativeLink(path, document.text) + ')' + page + selected + '\n\n' +
+    renderTurn(turn, index, path, document, documentId) + '\n';
+  return markdownFiles(path, content);
+}
+
 /** 同一次提交保存获批对话和独立观点，保留原文及其他已引用来源的位置。 */
-export function discussionArchive(snapshot, document, viewpoint, jobId) {
-  const project = snapshot.project;
-  const base = `10-Projects/${project}`;
+export function discussionArchive(snapshot, document, viewpoint, jobId, layout = 'areas') {
+  const project = layout === 'legacy' ? snapshot.project : undefined;
+  const discussionFolder = layout === 'areas' ? document.folder + '/讨论' : `10-Projects/${project}/讨论`;
+  const viewpointFolder = layout === 'areas' ? viewpointsFolder : `10-Projects/${project}/观点`;
   const suffix = jobId.slice(0, 16);
-  const discussion = `${base}/讨论/阅读讨论-${suffix}.md`;
-  const view = `${base}/观点/${safeTitle(viewpoint.title)}-${suffix}.md`;
+  const discussion = `${discussionFolder}/阅读讨论-${suffix}.md`;
+  const view = `${viewpointFolder}/${safeTitle(viewpoint.title)}-${suffix}.md`;
   const date = snapshot.approvedAt.slice(0, 10);
   const fields = { type: 'note', project, created: date, updated: date };
-  const turns = snapshot.turns.map((turn, index) => {
-    const sources = turn.sources.map(source => {
-      const label = `[${source.number}] ${source.title}${source.page ? ` · 第 ${source.page} 页` : ''}`;
-      const origin = source.document === snapshot.document ? `[全文](${relativeLink(discussion, document.text)})`
-        : source.url?.startsWith('https://github.com/') ? `[原文](${source.url})` : '';
-      const location = [origin, source.locator].filter(Boolean).join(' · ');
-      return `${label}${location ? `（${location}）` : ''}\n\n> ${source.text.replace(/\n/g, '\n> ')}`;
-    });
-    return [`## 第 ${index + 1} 轮`, '### 提问', turn.question,
-      `### 回复（${turn.state}）`, turn.reply || '（没有可见回复）',
-      ...(sources.length ? ['### 引用', sources.join('\n')] : [])].join('\n\n');
-  });
+  const turns = snapshot.turns.map((turn, index) => renderTurn(turn, index, discussion, document, snapshot.document));
   const discussionText = `${frontmatter(fields)}# 阅读讨论\n\n[观点](${relativeLink(discussion, view)}) · [资料](${relativeLink(discussion, document.note)})\n\n${snapshot.anchor.page ? `原文第 ${snapshot.anchor.page} 页\n\n` : ''}> ${snapshot.anchor.text.replace(/\n/g, '\n> ')}\n\n${turns.join('\n\n')}\n`;
   const viewpointText = `${frontmatter(fields)}# ${safeTitle(viewpoint.title)}\n\n${viewpoint.markdown}\n\n[获批讨论](${relativeLink(view, discussion)}) · [原文](${relativeLink(view, document.text)})\n`;
   return { discussion, view, files: [...document.files, ...markdownFiles(discussion, discussionText), ...markdownFiles(view, viewpointText)] };

@@ -67,7 +67,7 @@ export function createLibrary(root) {
     try {
       return await readJson(preferencesPath);
     } catch (error) {
-      if (missing(error)) return { active: null, locations: {} };
+      if (missing(error)) return { active: null, locations: {}, starred: [] };
       throw error;
     }
   }
@@ -76,13 +76,16 @@ export function createLibrary(root) {
   async function list() {
     await mkdir(documents, { recursive: true, mode: 0o700 });
     const ids = (await readdir(documents)).filter(id => documentId.test(id));
-    const stored = await Promise.all(ids.map(id => readJson(join(directory(id), 'info.json'))));
+    const stored = (await Promise.all(ids.map(id => readJson(join(directory(id), 'info.json')).catch(error => {
+      if (!missing(error)) throw error;
+      return null;
+    })))).filter(Boolean);
     // 旧版本曾保存验证页。仅从书架隐藏这些条目，原有资料和本地数据保持可恢复。
     const items = stored.filter(item => !isWeChatVerificationUrl(item.finalUrl));
     items.sort((a, b) => b.importedAt.localeCompare(a.importedAt));
     const state = await readingState();
     const interrupted = stored.find(item => item.id === state.active && isWeChatVerificationUrl(item.finalUrl));
-    return { items, ...state, weChatRetryUrl: interrupted?.source };
+    return { items, ...state, starred: state.starred || [], weChatRetryUrl: interrupted?.source };
   }
 
   /** 按原始内容和来源建立稳定 ID，写完之后才让书架看到新资料。 */
@@ -98,11 +101,15 @@ export function createLibrary(root) {
         writeFile(join(draft, 'body.json'), JSON.stringify(content), { mode: 0o600 }),
         original && writeFile(join(draft, 'original'), original, { mode: 0o600 }),
       ]);
-      await rename(draft, target);
-      return { item: metadata, duplicate: false };
-    } catch (error) {
-      if (error.code !== 'EEXIST' && error.code !== 'ENOTEMPTY') throw error;
-      return { item: await readJson(join(target, 'info.json')), duplicate: true };
+      return await serialize(async () => {
+        try {
+          await rename(draft, target);
+          return { item: metadata, duplicate: false };
+        } catch (error) {
+          if (error.code !== 'EEXIST' && error.code !== 'ENOTEMPTY') throw error;
+          return { item: await readJson(join(target, 'info.json')), duplicate: true };
+        }
+      });
     } finally {
       await rm(draft, { recursive: true, force: true });
     }
@@ -165,29 +172,84 @@ export function createLibrary(root) {
     return readFile(join(directory(id), 'original'));
   }
 
-  /** 串行更新阅读状态，避免并发切换时相互覆盖。 */
-  function saveLocation(id, location) {
-    directory(id);
-    const position = {
-      page: Math.max(1, Math.min(100_000, Math.floor(Number(location?.page) || 1))),
-      scroll: Math.max(0, Math.min(1_000_000_000, Number(location?.scroll) || 0)),
-      selection: typeof location?.selection === 'string' ? location.selection.slice(0, 4000) : '',
-    };
-    const operation = pendingSave.then(async () => {
-      const state = await readingState();
-      state.active = id;
-      state.locations[id] = position;
-      const temp = join(root, `.reading-state-${randomUUID()}`);
-      try {
-        await writeFile(temp, JSON.stringify(state), { mode: 0o600 });
-        await rename(temp, preferencesPath);
-      } finally {
-        await rm(temp, { force: true });
-      }
-    });
+  /** 串行更新阅读状态和书架操作，避免覆盖或恢复已删除资料的进度。 */
+  function serialize(action) {
+    const operation = pendingSave.then(action);
     pendingSave = operation.catch(() => {});
     return operation;
   }
 
-  return { list, addWeb, addArticle, addFile, get, text, original, saveLocation };
+  async function writeState(state) {
+    const temp = join(root, `.reading-state-${randomUUID()}`);
+    try {
+      await writeFile(temp, JSON.stringify(state), { mode: 0o600 });
+      await rename(temp, preferencesPath);
+    } finally {
+      await rm(temp, { force: true });
+    }
+  }
+
+  function saveLocation(id, location) {
+    const base = directory(id);
+    return serialize(async () => {
+      try {
+        await readJson(join(base, 'info.json'));
+      } catch (error) {
+        if (missing(error)) return;
+        throw error;
+      }
+      const state = await readingState();
+      state.active = id;
+      state.locations[id] = {
+        page: Math.max(1, Math.min(100_000, Math.floor(Number(location?.page) || 1))),
+        scroll: Math.max(0, Math.min(1_000_000_000, Number(location?.scroll) || 0)),
+        progress: Math.max(0, Math.min(100, Math.round(Number(location?.progress) || 0))),
+        selection: typeof location?.selection === 'string' ? location.selection.slice(0, 4000) : '',
+        visitedAt: new Date().toISOString(),
+      };
+      await writeState(state);
+    });
+  }
+
+  function setStarred(id, starred) {
+    const base = directory(id);
+    return serialize(async () => {
+      await readJson(join(base, 'info.json'));
+      const state = await readingState();
+      const stars = new Set(state.starred || []);
+      if (starred === true) stars.add(id);
+      else stars.delete(id);
+      state.starred = [...stars];
+      await writeState(state);
+    });
+  }
+
+  function remove(id) {
+    const base = directory(id);
+    return serialize(async () => {
+      const removed = join(documents, `.removed-${randomUUID()}`);
+      const state = await readingState();
+      try {
+        await rename(base, removed);
+      } catch (error) {
+        if (!missing(error)) throw error;
+        return;
+      }
+      delete state.locations[id];
+      state.starred = (state.starred || []).filter(star => star !== id);
+      if (state.active === id) {
+        state.active = Object.keys(state.locations).reverse().sort((a, b) =>
+          (state.locations[b].visitedAt || '').localeCompare(state.locations[a].visitedAt || ''))[0] || null;
+      }
+      try {
+        await writeState(state);
+      } catch (error) {
+        await rename(removed, base);
+        throw error;
+      }
+      await rm(removed, { recursive: true });
+    });
+  }
+
+  return { list, addWeb, addArticle, addFile, get, text, original, saveLocation, setStarred, remove };
 }

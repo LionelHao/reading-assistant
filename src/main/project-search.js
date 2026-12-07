@@ -13,29 +13,34 @@ export function createProjectSearch(database) {
   const configured = process.env.DEVBRAIN_RAG_PATH?.trim();
   const root = configured || join(homedir(), 'vaults', 'dev-brain-rag');
   const python = join(root, '.venv', 'bin', 'python');
-  const available = process.env.DEVBRAIN_RAG_ENABLED !== '0' && existsSync(python);
+  const available = () => process.env.DEVBRAIN_RAG_ENABLED !== '0' && existsSync(python);
+  const shutdown = new AbortController();
+  const runtime = {
+    cwd: root,
+    env: {
+      ...process.env,
+      PYTHONPATH: root,
+      PATH: `/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:${process.env.PATH || ''}`,
+    },
+  };
   let refreshTask;
   let followUp;
-  let state = available ? 'checking' : 'unavailable';
+  let state = available() ? 'checking' : 'unavailable';
 
   /** 用显式参数调用已有实现，查询或资料内容不会作为 shell 命令执行。 */
   async function execute(operation, args, options) {
     const { stdout } = await run(python, ['-B', script, operation, database, ...args], {
-      cwd: root,
-      env: {
-        ...process.env,
-        PYTHONPATH: root,
-        PATH: `/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:${process.env.PATH || ''}`,
-      },
+      ...runtime,
       maxBuffer: 256 * 1024,
       ...options,
+      signal: options.signal ? AbortSignal.any([shutdown.signal, options.signal]) : shutdown.signal,
     });
     return JSON.parse(stdout);
   }
 
   /** 合并重复刷新。刷新失败时现有候选索引由 dev-brain 服务保留。 */
   function refresh(afterCurrent = false) {
-    if (!available) return Promise.resolve(undefined);
+    if (shutdown.signal.aborted || !available()) return Promise.resolve(undefined);
     if (refreshTask) {
       if (!afterCurrent) return refreshTask;
       followUp ??= refreshTask.then(() => {
@@ -54,7 +59,7 @@ export function createProjectSearch(database) {
 
   /** 查询项目或全库，证据以实际 GitHub 提交与行位置返回。 */
   async function search(query, project, overview, signal, hint = '') {
-    if (!available) return { hits: [], note: '项目知识库尚未连接。' };
+    if (!available()) return { hits: [], note: '项目知识库尚未连接。' };
     const scope = typeof project === 'string' && /^[\w-]{1,70}$/.test(project) ? project : '';
     if (!existsSync(database)) {
       void refresh();
@@ -70,5 +75,18 @@ export function createProjectSearch(database) {
     }
   }
 
-  return { refresh, search, status: () => state };
+  /** 检查 Python 和检索模块，不查询资料或等待全库索引。 */
+  async function checkDependency() {
+    if (process.env.DEVBRAIN_RAG_ENABLED === '0') return { state: 'disabled', index: state };
+    if (!available()) return { state: 'missing', index: state, path: root };
+    try {
+      await run(python, ['-B', '-c', 'from brainrag import index'], { ...runtime, timeout: 5000, signal: shutdown.signal });
+    } catch {
+      return { state: 'unavailable', index: state, path: root };
+    }
+    if (state === 'unavailable') void refresh();
+    return { state: 'ready', index: state };
+  }
+
+  return { refresh, search, status: () => state, checkDependency, close: () => shutdown.abort() };
 }

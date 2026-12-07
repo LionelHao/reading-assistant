@@ -2,7 +2,7 @@ import { loadEnvFile } from 'node:process';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { stripVTControlCharacters } from 'node:util';
-import { app, BrowserWindow, dialog, ipcMain, net, protocol, shell } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, net, protocol, safeStorage, shell } from 'electron';
 import { runReadingRequest } from './reading-request.ts';
 import { createLibrary } from './library.js';
 import { publicWebUrl } from './web-import.js';
@@ -14,12 +14,16 @@ import { createProjectSearch } from './project-search.js';
 import { createArchiveSync } from './archive-sync.js';
 import { createGitHubPublisher } from './github-publisher.js';
 import { suggestArchive } from './archive-agent.js';
+import { createModelSettings } from './model-settings.ts';
+import { streamModel } from './llm.ts';
 
 const rendererUrl = new URL('reader://app/index.html');
 const rendererFolder = new URL('../renderer/', import.meta.url);
 const pdfFolder = new URL('../../node_modules/pdfjs-dist/', import.meta.url);
 const preloadPath = fileURLToPath(new URL('./preload.cjs', import.meta.url));
-const bundledAssets = new Set(['index.html', 'index.js', 'shelf.js', 'pdf-reader.js', 'discussion-panel.js', 'sync-panel.js', 'styles.css']);
+const bundledAssets = new Set(['index.html', 'index.js', 'shelf.js', 'pdf-reader.js', 'discussion-panel.js', 'sync-panel.js',
+  'settings-panel.js', 'shelf-home.js', 'reading-marks.js', 'styles.css',
+  'assets/reading-hero.jpg', 'assets/reading-covers.jpg']);
 protocol.registerSchemesAsPrivileged([
   { scheme: 'reader', privileges: { standard: true, secure: true, supportFetchAPI: true } },
 ]);
@@ -50,18 +54,24 @@ function fromReader(event) {
 /** 注册书架读取、导入和阅读位置保存通道。 */
 function registerLibrary() {
   const home = app.getPath('userData');
+  const modelSettings = createModelSettings(join(home, 'model-settings.enc'), safeStorage);
   const library = createLibrary(join(home, 'library'));
   const shelf = createShelfSearch(join(home, 'indexes', 'shelf.sqlite3'), library);
   const projects = createProjectSearch(join(home, 'indexes', 'dev-brain.sqlite3'));
+  const discussionStore = createDiscussionStore(join(home, 'discussions'));
+  app.once('will-quit', projects.close);
   const sync = createArchiveSync({
-    database: join(home, 'sync', 'queue.sqlite3'), library, publisher: createGitHubPublisher(), projects,
+    database: join(home, 'sync', 'queue.sqlite3'), library, publisher: createGitHubPublisher(), projects, discussionStore,
   });
   const discussions = createDiscussions({
-    library, shelf, projects, sync, suggestArchive, store: createDiscussionStore(join(home, 'discussions')),
+    library, shelf, projects, sync, suggestArchive, store: discussionStore,
   });
   void shelf.refresh().catch(() => {});
   void projects.refresh();
-  sync.run();
+  void discussionStore.all().then(sessions => Promise.all(sessions
+    .filter(session => session.turns.some(turn => turn.state === 'streaming'))
+    .map(session => discussions.get(session.id))))
+    .then(() => sync.start()).catch(() => {});
 
   /** 新资料一旦写入书架，就开始更新本机检索索引。 */
   async function indexNew(operation) {
@@ -71,10 +81,52 @@ function registerLibrary() {
     return result;
   }
 
+  async function checkGitHub() {
+    try {
+      const result = await sync.refreshProjects();
+      return { state: 'ready', projects: result.projects.length };
+    } catch (error) {
+      const state = error.code === 'GH_NOT_INSTALLED' ? 'missing' :
+        error.code === 'GH_NOT_AUTHORIZED' ? 'unauthorized' : 'unavailable';
+      return { state, message: error.message };
+    }
+  }
+
   const actions = {
+    'settings:model': () => modelSettings.status(),
+    'settings:save-model': (_event, input) => modelSettings.save(input),
+    'settings:test-model': async () => {
+      const configuration = await modelSettings.status();
+      if (!configuration.configured) throw new Error(configuration.error || '请先保存模型配置。');
+      const result = await streamModel({
+        messages: [{ role: 'user', content: '这是一条模型连接测试，请仅回复 OK。' }],
+        tools: [],
+        toolChoice: 'none',
+        signal: AbortSignal.timeout(15_000),
+      }).result();
+      if (result.stopReason === 'aborted') throw new Error('模型连接测试超时，请重试。');
+      if (result.errorMessage) throw new Error(result.errorMessage);
+      if (!result.content.some(part => part.type === 'text' && part.text.trim())) {
+        throw new Error('模型没有返回文字，请检查服务地址和模型名称。');
+      }
+      return { model: configuration.model };
+    },
+    'settings:dependencies': async () => {
+      const [github, ollama, projectIndex] = await Promise.all([checkGitHub(), shelf.checkDependency(), projects.checkDependency()]);
+      return { github, ollama, projectIndex };
+    },
     'library:list': () => library.list(),
     'library:get': (_event, id) => library.get(id),
     'library:save': (_event, id, position) => library.saveLocation(id, position),
+    'library:star': async (_event, id, starred) => {
+      await library.setStarred(id, starred);
+      return library.list();
+    },
+    'library:remove': async (_event, id) => {
+      await sync.removeDocument(id, () => library.remove(id));
+      void shelf.refresh().catch(() => {});
+      return library.list();
+    },
     'library:web': (_event, url) => indexNew(library.addWeb(url)),
     'library:wechat': async (event, url) => {
       const parent = BrowserWindow.fromWebContents(event.sender);
@@ -98,11 +150,12 @@ function registerLibrary() {
     'discussion:cancel': (_event, id) => discussions.cancel(id),
     'discussion:index-status': () => ({ shelf: shelf.status(), projects: projects.status() }),
     'discussion:propose': (_event, id) => discussions.propose(id),
-    'discussion:respond': (_event, id, proposalId, project, approved) =>
-      discussions.respondToProposal(id, proposalId, project, approved),
+    'discussion:respond': (_event, id, proposalId, approved) =>
+      discussions.respondToProposal(id, proposalId, approved),
     'sync:status': (_event, focus) => sync.status(focus),
+    'sync:viewpoints': () => sync.viewpoints(),
     'sync:projects': () => sync.refreshProjects(),
-    'sync:configure': (_event, enabled, project) => sync.configure(enabled, project),
+    'sync:configure': (_event, enabled) => sync.configure(enabled),
     'sync:retry': () => sync.retry(),
     'discussion:ask': async (event, requestId, id, prompt, retryOf) => {
       if (typeof requestId !== 'string') throw new Error('无效的讨论请求。');
@@ -171,13 +224,15 @@ async function createWindow() {
  * @example 在项目目录运行 npm start，Electron 发出就绪通知后会自动运行此回调。
  */
 app.whenReady().then(() => {
-  try {
-    loadEnvFile(new URL('../../.env', import.meta.url));
-  } catch (error) {
-    if (error.code !== 'ENOENT') {
-      console.error('无法读取项目根目录的 .env。', error.code);
-      app.exit(1);
-      return;
+  if (!app.isPackaged) {
+    try {
+      loadEnvFile(new URL('../../.env', import.meta.url));
+    } catch (error) {
+      if (error.code !== 'ENOENT') {
+        console.error('无法读取项目根目录的 .env。', error.code);
+        app.exit(1);
+        return;
+      }
     }
   }
 
