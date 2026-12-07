@@ -412,3 +412,72 @@ test('弱命中的改述题用教材术语补检，已引用原文的短答保�
     assert.equal(requests, mode === 'missing' ? 3 : 1);
   }
 });
+
+test('从实际引用或明确书名切换资料，追问沿用目标并可回到原选区', async t => {
+  const root = await mkdtemp(join(tmpdir(), 'reader-focus-'));
+  const oldKey = process.env.DEEPSEEK_API_KEY;
+  process.env.DEEPSEEK_API_KEY = 'offline-test';
+  t.after(async () => {
+    if (oldKey === undefined) delete process.env.DEEPSEEK_API_KEY;
+    else process.env.DEEPSEEK_API_KEY = oldKey;
+    await rm(root, { recursive: true, force: true });
+  });
+  const items = [
+    { id: 'origin', title: '动手做AI+Agent', kind: 'pdf' },
+    { id: 'gpt', title: 'GPT图解：大模型是怎样构建的', kind: 'pdf' },
+    { id: 'third', title: '另一份案例', kind: 'txt' },
+  ];
+  const source = (id, page) => ({ kind: 'library', document: id,
+    title: items.find(item => item.id === id).title, page, text: id + '的原文' });
+  const library = { list: async () => ({ items }), text: async () =>
+    ({ item: items[0], body: { pages: ['原选区'] } }) };
+  const shelf = {
+    search: async (_query, { only }) => [source(only, 3)],
+    searchBook: async (id, [{ query }]) => [{ query, sources: [source(id, 9)] }],
+  };
+  const store = createDiscussionStore(root);
+  const discussions = createDiscussions({ library, shelf, store });
+  const signal = new AbortController().signal;
+  let payload;
+  t.mock.method(globalThis, 'fetch', async (_url, request) => {
+    const { messages, tools } = JSON.parse(request.body);
+    assert.deepEqual(tools, []);
+    payload = JSON.parse(messages.at(-1).content);
+    const chunk = { choices: [{ delta: { content: '原文见 [1]。' }, finish_reason: 'stop' }] };
+    return new Response('data: ' + JSON.stringify(chunk) + '\n\ndata: [DONE]\n\n', {
+      headers: { 'content-type': 'text/event-stream' },
+    });
+  });
+  for (const anchor of [{ text: '原选区', page: 1 }, { scope: 'document', text: '' }]) {
+    const session = await store.create('origin', anchor);
+    const ask = question => discussions.ask(session.id, question, null, () => {}, signal);
+    await store.update(session.id, data => data.turns.push({ state: 'complete', question: '其他书籍怎么介绍？',
+      reply: '参考这些原文 [1][2]。', sources: ['origin', 'gpt', 'third'].map((id, i) => ({ ...source(id, 1), number: i + 1 })) }));
+    for (const question of ['这一本书里面介绍了哪些具体的模型？', '在刚才参考的另一本书里面，那本书里面介绍了哪些具体的模型？',
+      '《GPT图解：大模型是怎样构建的》这本书介绍了哪些具体的模型？', '它如何解释模型的结构？']) {
+      const saved = await ask(question);
+      const turn = saved.turns.at(-1);
+      assert.equal(turn.state, 'complete', turn.error);
+      assert.equal(saved.document, 'origin');
+      assert.deepEqual(turn.focusDocuments, ['gpt']);
+      assert.deepEqual(new Set(turn.sources.map(s => s.document)), new Set(['gpt']));
+      assert.deepEqual(payload.requestedDocuments, [items[1].title]);
+      assert.equal(payload.surroundingText, '');
+      assert.equal(payload.selection, '');
+    }
+    await ask('比较《GPT图解：大模型是怎样构建的》和《另一份案例》的原文。');
+    assert.deepEqual(new Set(payload.evidence.map(s => s.title)), new Set(items.slice(1).map(item => item.title)));
+    const clarify = await ask('那本书是怎么介绍的？');
+    assert.match(clarify.turns.at(-1).reply, /想查哪一本/u);
+    const short = await ask('《GPT图解》介绍了哪些模型？');
+    assert.deepEqual(short.turns.at(-1).focusDocuments, ['gpt']);
+    const missing = await ask('《架上没有的标题》这本书介绍了哪些模型？');
+    assert.match(missing.turns.at(-1).reply, /没有匹配到/u);
+    if (anchor.text) {
+      const saved = await ask('只看选区，《GPT图解：大模型是怎样构建的》在这段话中是什么意思？');
+      assert.equal(saved.turns.at(-1).state, 'complete');
+      assert.deepEqual(payload.evidence.map(s => s.text), ['原选区']);
+      assert.equal(payload.requestedDocuments, undefined);
+    }
+  }
+});

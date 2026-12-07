@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { Type } from 'typebox';
 import { Compile } from 'typebox/compile';
 import { streamModel } from './llm.ts';
+import { resolveDiscussionBooks, searchDiscussionBook } from './discussion-books.js';
 import { citationNumbers } from '../shared/citations.js';
 
 const searchParameters = Type.Object({
@@ -272,9 +273,22 @@ export function createDiscussions({ library, store, shelf, projects, suggestArch
       const selectionOnly = Boolean(session.anchor.text) &&
         /(?:只|仅)(?:根据|依据|参考|使用|用|看|限于)(?:当前|这段|所选)?(?:选区|选中的(?:文字|文本|内容))|(?:只|仅)限(?:于)?(?:当前)?选区|(?:only|solely)\s+(?:use\s+|the\s+)?(?:selected text|selection)/iu.test(text);
       const verification = factCheckScope(text);
-      const asksForLookup = /对照.{0,12}(其他|另一本|另一篇)|查.{0,8}(我的|个人|其他).{0,8}(知识库|书|文章|笔记)|(?:从|在)(?:我的|个人|这个)?知识库.{0,8}(找|查|搜索)|compare.{0,35}(other|library)/iu.test(text);
       const allowExternal = !selectionOnly && verification !== 'document';
-      const allowBook = item.kind === 'pdf' && !selectionOnly && !asksForLookup &&
+      const target = allowExternal && library.list && verification !== 'projects'
+        ? resolveDiscussionBooks(text, item.id, (await library.list()).items, prior.turns)
+        : { books: [] };
+      if (target.clarification) {
+        turn.reply = target.clarification;
+        turn.state = 'complete';
+        return await publish();
+      }
+      const focused = target.books.length > 0;
+      const asksForLookup = allowExternal && (/对照.{0,12}其他|查.{0,8}(我的|个人|其他).{0,8}(知识库|书|文章|笔记)|(?:从|在)(?:我的|个人|这个)?知识库.{0,8}(找|查|搜索)/iu.test(text) ||
+        (!focused && /(?:其他|其它|别的|另一[本篇份])(?:的)?(?:书|文章|资料)|compare.{0,35}(other|library)/iu.test(text)));
+      const useOrigin = !focused || target.books.some(book => book.id === item.id) ||
+        /选区|这段|所选|这(?:个|篇)文本|当前(?:书|文章|资料)|原文.{0,8}改写|改写.{0,8}原文/u.test(text) ||
+        (/本书|两本书/u.test(text.replace(/这本书/gu, '')) && /对照|对比|比较|异同/u.test(text));
+      const allowBook = !focused && item.kind === 'pdf' && !selectionOnly && !asksForLookup &&
         (!verification || verification === 'document');
       const crossChapter = /跨章|前后章节|第.{1,8}章.{1,50}第.{1,8}章|(?:串联|联系|比较|对照).{0,20}(?:本书|书中|章节)|(?:本书|书中).{0,100}(?:附录|串联)|(?:compare|connect|across).{0,40}(?:chapters|appendix)/iu.test(text);
       const whole = allowBook && session.anchor.scope === 'document' && isBookOverview(text)
@@ -284,12 +298,15 @@ export function createDiscussions({ library, store, shelf, projects, suggestArch
       const forceBook = allowBook && crossChapter && !wholeBook && !comparison;
       const directBook = allowBook && session.anchor.scope === 'document' && !forceBook && !wholeBook;
       const localBook = directBook || Boolean(comparison);
-      const tools = wholeBook || localBook ? [] : [allowExternal && !forceBook && searchTool, allowBook && bookSearchTool].filter(Boolean);
+      const tools = wholeBook || localBook ? [] : [
+        allowExternal && !forceBook && (!focused || verification || asksForLookup) && searchTool,
+        allowBook && bookSearchTool,
+      ].filter(Boolean);
       let choice = 'none';
       if (allowExternal && (verification || asksForLookup)) choice = { type: 'function', function: { name: searchTool.name } };
       else if (forceBook) choice = { type: 'function', function: { name: bookSearchTool.name } };
       else if (tools.length) choice = 'auto';
-      if (session.anchor.text) {
+      if (useOrigin && session.anchor.text) {
         addSources([{ kind: 'library', document: item.id, title: item.title, page: session.anchor.page,
           text: session.anchor.text, start: session.anchor.start, end: session.anchor.end }]);
       }
@@ -308,7 +325,16 @@ export function createDiscussions({ library, store, shelf, projects, suggestArch
         return groups;
       }
       let weakDirect = false;
-      if (localBook) {
+      if (focused) {
+        turn.focusDocuments = target.books.map(book => book.id);
+        send({ type: 'progress', message: '正在查阅' + target.books.map(book => book.title).join('、') + '…' });
+        for (const book of target.books) {
+          addSources(await searchDiscussionBook(shelf, book, text, target.previousQuestion, signal));
+        }
+        if (useOrigin && !turn.focusDocuments.includes(item.id)) {
+          addSources(await shelf.search(text, { only: item.id, limit: 2, signal, semantic: false }));
+        }
+      } else if (localBook) {
         const groups = await lookupBook(comparison || [{ query: text }]);
         weakDirect = directBook && !comparison && groups[0]?.confident === false;
       } else if (!selectionOnly && !forceBook && !wholeBook) {
@@ -330,14 +356,17 @@ export function createDiscussions({ library, store, shelf, projects, suggestArch
         { role: 'assistant', content: [{ type: 'text', text: item.reply.slice(0, 2000) }], stopReason: 'stop' },
       ]);
       const input = {
-        question: text, currentDocument: item.title, selection: session.anchor.text,
-        surroundingText: selectionOnly || forceBook || localBook || wholeBook ? '' : nearAnchor(body, session.anchor).slice(0, 5200),
+        question: text, currentDocument: item.title, selection: useOrigin ? session.anchor.text : '',
+        ...(focused && { requestedDocuments: target.books.map(book => book.title) }),
+        surroundingText: !useOrigin || selectionOnly || forceBook || localBook || wholeBook ? '' : nearAnchor(body, session.anchor).slice(0, 5200),
       };
+      const scopedPrompt = systemPrompt +
+        '\n本轮以 requestedDocuments 指定的资料为回答对象。用当前 evidence 中对应书名的原文回答和引用；若只查到部分内容，说明覆盖范围。currentDocument 是讨论发起位置。';
       const messages = [
         { role: 'system', content: wholeBook ? bookAnswerPrompt +
           '\n按目录顺序梳理全书主线和前后承接。章节摘要只提供结构线索，事实引用使用对应的原文编号。说明摘要覆盖与原文取证缺口。' :
           comparison ? compareAnswerPrompt : directBook ? (weakDirect ? weakLocatePrompt : locateAnswerPrompt) :
-            forceBook && /前后章节|前章.{0,15}后章/u.test(text) ? chapterComparisonPlan : systemPrompt }, ...history,
+            forceBook && /前后章节|前章.{0,15}后章/u.test(text) ? chapterComparisonPlan : focused ? scopedPrompt : systemPrompt }, ...history,
         { role: 'user', content: JSON.stringify({
           ...input,
           bookHeadings: allowBook && !wholeBook && !localBook ? shelf.bookHeadings(item.id, text) : undefined,
