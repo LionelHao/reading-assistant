@@ -3,31 +3,84 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; form-action 'none'">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self'; img-src 'self' data: blob:; font-src 'self' data: blob:; form-action 'none'; base-uri 'none'">
     <title>阅读助理</title>
     <link rel="stylesheet" href="./styles.css">
     <script src="./index.js" defer></script>
+    <script type="module" src="./shelf.js"></script>
   </head>
   <body>
-    <main>
-      <h1>阅读助理</h1>
-      <form id="model-form">
-        <label for="prompt">提示词</label>
-        <textarea id="prompt" rows="5" placeholder="请用一句话解释什么是主题阅读。" required></textarea>
-        <div class="form-actions">
-          <button type="submit">调用模型</button>
-          <button id="example" type="button">试算字符数</button>
-          <p id="status" role="status"></p>
-        </div>
+    <aside class="shelf" aria-label="书架">
+      <header class="shelf-header">
+        <p class="app-title">阅读助理</p>
+        <h1>书架</h1>
+      </header>
+      <form id="web-import" class="web-import">
+        <label for="web-url">添加网页文章</label>
+        <input id="web-url" type="url" placeholder="粘贴网页链接" required>
+        <button id="import-web" type="submit" class="primary">导入网页</button>
       </form>
-      <section id="tools" hidden>
-        <h2>工具结果</h2>
-        <ul id="tool-results"></ul>
-      </section>
-      <section id="result" hidden>
-        <h2>模型返回</h2>
-        <pre id="response"></pre>
-      </section>
+      <button id="choose-files" class="file-import" type="button">
+        <span>导入 TXT 或 PDF</span>
+        <small>也可拖入文件</small>
+      </button>
+      <p id="shelf-status" role="status" aria-live="polite"></p>
+      <button id="verify-wechat" type="button" hidden>打开微信验证窗口</button>
+      <nav id="shelf-items" aria-label="全部资料"></nav>
+    </aside>
+
+    <main class="workspace">
+      <header class="reader-toolbar">
+        <span id="current-kind" class="current-kind">阅读区</span>
+        <label id="chapter-control" class="chapters" hidden>
+          <span>目录</span>
+          <select id="chapter-select" aria-label="跳转目录"></select>
+        </label>
+        <div id="pdf-controls" class="pdf-controls" hidden>
+          <button id="previous-page" type="button" aria-label="上一页">←</button>
+          <label for="page-number" class="sr-only">PDF 页码</label>
+          <input id="page-number" inputmode="numeric" type="number" min="1" value="1">
+          <span id="page-total"></span>
+          <button id="next-page" type="button" aria-label="下一页">→</button>
+        </div>
+      </header>
+
+      <div id="reading-pane" class="reading-pane" tabindex="0" aria-label="资料正文">
+        <section id="empty-reader" class="empty-reader">
+          <h2>打开一份资料</h2>
+          <p>从书架选择，或导入网页文章、TXT、PDF。</p>
+        </section>
+        <section id="document-reader" hidden>
+          <header class="document-header">
+            <h2 id="document-title"></h2>
+            <p id="document-source"></p>
+          </header>
+          <article id="document-body"></article>
+        </section>
+      </div>
+      <footer class="workspace-footer">
+        <span id="reader-status" role="status" aria-live="polite"></span>
+        <details class="model-panel">
+          <summary>模型试用</summary>
+          <form id="model-form">
+            <label for="prompt">提示词</label>
+            <textarea id="prompt" rows="4" placeholder="请用一句话解释什么是主题阅读。" required></textarea>
+            <div class="form-actions">
+              <button type="submit" class="primary">调用模型</button>
+              <button id="example" type="button">试算字符数</button>
+            </div>
+            <p id="status" role="status"></p>
+          </form>
+          <section id="tools" hidden>
+            <h2>工具结果</h2>
+            <ul id="tool-results"></ul>
+          </section>
+          <section id="result" hidden>
+            <h2>模型返回</h2>
+            <pre id="response"></pre>
+          </section>
+        </details>
+      </footer>
     </main>
   </body>
 </html>

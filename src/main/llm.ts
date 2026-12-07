@@ -5,7 +5,7 @@ import type { AssistantMessage, Message, ToolCall, Usage } from './types.ts';
 interface ModelRequest {
   messages: Message[];
   tools: ToolSpec[];
-  toolChoice: 'auto' | 'none';
+  toolChoice: 'auto' | 'none' | { type: 'function'; function: { name: string } };
   signal: AbortSignal;
 }
 

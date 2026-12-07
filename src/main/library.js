@@ -1,0 +1,181 @@
+import { createHash, randomUUID } from 'node:crypto';
+import { mkdir, mkdtemp, open, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
+import { basename, extname, join } from 'node:path';
+import { importArticle, isWeChatVerificationUrl } from './web-import.js';
+
+const maxFileBytes = 64 * 1024 * 1024;
+const documentId = /^[a-f0-9]{64}$/;
+const missing = error => error.code === 'ENOENT';
+const readJson = async path => JSON.parse(await readFile(path, 'utf8'));
+
+/** 解码 TXT。BOM 优先识别，支持 UTF-8、GB18030 和带 BOM 的 UTF-16。 */
+function decodeText(bytes) {
+  const bom = bytes.subarray(0, 2).toString('hex');
+  const encodings = bom === 'fffe' ? ['utf-16le'] : bom === 'feff' ? ['utf-16be'] : ['utf-8', 'gb18030'];
+  for (const encoding of encodings) {
+    try {
+      const text = new TextDecoder(encoding, { fatal: true }).decode(bytes);
+      if (text.includes('\0') || !text.trim()) break;
+      return { text, encoding };
+    } catch {
+      // 无法用当前编码解码时，尝试下一个明确支持的编码。
+    }
+  }
+  throw new Error('无法识别 TXT 编码或文件为空。请使用 UTF-8 或 GB18030 文本。');
+}
+
+/** 验证 PDF 并按页保存文字层，原始文件仍用于重现页面版式。 */
+async function readPdfText(bytes) {
+  const { getDocument } = await import('pdfjs-dist/legacy/build/pdf.mjs');
+  const task = getDocument({ data: Uint8Array.from(bytes), verbosity: 0, isEvalSupported: false });
+  try {
+    const pdf = await task.promise;
+    const pages = [];
+    for (let number = 1; number <= pdf.numPages; number += 1) {
+      const page = await pdf.getPage(number);
+      const { items } = await page.getTextContent();
+      pages.push(items.map(item => (item.str || '') + (item.hasEOL ? '\n' : '')).join(''));
+      page.cleanup();
+    }
+    if (!pages.some(text => text.trim())) {
+      throw new Error('该 PDF 没有可用的文字层。当前可导入可选中文字的 PDF。');
+    }
+    return { pages };
+  } catch (error) {
+    if (error.name === 'PasswordException') throw new Error('该 PDF 需要密码。请先解锁后再导入。');
+    if (error.name === 'InvalidPDFException') throw new Error('PDF 无法读取，文件可能已损坏。');
+    throw error;
+  } finally {
+    await task.destroy();
+  }
+}
+
+/** 管理本机书架。资料以内容版本去重，资料目录和阅读进度均原子发布。 */
+export function createLibrary(root) {
+  const documents = join(root, 'documents');
+  const preferencesPath = join(root, 'reading-state.json');
+  let pendingSave = Promise.resolve();
+
+  /** 读取单个资料目录，阻止调用方通过 ID 指定其他路径。 */
+  function directory(id) {
+    if (typeof id !== 'string' || !documentId.test(id)) throw new Error('资料标识无效。');
+    return join(documents, id);
+  }
+
+  /** 读取已经保存的书架状态，首次运行时返回空状态。 */
+  async function readingState() {
+    try {
+      return await readJson(preferencesPath);
+    } catch (error) {
+      if (missing(error)) return { active: null, locations: {} };
+      throw error;
+    }
+  }
+
+  /** 返回书架列表和阅读进度，不加载正文和原件。 */
+  async function list() {
+    await mkdir(documents, { recursive: true, mode: 0o700 });
+    const ids = (await readdir(documents)).filter(id => documentId.test(id));
+    const stored = await Promise.all(ids.map(id => readJson(join(directory(id), 'info.json'))));
+    // 旧版本曾保存验证页。仅从书架隐藏这些条目，原有资料和本地数据保持可恢复。
+    const items = stored.filter(item => !isWeChatVerificationUrl(item.finalUrl));
+    items.sort((a, b) => b.importedAt.localeCompare(a.importedAt));
+    const state = await readingState();
+    const interrupted = stored.find(item => item.id === state.active && isWeChatVerificationUrl(item.finalUrl));
+    return { items, ...state, weChatRetryUrl: interrupted?.source };
+  }
+
+  /** 按原始内容和来源建立稳定 ID，写完之后才让书架看到新资料。 */
+  async function publish(kind, meta, content, original, versionData) {
+    const id = createHash('sha256').update(kind).update('\0').update(versionData).digest('hex');
+    const target = directory(id);
+    const metadata = { id, kind, ...meta, importedAt: new Date().toISOString() };
+    await mkdir(documents, { recursive: true, mode: 0o700 });
+    const draft = await mkdtemp(join(documents, '.import-'));
+    try {
+      await Promise.all([
+        writeFile(join(draft, 'info.json'), JSON.stringify(metadata), { mode: 0o600 }),
+        writeFile(join(draft, 'body.json'), JSON.stringify(content), { mode: 0o600 }),
+        original && writeFile(join(draft, 'original'), original, { mode: 0o600 }),
+      ]);
+      await rename(draft, target);
+      return { item: metadata, duplicate: false };
+    } catch (error) {
+      if (error.code !== 'EEXIST' && error.code !== 'ENOTEMPTY') throw error;
+      return { item: await readJson(join(target, 'info.json')), duplicate: true };
+    } finally {
+      await rm(draft, { recursive: true, force: true });
+    }
+  }
+
+  /** 按最终来源和正文版本保存已经提取的全文。 */
+  function addArticle(article) {
+    const { title, source, finalUrl, byline, importMethod, ...body } = article;
+    return publish('web', { title, source, finalUrl, byline, importMethod }, body, null,
+      JSON.stringify([finalUrl, body.text || body.html]));
+  }
+
+  /** 调用网页导入，再保存提取结果。 */
+  async function addWeb(url) {
+    return addArticle(await importArticle(url));
+  }
+
+  /** 导入一份本地 TXT 或 PDF，保留原始字节。 */
+  async function addFile(path) {
+    if (typeof path !== 'string') throw new Error('请选择要导入的文件。');
+    const extension = extname(path).toLowerCase();
+    if (extension !== '.txt' && extension !== '.pdf') throw new Error('请选择 TXT 或 PDF 文件。');
+    const handle = await open(path, 'r');
+    let bytes;
+    try {
+      const stat = await handle.stat();
+      if (!stat.isFile() || stat.size === 0 || stat.size > maxFileBytes) {
+        throw new Error('请选择不超过 64 MiB 的有效文件。');
+      }
+      bytes = await handle.readFile();
+      if (bytes.length > maxFileBytes) throw new Error('文件太大，无法导入。');
+    } finally {
+      await handle.close();
+    }
+    const body = extension === '.txt' ? decodeText(bytes) : await readPdfText(bytes);
+    const filename = basename(path);
+    return publish(extension.slice(1), { title: filename.slice(0, -extension.length), filename,
+      encoding: body.encoding, pageCount: body.pages?.length }, body, bytes, bytes);
+  }
+
+  /** 读取资料内容及 PDF 原件。 */
+  async function get(id) {
+    const base = directory(id);
+    const [item, body, state] = await Promise.all([
+      readJson(join(base, 'info.json')), readJson(join(base, 'body.json')), readingState(),
+    ]);
+    const bytes = item.kind === 'pdf' ? await readFile(join(base, 'original')) : null;
+    return { item, body, bytes, location: state.locations[id] };
+  }
+
+  /** 串行更新阅读状态，避免并发切换时相互覆盖。 */
+  function saveLocation(id, location) {
+    directory(id);
+    const position = {
+      page: Math.max(1, Math.min(100_000, Math.floor(Number(location?.page) || 1))),
+      scroll: Math.max(0, Math.min(1_000_000_000, Number(location?.scroll) || 0)),
+      selection: typeof location?.selection === 'string' ? location.selection.slice(0, 4000) : '',
+    };
+    const operation = pendingSave.then(async () => {
+      const state = await readingState();
+      state.active = id;
+      state.locations[id] = position;
+      const temp = join(root, `.reading-state-${randomUUID()}`);
+      try {
+        await writeFile(temp, JSON.stringify(state), { mode: 0o600 });
+        await rename(temp, preferencesPath);
+      } finally {
+        await rm(temp, { force: true });
+      }
+    });
+    pendingSave = operation.catch(() => {});
+    return operation;
+  }
+
+  return { list, addWeb, addArticle, addFile, get, saveLocation };
+}

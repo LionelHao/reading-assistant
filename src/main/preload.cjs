@@ -1,6 +1,24 @@
-const { contextBridge, ipcRenderer } = require('electron');
+const { contextBridge, ipcRenderer, webUtils } = require('electron');
+
+/** 解包来自主进程的书架结果，让页面可用标准异常处理显示反馈。 */
+async function libraryCall(channel, ...args) {
+  const result = await ipcRenderer.invoke(channel, ...args);
+  if (result.error) throw new Error(result.error);
+  return result.data;
+}
 
 contextBridge.exposeInMainWorld('readingAssistant', {
+  library: {
+    list: () => libraryCall('library:list'),
+    get: id => libraryCall('library:get', id),
+    saveLocation: (id, location) => libraryCall('library:save', id, location),
+    addWeb: url => ipcRenderer.invoke('library:web', url),
+    verifyWeChat: url => ipcRenderer.invoke('library:wechat', url),
+    chooseFiles: () => libraryCall('library:choose'),
+    addFile: path => ipcRenderer.invoke('library:file', path),
+    filePath: file => webUtils.getPathForFile(file),
+    openLink: url => libraryCall('library:open-link', url),
+  },
   /**
    * 让页面通过 Electron 的进程间通信向主进程提交提示词。prompt 是提示词，onUpdate 是页面提供的进度处理函数。
    * 每次调用生成独立的请求编号，用它接收对应的文字片段和工具进度。无论请求成功还是失败，都移除本次监听器。

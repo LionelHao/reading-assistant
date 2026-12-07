@@ -1,11 +1,83 @@
 import { loadEnvFile } from 'node:process';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { stripVTControlCharacters } from 'node:util';
-import { app, BrowserWindow, ipcMain } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, net, protocol, shell } from 'electron';
 import { runReadingRequest } from './reading-request.ts';
+import { createLibrary } from './library.js';
+import { publicWebUrl } from './web-import.js';
+import { importWeChatInWindow } from './wechat-window.js';
 
-const rendererUrl = new URL('../renderer/index.html', import.meta.url);
+const rendererUrl = new URL('reader://app/index.html');
+const rendererFolder = new URL('../renderer/', import.meta.url);
+const pdfFolder = new URL('../../node_modules/pdfjs-dist/', import.meta.url);
 const preloadPath = fileURLToPath(new URL('./preload.cjs', import.meta.url));
+const bundledAssets = new Set(['index.html', 'index.js', 'shelf.js', 'pdf-reader.js', 'styles.css']);
+protocol.registerSchemesAsPrivileged([
+  { scheme: 'reader', privileges: { standard: true, secure: true, supportFetchAPI: true } },
+]);
+
+/** 只向阅读窗口暴露应用界面和 PDF 渲染器需要的静态资源。 */
+function registerAssets() {
+  protocol.handle('reader', request => {
+    const url = new URL(request.url);
+    if (url.hostname !== 'app' || request.method !== 'GET') return new Response(null, { status: 404 });
+    const path = url.pathname.slice(1);
+    if (bundledAssets.has(path)) return net.fetch(new URL(path, rendererFolder).href);
+    if (/^pdfjs\/pdf(?:\.worker|\.renderer)?\.mjs$/.test(path)) {
+      return net.fetch(new URL(`legacy/build/${path.slice(6)}`, pdfFolder).href);
+    }
+    if (/^pdfjs\/(cmaps|standard_fonts|wasm|iccs)\/[\w.-]+\.[\w]+$/.test(path)) {
+      return net.fetch(new URL(path.slice(6), pdfFolder).href);
+    }
+    return new Response(null, { status: 404 });
+  });
+}
+
+/** 验证 IPC 请求来自应用主窗口，拒绝其他页面和子框架。 */
+function fromReader(event) {
+  const frame = event.senderFrame;
+  return frame && !frame.parent && frame.url === rendererUrl.href;
+}
+
+/** 注册书架读取、导入和阅读位置保存通道。 */
+function registerLibrary() {
+  const library = createLibrary(join(app.getPath('userData'), 'library'));
+  const actions = {
+    'library:list': () => library.list(),
+    'library:get': (_event, id) => library.get(id),
+    'library:save': (_event, id, position) => library.saveLocation(id, position),
+    'library:web': (_event, url) => library.addWeb(url),
+    'library:wechat': async (event, url) => {
+      const parent = BrowserWindow.fromWebContents(event.sender);
+      return library.addArticle(await importWeChatInWindow(url, parent));
+    },
+    'library:choose': async event => {
+      const result = await dialog.showOpenDialog(BrowserWindow.fromWebContents(event.sender), {
+        properties: ['openFile', 'multiSelections'],
+        filters: [{ name: '阅读资料', extensions: ['txt', 'pdf'] }],
+      });
+      return result.canceled ? [] : result.filePaths;
+    },
+    'library:file': (_event, path) => library.addFile(path),
+    'library:open-link': (_event, value) => {
+      publicWebUrl(value);
+      return shell.openExternal(new URL(value).href);
+    },
+  };
+  for (const [channel, action] of Object.entries(actions)) {
+    ipcMain.handle(channel, async (event, ...args) => {
+      if (!fromReader(event)) return { error: '只能从阅读助理窗口操作书架。' };
+      try {
+        return { data: await action(event, ...args) };
+      } catch (error) {
+        return { code: error.code, error: typeof error.code === 'string' && error.code.startsWith('E')
+          ? '无法读取或保存资料。请检查文件权限和可用空间。'
+          : error.message || '操作失败，请重试。' };
+      }
+    });
+  }
+}
 
 /**
  * 创建阅读助理的桌面窗口，设置初始和最小尺寸，再载入本地页面。窗口通过预加载脚本连接主进程，
@@ -14,10 +86,10 @@ const preloadPath = fileURLToPath(new URL('./preload.cjs', import.meta.url));
  */
 async function createWindow() {
   const window = new BrowserWindow({
-    width: 1000,
-    height: 680,
-    minWidth: 420,
-    minHeight: 320,
+    width: 1140,
+    height: 790,
+    minWidth: 640,
+    minHeight: 460,
     title: app.name,
     backgroundColor: '#f8f5ee',
     webPreferences: {
@@ -28,8 +100,11 @@ async function createWindow() {
     },
   });
 
+  window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  window.webContents.on('will-navigate', event => event.preventDefault());
+
   try {
-    await window.loadFile(fileURLToPath(rendererUrl));
+    await window.loadURL(rendererUrl.href);
   } catch (error) {
     console.error('无法加载阅读助理窗口。', error);
     app.exit(1);
@@ -52,6 +127,9 @@ app.whenReady().then(() => {
     }
   }
 
+  registerAssets();
+  registerLibrary();
+
   /**
    * 处理页面发到 model:ask 通道的一次请求。event 提供发送页面的信息，requestId 用于匹配后续进度，
    * prompt 是用户输入的提示词。校验发送方后，把请求交给 runReadingRequest，并将进度发回窗口。
@@ -59,8 +137,7 @@ app.whenReady().then(() => {
    * @example 页面执行 window.readingAssistant.askModel('你好', console.log)，预加载脚本会触发此处理函数。
    */
   ipcMain.handle('model:ask', async (event, requestId, prompt) => {
-    const frame = event.senderFrame;
-    if (!frame || frame.parent || frame.url !== rendererUrl.href || typeof requestId !== 'string') {
+    if (!fromReader(event) || typeof requestId !== 'string') {
       return { error: '只能从阅读助理窗口调用模型。' };
     }
 
