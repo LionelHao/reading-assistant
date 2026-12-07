@@ -10,6 +10,7 @@ import { importWeChatInWindow } from './wechat-window.js';
 import { createDiscussionStore } from './discussion-store.js';
 import { createDiscussions } from './discussion.js';
 import { createShelfSearch } from './shelf-search.js';
+import { createChapterStudy } from './chapter-study.js';
 import { createProjectSearch } from './project-search.js';
 import { createArchiveSync } from './archive-sync.js';
 import { createGitHubPublisher } from './github-publisher.js';
@@ -22,7 +23,7 @@ const rendererFolder = new URL('../renderer/', import.meta.url);
 const pdfFolder = new URL('../../node_modules/pdfjs-dist/', import.meta.url);
 const preloadPath = fileURLToPath(new URL('./preload.cjs', import.meta.url));
 const bundledAssets = new Set(['index.html', 'index.js', 'shelf.js', 'pdf-reader.js', 'discussion-panel.js', 'sync-panel.js',
-  'settings-panel.js', 'shelf-home.js', 'reading-marks.js', 'styles.css',
+  'settings-panel.js', 'shelf-home.js', 'reading-marks.js', 'chapter-study-panel.js', 'styles.css',
   'assets/reading-hero.jpg', 'assets/reading-covers.jpg']);
 protocol.registerSchemesAsPrivileged([
   { scheme: 'reader', privileges: { standard: true, secure: true, supportFetchAPI: true } },
@@ -35,6 +36,7 @@ function registerAssets() {
     if (url.hostname !== 'app' || request.method !== 'GET') return new Response(null, { status: 404 });
     const path = url.pathname.slice(1);
     if (bundledAssets.has(path)) return net.fetch(new URL(path, rendererFolder).href);
+    if (path === 'shared/citations.js') return net.fetch(new URL('../shared/citations.js', import.meta.url).href);
     if (/^pdfjs\/pdf(?:\.worker|\.renderer)?\.mjs$/.test(path)) {
       return net.fetch(new URL(`legacy/build/${path.slice(6)}`, pdfFolder).href);
     }
@@ -57,6 +59,7 @@ function registerLibrary() {
   const modelSettings = createModelSettings(join(home, 'model-settings.enc'), safeStorage);
   const library = createLibrary(join(home, 'library'));
   const shelf = createShelfSearch(join(home, 'indexes', 'shelf.sqlite3'), library);
+  const chapterStudy = createChapterStudy(join(home, 'indexes', 'chapter-study.sqlite3'), library, shelf);
   const projects = createProjectSearch(join(home, 'indexes', 'dev-brain.sqlite3'));
   const discussionStore = createDiscussionStore(join(home, 'discussions'));
   app.once('will-quit', projects.close);
@@ -64,7 +67,7 @@ function registerLibrary() {
     database: join(home, 'sync', 'queue.sqlite3'), library, publisher: createGitHubPublisher(), projects, discussionStore,
   });
   const discussions = createDiscussions({
-    library, shelf, projects, sync, suggestArchive, store: discussionStore,
+    library, shelf, projects, sync, suggestArchive, chapterStudy, store: discussionStore,
   });
   void shelf.refresh().catch(() => {});
   void projects.refresh();
@@ -123,8 +126,12 @@ function registerLibrary() {
       return library.list();
     },
     'library:remove': async (_event, id) => {
-      await sync.removeDocument(id, () => library.remove(id));
-      void shelf.refresh().catch(() => {});
+      await sync.removeDocument(id, async () => {
+        await library.remove(id);
+        chapterStudy.remove(id);
+        shelf.cancelBook(id);
+        void shelf.refresh().catch(() => {});
+      });
       return library.list();
     },
     'library:web': (_event, url) => indexNew(library.addWeb(url)),
@@ -149,6 +156,9 @@ function registerLibrary() {
     'discussion:get': (_event, id) => discussions.get(id),
     'discussion:cancel': (_event, id) => discussions.cancel(id),
     'discussion:index-status': () => ({ shelf: shelf.status(), projects: projects.status() }),
+    'chapter-study:view': (_event, id) => chapterStudy.view(id),
+    'chapter-study:start': (_event, id, chapter) => chapterStudy.start(id, chapter),
+    'chapter-study:cancel': (_event, id) => chapterStudy.cancel(id),
     'discussion:propose': (_event, id) => discussions.propose(id),
     'discussion:respond': (_event, id, proposalId, approved) =>
       discussions.respondToProposal(id, proposalId, approved),

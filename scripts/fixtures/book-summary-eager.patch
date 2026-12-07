@@ -1,0 +1,231 @@
+--- a/src/main/discussion.js
++++ b/src/main/discussion.js
+@@ -53,9 +53,9 @@
+ }
+ 
+ /** 将当前资料和有来源的片段提供给模型，原文始终作为有界的数据字段。 */
+-function serializeEvidence(sources, limit = 850) {
++function serializeEvidence(sources) {
+   return sources.map(({ number, title, text, page, path, locator, sectionPath }) =>
+-    ({ number, title, text: text.slice(0, limit), page, path, locator, sectionPath }));
++    ({ number, title, text: text.slice(0, 850), page, path, locator, sectionPath }));
+ }
+ 
+ /** 匹配 PDF 的兼容字符及段落中的排版空白。 */
+@@ -234,8 +234,7 @@
+         ? chapterStudy?.overview(item.id, body.pages, useChapterNotes) : null;
+       const wholeBook = Boolean(whole?.length);
+       const forceBook = allowBook && crossChapter && !wholeBook;
+-      const directBook = allowBook && session.anchor.scope === 'document' && !forceBook && !wholeBook;
+-      const tools = wholeBook || directBook ? [] : [allowExternal && !forceBook && searchTool, allowBook && bookSearchTool].filter(Boolean);
++      const tools = wholeBook ? [] : [allowExternal && !forceBook && searchTool, allowBook && bookSearchTool].filter(Boolean);
+       let choice = 'none';
+       if (allowExternal && (verification || asksForLookup)) choice = { type: 'function', function: { name: searchTool.name } };
+       else if (forceBook) choice = { type: 'function', function: { name: bookSearchTool.name } };
+@@ -244,18 +243,11 @@
+         addSources([{ kind: 'library', document: item.id, title: item.title, page: session.anchor.page,
+           text: session.anchor.text, start: session.anchor.start, end: session.anchor.end }]);
+       }
+-      const chapterNotes = useChapterNotes && chapterStudy ? () => chapterStudy.ready(item.id) : [];
+-      if (directBook) {
+-        const [group] = await shelf.searchBook(item.id, [{ query: text }], signal, { notes: chapterNotes });
+-        if (group) {
+-          turn.bookLookups = [{ query: text, sources: addSources(group.sources).map(source => source.number),
+-            ...(group.suggestedChapter && { suggestedChapter: group.suggestedChapter }) }];
+-        }
+-      } else if (!selectionOnly && !forceBook && !wholeBook) {
++      if (!selectionOnly && !forceBook && !wholeBook) {
+         addSources(await shelf.search(text, { only: item.id, limit: 2, signal, semantic: false }));
+       }
+       const chapterContext = wholeBook ? whole.map(({ title, page, summary, sources, ready }) => ({
+-        title, page, ready, ...(summary.length && { summary: summary.slice(0, 2) }),
++        title, page, ready, ...(summary.length && { summary }),
+         sources: addSources(sources).map(source => source.number),
+       })) : undefined;
+       if (chapterContext) {
+@@ -271,17 +263,17 @@
+       ]);
+       const input = {
+         question: text, currentDocument: item.title, selection: session.anchor.text,
+-        surroundingText: selectionOnly || forceBook || directBook || wholeBook ? '' : nearAnchor(body, session.anchor).slice(0, 5200),
++        surroundingText: selectionOnly || forceBook || wholeBook ? '' : nearAnchor(body, session.anchor).slice(0, 5200),
+       };
+       const messages = [
+         { role: 'system', content: wholeBook ? bookAnswerPrompt +
+           '\n按目录顺序梳理全书主线和前后承接。章节摘要只提供结构线索，事实引用使用对应的原文编号。说明摘要覆盖与原文取证缺口。' :
+-          directBook ? locateAnswerPrompt : systemPrompt }, ...history,
++          systemPrompt }, ...history,
+         { role: 'user', content: JSON.stringify({
+           ...input,
+-          bookHeadings: allowBook && !wholeBook && !directBook ? shelf.bookHeadings(item.id, text) : undefined,
+-          chapterContext,
+-          evidence: serializeEvidence(turn.sources, wholeBook ? 540 : directBook ? 720 : 850),
++          bookHeadings: allowBook && !wholeBook ? shelf.bookHeadings(item.id, text) : undefined,
++          chapterContext, chapterCoverage: turn.chapterCoverage,
++          evidence: serializeEvidence(turn.sources),
+         }) },
+       ];
+ 
+@@ -314,7 +306,8 @@
+             const request = parseToolArguments(call, bookValidator);
+             if (request && request.queries.every(entry => entry.query.trim())) {
+               send({ type: 'progress', message: '正在查找本书相关章节的原文…' });
+-              const groups = await shelf.searchBook(item.id, request.queries, signal, { notes: chapterNotes });
++              const notes = useChapterNotes ? chapterStudy?.ready(item.id) : undefined;
++              const groups = await shelf.searchBook(item.id, request.queries, signal, { notes });
+               turn.bookLookups = groups.map(({ query, sources, suggestedChapter }, index) => ({
+                 query, sectionHint: request.queries[index]?.sectionHint,
+                 sources: addSources(sources).map(source => source.number),
+--- a/src/main/shelf-search.js
++++ b/src/main/shelf-search.js
+@@ -527,7 +527,6 @@
+     const vectors = digest && hasVectors.get(document) ? await embed(queries.map(item => item.query), signal
+       ? AbortSignal.any([signal, budget]) : budget).catch(() => []) : [];
+     signal?.throwIfAborted();
+-    const generation = getDocument.get(document)?.active_generation;
+     const sections = readSections.all(document);
+     const groups = queries.map(({ query, sectionHint }, index) => {
+       const hit = matchBookSection(sections, sectionHint);
+@@ -550,60 +549,48 @@
+           const named = local.find(candidate => mentioned.has(candidate.section));
+           const other = named && local.find(candidate => candidate.section !== named.section && mentioned.has(candidate.section));
+           if (other) {
+-            // 复合子问题提到多个下级小节时，优先给出两个不同小节的证据。
+-            // 同一小节优先提供包含所问术语的正文，避免只带回图中的符号。
+             const leads = [named, other].map(fallback => local.find(candidate => {
+               if (candidate.section !== fallback.section) return false;
+               const body = candidate.source.text.normalize('NFKC').toLowerCase().replace(/\s+/gu, '');
+               return mentioned.get(candidate.section).every(word => body.includes(word));
+             }) || fallback);
+             return { query, candidates: [...leads, ...local.filter(candidate =>
+-              leads.every(lead => candidate.id !== lead.id))], paired: true, confident: true };
++              leads.every(lead => candidate.id !== lead.id))], paired: true };
+           }
+-          // 定义题优先给出小节开头的原始定义，并保留后续例子用于补证。
+           const opening = /定义|概念|是什么|definition|what is/iu.test(query) &&
+             local.find(candidate => candidate.section === hit.id && candidate.source.page === hit.page);
+-          const reasoning = /推导|证明|求导|derivation|proof/iu.test(query) &&
+-            local.slice(0, 8).find(candidate => /推导|导数|整理|可得|因此|得到/iu.test(candidate.source.text.replace(/\s+/gu, '')));
+-          const lead = opening || reasoning;
+-          const candidates = lead ? [lead, ...local.filter(candidate => candidate.id !== lead.id)] : local;
+-          return { query, candidates, confident: true };
++          const candidates = opening ? [opening, ...local.filter(candidate => candidate.id !== opening.id)] : local;
++          return { query, candidates };
+         }
+       }
+       const candidates = rankedSnippets(query, scope, [document], vectors[index]);
+-      return { query, candidates, confident: navigation || rawConfident(query, candidates), navigation };
++      const hint = !navigation && noteHint(query, notes);
++      if (!hint) return { query, candidates };
++      const descendants = new Set([hint.chapter]);
++      for (const section of sections) if (descendants.has(section.parent)) descendants.add(section.id);
++      const ids = [...descendants];
++      const extended = query + ' ' + hint.terms.join(' ');
++      const extra = rankedSnippets(extended, scope + ` AND s.section IN (${ids.map(() => '?').join(',')})`,
++        [document, ...ids], vectors[index]);
++      return { query, candidates: candidates.length ? candidates : extra, extra, suggestedChapter: hint.chapter };
+     });
+-    const weakGroups = groups.filter(group => !group.navigation && !group.confident);
+-    if (weakGroups.length) {
+-      const available = typeof notes === 'function' ? await notes() : notes;
+-      const entries = noteEntries(available);
+-      const noteEmbeddings = vectors.length ? await waitForLocalSearch(noteVectors(document, entries), signal) : null;
+-      signal?.throwIfAborted();
+-      if (getDocument.get(document)?.active_generation !== generation) return searchBook(document, queries, signal);
+-      for (const [index, group] of groups.entries()) {
+-        if (group.navigation || group.confident || !entries.length) continue;
+-        const extra = supplementalSources(document, group, sections, entries, noteEmbeddings, vectors[index]);
+-        if (extra.length) group.extra = extra;
+-        if (!group.candidates.length) group.candidates = extra;
+-      }
+-    }
+     const used = new Set();
+-    const output = groups.map(({ query, candidates, confident }) => {
++    const output = groups.map(({ query, candidates }) => {
+       const first = candidates[0];
+       if (first) used.add(first.id);
+-      return { query, confident, sources: first ? [first.source] : [],
+-        ...(first?.suggestedChapter && { suggestedChapter: first.suggestedChapter }) };
++      return { query, sources: first ? [first.source] : [] };
+     });
+-    for (const [index, group] of groups.entries()) {
+-      const { candidates, extra } = group;
++    for (const [index, { candidates, paired, extra, suggestedChapter }] of groups.entries()) {
+       const first = candidates[0];
+       if (!first) continue;
+-      const preferred = preferredSecond(document, group);
+-      const next = extra?.find(candidate => !used.has(candidate.id)) ??
+-        (preferred && !used.has(preferred.id) ? preferred : candidates.find(candidate => !used.has(candidate.id)));
++      const { page, text, sourceSuffix } = first.source;
++      const continues = !paired && first.section !== null && !sourceSuffix?.trim() && /[\p{L}\p{N},，]$/u.test(text);
++      const neighbor = continues ? nextPage.get(document, page + 1, first.section) : null;
++      const next = neighbor && !used.has(neighbor.id) ? readSource(neighbor.id) :
++        extra?.find(candidate => !used.has(candidate.id)) ?? candidates.find(candidate => !used.has(candidate.id));
+       if (next) {
+         used.add(next.id);
+-        if (next.suggestedChapter) output[index].suggestedChapter = next.suggestedChapter;
++        if (extra?.some(candidate => candidate.id === next.id)) output[index].suggestedChapter = suggestedChapter;
+         output[index].sources.push(next.source);
+       }
+     }
+@@ -639,36 +626,34 @@
+   return { refresh, search, searchBook, bookChapters, bookHeadings, cancelBook, status, checkDependency };
+ }
+ 
+-function noteEntries(notes = []) {
+-  return notes.flatMap(note => [
+-    ...note.points.map(point => ({ ...point, labels: [point.title, ...point.aliases] })),
+-    ...note.summary.map(bullet => ({ ...bullet, labels: [] })),
+-  ].map(entry => ({
+-    chapter: note.chapter, labels: entry.labels, sources: entry.sources || [],
+-    text: [...entry.labels, entry.text].join(' '),
+-  })));
+-}
+-
+-function rankNotes(query, entries, vectors, queryVector) {
+-  const clean = text => normalizeSearch(text).replace(/[^\p{L}\p{N}]/gu, '');
++function noteHint(query, notes) {
++  const clean = text => text.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+   const plain = clean(query);
+-  const words = queryTerms(query);
++  const words = new Set(terms(query).filter(word => word.length > 1));
+   function exactLabel(label) {
+     const normalized = clean(label);
+     if (/^[a-z0-9]+$/u.test(normalized)) return words.has(normalized);
+     return normalized.length >= 3 && plain.includes(normalized);
+   }
+   const hits = [];
+-  for (const [index, entry] of entries.entries()) {
+-    const exact = entry.labels.some(exactLabel);
+-    const labelOverlap = wordCoverage(words, entry.labels.join(' '));
+-    const overlap = wordCoverage(words, entry.text);
+-    const score = vectors && queryVector
+-      ? similarity(queryVector, vectors.subarray(index * 1024, (index + 1) * 1024)) : 0;
+-    if (exact || (labelOverlap >= 2 && overlap >= 3) ||
+-      overlap >= Math.max(5, Math.ceil(words.size / 3)) || score >= 0.44) {
+-      hits.push({ ...entry, score: score + (exact ? 0.20 : 0) + Math.min(overlap, 8) * 0.015 });
+-    }
+-  }
+-  return hits.sort((a, b) => b.score - a.score);
+-}
++  for (const note of notes) {
++    for (const point of note.points) {
++      const labels = [point.title, ...point.aliases];
++      const labelWords = new Set(labels.flatMap(terms).filter(word => word.length > 1));
++      const matched = [...labelWords].filter(word => words.has(word)).length;
++      const exact = labels.some(exactLabel);
++      const overlap = new Set(terms(point.text).filter(word => words.has(word))).size;
++      if (exact || (matched >= 2 && overlap >= 3) || overlap >= Math.max(5, Math.ceil(words.size / 3))) {
++        hits.push({ chapter: note.chapter, terms: labels.slice(0, 3),
++          score: (exact ? 12 : 0) + matched * 3 + Math.min(overlap, 8) });
++      }
++    }
++    for (const bullet of note.summary) {
++      const overlap = new Set(terms(bullet.text).filter(word => words.has(word))).size;
++      if (overlap >= Math.max(5, Math.ceil(words.size / 3))) {
++        hits.push({ chapter: note.chapter, terms: [], score: Math.min(overlap, 8) });
++      }
++    }
++  }
++  return hits.sort((a, b) => b.score - a.score)[0];
++}

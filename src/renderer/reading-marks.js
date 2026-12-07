@@ -91,6 +91,43 @@ function legacyRanges(index, quote) {
   return ranges.filter(Boolean);
 }
 
+const foldCitation = value => value.normalize('NFKC').replace(/\s+/gu, '');
+
+/** PDF 的换行和字形可能在提取文本与渲染字层中不同。将匹配位置映射回 DOM。 */
+function citationRange(index, anchor) {
+  const quote = foldCitation(anchor.text);
+  if (!quote) return null;
+  const before = foldCitation(anchor.sourcePrefix || '');
+  const after = foldCitation(anchor.sourceSuffix || '');
+  const starts = [];
+  const ends = [];
+  let text = '';
+  let raw = 0;
+  for (const char of index.text) {
+    const folded = foldCitation(char);
+    text += folded;
+    for (let i = 0; i < folded.length; i += 1) {
+      starts.push(raw);
+      ends.push(raw + char.length);
+    }
+    raw += char.length;
+  }
+  let best;
+  let tied = false;
+  for (let start = text.indexOf(quote); start >= 0; start = text.indexOf(quote, start + 1)) {
+    const end = start + quote.length;
+    const score = Number(Boolean(before) && text.slice(Math.max(0, start - before.length), start) === before) +
+      Number(Boolean(after) && text.slice(end, end + after.length) === after);
+    if (!best || score > best.score) {
+      best = { start, end, score };
+      tied = false;
+    } else if (score === best.score) {
+      tied = true;
+    }
+  }
+  return best && !tied ? index.range(starts[best.start], ends[best.end - 1]) : null;
+}
+
 export function createReadingMarks({ body, pane, layer, onOpen, onSelection }) {
   let documentId;
   let page = null;
@@ -103,6 +140,7 @@ export function createReadingMarks({ body, pane, layer, onOpen, onSelection }) {
 
   function resolve(anchor) {
     if (!index || !anchor?.text || (anchor.page ?? null) !== page) return null;
+    if (Number.isSafeInteger(anchor.sourceStart)) return citationRange(index, anchor);
     if (Number.isSafeInteger(anchor.start) && Number.isSafeInteger(anchor.end)) {
       const range = index.range(anchor.start, anchor.end);
       if (range && compact(range.toString()) === compact(anchor.text)) return range;
@@ -212,6 +250,7 @@ export function createReadingMarks({ body, pane, layer, onOpen, onSelection }) {
 
   return {
     setContext(id, shownPage = null, ready = true) {
+      CSS.highlights.delete('reading-citation');
       if (id !== documentId) {
         documentId = id;
         records = [];
@@ -248,6 +287,7 @@ export function createReadingMarks({ body, pane, layer, onOpen, onSelection }) {
       }
       const range = resolve(anchor);
       if (!range) return false;
+      if (Number.isSafeInteger(anchor.sourceStart)) CSS.highlights.set('reading-citation', new Highlight(range));
       const top = range.getBoundingClientRect().top - pane.getBoundingClientRect().top;
       pane.scrollTop += top - pane.clientHeight / 2;
       pane.focus({ preventScroll: true });

@@ -1,6 +1,7 @@
 import { createDiscussionPanel } from './discussion-panel.js';
 import { createShelfHome } from './shelf-home.js';
 import { createReadingMarks } from './reading-marks.js';
+import { createChapterStudyPanel } from './chapter-study-panel.js';
 
 const library = window.readingAssistant.library;
 const $ = selector => document.querySelector(selector);
@@ -11,6 +12,7 @@ const openShelf = $('#open-shelf');
 const importDialog = $('#import-dialog');
 const bubble = $('#discuss-selection');
 const discussionToggle = $('#open-discussion');
+const studyToggle = $('#open-chapter-study');
 const shelfItems = $('#shelf-items');
 const importForm = $('#web-import');
 const importUrl = $('#web-url');
@@ -26,6 +28,7 @@ const toolbarTitle = $('#current-title');
 const toolbarKind = $('#current-kind');
 const body = $('#document-body');
 const source = $('#document-source');
+const citationExcerpt = $('#citation-excerpt');
 const chapterControl = $('#chapter-control');
 const chapterSelect = $('#chapter-select');
 const pdfControls = $('#pdf-controls');
@@ -57,19 +60,29 @@ const home = createShelfHome({
 const discussion = createDiscussionPanel({
   openSource: jumpToSource,
   onVisibility(visible) {
-    if (visible) setDrawer(false);
+    if (visible) {
+      study.close(false);
+      setDrawer(false);
+    }
     $('#discussion-shade').hidden = !visible;
-    pane.inert = visible || !shelf.hidden;
+    pane.inert = visible || study.visible || !shelf.hidden;
     bubble.hidden = true;
   },
   onRecorded: id => { void refreshMarks(id); },
   sameAnchor: (saved, wanted) => marks.matches(saved, wanted),
 });
+const study = createChapterStudyPanel({
+  openSource: jumpToSource,
+  onVisibility(visible) {
+    pane.inert = visible || discussion.visible || !shelf.hidden;
+    bubble.hidden = true;
+  },
+});
 const marks = createReadingMarks({
   body, pane, layer: $('#discussion-marks'),
   onOpen: (ids, from) => { void discussion.open({ ids, from }); },
   onSelection(position) {
-    bubble.hidden = !position || discussion.visible || !shelf.hidden || transitioning;
+    bubble.hidden = !position || discussion.visible || study.visible || !shelf.hidden || transitioning;
     if (bubble.hidden) return;
     const { line, bounds, anchor } = position;
     if (selection !== anchor.text) {
@@ -102,7 +115,8 @@ function setDrawer(visible, restoreFocus = false) {
   if (visible) discussion.close(false);
   shelf.hidden = shelfShade.hidden = !visible;
   openShelf.setAttribute('aria-expanded', String(visible));
-  pane.inert = visible || discussion.visible;
+  if (visible) study.close(false);
+  pane.inert = visible || discussion.visible || study.visible;
   bubble.hidden = true;
   if (visible) $('#close-shelf').focus();
   else if (restoreFocus) openShelf.focus();
@@ -122,6 +136,7 @@ async function returnToShelf() {
   await savePosition();
   if (request !== documentRequest) return;
   transitioning = false;
+  study.close(false);
   setDrawer(false);
   discussion.setDocument(undefined);
   marks.setContext(undefined);
@@ -158,9 +173,18 @@ async function jumpToSource(citation) {
   }
   await openDocument(citation.document, { keepDiscussion: discussion.visible });
   if (current?.id !== citation.document) throw new Error('无法打开引用资料。');
-  if (citation.page && pdf) await showPdfPage(citation.page, citation.scroll || 0);
-  else if (typeof citation.scroll === 'number') pane.scrollTop = citation.scroll;
+  if (citation.page && pdf) {
+    if (!await showPdfPage(citation.page, citation.scroll || 0)) return;
+  } else if (typeof citation.scroll === 'number') {
+    pane.scrollTop = citation.scroll;
+  }
   if (marks.reveal(citation)) return;
+  if (Number.isSafeInteger(citation.sourceStart)) {
+    citationExcerpt.textContent = citation.text;
+    citationExcerpt.hidden = false;
+    citationExcerpt.scrollIntoView({ block: 'start' });
+    return;
+  }
   // 网页的重复标题会从阅读正文移除，索引片段仍可能以该标题开头。
   const [firstLine, ...remaining] = citation.text.split(/\r?\n/u);
   const text = current.kind === 'web' && firstLine.trim() === current.title && remaining.length
@@ -263,12 +287,13 @@ function showText(text) {
 
 /** 更换 PDF 页码并在页面可阅读后持久化位置。 */
 async function showPdfPage(value, scroll = 0) {
-  if (!pdf || !current || !Number.isInteger(value)) return;
+  if (!pdf || !current || !Number.isInteger(value)) return false;
   clearTimeout(resizeTimer);
   const id = current.id;
   const request = ++pageRequest;
   const page = Math.max(1, Math.min(value, pdf.pageCount));
   current.pendingPdfPosition = { page, scroll };
+  citationExcerpt.hidden = true;
   marks.setContext(id, page, false);
   pageNumber.value = page;
   previous.disabled = page <= 1;
@@ -276,17 +301,19 @@ async function showPdfPage(value, scroll = 0) {
   readerStatus.textContent = `正在打开第 ${page} 页…`;
   try {
     await pdf.show(page);
-    if (request !== pageRequest || current?.id !== id) return;
+    if (request !== pageRequest || current?.id !== id) return false;
     current.page = page;
     pane.scrollTop = scroll;
     marks.setContext(id, page);
     readerStatus.textContent = `第 ${page} 页，共 ${pdf.pageCount} 页`;
     await savePosition();
+    return request === pageRequest && current?.id === id;
   } catch {
     if (request === pageRequest && current?.id === id) {
       marks.setContext(id, current.page);
       readerStatus.textContent = '无法打开该 PDF 页面。';
     }
+    return false;
   } finally {
     if (request === pageRequest && current?.id === id) delete current.pendingPdfPosition;
   }
@@ -301,7 +328,9 @@ async function openDocument(id, { keepDiscussion = false } = {}) {
   await savePosition();
   if (request !== documentRequest) return;
   if (!keepDiscussion) discussion.close(false);
+  study.close(false);
   marks.setContext(undefined);
+  citationExcerpt.hidden = true;
   workspace.hidden = false;
   home.hide();
   $('#app-feedback').hidden = true;
@@ -315,6 +344,7 @@ async function openDocument(id, { keepDiscussion = false } = {}) {
   reader.hidden = true;
   empty.hidden = false;
   discussionToggle.disabled = true;
+  studyToggle.hidden = true;
   chapterControl.hidden = pdfControls.hidden = true;
   try {
     await previousPdf?.close();
@@ -371,6 +401,7 @@ async function openDocument(id, { keepDiscussion = false } = {}) {
     pane.scrollTop = location?.scroll || 0;
     if (!pdf) readerStatus.textContent = '';
     transitioning = false;
+    studyToggle.hidden = item.kind !== 'pdf';
     discussion.setDocument(item, keepDiscussion);
     if (!pdf) marks.setContext(id);
     void refreshMarks(id);
@@ -464,6 +495,14 @@ document.addEventListener('keydown', event => {
   if (event.key !== 'Escape' || document.querySelector('dialog[open]')) return;
   if (!shelf.hidden) setDrawer(false, true);
   else if (discussion.visible) discussion.close();
+  else if (study.visible) study.close();
+});
+studyToggle.addEventListener('click', () => {
+  if (study.visible) return study.close();
+  if (current?.kind !== 'pdf' || transitioning) return;
+  discussion.close(false);
+  setDrawer(false);
+  study.open(current.id, current.page);
 });
 function openDiscussion(from, useSelection) {
   const anchor = useSelection ? marks.navigatorAnchor() : undefined;

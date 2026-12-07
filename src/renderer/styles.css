@@ -321,6 +321,11 @@ h1, h2, h3, p { margin-top: 0; }
 #discussion-status:empty { display: none; }
 .discussion-sources { display: flex; flex-wrap: wrap; gap: 5px; }
 .discussion-source { color: var(--green); padding: 3px 6px; text-align: left; font-size: 12px; }
+#chapter-study-content h3 { margin: 12px 0 6px; font-size: 14px; }
+#chapter-study-content ul { padding: 0; margin: 0; list-style: none; }
+#chapter-study-content li { padding: 9px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+#chapter-study-content li p { margin: 4px 0 6px; }
+#open-chapter-study { white-space: nowrap; }
 #discussion-form textarea {
   display: block;
   width: 100%;
@@ -437,6 +442,14 @@ h1, h2, h3, p { margin-top: 0; }
 ::highlight(reading-discussion) {
   background: #f3dc9d80;
   text-decoration: underline #a98438;
+}
+::highlight(reading-citation) { background: #f2ce5899; }
+#citation-excerpt {
+  margin: 0 0 16px;
+  padding: 12px 16px;
+  border-inline-start: 3px solid #a98438;
+  background: #f3dc9d30;
+  white-space: pre-wrap;
 }
 .reading-mark {
   position: absolute; padding: 0; pointer-events: none; background: transparent; border: 0; border-radius: 1px;

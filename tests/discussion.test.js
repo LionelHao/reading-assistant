@@ -6,6 +6,11 @@ import test from 'node:test';
 import { createDiscussionStore } from '../src/main/discussion-store.js';
 import { createDiscussions } from '../src/main/discussion.js';
 import { streamModel } from '../src/main/llm.ts';
+import { citationNumbers } from '../src/shared/citations.js';
+
+test('原文引用识别半角、全角和中文括号，重复编号只保留一次', () => {
+  assert.deepEqual([...citationNumbers('原文 [1]、［２］、【3】。再次引用［1］。')], [1, 2, 3]);
+});
 
 test('重新打开讨论保留已落盘的片段，并标记上次中断', async () => {
   const root = await mkdtemp(join(tmpdir(), 'reader-discussions-'));
@@ -112,5 +117,298 @@ test('核查事实会查两个可用资料库，明确限定篇内仍然只读�
     assert.equal(localOnly.turns[1].lookups, undefined);
   } finally {
     await rm(root, { recursive: true, force: true });
+  }
+});
+
+test('跨章问答绑定当前 PDF，分项返回不同页的证据，选区限定不检索', async t => {
+  const root = await mkdtemp(join(tmpdir(), 'reader-book-discussion-'));
+  const previousKey = process.env.DEEPSEEK_API_KEY;
+  process.env.DEEPSEEK_API_KEY = 'offline-test';
+  t.after(async () => {
+    if (previousKey === undefined) delete process.env.DEEPSEEK_API_KEY;
+    else process.env.DEEPSEEK_API_KEY = previousKey;
+    await rm(root, { recursive: true, force: true });
+  });
+  const queries = [{ query: '定义', sectionHint: '1.1' }, { query: '推导', sectionHint: '附录A' }, { query: '缺项' }];
+  const bookRequests = [];
+  const store = createDiscussionStore(root);
+  const shelf = {
+    search: async () => assert.fail('跨章或明确限定选区时无额外的普通检索'),
+    bookHeadings: () => ['1.1 定义', '附录A'],
+    searchBook: async (document, requested) => {
+      bookRequests.push({ document, requested });
+      return requested.map(({ query }, index) => ({ query, sources: index < 2 ? [{
+        document, kind: 'library', page: index + 1, title: '示例', text: '这段文字在两页重复出现。',
+        sourceStart: 0, sourceEnd: 12,
+      }] : [] }));
+    },
+  };
+  t.mock.method(globalThis, 'fetch', async (_url, request) => {
+    const { messages, tools, tool_choice: choice } = JSON.parse(request.body);
+    const last = messages.at(-1);
+    let delta;
+    let finish = 'stop';
+    const input = JSON.parse(last.content);
+    if (input.groups) {
+      assert.equal(choice, 'none');
+      assert.deepEqual(tools, []);
+      assert.deepEqual(input.groups.map(group => group.sources), [[1], [2], []]);
+      assert.match(input.groups[2].note, /未找到/u);
+      assert.deepEqual(input.evidence.map(source => [source.number, source.page]), [[1, 1], [2, 2]]);
+      delta = { content: '正文 [1]，附录 [2]。' };
+    } else {
+      if (input.question.startsWith('只看选区')) {
+        assert.equal(choice, 'none');
+        assert.deepEqual(tools, []);
+        assert.equal(input.surroundingText, '');
+        assert.deepEqual(input.evidence.map(source => source.text), ['所选文字']);
+        delta = { content: '所选文字 [1]。' };
+      } else {
+        assert.equal(choice.function.name, 'search_current_book');
+        delta = { tool_calls: [{ index: 0, id: 'chapter-tool', function: {
+          name: 'search_current_book', arguments: JSON.stringify({ queries }),
+        } }] };
+        finish = 'tool_calls';
+      }
+    }
+    const result = JSON.stringify({ choices: [{ delta, finish_reason: finish }] });
+    return new Response('data: ' + result + '\n\ndata: [DONE]\n\n', {
+      headers: { 'content-type': 'text/event-stream' },
+    });
+  });
+
+  const library = {
+    text: async id => ({ item: { id, title: '示例', kind: 'pdf' },
+      body: { pages: ['第一章在这里。', '附录在这里。'] } }),
+  };
+  const discussions = createDiscussions({ library, store, shelf });
+  const signal = new AbortController().signal;
+  const full = await discussions.create('book', { scope: 'document' });
+  const answer = await discussions.ask(full.id, '请串联本书正文和附录，解释定义和推导。', null, () => {}, signal);
+  assert.deepEqual(bookRequests, [{ document: 'book', requested: queries }]);
+  assert.equal(answer.turns[0].state, 'complete');
+  assert.deepEqual(answer.turns[0].sources.map(source => source.page), [1, 2]);
+  const selected = await discussions.create('book', { page: 1, text: '所选文字' });
+  const limited = await discussions.ask(selected.id, '只看选区，这句话是什么意思？', null, () => {}, signal);
+  assert.equal(limited.turns[0].state, 'complete');
+  assert.equal(bookRequests.length, 1);
+});
+
+test('整书问答显示提炼缺口，章节摘要进入上下文但引用仍指向原文', async t => {
+  const root = await mkdtemp(join(tmpdir(), 'reader-overview-'));
+  const previousKey = process.env.DEEPSEEK_API_KEY;
+  process.env.DEEPSEEK_API_KEY = 'offline-test';
+  t.after(async () => {
+    if (previousKey === undefined) delete process.env.DEEPSEEK_API_KEY;
+    else process.env.DEEPSEEK_API_KEY = previousKey;
+    await rm(root, { recursive: true, force: true });
+  });
+  const first = { kind: 'library', document: 'book', title: '示例', page: 1, text: '第一章原文。' };
+  const coverage = [];
+  const chapterStudy = {
+    overview(id, pages, augmented) {
+      assert.equal(id, 'book');
+      assert.equal(pages[0], first.text);
+      coverage.push(augmented);
+      return [
+        { title: '第一章', ready: augmented, sources: [first], summary: augmented ? ['已提炼的一条摘要。'] : [] },
+        { title: '第二章', ready: false, sources: [], summary: [] },
+      ];
+    },
+  };
+  t.mock.method(globalThis, 'fetch', async (_url, request) => {
+    const { messages, tools, tool_choice: choice } = JSON.parse(request.body);
+    const input = JSON.parse(messages.at(-1).content);
+    assert.deepEqual(tools, []);
+    assert.equal(choice, 'none');
+    assert.deepEqual(input.evidence.map(source => [source.page, source.text]), [[1, first.text]]);
+    assert.deepEqual(input.chapterContext[0].sources, [1]);
+    assert.deepEqual(input.chapterContext[0].summary, coverage.at(-1) ? ['已提炼的一条摘要。'] : undefined);
+    const chunk = { choices: [{ delta: { content: '第一章有原文 [1]。第二章缺少已提炼内容。' }, finish_reason: 'stop' }],
+      usage: { prompt_tokens: 200, completion_tokens: 25 } };
+    return new Response('data: ' + JSON.stringify(chunk) + '\n\ndata: [DONE]\n\n',
+      { headers: { 'content-type': 'text/event-stream' } });
+  });
+  const store = createDiscussionStore(root);
+  const library = { text: async id => ({ item: { id, kind: 'pdf', title: '示例' }, body: { pages: [first.text] } }) };
+  for (const useChapterNotes of [true, false]) {
+    const discussions = createDiscussions({ library, shelf: {}, store, chapterStudy, useChapterNotes });
+    const session = await store.create('book', { scope: 'document', text: '' });
+    const response = await discussions.ask(session.id, '解释全书的主线。', null, () => {}, new AbortController().signal);
+    const turn = response.turns[0];
+    assert.equal(turn.state, 'complete');
+    assert.deepEqual(turn.chapterCoverage.missing, useChapterNotes ? ['第二章'] : ['第一章', '第二章']);
+    assert.equal(turn.modelRuns.length, 1);
+    assert.equal(turn.modelRuns[0].usage.input, 200);
+  }
+});
+
+test('整份 PDF 的定位题走一次原文回答，模型上下文无目录和摘要', async t => {
+  const root = await mkdtemp(join(tmpdir(), 'reader-locate-'));
+  const previousKey = process.env.DEEPSEEK_API_KEY;
+  process.env.DEEPSEEK_API_KEY = 'offline-test';
+  t.after(async () => {
+    if (previousKey === undefined) delete process.env.DEEPSEEK_API_KEY;
+    else process.env.DEEPSEEK_API_KEY = previousKey;
+    await rm(root, { recursive: true, force: true });
+  });
+  const questions = ['这本书全书的首次出版年份是哪一年？', '全书在哪一页总结了出版信息？'];
+  const original = '版权页：2018 年首次出版。';
+  const shelf = {
+    searchBook: async (id, queries, _signal, { notes }) => {
+      assert.equal(id, 'book');
+      assert.equal(queries.length, 1);
+      assert.ok(questions.includes(queries[0].query));
+      assert.equal(typeof notes, 'function');
+      return [{ confident: true, sources: [{ kind: 'library', document: id, title: '示例', page: 2, text: original }] }];
+    },
+  };
+  t.mock.method(globalThis, 'fetch', async (_url, request) => {
+    const { messages, tools, tool_choice: choice } = JSON.parse(request.body);
+    const input = JSON.parse(messages.at(-1).content);
+    assert.equal(choice, 'none');
+    assert.deepEqual(tools, []);
+    assert.equal(input.bookHeadings, undefined);
+    assert.equal(input.chapterContext, undefined);
+    assert.equal(input.surroundingText, '');
+    assert.deepEqual(input.evidence.map(source => source.text), [original]);
+    const chunk = { choices: [{ delta: { content: '第 2 页 [1]。' }, finish_reason: 'stop' }] };
+    return new Response('data: ' + JSON.stringify(chunk) + '\n\ndata: [DONE]\n\n', {
+      headers: { 'content-type': 'text/event-stream' },
+    });
+  });
+  const store = createDiscussionStore(root);
+  const library = { text: async id => ({ item: { id, kind: 'pdf', title: '示例' }, body: { pages: ['封面', original] } }) };
+  const chapterStudy = {
+    ready: () => assert.fail('高置信原文定位不读摘要'),
+    overview: () => assert.fail('提到全书的单条事实不进入整书概览'),
+  };
+  const discussions = createDiscussions({ library, shelf, store, chapterStudy });
+  for (const question of questions) {
+    const session = await store.create('book', { scope: 'document', text: '' });
+    const result = await discussions.ask(session.id, question, null, () => {}, new AbortController().signal);
+    assert.equal(result.turns[0].state, 'complete');
+    assert.equal(result.turns[0].modelRuns.length, 1);
+  }
+});
+
+test('明确要求对照两处原文时分别取证，只在漏引时补答对应一侧', async t => {
+  const root = await mkdtemp(join(tmpdir(), 'reader-cross-compare-'));
+  const previousKey = process.env.DEEPSEEK_API_KEY;
+  process.env.DEEPSEEK_API_KEY = 'offline-test';
+  t.after(async () => {
+    if (previousKey === undefined) delete process.env.DEEPSEEK_API_KEY;
+    else process.env.DEEPSEEK_API_KEY = previousKey;
+    await rm(root, { recursive: true, force: true });
+  });
+  const comparisons = [
+    {
+      question: '请跨章对照单层网络难以划分异或这两类输出，与神经网络为何加入非线性激活函数，各引用一处。',
+      excerpts: ['单层感知机不能用直线分开异或门的两类输出。', '神经网络采用非线性激活函数。'],
+      queries: [{ query: '单层网络难以划分异或这两类输出' }, { query: '神经网络为何加入非线性激活函数' }],
+    },
+    {
+      question: '教材中的 Momentum 与 AdaGrad 各自改变了更新过程的哪一部分？给出两处原文。',
+      excerpts: ['Momentum 按速度更新参数。', 'AdaGrad 调整每个元素的学习率。'],
+      queries: ['Momentum', 'AdaGrad'].map(subject => ({ query: `${subject} 改变了更新过程的哪一部分`, sectionHint: subject })),
+    },
+  ];
+  let current;
+  const library = { text: async id => ({ item: { id, kind: 'pdf', title: '示例' }, body: { pages: current.excerpts } }) };
+  const shelf = {
+    searchBook: async (id, requested) => {
+      assert.deepEqual(requested, current.queries);
+      return requested.map(({ query }, index) => ({
+        query, sources: [{ kind: 'library', document: id, title: '示例', page: index + 1, text: current.excerpts[index] }],
+      }));
+    },
+  };
+  let requests = 0;
+  let omitFirst = false;
+  t.mock.method(globalThis, 'fetch', async (_url, request) => {
+    requests += 1;
+    const { messages, tools } = JSON.parse(request.body);
+    assert.deepEqual(tools, []);
+    const input = JSON.parse(messages.at(-1).content);
+    const repairing = input.groups.length === 1;
+    assert.deepEqual(input.evidence.map(source => source.number), repairing ? [1] : [1, 2]);
+    assert.deepEqual(input.groups.map(group => group.query), (repairing ? current.queries.slice(0, 1) : current.queries).map(group => group.query));
+    const [left, right] = current.excerpts;
+    const content = repairing ? `${left} [1]。` : omitFirst ? `${right}［２］。` : `${left}［１］。${right}［２］。`;
+    const chunk = { choices: [{ delta: { content }, finish_reason: 'stop' }] };
+    return new Response('data: ' + JSON.stringify(chunk) + '\n\ndata: [DONE]\n\n', {
+      headers: { 'content-type': 'text/event-stream' },
+    });
+  });
+  const store = createDiscussionStore(root);
+  const discussions = createDiscussions({ library, shelf, store });
+  for (current of comparisons) {
+    for (omitFirst of [false, true]) {
+      requests = 0;
+      const session = await store.create('book', { scope: 'document', text: '' });
+      const result = await discussions.ask(session.id, current.question, null, () => {}, new AbortController().signal);
+      const turn = result.turns[0];
+      assert.equal(turn.state, 'complete');
+      assert.deepEqual(citationNumbers(turn.reply), new Set([1, 2]));
+      assert.equal(requests, omitFirst ? 2 : 1);
+    }
+  }
+});
+
+test('弱命中的改述题用教材术语补检，已引用原文的短答保留一次模型请求', async t => {
+  const root = await mkdtemp(join(tmpdir(), 'reader-paraphrase-'));
+  const previousKey = process.env.DEEPSEEK_API_KEY;
+  process.env.DEEPSEEK_API_KEY = 'offline-test';
+  t.after(async () => {
+    if (previousKey === undefined) delete process.env.DEEPSEEK_API_KEY;
+    else process.env.DEEPSEEK_API_KEY = previousKey;
+    await rm(root, { recursive: true, force: true });
+  });
+  const question = '怎么用一张真假表挑出大于 15 的数？';
+  const pages = ['将计算步骤表示为计算图。', '使用布尔索引 X[X>15]。'];
+  const library = { text: async id => ({ item: { id, kind: 'pdf', title: '示例' }, body: { pages } }) };
+  let mode;
+  let requests;
+  const source = page => ({ kind: 'library', document: 'book', title: '示例', page, text: pages[page - 1] });
+  const shelf = { searchBook: async (_id, queries) => {
+    assert.equal(queries.length, 1);
+    const [{ query, sectionHint }] = queries;
+    assert.equal(sectionHint, undefined);
+    return [{ query, confident: false, sources: [source(query !== question || mode === 'enough' ? 2 : 1)] }];
+  } };
+  t.mock.method(globalThis, 'fetch', async (_url, request) => {
+    requests++;
+    const { messages, tools, tool_choice: choice } = JSON.parse(request.body);
+    const input = JSON.parse(messages.at(-1).content);
+    let message;
+    if (requests === 2) {
+      assert.equal(choice.function.name, 'rewrite_book_queries');
+      assert.equal(tools.length, 1);
+      const args = { queries: ['布尔索引 X[X>15]'] };
+      message = { delta: { tool_calls: [{ index: 0, id: 'rewrite', function: {
+        name: 'rewrite_book_queries', arguments: JSON.stringify(args),
+      } }] }, finish_reason: 'tool_calls' };
+    } else {
+      assert.equal(choice, 'none');
+      const found = requests === 3 || mode === 'enough';
+      assert.deepEqual(input.evidence.map(item => item.page), [found ? 2 : 1]);
+      const content = found ? `使用布尔索引 X[X>15] [${requests === 3 ? 2 : 1}]。` : '片段没有提到这个表达式 [1]。';
+      message = { delta: { content }, finish_reason: 'stop' };
+    }
+    return new Response('data: ' + JSON.stringify({ choices: [message] }) + '\n\ndata: [DONE]\n\n', {
+      headers: { 'content-type': 'text/event-stream' },
+    });
+  });
+  const store = createDiscussionStore(root);
+  const discussion = createDiscussions({ library, shelf, store });
+  for (mode of ['missing', 'enough']) {
+    requests = 0;
+    const session = await store.create('book', { scope: 'document', text: '' });
+    const result = await discussion.ask(session.id, question, null, () => {}, new AbortController().signal);
+    const turn = result.turns[0];
+    assert.equal(turn.state, 'complete');
+    assert.match(turn.reply, /使用布尔索引/u);
+    assert.doesNotMatch(turn.reply, /没有提到/u);
+    assert.equal(requests, mode === 'missing' ? 3 : 1);
   }
 });

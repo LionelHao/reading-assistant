@@ -1,3 +1,5 @@
+import { citationNumbers } from '../shared/citations.js';
+
 const discussion = window.readingAssistant.discussion;
 const openButton = document.querySelector('#open-discussion');
 const fullDocument = document.querySelector('#discuss-document');
@@ -47,16 +49,16 @@ export function createDiscussionPanel({ openSource, onVisibility, onRecorded, sa
     if (turn.reply) node.append(reply);
 
     if (turn.sources.length && turn.reply) {
-      const cited = [...turn.reply.matchAll(/\[(\d+)\]|【(\d+)】/g)].map(match => Number(match[1] || match[2]));
+      const cited = citationNumbers(turn.reply);
       const references = document.createElement('div');
       references.className = 'discussion-sources';
       for (const source of turn.sources) {
-        if (!cited.includes(source.number) && !(turn.state === 'complete' && !cited.length)) continue;
+        if (!cited.has(source.number) && !(turn.state === 'complete' && !cited.size)) continue;
         const button = document.createElement('button');
         button.type = 'button';
         button.className = 'discussion-source';
         const location = source.page ? ` · 第 ${source.page} 页` : source.locator ? ` · ${source.locator}` : '';
-        button.textContent = `${cited.includes(source.number) ? '[' + source.number + ']' : '查阅'} ${source.title}${location}`;
+        button.textContent = `${cited.has(source.number) ? '[' + source.number + ']' : '查阅'} ${source.title}${location}`;
         button.title = source.text;
         button.addEventListener('click', () => void goToSource(source));
         references.append(button);
@@ -68,10 +70,15 @@ export function createDiscussionPanel({ openSource, onVisibility, onRecorded, sa
       lookup.projectMatches === null ? '' : `项目笔记候选 ${lookup.projectMatches} 条`,
       typeof lookup.subjectMatches === 'number' ? `同时涉及主体与待核查事实 ${lookup.subjectMatches} 条` : '',
     ]).filter(Boolean);
-    if (turn.searchNote || states[turn.state] || turn.truncated || lookups.length) {
+    const coverage = turn.chapterCoverage;
+    const chapterDetail = coverage && [
+      `章节摘要覆盖 ${coverage.summarized.length} / ${coverage.total}`,
+      coverage.missing.length ? `待提炼 ${coverage.missing.join('、')}` : '',
+    ].filter(Boolean).join(' · ');
+    if (turn.searchNote || states[turn.state] || turn.truncated || lookups.length || chapterDetail) {
       const detail = document.createElement('p');
       detail.className = 'discussion-detail';
-      detail.textContent = [states[turn.state], turn.error, ...new Set(lookups), turn.searchNote,
+      detail.textContent = [states[turn.state], turn.error, ...new Set(lookups), turn.searchNote, chapterDetail,
         turn.truncated ? '回复达到长度上限' : ''].filter(Boolean).join(' · ');
       node.append(detail);
     }

@@ -37,6 +37,11 @@ contextBridge.exposeInMainWorld('readingAssistant', {
       }
     },
   },
+  chapterStudy: {
+    view: id => libraryCall('chapter-study:view', id),
+    start: (id, chapter) => libraryCall('chapter-study:start', id, chapter),
+    cancel: id => libraryCall('chapter-study:cancel', id),
+  },
   sync: {
     status: focus => libraryCall('sync:status', focus),
     viewpoints: () => libraryCall('sync:viewpoints'),
