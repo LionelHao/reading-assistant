@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { execFile } from 'node:child_process';
-import { assertNoCredentials, booksFolder, clippingInbox, viewpointsFolder } from './archive-format.js';
+import { assertNoCredentials, booksFolder, clippingInbox, discussionFilesToRemove, viewpointsFolder } from './archive-format.js';
 
 const defaultRepository = 'LionelHao/dev-brain';
 const commitMutation = `mutation($input:CreateCommitOnBranchInput!) {
@@ -8,6 +8,8 @@ const commitMutation = `mutation($input:CreateCommitOnBranchInput!) {
 }`;
 const projectPath = /^10-Projects\/([\p{L}\p{N}_-]+)\/\1\.md$/u;
 const shaPattern = /^[a-f\d]{40}$/u;
+const jobPattern = /^[a-f\d]{16,64}$/u;
+const reviewBranch = id => `codex/reading-assistant-${id}`;
 
 /** 通过 GitHub CLI 使用现有凭据，HTTP 响应和参数通过标准输入输出传递。 */
 export function githubApi(args, data) {
@@ -78,16 +80,19 @@ export function createGitHubPublisher({ api = githubApi, repository = defaultRep
       return match ? [match[1]] : [];
     });
     return { sha, projects: projects.sort(), protected: head.protected,
-      rules: rules?.sha, schema: schema?.sha, files: new Map(files.tree.map(entry => [entry.path, entry.sha])) };
+      rules: rules?.sha, schema: schema?.sha,
+      files: new Map(files.tree.filter(entry => entry.type === 'blob').map(entry => [entry.path, entry.sha])) };
   }
 
   /** 小批量使用原子提交接口，GitHub 校验分支头后写入。 */
-  async function graphCommit(target, expected, files, headline) {
+  async function graphCommit(target, expected, files, headline, deletions = []) {
+    const fileChanges = { additions: files.map(file => ({ path: file.path, contents: file.bytes.toString('base64') })) };
+    if (deletions.length) fileChanges.deletions = deletions.map(({ path }) => ({ path }));
     const result = await api(['graphql'], { query: commitMutation, variables: { input: {
       branch: { repositoryNameWithOwner: repository, branchName: target },
       expectedHeadOid: expected,
       message: { headline },
-      fileChanges: { additions: files.map(file => ({ path: file.path, contents: file.bytes.toString('base64') })) },
+      fileChanges,
     } } });
     return result.data.createCommitOnBranch.commit.oid;
   }
@@ -112,13 +117,13 @@ export function createGitHubPublisher({ api = githubApi, repository = defaultRep
   }
 
   /** 根据请求大小选择原子提交方式。 */
-  function commit(target, expected, files, headline) {
+  function commit(target, expected, files, headline, deletions = []) {
     return files.reduce((total, file) => total + file.bytes.length, 0) <= 2 * 1024 * 1024
-      ? graphCommit(target, expected, files, headline) : gitCommit(target, expected, files, headline);
+      ? graphCommit(target, expected, files, headline, deletions) : gitCommit(target, expected, files, headline);
   }
 
   /** 核对回读提交是否包含该批资料的每一份原始 Git 对象。 */
-  async function verify(inputs, references, sha, published) {
+  async function verify(inputs, references, sha, published, deletions = []) {
     const head = (await read(ref(branch))).commit.sha;
     if (head !== sha) {
       const comparison = await read(`${root}/compare/${sha}...${head}`);
@@ -129,7 +134,7 @@ export function createGitHubPublisher({ api = githubApi, repository = defaultRep
     const current = await tree(head);
     const files = new Map(current.tree.map(entry => [entry.path, entry.sha]));
     if (current.truncated || inputs.some(file => files.get(file.path) !== file.sha) ||
-        references.some(path => !files.has(path))) {
+        references.some(path => !files.has(path)) || deletions.some(file => files.has(file.path))) {
       throw new Error('GitHub 回读文件与本地提交内容不同。');
     }
     return {
@@ -141,36 +146,38 @@ export function createGitHubPublisher({ api = githubApi, repository = defaultRep
   }
 
   /** 受保护主分支用固定的任务分支与 PR，主分支回读前保持待合入。 */
-  async function submitForReview(base, inputs, headline, jobId) {
-    const target = `codex/reading-assistant-${jobId}`;
+  async function submitForReview(base, inputs, headline, jobId, deletions = []) {
+    const target = reviewBranch(jobId);
     const params = new URLSearchParams({ state: 'all', head: repository.split('/')[0] + ':' + target, base: branch });
     const [existing] = await read(`${root}/pulls?${params}`);
     if (existing?.state === 'open') return { status: 'review', url: existing.html_url };
-    if (existing) throw new Error('GitHub 归档合并请求已关闭，请检查该请求和远端内容。');
+    if (existing) throw new Error('GitHub 合并请求已关闭，请检查该请求和远端内容。');
     let existingRef;
     try { existingRef = await read(ref(target)); } catch { /* may be the first attempt */ }
     if (!existingRef) {
       await post(`${root}/git/refs`, { ref: `refs/heads/${target}`, sha: base.sha });
-      await commit(target, base.sha, inputs, headline);
+      await commit(target, base.sha, inputs, headline, deletions);
     } else {
       const current = await tree(existingRef.commit.sha);
       const copied = new Map(current.tree.map(entry => [entry.path, entry.sha]));
-      if (inputs.some(file => copied.has(file.path) && copied.get(file.path) !== file.sha)) {
-        throw new Error('归档分支有不同内容，保留远端改动并等待处理。');
+      if ([...inputs, ...deletions].some(file => copied.has(file.path) && copied.get(file.path) !== file.sha)) {
+        throw new Error('同步分支有不同内容，保留远端改动并等待处理。');
       }
       const missing = inputs.filter(file => !copied.has(file.path));
-      if (missing.length) await commit(target, existingRef.commit.sha, missing, headline);
+      const present = deletions.filter(file => copied.has(file.path));
+      if (missing.length || present.length) await commit(target, existingRef.commit.sha, missing, headline, present);
     }
     const pr = await post(`${root}/pulls`, {
       title: headline, head: target, base: branch, draft: true,
-      body: '阅读助理同步已确认的资料或讨论归档。合入后，应用会核对主分支中的文件。',
+      body: deletions.length ? '阅读助理同步删除已确认的讨论及其归档。合入后，应用会核对文件已从主分支移除。' :
+        '阅读助理同步已确认的资料或讨论归档。合入后，应用会核对主分支中的文件。',
     });
     return { status: 'review', url: pr.html_url };
   }
 
   /** 冲突只允许重新读取一次并重放缺少的文件，尊重远端已经编辑过的内容。 */
   async function publish({ files, references = [], headline, project, jobId, layout = 'legacy' }) {
-    if (!/^[a-f\d]{16,64}$/u.test(jobId)) throw new Error('同步任务标识无效。');
+    if (!jobPattern.test(jobId)) throw new Error('同步任务标识无效。');
     for (const { path, bytes } of files) {
       assertNoCredentials(path);
       if (!path.endsWith('.part')) assertNoCredentials(bytes);
@@ -200,5 +207,36 @@ export function createGitHubPublisher({ api = githubApi, repository = defaultRep
     }
   }
 
-  return { repository, snapshot, publish };
+  /** 撤销待合入的旧上传，再按已核对的分支头移除这一会话的文件。 */
+  async function removeDiscussion(scope) {
+    if (![scope.jobId, ...scope.uploadIds, ...scope.archiveIds.map(job => job.id)].every(id => jobPattern.test(id))) {
+      throw new Error('讨论删除任务标识无效。');
+    }
+    let base = await snapshot();
+    if (scope.uploadIds.length) {
+      const targets = new Set(scope.uploadIds.map(reviewBranch));
+      const pages = await api(['--paginate', '--slurp', `${root}/pulls?state=open&base=${encodeURIComponent(branch)}&per_page=100`]);
+      const matching = pages.flat().filter(pr => pr.head?.repo?.full_name === repository && targets.has(pr.head.ref));
+      for (const pr of matching) {
+        await api(['-X', 'PATCH', `${root}/pulls/${pr.number}`], { state: 'closed' });
+      }
+      if (matching.length) base = await snapshot();
+    }
+    const headline = '阅读助理：删除讨论和对应观点';
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      const deletions = discussionFilesToRemove(base.files.keys(), scope).map(path => ({ path, sha: base.files.get(path) }));
+      if (!deletions.length) return { status: 'published', head: base.sha };
+      try {
+        if (base.protected && branch === 'main') return await submitForReview(base, [], headline, scope.jobId, deletions);
+        const sha = await commit(branch, base.sha, [], headline, deletions);
+        return await verify([], [], sha, base, deletions);
+      } catch (error) {
+        if (error.code === 'BRANCH_PROTECTED' && branch === 'main') return submitForReview(base, [], headline, scope.jobId, deletions);
+        if (error.code !== 'STALE_HEAD' || attempt) throw error;
+        base = await snapshot();
+      }
+    }
+  }
+
+  return { repository, snapshot, publish, removeDiscussion };
 }

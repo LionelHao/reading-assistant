@@ -116,6 +116,7 @@ function nearAnchor(body, anchor) {
 /** 组织选区绑定、持久化流式讨论和按意图检索。 */
 export function createDiscussions({ library, store, shelf, projects, suggestArchive, sync, chapterStudy, useChapterNotes = true }) {
   const active = new Map();
+  const removing = new Set();
 
   /** 只有存在的本机资料和真实选区才能发起讨论。 */
   async function create(document, selection) {
@@ -160,6 +161,17 @@ export function createDiscussions({ library, store, shelf, projects, suggestArch
     return true;
   }
 
+  async function remove(id) {
+    if (active.has(id)) throw new Error('请先停止生成，再删除这段讨论。');
+    if (removing.has(id)) throw new Error('正在删除这段讨论。');
+    removing.add(id);
+    try {
+      return await sync.removeDiscussion(id);
+    } finally {
+      removing.delete(id);
+    }
+  }
+
   /** 新建授权请求，明确归档结束于哪一轮讨论。 */
   async function propose(id, through) {
     return store.update(id, current => {
@@ -196,6 +208,7 @@ export function createDiscussions({ library, store, shelf, projects, suggestArch
   /** 在确定用户消息已保存后开始模型请求，每段回复和引用先存后显。 */
   async function ask(id, prompt, retryOf, send, windowSignal) {
     if (active.has(id)) throw new Error('这段讨论正在生成回复。');
+    if (removing.has(id)) throw new Error('正在删除这段讨论。');
     const text = typeof prompt === 'string' ? prompt.trim() : '';
     if (!text || text.length > 12_000) throw new Error('请输入 1 至 12000 个字符的提问。');
     const controller = new AbortController();
@@ -489,7 +502,7 @@ export function createDiscussions({ library, store, shelf, projects, suggestArch
     }
   }
 
-  return { create, get, list: store.list, cancel, ask, propose, respondToProposal };
+  return { create, get, list: store.list, cancel, ask, propose, respondToProposal, remove };
 }
 
 /** 校验工具名和参数类型，不将模型参数当成文件路径或命令。 */

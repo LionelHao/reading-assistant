@@ -36,8 +36,10 @@ function render(state) {
     const row = document.createElement('div');
     row.className = 'sync-job';
     const archive = job.kind === 'archive';
+    const deletion = job.kind === 'discussion-delete';
     const folder = job.layout === 'areas' ? (archive ? '观点' : '书籍') : (job.project || '原收件箱');
-    const label = `${archive ? '观点归档' : job.kind === 'discussion' ? '讨论记录' : '资料'} · ${labels[job.status]} · ${folder}`;
+    const label = deletion ? `删除讨论 · ${job.status === 'published' ? (job.remote ? '知识库已删除' : '仅本机已删除') : labels[job.status]}` :
+      `${archive ? '观点归档' : job.kind === 'discussion' ? '讨论记录' : '资料'} · ${labels[job.status]} · ${folder}`;
     row.append(document.createTextNode(label));
     if (job.error) {
       const error = document.createElement('small');
@@ -87,6 +89,7 @@ window.addEventListener('reading-archive-focus', event => {
   focusedArchive = event.detail;
   void refresh();
 });
+window.addEventListener('reading-sync-refresh', () => void refresh());
 
 /** 仅轮询本地队列，使展开的对话能显示已同步的 GitHub 链接。 */
 async function refresh() {
@@ -97,5 +100,6 @@ async function refresh() {
 
 void refresh();
 setInterval(() => {
-  if (panel.open || latest?.enabled || focusedArchive) void refresh();
+  if (panel.open || latest?.enabled || focusedArchive || latest?.jobs.some(job =>
+    job.kind === 'discussion-delete' && ['queued', 'working'].includes(job.status))) void refresh();
 }, 1800);

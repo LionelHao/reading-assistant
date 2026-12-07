@@ -236,3 +236,197 @@ test('逐轮讨论按书回填且独立于授权观点，观点保留原文坐�
   assert.equal(viewpoint.documentTitle, '测试 PDF');
   assert.ok(viewpoint.url.includes('/' + viewpointsFolder + '/'));
 });
+
+test('删除会话撤销旧任务，暂停上传时仍能重试知识库删除', async t => {
+  const root = await mkdtemp(join(tmpdir(), 'reader-discussion-delete-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const store = createDiscussionStore(join(root, 'discussions'));
+  const session = await store.create(document, anchor);
+  const neighbor = await store.create(document, anchor);
+  const first = turn('first', '待删除的问题');
+  await store.update(session.id, current => current.turns.push(first));
+  await store.update(neighbor.id, current => current.turns.push(turn('other', '保留的问题')));
+
+  const calls = [];
+  const deletes = [];
+  let offline = true;
+  let finishUpload;
+  let interruptUpload;
+  const database = join(root, 'queue.sqlite');
+  const options = {
+    database, discussionStore: store,
+    library: {
+      list: async () => ({ items: [{ id: document }] }),
+      text: async () => ({ item: { kind: 'web', title: '书目', importedAt }, body: { text: '读书' } }),
+    },
+    publisher: {
+      repository: 'LionelHao/dev-brain',
+      snapshot: async () => ({ sha: 'fixed', projects: [] }),
+      publish: async input => {
+        calls.push(input);
+        if (interruptUpload && input.files.some(({ path }) => path.includes('/' + session.id + '/'))) {
+          interruptUpload();
+          await finishUpload;
+        }
+        return { status: 'published' };
+      },
+      removeDiscussion: async scope => {
+        deletes.push(scope);
+        if (offline) throw new Error('暂时离线');
+        return { status: 'published', head: 'verified' };
+      },
+    },
+    distill: async () => ({ title: '该会话的观点', markdown: '该会话的结论' }),
+  };
+  let sync = createArchiveSync(options);
+  const discussions = createDiscussions({ store, sync });
+  await sync.configure(true);
+  await sync.run();
+  const archiveId = sync.approve({ sessionId: session.id, through: 'first', document, anchor,
+    turns: [first], approvedAt: importedAt });
+  await sync.run();
+  assert.equal(sync.viewpoints().length, 1);
+
+  const second = turn('second', '同步途中删除');
+  const updated = await store.update(session.id, current => current.turns.push(second));
+  const started = new Promise(resolve => { interruptUpload = resolve; });
+  let release;
+  finishUpload = new Promise(resolve => { release = resolve; });
+  sync.enqueueDiscussion(updated, second);
+  await started;
+  const { jobId, remote } = await discussions.remove(session.id);
+  assert.equal(remote, true);
+  assert.deepEqual((await store.list(document)).map(record => record.id), [neighbor.id]);
+  assert.deepEqual(sync.viewpoints(), []);
+  assert.deepEqual(await discussions.remove(session.id), { jobId, remote });
+  await sync.configure(false);
+  release();
+  await sync.run();
+  assert.equal(sync.status(jobId).jobs.find(job => job.id === jobId).status, 'failed');
+  assert.deepEqual(deletes[0].archiveIds, [{ id: archiveId, project: '' }]);
+  assert.equal(deletes[0].uploadIds.length, 3);
+
+  // A new worker sees the saved deletion even though the local discussion is gone and uploads are paused.
+  sync = createArchiveSync(options);
+  offline = false;
+  sync.retry(jobId);
+  await sync.run();
+  assert.equal(sync.status(jobId).jobs.find(job => job.id === jobId).receipt.head, 'verified');
+  assert.deepEqual(deletes[0], deletes[1]);
+  const uploads = calls.length;
+  await sync.configure(true);
+  sync.enqueueDiscussion(updated, second);
+  await sync.run();
+  assert.equal(calls.length, uploads);
+  assert.deepEqual((await store.list(document)).map(record => record.id), [neighbor.id]);
+});
+
+test('未同步的本机讨论可删除，写入队列失败时仍保留原会话', async t => {
+  const root = await mkdtemp(join(tmpdir(), 'reader-local-delete-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const store = createDiscussionStore(root);
+  const session = await store.create(document, anchor);
+  await store.update(session.id, current => current.turns.push(turn('first', '本机讨论')));
+  await assert.rejects(store.remove(session.id, () => { throw new Error('本机队列不可写'); }), /不可写/);
+  assert.equal((await store.read(session.id)).turns.length, 1);
+  const sync = createArchiveSync({ database: ':memory:', discussionStore: store, publisher: {
+    repository: 'LionelHao/dev-brain', removeDiscussion: () => assert.fail('本机讨论无需访问 GitHub'),
+  } });
+  const result = await sync.removeDiscussion(session.id);
+  await sync.run();
+  assert.equal(result.remote, false);
+  assert.deepEqual(await store.list(document), []);
+  assert.equal(sync.status(result.jobId).jobs[0].status, 'published');
+});
+
+for (const protectedMain of [false, true]) {
+  test(protectedMain ? 'GitHub 保护分支合入后才确认删除完成' : 'GitHub 删除只触及该会话，分支头更新时重新核对', async () => {
+    const repository = 'LionelHao/dev-brain';
+    const sessionId = '11111111-2222-3333-4444-555555555555';
+    const archiveId = 'a'.repeat(64);
+    const deletionId = 'd'.repeat(64);
+    const book = `${booksFolder}/书目-${document.slice(0, 12)}`;
+    const discussionPath = `${book}/讨论/${sessionId}/第0001轮.md`;
+    const viewpoint = `${viewpointsFolder}/该观点-${archiveId.slice(0, 16)}.md`;
+    const approved = `阅读讨论-${archiveId.slice(0, 16)}.md`;
+    const remove = [discussionPath, `${discussionPath}.parts/index.json`, `${discussionPath}.parts/0001.part`,
+      `${book}/讨论/${approved}`, viewpoint, `10-Projects/old/讨论/${approved}`, `10-Projects/old/观点/旧观点-${archiveId.slice(0, 16)}.md`];
+    const keep = [`${book}/全文.txt`, `${book}/讨论/${sessionId}/备注.md`, `${book}/讨论/另一个会话/第0001轮.md`,
+      `${viewpointsFolder}/另一条观点.md`, `10-Projects/other/讨论/${approved}`];
+    const tree = [...remove, ...keep].map(path => ({ path, type: 'blob', sha: path }));
+    const main = '1'.repeat(40);
+    const updated = '2'.repeat(40);
+    const concurrentHead = '3'.repeat(40);
+    const branch = `codex/reading-assistant-${deletionId}`;
+    let mainHead = main;
+    let updatedTree;
+    let protectedBranch;
+    let pull;
+    let stale = true;
+    const closed = new Set();
+    const api = async (args, data) => {
+      const endpoint = args.at(-1).replace('repos/' + repository, '');
+      if (!endpoint) return { full_name: repository, private: true, default_branch: 'main', permissions: { push: true } };
+      if (endpoint === '/branches/main') return { commit: { sha: mainHead }, protected: protectedMain };
+      if (endpoint === '/branches/' + encodeURIComponent(branch)) {
+        if (!protectedBranch) throw new Error('Branch not found');
+        return { commit: { sha: protectedBranch } };
+      }
+      if (endpoint.startsWith('/git/trees/')) return { tree: endpoint.includes(updated) ? updatedTree : tree };
+      if (endpoint.startsWith('/pulls?state=open')) return [[
+        { number: 9, head: { repo: { full_name: repository }, ref: `codex/reading-assistant-${archiveId}` } },
+        { number: 10, head: { repo: { full_name: repository }, ref: 'unrelated' } },
+      ].filter(pr => !closed.has(pr.number))];
+      if (endpoint === '/pulls/9') {
+        assert.deepEqual(data, { state: 'closed' });
+        closed.add(9);
+        return { state: 'closed' };
+      }
+      if (endpoint.startsWith('/pulls?state=all')) return pull ? [pull] : [];
+      if (endpoint === '/git/refs') {
+        assert.deepEqual(data, { ref: `refs/heads/${branch}`, sha: main });
+        protectedBranch = main;
+        return {};
+      }
+      if (endpoint === 'graphql') {
+        const { fileChanges, expectedHeadOid, branch: target } = data.variables.input;
+        assert.equal(target.branchName, protectedMain ? branch : 'main');
+        assert.equal(expectedHeadOid, mainHead);
+        assert.deepEqual(fileChanges.additions, []);
+        assert.deepEqual(fileChanges.deletions.map(file => file.path), remove);
+        if (!protectedMain && stale) {
+          stale = false;
+          mainHead = concurrentHead;
+          tree.push({ path: '新增加的笔记.md', type: 'blob', sha: 'new-note' });
+          keep.push('新增加的笔记.md');
+          throw Object.assign(new Error('stale'), { code: 'STALE_HEAD' });
+        }
+        protectedBranch = updated;
+        updatedTree = tree.filter(entry => keep.includes(entry.path));
+        if (!protectedMain) mainHead = updated;
+        return { data: { createCommitOnBranch: { commit: { oid: updated } } } };
+      }
+      if (endpoint === '/pulls') {
+        assert.equal(data.draft, true);
+        pull = { state: 'open', html_url: `https://github.com/${repository}/pull/11` };
+        return pull;
+      }
+      assert.fail('unexpected request ' + args.join(' '));
+    };
+    const publisher = createGitHubPublisher({ api, verifyRules: false });
+    const scope = { document, sessionId, jobId: deletionId, uploadIds: [archiveId], archiveIds: [{ id: archiveId, project: 'old' }] };
+    if (protectedMain) {
+      assert.equal((await publisher.removeDiscussion(scope)).status, 'review');
+      assert.equal((await publisher.removeDiscussion(scope)).status, 'review');
+      mainHead = updated;
+      pull.state = 'closed';
+    } else {
+      const result = await publisher.removeDiscussion(scope);
+      assert.equal(result.status, 'published');
+      assert.equal(result.sha, updated);
+    }
+    assert.deepEqual(updatedTree.map(entry => entry.path), keep);
+    assert.deepEqual([...closed], [9]);
+    assert.deepEqual(await publisher.removeDiscussion(scope), { status: 'published', head: updated });
+  });
+}

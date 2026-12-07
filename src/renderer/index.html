@@ -146,6 +146,13 @@
         <button id="discussion-origin" type="button" hidden>回到原文选区</button>
         <div id="discussion-messages" class="discussion-messages" aria-live="polite"></div>
         <p id="discussion-status" role="status"></p>
+        <div id="discussion-deletion-status" hidden>
+          <p id="discussion-deletion-message" role="status"></p>
+          <div class="discussion-actions">
+            <button id="discussion-deletion-retry" type="button" hidden>重试删除同步</button>
+            <button id="discussion-deletion-link" type="button" hidden>查看 GitHub</button>
+          </div>
+        </div>
         <form id="discussion-form" hidden>
           <label for="discussion-question" class="sr-only">输入问题</label>
           <textarea id="discussion-question" rows="2" maxlength="12000" placeholder="围绕这段原文提问" required></textarea>
@@ -162,7 +169,10 @@
             <button id="archive-link" type="button" hidden>查看 GitHub</button>
           </div>
         </section>
-        <button id="offer-archive" type="button" hidden>保存为观点…</button>
+        <div class="discussion-actions discussion-management">
+          <button id="offer-archive" type="button" hidden>保存为观点…</button>
+          <button id="delete-discussion" class="danger" type="button" hidden>删除讨论…</button>
+        </div>
       </aside>
       <button id="chapter-study-shade" class="shelf-shade" type="button" tabindex="-1" aria-label="收起章节提炼" hidden></button>
       <aside id="chapter-study-panel" class="discussion-panel" aria-labelledby="chapter-study-title" hidden>
@@ -222,6 +232,16 @@
       <div class="dialog-actions">
         <button type="button" id="cancel-delete" autofocus>取消</button>
         <button type="button" id="confirm-delete" class="danger-solid">删除资料</button>
+      </div>
+    </dialog>
+    <dialog id="delete-discussion-dialog" class="action-dialog" aria-labelledby="delete-discussion-title" aria-describedby="delete-discussion-description">
+      <header class="settings-header"><h2 id="delete-discussion-title">删除这条讨论？</h2></header>
+      <p id="delete-discussion-name"></p>
+      <p id="delete-discussion-description">将删除本机的整条讨论及原文标记，并同步删除个人知识库中对应的讨论记录和提炼观点。</p>
+      <p id="delete-discussion-error" class="danger" role="alert" hidden></p>
+      <div class="dialog-actions">
+        <button id="cancel-delete-discussion" type="button" autofocus>取消</button>
+        <button id="confirm-delete-discussion" class="danger-solid" type="button">删除讨论</button>
       </div>
     </dialog>
     <dialog id="import-dialog" class="action-dialog" aria-labelledby="import-title">

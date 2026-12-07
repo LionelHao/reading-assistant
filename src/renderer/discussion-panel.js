@@ -21,10 +21,20 @@ const archiveApprove = document.querySelector('#archive-approve');
 const archiveDecline = document.querySelector('#archive-decline');
 const archiveLink = document.querySelector('#archive-link');
 const offerArchive = document.querySelector('#offer-archive');
+const deleteButton = document.querySelector('#delete-discussion');
+const deleteDialog = document.querySelector('#delete-discussion-dialog');
+const deleteCancel = document.querySelector('#cancel-delete-discussion');
+const deleteConfirm = document.querySelector('#confirm-delete-discussion');
+const deleteError = document.querySelector('#delete-discussion-error');
+const deletionStatus = document.querySelector('#discussion-deletion-status');
+const deletionMessage = document.querySelector('#discussion-deletion-message');
+const deletionRetry = document.querySelector('#discussion-deletion-retry');
+const deletionLink = document.querySelector('#discussion-deletion-link');
+const sync = window.readingAssistant.sync;
 const states = { failed: '生成失败', cancelled: '已停止', interrupted: '上次生成中断', streaming: '正在回复' };
 
 /** 让历史讨论和当前选区共用同一对话面板。 */
-export function createDiscussionPanel({ openSource, onVisibility, onRecorded, sameAnchor }) {
+export function createDiscussionPanel({ openSource, onVisibility, onChanged, sameAnchor }) {
   let documentId;
   let trigger;
   let creating = false;
@@ -34,6 +44,9 @@ export function createDiscussionPanel({ openSource, onVisibility, onRecorded, sa
   let syncState;
   let focusedArchive;
   let changingArchive = false;
+  let deleting = false;
+  let deleteTarget;
+  let deleted;
 
   /** 通过普通文本显示回复，点击真实编号对应的来源卡片回查。 */
   function renderTurn(turn) {
@@ -108,9 +121,57 @@ export function createDiscussionPanel({ openSource, onVisibility, onRecorded, sa
     const active = session && running.has(session.id);
     ask.disabled = creating || Boolean(active);
     cancel.hidden = !active;
+    deleteButton.hidden = !session?.id || !session.turns.length;
+    deleteButton.disabled = deleting || creating || Boolean(active);
     messages.replaceChildren(...(session?.turns || []).map(renderTurn));
     messages.scrollTop = follow ? messages.scrollHeight : previousScroll;
     renderArchive();
+    renderDeletion();
+  }
+
+  function renderDeletion() {
+    deletionStatus.hidden = !deleted;
+    if (!deleted) return;
+    const job = syncState?.jobs.find(item => item.id === deleted.jobId);
+    const labels = {
+      queued: '等待同步删除知识库副本。', working: '正在从知识库删除。',
+      failed: job?.error || '知识库删除失败，可以重试。', review: '知识库删除等待 GitHub 合入。',
+      published: '知识库副本已删除。',
+    };
+    deletionMessage.textContent = '本机讨论已删除。' + (deleted.remote ? labels[job?.status || 'queued'] : '');
+    deletionRetry.hidden = !job || !['failed', 'review'].includes(job.status);
+    deletionRetry.textContent = job?.status === 'review' ? '检查合入状态' : '重试删除同步';
+    deletionLink.hidden = !job?.receipt?.url;
+  }
+
+  async function removeDiscussion() {
+    if (deleting || !deleteTarget) return;
+    const { id, document: owner } = deleteTarget;
+    deleting = deleteCancel.disabled = deleteConfirm.disabled = true;
+    deleteError.hidden = true;
+    try {
+      deleted = await discussion.remove(id);
+    } catch (error) {
+      deleteError.textContent = error.message;
+      deleteError.hidden = false;
+      return;
+    } finally {
+      deleting = deleteCancel.disabled = deleteConfirm.disabled = false;
+    }
+    deleteDialog.close();
+    onChanged(owner);
+    if (session?.id === id) session = undefined;
+    status.textContent = '';
+    render();
+    closeButton.focus();
+    const version = ++generation;
+    try {
+      const records = await discussion.list(owner);
+      if (version === generation) renderHistory(records);
+    } catch (error) {
+      if (version === generation) status.textContent = error.message;
+    }
+    window.dispatchEvent(new Event('reading-sync-refresh'));
   }
 
   /** 显示授权范围和归档位置，已授权任务随后显示回读状态。 */
@@ -203,6 +264,7 @@ export function createDiscussionPanel({ openSource, onVisibility, onRecorded, sa
     if (!documentId) return;
     const owner = documentId;
     const version = ++generation;
+    deleted = undefined;
     trigger = from;
     panel.hidden = false;
     openButton.setAttribute('aria-expanded', 'true');
@@ -286,7 +348,7 @@ export function createDiscussionPanel({ openSource, onVisibility, onRecorded, sa
       const result = await discussion.ask(id, text, retryOf, update => {
         if (update.type === 'turn' && !recorded) {
           recorded = true;
-          onRecorded(owner);
+          onChanged(owner);
         }
         if (session?.id !== id) return;
         if (update.type === 'progress') {
@@ -313,6 +375,38 @@ export function createDiscussionPanel({ openSource, onVisibility, onRecorded, sa
   }
 
   closeButton.addEventListener('click', () => close());
+  deleteButton.addEventListener('click', () => {
+    if (!session?.id) return;
+    deleteTarget = session;
+    const excerpt = session.turns[0]?.question || session.anchor.text;
+    document.querySelector('#delete-discussion-name').textContent = excerpt ?
+      excerpt.slice(0, 120) + (excerpt.length > 120 ? '…' : '') : '全文讨论';
+    deleteError.hidden = true;
+    deleteDialog.showModal();
+    deleteCancel.focus();
+  });
+  deleteCancel.addEventListener('click', () => deleteDialog.close());
+  deleteDialog.addEventListener('cancel', event => { if (deleting) event.preventDefault(); });
+  deleteDialog.addEventListener('close', () => { deleteTarget = undefined; });
+  deleteConfirm.addEventListener('click', () => void removeDiscussion());
+  deletionRetry.addEventListener('click', async () => {
+    if (!deleted?.jobId) return;
+    deletionRetry.disabled = true;
+    status.textContent = '';
+    try {
+      syncState = await sync.retry(deleted.jobId);
+      renderDeletion();
+      window.dispatchEvent(new Event('reading-sync-refresh'));
+    } catch (error) {
+      status.textContent = error.message;
+    } finally {
+      deletionRetry.disabled = false;
+    }
+  });
+  deletionLink.addEventListener('click', () => {
+    const url = syncState?.jobs.find(job => job.id === deleted?.jobId)?.receipt?.url;
+    if (url) void window.readingAssistant.library.openLink(url).catch(error => { status.textContent = error.message; });
+  });
   document.querySelector('#discussion-shade').addEventListener('click', () => close());
   origin.addEventListener('click', () => {
     if (!session) return;
@@ -356,6 +450,7 @@ export function createDiscussionPanel({ openSource, onVisibility, onRecorded, sa
   window.addEventListener('reading-sync-status', event => {
     syncState = event.detail;
     renderArchive();
+    renderDeletion();
   });
 
   return {
@@ -370,6 +465,7 @@ export function createDiscussionPanel({ openSource, onVisibility, onRecorded, sa
       if (keepThread) return;
       close(false);
       session = undefined;
+      deleted = undefined;
       status.textContent = '';
       historyControl.hidden = true;
       render();

@@ -18,6 +18,7 @@ contextBridge.exposeInMainWorld('readingAssistant', {
     create: (id, anchor) => libraryCall('discussion:create', id, anchor),
     list: id => libraryCall('discussion:list', id),
     get: id => libraryCall('discussion:get', id),
+    remove: id => libraryCall('discussion:remove', id),
     cancel: id => libraryCall('discussion:cancel', id),
     indexStatus: () => libraryCall('discussion:index-status'),
     propose: id => libraryCall('discussion:propose', id),
@@ -47,7 +48,7 @@ contextBridge.exposeInMainWorld('readingAssistant', {
     viewpoints: () => libraryCall('sync:viewpoints'),
     projects: () => libraryCall('sync:projects'),
     configure: enabled => libraryCall('sync:configure', enabled),
-    retry: () => libraryCall('sync:retry'),
+    retry: id => libraryCall('sync:retry', id),
   },
   library: {
     list: () => libraryCall('library:list'),

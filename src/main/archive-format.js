@@ -124,3 +124,27 @@ export function discussionArchive(snapshot, document, viewpoint, jobId, layout =
   const viewpointText = `${frontmatter(fields)}# ${safeTitle(viewpoint.title)}\n\n${viewpoint.markdown}\n\n[获批讨论](${relativeLink(view, discussion)}) · [原文](${relativeLink(view, document.text)})\n`;
   return { discussion, view, files: [...document.files, ...markdownFiles(discussion, discussionText), ...markdownFiles(view, viewpointText)] };
 }
+
+/** 仅匹配该会话的逐轮 Markdown、授权快照、对应观点及它们的分片。 */
+export function discussionFilesToRemove(paths, { document, sessionId, archiveIds }) {
+  const archives = new Map(archiveIds.map(({ id, project }) => [id.slice(0, 16), project]));
+  const version = '-' + document.slice(0, 12);
+  return [...paths].filter(path => {
+    const markdown = /^(.*\.md)(?:\.parts\/(?:index\.json|\d{4,}\.part))?$/u.exec(path)?.[1];
+    if (!markdown) return false;
+    const name = posix.basename(markdown, '.md');
+    const folder = posix.dirname(markdown);
+    const parent = posix.dirname(folder);
+    const bookDiscussion = posix.basename(folder) === '讨论' && posix.dirname(parent) === booksFolder && parent.endsWith(version);
+    if (posix.basename(folder) === sessionId && posix.basename(parent) === '讨论' && /^第\d{4,}轮$/u.test(name)) {
+      const book = posix.dirname(parent);
+      return posix.dirname(book) === booksFolder && book.endsWith(version);
+    }
+    const suffix = name.slice(-16);
+    if (!name.endsWith('-' + suffix) || !archives.has(suffix)) return false;
+    const project = archives.get(suffix);
+    const projectFolder = project && `10-Projects/${project}`;
+    if (folder === viewpointsFolder || (projectFolder && folder === projectFolder + '/观点')) return true;
+    return name === '阅读讨论-' + suffix && (bookDiscussion || (projectFolder && folder === projectFolder + '/讨论'));
+  });
+}

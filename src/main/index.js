@@ -71,7 +71,7 @@ function registerLibrary() {
   });
   void shelf.refresh().catch(() => {});
   void projects.refresh();
-  void discussionStore.all().then(sessions => Promise.all(sessions
+  void discussionStore.all().then(sessions => Promise.allSettled(sessions
     .filter(session => session.turns.some(turn => turn.state === 'streaming'))
     .map(session => discussions.get(session.id))))
     .then(() => sync.start()).catch(() => {});
@@ -154,6 +154,7 @@ function registerLibrary() {
     'discussion:create': (_event, id, anchor) => discussions.create(id, anchor),
     'discussion:list': (_event, id) => discussions.list(id),
     'discussion:get': (_event, id) => discussions.get(id),
+    'discussion:remove': (_event, id) => discussions.remove(id),
     'discussion:cancel': (_event, id) => discussions.cancel(id),
     'discussion:index-status': () => ({ shelf: shelf.status(), projects: projects.status() }),
     'chapter-study:view': (_event, id) => chapterStudy.view(id),
@@ -166,7 +167,7 @@ function registerLibrary() {
     'sync:viewpoints': () => sync.viewpoints(),
     'sync:projects': () => sync.refreshProjects(),
     'sync:configure': (_event, enabled) => sync.configure(enabled),
-    'sync:retry': () => sync.retry(),
+    'sync:retry': (_event, id) => sync.retry(id),
     'discussion:ask': async (event, requestId, id, prompt, retryOf) => {
       if (typeof requestId !== 'string') throw new Error('无效的讨论请求。');
       const sender = event.sender;

@@ -68,7 +68,7 @@ const discussion = createDiscussionPanel({
     pane.inert = visible || study.visible || !shelf.hidden;
     bubble.hidden = true;
   },
-  onRecorded: id => { void refreshMarks(id); },
+  onChanged: id => { void refreshMarks(id); },
   sameAnchor: (saved, wanted) => marks.matches(saved, wanted),
 });
 const study = createChapterStudyPanel({

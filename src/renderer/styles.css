@@ -352,7 +352,13 @@ h1, h2, h3, p { margin-top: 0; }
 .sync-job button { margin-left: 6px; }
 #archive-proposal { padding: 8px 10px; border: 1px solid #d0dacc; border-radius: 8px; background: #eef3ec; }
 #archive-caption { margin: 0 0 5px; }
-#offer-archive { align-self: flex-start; font-size: 12px; padding: 4px 7px; }
+.discussion-management { justify-content: space-between; }
+.discussion-management:not(:has(button:not([hidden]))) { display: none; }
+.discussion-management button, #discussion-deletion-status button { font-size: 12px; padding: 4px 7px; }
+#delete-discussion { margin-inline-start: auto; }
+#discussion-deletion-message { margin: 0 0 4px; }
+#discussion-deletion-status { color: var(--muted); font-size: 12px; }
+#delete-discussion-name { margin: 12px 0 8px; font-weight: 600; overflow-wrap: anywhere; }
 
 #shelf-home { height: 100%; display: grid; grid-template-rows: auto minmax(0, 1fr); }
 .home-toolbar { padding-inline: clamp(20px, 4vw, 44px); }

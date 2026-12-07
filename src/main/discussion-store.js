@@ -46,9 +46,12 @@ export function createDiscussionStore(root) {
       if (error.code === 'ENOENT') return [];
       throw error;
     }
-    return Promise.all(entries
+    const sessions = await Promise.all(entries
       .filter(name => name.endsWith('.json') && uuid.test(name.slice(0, -5)))
-      .map(name => read(name.slice(0, -5))));
+      .map(name => read(name.slice(0, -5)).catch(error => {
+        if (error.code !== 'ENOENT') throw error;
+      })));
+    return sessions.filter(Boolean);
   }
 
   /** 返回某篇资料的讨论列表，选择原文后可继续已有讨论。 */
@@ -58,15 +61,8 @@ export function createDiscussionStore(root) {
       .map(({ id, anchor, updatedAt, turns }) => ({ id, anchor, updatedAt, turns: turns.length }));
   }
 
-  /** 在一个会话事务中变更消息，避免并发覆盖和半写入。 */
-  function update(id, mutate) {
-    const result = (writes.get(id) || Promise.resolve()).then(async () => {
-      const session = await read(id);
-      mutate(session);
-      session.updatedAt = new Date().toISOString();
-      await write(session);
-      return session;
-    });
+  function serialize(id, operation) {
+    const result = (writes.get(id) || Promise.resolve()).then(operation);
     const tail = result.catch(() => {});
     writes.set(id, tail);
     void tail.then(() => {
@@ -75,5 +71,30 @@ export function createDiscussionStore(root) {
     return result;
   }
 
-  return { create, list, all, read, update };
+  /** 在一个会话事务中变更消息，避免并发覆盖和半写入。 */
+  function update(id, mutate) {
+    return serialize(id, async () => {
+      const session = await read(id);
+      mutate(session);
+      session.updatedAt = new Date().toISOString();
+      await write(session);
+      return session;
+    });
+  }
+
+  function remove(id, beforeRemove) {
+    return serialize(id, async () => {
+      const file = path(id);
+      if (beforeRemove) {
+        const session = await read(id).catch(error => {
+          if (error.code !== 'ENOENT') throw error;
+        });
+        if (!session) return;
+        beforeRemove(session);
+      }
+      await rm(file, { force: true });
+    });
+  }
+
+  return { create, list, all, read, update, remove };
 }

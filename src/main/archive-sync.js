@@ -7,6 +7,7 @@ import { distillViewpoint } from './archive-agent.js';
 
 const key = values => createHash('sha256').update(JSON.stringify(values)).digest('hex');
 const bookJobId = id => key(['document', 'areas', id]);
+const deletionJobId = id => key(['discussion-delete', id]);
 
 /** 配置与队列保存在本机，写入只能由配置好的工作器执行。 */
 export function createArchiveSync({ database, library, publisher, projects, discussionStore, distill = distillViewpoint }) {
@@ -23,6 +24,7 @@ export function createArchiveSync({ database, library, publisher, projects, disc
   `);
   let worker;
   const removing = new Set();
+  const deletion = db.prepare("SELECT id FROM jobs WHERE id=? AND kind='discussion-delete'");
 
   /** 读取同步开关和已核对的知识库项目。 */
   function settings() {
@@ -38,8 +40,10 @@ export function createArchiveSync({ database, library, publisher, projects, disc
 
   /** 显示最近的任务、发布链接和需要重试的状态，不返回归档快照正文。 */
   function status(focus) {
-    const fields = "id,kind,project,status,error,receipt,created,json_extract(payload,'$.layout') AS layout";
-    const rows = db.prepare(`SELECT ${fields} FROM jobs WHERE status<>'superseded' ORDER BY rowid DESC LIMIT 40`).all();
+    const fields = `id,kind,project,status,error,receipt,created,json_extract(payload,'$.layout') AS layout,
+      json_extract(payload,'$.remote') AS remote`;
+    const rows = db.prepare(`SELECT ${fields} FROM jobs WHERE status<>'superseded'
+      ORDER BY (kind='discussion-delete' AND status<>'published') DESC, rowid DESC LIMIT 40`).all();
     if (typeof focus === 'string' && !rows.some(row => row.id === focus)) {
       const row = db.prepare(`SELECT ${fields} FROM jobs WHERE id=?`).get(focus);
       if (row) rows.push(row);
@@ -105,7 +109,7 @@ export function createArchiveSync({ database, library, publisher, projects, disc
   }
 
   function queueDiscussion(session, turn, index) {
-    if (!turn.question || turn.state === 'streaming' || removing.has(session.document)) return;
+    if (!turn.question || turn.state === 'streaming' || removing.has(session.document) || deletion.get(deletionJobId(session.id))) return;
     const id = key(['discussion', session.id, turn.id]);
     const payload = { layout: 'areas', sessionId: session.id, document: session.document, anchor: session.anchor,
       createdAt: session.createdAt, turn, index };
@@ -133,7 +137,7 @@ export function createArchiveSync({ database, library, publisher, projects, disc
 
   /** 移除本机资料时撤销尚未发出的全文同步，保留已授权归档和发布回执。 */
   async function removeDocument(id, remove) {
-    const pending = db.prepare(`SELECT 1 FROM jobs WHERE document=? AND
+    const pending = db.prepare(`SELECT 1 FROM jobs WHERE document=? AND kind<>'discussion-delete' AND
       (status='working' OR (kind='archive' AND status IN ('queued','failed','review'))) LIMIT 1`).get(id);
     if (pending || removing.has(id)) {
       throw new Error('这份资料有正在同步或尚未完成的授权归档。请先在「知识库同步」查看进度。');
@@ -148,9 +152,43 @@ export function createArchiveSync({ database, library, publisher, projects, disc
     }
   }
 
+  /** 先持久化删除任务并撤销所有旧同步，再移除本机文件。重启后工作器可以继续。 */
+  async function removeDiscussion(sessionId) {
+    const id = deletionJobId(sessionId);
+    try {
+      await discussionStore.remove(sessionId, session => {
+        if (deletion.get(id)) return;
+        const scope = "document=? AND kind IN ('discussion','archive') AND json_extract(payload,'$.sessionId')=?";
+        db.exec('BEGIN');
+        try {
+          const related = db.prepare(`SELECT id,kind,project FROM jobs WHERE ${scope}`).all(session.document, sessionId);
+          const archiveIds = related.filter(job => job.kind === 'archive').map(({ id, project }) => ({ id, project }));
+          if (session.proposal?.jobId && !archiveIds.some(job => job.id === session.proposal.jobId)) {
+            archiveIds.push({ id: session.proposal.jobId, project: session.proposal.project });
+          }
+          const uploadIds = [...new Set([...related.map(job => job.id), ...archiveIds.map(job => job.id)])];
+          const remote = settings().enabled || uploadIds.length > 0;
+          const payload = { sessionId, layout: 'areas', archiveIds, uploadIds, remote };
+          db.prepare("INSERT INTO jobs VALUES(?,'discussion-delete','',?,?,'queued',NULL,NULL,?)")
+            .run(id, session.document, JSON.stringify(payload), new Date().toISOString());
+          db.prepare(`DELETE FROM jobs WHERE ${scope}`).run(session.document, sessionId);
+          db.exec('COMMIT');
+        } catch (error) {
+          db.exec('ROLLBACK');
+          throw error;
+        }
+      });
+      const job = status(id).jobs.find(job => job.id === id);
+      return job ? { jobId: id, remote: Boolean(job.remote) } : {};
+    } finally {
+      run();
+    }
+  }
+
   /** 同意后立即冻结选区和消息列表，同一范围重试命中原记录。 */
   function approve(snapshot) {
     if (removing.has(snapshot.document)) throw new Error('这份资料正在从书架移除。');
+    if (deletion.get(deletionJobId(snapshot.sessionId))) throw new Error('这段讨论已删除。');
     if (!settings().enabled) throw new Error('请先连接并启用知识库同步。');
     const id = key(['archive', 'areas', snapshot.sessionId, snapshot.through]);
     db.prepare("INSERT OR IGNORE INTO jobs VALUES(?,'archive',?,?,?,'queued',NULL,NULL,?)")
@@ -160,23 +198,39 @@ export function createArchiveSync({ database, library, publisher, projects, disc
   }
 
   /** 重新核对失败和待合入项，同一份快照和已生成观点继续使用。 */
-  function retry() {
-    db.prepare("UPDATE jobs SET status='queued',error=NULL WHERE status IN ('failed','review')").run();
+  function retry(id) {
+    if (typeof id === 'string') {
+      db.prepare(`UPDATE jobs SET status='queued',error=NULL WHERE id=? AND kind='discussion-delete'
+        AND status IN ('failed','review')`).run(id);
+    } else {
+      db.prepare("UPDATE jobs SET status='queued',error=NULL WHERE status IN ('failed','review')").run();
+    }
     run();
-    return status();
+    return status(id);
   }
 
   /** 顺序执行待同步文件和已获授权的归档，网络恢复后可按同一任务续跑。 */
   function run() {
-    if (worker || !settings().enabled) return worker;
+    if (worker) return worker;
     worker = Promise.resolve().then(async () => {
-      const next = db.prepare("SELECT * FROM jobs WHERE status='queued' ORDER BY rowid");
-      while (settings().enabled) {
-        const job = next.iterate().find(job => !removing.has(job.document));
+      const next = db.prepare(`SELECT * FROM jobs WHERE status='queued' AND (? OR kind='discussion-delete')
+        ORDER BY (kind='discussion-delete') DESC, rowid`);
+      while (true) {
+        const job = next.iterate(Number(settings().enabled)).find(job =>
+          job.kind === 'discussion-delete' || !removing.has(job.document));
         if (!job) break;
         db.prepare("UPDATE jobs SET status='working',error=NULL WHERE id=?").run(job.id);
         try {
           const payload = JSON.parse(job.payload);
+          if (job.kind === 'discussion-delete') {
+            await discussionStore.remove(payload.sessionId);
+            const result = payload.remote ? await publisher.removeDiscussion({
+              ...payload, document: job.document, jobId: job.id,
+            }) : { status: 'published' };
+            db.prepare('UPDATE jobs SET status=?,receipt=? WHERE id=?').run(result.status, JSON.stringify(result), job.id);
+            if (payload.remote && result.status === 'published') void projects?.refresh(true);
+            continue;
+          }
           const layout = payload.layout || 'legacy';
           const alreadyPublished = job.kind !== 'document' && (layout === 'areas' ? db.prepare(
             "SELECT project FROM jobs WHERE id=? AND status='published'",
@@ -200,9 +254,10 @@ export function createArchiveSync({ database, library, publisher, projects, disc
             files = discussionArchive(snapshot, source, snapshot.viewpoint, job.id, layout).files;
             headline = '阅读助理：归档已授权的讨论和观点';
           }
+          if (payload.sessionId && deletion.get(deletionJobId(payload.sessionId))) continue;
           if (!settings().enabled) {
             db.prepare("UPDATE jobs SET status='queued' WHERE id=?").run(job.id);
-            break;
+            continue;
           }
           const references = alreadyPublished ? [source.note, source.text] : [];
           const result = await publisher.publish({ files, references, headline, project: job.project, jobId: job.id, layout });
@@ -217,5 +272,6 @@ export function createArchiveSync({ database, library, publisher, projects, disc
     return worker;
   }
 
-  return { status, configure, refreshProjects, enqueueDocument, enqueueDiscussion, viewpoints, approve, retry, run, start, removeDocument };
+  return { status, configure, refreshProjects, enqueueDocument, enqueueDiscussion, viewpoints, approve, retry, run, start,
+    removeDocument, removeDiscussion };
 }
