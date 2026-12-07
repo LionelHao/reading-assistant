@@ -143,12 +143,19 @@ export function createLibrary(root) {
       encoding: body.encoding, pageCount: body.pages?.length }, body, bytes, bytes);
   }
 
+  /** 读取规范化正文，用于上下文和索引，避免同时加载 PDF 原件。 */
+  async function text(id) {
+    const base = directory(id);
+    const [item, body] = await Promise.all([
+      readJson(join(base, 'info.json')), readJson(join(base, 'body.json')),
+    ]);
+    return { item, body };
+  }
+
   /** 读取资料内容及 PDF 原件。 */
   async function get(id) {
     const base = directory(id);
-    const [item, body, state] = await Promise.all([
-      readJson(join(base, 'info.json')), readJson(join(base, 'body.json')), readingState(),
-    ]);
+    const [{ item, body }, state] = await Promise.all([text(id), readingState()]);
     const bytes = item.kind === 'pdf' ? await readFile(join(base, 'original')) : null;
     return { item, body, bytes, location: state.locations[id] };
   }
@@ -177,5 +184,5 @@ export function createLibrary(root) {
     return operation;
   }
 
-  return { list, addWeb, addArticle, addFile, get, saveLocation };
+  return { list, addWeb, addArticle, addFile, get, text, saveLocation };
 }

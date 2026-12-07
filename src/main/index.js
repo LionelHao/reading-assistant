@@ -7,12 +7,16 @@ import { runReadingRequest } from './reading-request.ts';
 import { createLibrary } from './library.js';
 import { publicWebUrl } from './web-import.js';
 import { importWeChatInWindow } from './wechat-window.js';
+import { createDiscussionStore } from './discussion-store.js';
+import { createDiscussions } from './discussion.js';
+import { createShelfSearch } from './shelf-search.js';
+import { createProjectSearch } from './project-search.js';
 
 const rendererUrl = new URL('reader://app/index.html');
 const rendererFolder = new URL('../renderer/', import.meta.url);
 const pdfFolder = new URL('../../node_modules/pdfjs-dist/', import.meta.url);
 const preloadPath = fileURLToPath(new URL('./preload.cjs', import.meta.url));
-const bundledAssets = new Set(['index.html', 'index.js', 'shelf.js', 'pdf-reader.js', 'styles.css']);
+const bundledAssets = new Set(['index.html', 'index.js', 'shelf.js', 'pdf-reader.js', 'discussion-panel.js', 'styles.css']);
 protocol.registerSchemesAsPrivileged([
   { scheme: 'reader', privileges: { standard: true, secure: true, supportFetchAPI: true } },
 ]);
@@ -42,15 +46,31 @@ function fromReader(event) {
 
 /** 注册书架读取、导入和阅读位置保存通道。 */
 function registerLibrary() {
-  const library = createLibrary(join(app.getPath('userData'), 'library'));
+  const home = app.getPath('userData');
+  const library = createLibrary(join(home, 'library'));
+  const shelf = createShelfSearch(join(home, 'indexes', 'shelf.sqlite3'), library);
+  const projects = createProjectSearch(join(home, 'indexes', 'dev-brain.sqlite3'));
+  const discussions = createDiscussions({
+    library, shelf, projects, store: createDiscussionStore(join(home, 'discussions')),
+  });
+  void shelf.refresh().catch(() => {});
+  void projects.refresh();
+
+  /** 新资料一旦写入书架，就开始更新本机检索索引。 */
+  async function indexNew(operation) {
+    const result = await operation;
+    if (!result.duplicate) void shelf.refresh().catch(() => {});
+    return result;
+  }
+
   const actions = {
     'library:list': () => library.list(),
     'library:get': (_event, id) => library.get(id),
     'library:save': (_event, id, position) => library.saveLocation(id, position),
-    'library:web': (_event, url) => library.addWeb(url),
+    'library:web': (_event, url) => indexNew(library.addWeb(url)),
     'library:wechat': async (event, url) => {
       const parent = BrowserWindow.fromWebContents(event.sender);
-      return library.addArticle(await importWeChatInWindow(url, parent));
+      return indexNew(library.addArticle(await importWeChatInWindow(url, parent)));
     },
     'library:choose': async event => {
       const result = await dialog.showOpenDialog(BrowserWindow.fromWebContents(event.sender), {
@@ -59,10 +79,29 @@ function registerLibrary() {
       });
       return result.canceled ? [] : result.filePaths;
     },
-    'library:file': (_event, path) => library.addFile(path),
+    'library:file': (_event, path) => indexNew(library.addFile(path)),
     'library:open-link': (_event, value) => {
       publicWebUrl(value);
       return shell.openExternal(new URL(value).href);
+    },
+    'discussion:create': (_event, id, anchor) => discussions.create(id, anchor),
+    'discussion:list': (_event, id) => discussions.list(id),
+    'discussion:get': (_event, id) => discussions.get(id),
+    'discussion:cancel': (_event, id) => discussions.cancel(id),
+    'discussion:index-status': () => ({ shelf: shelf.status(), projects: projects.status() }),
+    'discussion:ask': async (event, requestId, id, prompt, retryOf) => {
+      if (typeof requestId !== 'string') throw new Error('无效的讨论请求。');
+      const sender = event.sender;
+      const controller = new AbortController();
+      const abort = () => controller.abort();
+      sender.once('destroyed', abort);
+      try {
+        return await discussions.ask(id, prompt, retryOf, update => {
+          if (!sender.isDestroyed()) sender.send('discussion:update', requestId, update);
+        }, controller.signal);
+      } finally {
+        if (!sender.isDestroyed()) sender.removeListener('destroyed', abort);
+      }
     },
   };
   for (const [channel, action] of Object.entries(actions)) {

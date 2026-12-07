@@ -1,3 +1,5 @@
+import { createDiscussionPanel } from './discussion-panel.js';
+
 const library = window.readingAssistant.library;
 const $ = selector => document.querySelector(selector);
 const shelf = $('.shelf');
@@ -32,6 +34,33 @@ let importing = false;
 let selection = '';
 let transitioning = false;
 let pendingWeChatUrl;
+let resizeTimer;
+let readingWidth = 0;
+const discussion = createDiscussionPanel(jumpToSource);
+
+/** 打开讨论中的书架引文或已固定到 GitHub 提交的项目笔记。 */
+async function jumpToSource(citation) {
+  if (citation.kind === 'project') {
+    await library.openLink(citation.url);
+    return;
+  }
+  await openDocument(citation.document, { keepDiscussion: true });
+  if (current?.id !== citation.document) throw new Error('无法打开引用资料。');
+  if (citation.page && pdf) await showPdfPage(citation.page, citation.scroll || 0);
+  else if (typeof citation.scroll === 'number') pane.scrollTop = citation.scroll;
+  const needle = citation.text.normalize('NFKC').replace(/\s+/g, '').slice(0, 45);
+  if (!needle) return;
+  const walker = document.createTreeWalker(body, NodeFilter.SHOW_TEXT);
+  let prefix = '';
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    const combined = prefix + node.nodeValue.normalize('NFKC').replace(/\s+/g, '');
+    if (combined.includes(needle)) {
+      node.parentElement.scrollIntoView({ block: 'center' });
+      break;
+    }
+    prefix = combined.slice(-needle.length);
+  }
+}
 
 /** 显示一次导入或保存的结果，保留正文界面用于继续阅读。 */
 function report(message, error = false) {
@@ -137,7 +166,7 @@ async function showPdfPage(value, scroll = 0) {
 }
 
 /** 加载选中的文档，恢复它的页码和滚动位置。 */
-async function openDocument(id) {
+async function openDocument(id, { keepDiscussion = false } = {}) {
   if (current?.id === id && !transitioning) return;
   await savePosition();
   const request = ++documentRequest;
@@ -195,11 +224,13 @@ async function openDocument(id) {
     pane.scrollTop = location?.scroll || 0;
     if (!pdf) readerStatus.textContent = '';
     transitioning = false;
+    discussion.setDocument(item, keepDiscussion);
     await savePosition();
   } catch (error) {
     if (request !== documentRequest) return;
     transitioning = false;
     current = undefined;
+    discussion.setDocument(undefined);
     reader.hidden = true;
     empty.hidden = false;
     readerStatus.textContent = error.message || '无法打开资料。';
@@ -326,12 +357,24 @@ pane.addEventListener('scroll', scheduleSave, { passive: true });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) void savePosition();
 });
+new ResizeObserver(entries => {
+  const width = Math.round(entries[0].contentRect.width);
+  if (width === readingWidth) return;
+  readingWidth = width;
+  clearTimeout(resizeTimer);
+  if (pdf && current && !transitioning) {
+    resizeTimer = setTimeout(() => {
+      if (pdf && current && !transitioning) void showPdfPage(current.page, pane.scrollTop);
+    }, 80);
+  }
+}).observe(body);
 document.addEventListener('selectionchange', () => {
   const selected = window.getSelection();
   const text = selected?.toString().trim();
   if (!text || !body.contains(selected.anchorNode) || !body.contains(selected.focusNode)) return;
   selection = text;
   readerStatus.textContent = `已选择 ${text.length} 个字符`;
+  discussion.select({ text, page: current?.kind === 'pdf' ? current.page : null, scroll: pane.scrollTop });
   void savePosition();
 });
 

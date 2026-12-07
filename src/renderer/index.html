@@ -43,6 +43,7 @@
           <span id="page-total"></span>
           <button id="next-page" type="button" aria-label="下一页">→</button>
         </div>
+        <button id="open-discussion" type="button" disabled>讨论</button>
       </header>
 
       <div id="reading-pane" class="reading-pane" tabindex="0" aria-label="资料正文">
@@ -58,6 +59,28 @@
           <article id="document-body"></article>
         </section>
       </div>
+      <aside id="discussion-panel" class="discussion-panel" aria-label="选区讨论" hidden>
+        <header class="discussion-header">
+          <h2>选区讨论</h2>
+          <button id="close-discussion" type="button" aria-label="收起讨论">收起</button>
+        </header>
+        <label id="discussion-history-control" class="discussion-history" hidden>
+          <span>历史讨论</span>
+          <select id="discussion-history" aria-label="历史讨论"></select>
+        </label>
+        <blockquote id="discussion-anchor" hidden></blockquote>
+        <button id="discussion-origin" type="button" hidden>回到原文选区</button>
+        <div id="discussion-messages" class="discussion-messages" aria-live="polite"></div>
+        <p id="discussion-status" role="status"></p>
+        <form id="discussion-form" hidden>
+          <label for="discussion-question" class="sr-only">输入问题</label>
+          <textarea id="discussion-question" rows="2" maxlength="12000" placeholder="围绕这段原文提问" required></textarea>
+          <div class="discussion-actions">
+            <button id="ask-discussion" type="submit" class="primary">发送</button>
+            <button id="stop-discussion" type="button" hidden>停止生成</button>
+          </div>
+        </form>
+      </aside>
       <footer class="workspace-footer">
         <span id="reader-status" role="status" aria-live="polite"></span>
         <details class="model-panel">

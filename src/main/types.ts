@@ -3,6 +3,11 @@ export interface UserMessage {
   content: string;
 }
 
+export interface SystemMessage {
+  role: 'system';
+  content: string;
+}
+
 export interface TextContent {
   type: 'text';
   text: string;
@@ -39,7 +44,7 @@ export interface ToolResultMessage {
   isError: boolean;
 }
 
-export type Message = UserMessage | AssistantMessage | ToolResultMessage;
+export type Message = SystemMessage | UserMessage | AssistantMessage | ToolResultMessage;
 
 export type ModelEvent =
   | { type: 'start' }

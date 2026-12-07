@@ -8,6 +8,26 @@ async function libraryCall(channel, ...args) {
 }
 
 contextBridge.exposeInMainWorld('readingAssistant', {
+  discussion: {
+    create: (id, anchor) => libraryCall('discussion:create', id, anchor),
+    list: id => libraryCall('discussion:list', id),
+    get: id => libraryCall('discussion:get', id),
+    cancel: id => libraryCall('discussion:cancel', id),
+    indexStatus: () => libraryCall('discussion:index-status'),
+    ask: async (id, prompt, retryOf, onUpdate) => {
+      const requestId = globalThis.crypto.randomUUID();
+      /** 将属于本次请求的对话进度交给页面。 */
+      const listener = (_event, updateId, data) => {
+        if (updateId === requestId) onUpdate(data);
+      };
+      ipcRenderer.on('discussion:update', listener);
+      try {
+        return await libraryCall('discussion:ask', requestId, id, prompt, retryOf);
+      } finally {
+        ipcRenderer.removeListener('discussion:update', listener);
+      }
+    },
+  },
   library: {
     list: () => libraryCall('library:list'),
     get: id => libraryCall('library:get', id),

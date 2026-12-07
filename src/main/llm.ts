@@ -39,7 +39,7 @@ interface DeepSeekChunk {
  * // 返回 { role: 'tool', tool_call_id: 'call_1', content: '2' }
  */
 function toProviderMessage(message: Message) {
-  if (message.role === 'user') return message;
+  if (message.role === 'user' || message.role === 'system') return message;
   if (message.role === 'toolResult') {
     return { role: 'tool', tool_call_id: message.toolCallId, content: message.content };
   }
@@ -61,7 +61,7 @@ function toProviderMessage(message: Message) {
   return {
     role: 'assistant',
     content: text || null,
-    tool_calls: calls.map(
+    ...(calls.length ? { tool_calls: calls.map(
       /**
        * 把每个调用块转成接口的函数调用结构。例如编号为 call_1 的 count_text 调用会保留 id，
        * 并把原来的 '{"text":"书"}' 放进 function.arguments。
@@ -71,7 +71,7 @@ function toProviderMessage(message: Message) {
         type: 'function',
         function: { name: call.name, arguments: call.argumentsJson },
       }),
-    ),
+    ) } : {}),
   };
 }
 
