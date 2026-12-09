@@ -111,3 +111,5 @@ node --import ./scripts/offline-env.js --test --test-name-pattern='教学 3|注�
 | 第二个 reading.model | Input、Output | 工具回填及最终回答 |
 
 如果只有一次模型调用，先看第一个节点的 Tools 和 Output。模型可以选择直接回答。单独运行工具得到 3，只能说明计算正确。要确认这次回答真的调用过工具，还需看调用树和回填 ID。
+
+接下来从[第四课](../rag-tutorial/04.md)开始，用项目里的文档搭建 RAG 资料库。

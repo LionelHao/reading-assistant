@@ -8,9 +8,9 @@ export default [
     files: [
       'src/main/{index,discussion,archive-agent,chapter-study,portable-rag,web-import}.js',
       'src/main/{bootstrap,ipc}/**/*.js',
-      'scripts/{check-*,benchmark-book-policies}.js',
+      'scripts/{check-*,benchmark-book-policies,rag}.js',
       'evals/**/*.js',
-      'tests/{agent-workflow,model-runtime,auxiliary-workflows,observability,trace-*,evaluation*,prompt*}.test.js',
+      'tests/{agent-workflow,model-runtime,auxiliary-workflows,observability,trace-*,evaluation*,prompt*,rag-*}.test.js',
     ],
     languageOptions: { globals: globals.node },
     rules: js.configs.recommended.rules,

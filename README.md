@@ -8,7 +8,7 @@ Mac 书架里的 PDF、TXT 和已导入的网页文章会通过 iCloud 云盘自
 
 Mac 和 iPhone 共用离线书架与项目检索代码。手机在本地查询已下载书籍和项目知识库快照，跨书页码及项目来源随讨论一起同步。[手机端使用说明](ios/README.md)
 
-想动手改 Agent，可以从[模型试用开发教程](docs/agent-tutorial/README.md)开始。每课对应一个 Git 提交，配有离线练习和验收测试。
+想动手改 Agent，可以从[模型试用开发教程](docs/agent-tutorial/README.md)开始。每课对应一个 Git 提交，配有离线练习和验收测试。第四课起用[项目文档搭建 RAG 资料库](docs/rag-tutorial/README.md)。
 
 ## 本地启动
 
