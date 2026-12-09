@@ -390,11 +390,13 @@
     {
       "id": "model.demo",
       "file": "model/demo.md",
-      "version": 1,
+      "version": 2,
       "role": "user",
-      "variables": [],
-      "sha256": "cc1690934f90df303fe0f1ca1b814b24bb5b201469383803cb6aab3075d372f1",
-      "contract": "在试用面板填入可编辑的字符统计示例。",
+      "variables": [
+        "text"
+      ],
+      "sha256": "4cafc0d777ec5cd974689f11d0534ebc6e96cb5477b223d5706d5edf659fe7ce",
+      "contract": "把 text 原样填入字符统计示例，不再次解析变量。",
       "evaluations": [
         "tests/prompts.test.js",
         "tests/model-runtime.test.js",

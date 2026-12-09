@@ -7,6 +7,7 @@ import { z } from 'zod';
 export const promptRoot = fileURLToPath(new URL('../../../../prompts/', import.meta.url));
 
 const id = z.string().regex(/^[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$/);
+// 保持清单现有字段顺序，让 --update 的差异只包含本次修改。
 const entrySchema = z.strictObject({
   id,
   file: z.string(),
@@ -14,13 +15,13 @@ const entrySchema = z.strictObject({
   role: z.enum(['system', 'user', 'fragment', 'tool']),
   variables: z.array(z.string().regex(/^[a-z][a-zA-Z0-9_]*$/)),
   extends: id.optional(),
-  purpose: z.string().trim().min(1),
+  sha256: z.string().regex(/^[a-f0-9]{64}$/),
   contract: z.string().trim().min(1),
-  platforms: z.array(z.enum(['desktop', 'ios'])).min(1),
   evaluations: z
     .array(z.string().regex(/^(?:tests|ios\/Tests|scripts\/fixtures)\/[a-zA-Z0-9_-]+(?:\.[a-zA-Z0-9_-]+)+$/))
     .min(1),
-  sha256: z.string().regex(/^[a-f0-9]{64}$/),
+  purpose: z.string().trim().min(1),
+  platforms: z.array(z.enum(['desktop', 'ios'])).min(1),
 });
 const manifestSchema = z.strictObject({
   schemaVersion: z.literal(1),

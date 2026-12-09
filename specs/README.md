@@ -13,3 +13,4 @@
 | [006 · 离线共享契约](006-cross-platform-contracts/spec.md) | 002、004 |
 | [007 · 模型评测与发布判定](007-agent-evaluation/spec.md) | 004、005、006 |
 | [008 · LangSmith 端到端追踪](008-langsmith-tracing/spec.md) | 003、004、005 |
+| [009 · 模型试用教学](009-agent-tutorial/spec.md) | 001、002、008 |

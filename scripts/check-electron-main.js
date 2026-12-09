@@ -107,7 +107,10 @@ async function check(contents) {
     'undefined',
   ]);
   assert.deepEqual((await invoke((api) => api.library.list())).items, []);
-  assert.match(await invoke((api) => api.modelExample()), /count_text/);
+  assert.equal(
+    await invoke((api) => api.modelExample()),
+    '请调用 count_text 工具统计「读书让人保持好奇。」的字符数，再用一句话告诉我结果。',
+  );
   const model = await invoke((api) => api.settings.model());
   assert.equal(model.configured, true);
   assert.equal('apiKey' in model, false);

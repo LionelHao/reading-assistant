@@ -28,7 +28,7 @@ export function registerReaderIpc(services, rendererUrl) {
     'settings:model': () => modelSettings.status(),
     'settings:save-model': (_event, input) => modelSettings.save(input),
     'settings:test-model': async () => testConnection(await modelSettings.status()),
-    'model:example': () => prompt('model.demo'),
+    'model:example': () => prompt('model.demo', { text: '读书让人保持好奇。' }),
     'settings:dependencies': async () => {
       const [github, ollama, projectIndex] = await Promise.all([
         checkGitHub(),

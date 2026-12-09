@@ -102,3 +102,17 @@ test('正文漂移会被拒绝，显式更新会联动子模板并单独管理�
   assert.equal(updated.promptMetadata('chapter.study').version, data.chapterPromptRevision + 1);
   assert.notEqual(updated.promptMetadata('chapter.study').sha256, promptMetadata('chapter.study').sha256);
 });
+
+test('教学 1 · 试用模板只替换一次，样例内容不影响模板版本', () => {
+  const before = promptMetadata('model.demo');
+  assert.equal(
+    prompt('model.demo', { text: '读书让人保持好奇。' }),
+    '请调用 count_text 工具统计「读书让人保持好奇。」的字符数，再用一句话告诉我结果。',
+  );
+  assert.equal(
+    prompt('model.demo', { text: '{{text}} $& 📚' }),
+    '请调用 count_text 工具统计「{{text}} $& 📚」的字符数，再用一句话告诉我结果。',
+  );
+  assert.throws(() => prompt('model.demo'), /变量不匹配/);
+  assert.deepEqual(promptMetadata('model.demo'), before);
+});
