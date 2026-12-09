@@ -394,3 +394,58 @@ test('教学 3 · 试用只向模型声明两个计数工具，词语计数的�
   assert.deepEqual(runs[2].inputs, { tool_call_id: 'match-1', arguments: args });
   assert.deepEqual(runs[2].outputs, { content: updates[1].content, isError: false });
 });
+
+for (const mode of ['off', 'metrics', 'full']) {
+  test('第 11 课 · RAG 图、引用与真实 SDK 序列化 ' + mode, async (t) => {
+    const { runRagGraph } = await import('../src/main/ai/rag/graph.ts');
+    const { generateAnswer } = await import('../src/main/ai/rag/answer.ts');
+    const { toDocuments } = await import('../src/main/ai/rag/documents.ts');
+    const { splitDocuments } = await import('../src/main/ai/rag/split.ts');
+    const { requests, collect } = offline(t, () => '模拟答案。[1]');
+    process.env.READING_LANGSMITH_MODE = mode;
+    const question = '模拟问题';
+    const text = '本轮唯一证据';
+    const hits = splitDocuments(toDocuments({ kind: 'txt', source: 'demo.md', title: '内部标题', text }));
+    const result = await runRagGraph(
+      question,
+      { retrieve: async () => hits, generate: generateAnswer },
+      signal(),
+    );
+    const batches = await collect();
+    assert.equal(result.status, 'answered');
+    assert.equal(requests.length, 1);
+    if (mode === 'off') return assert.deepEqual(batches, []);
+    assert.equal(batches.length, 1);
+    const [runs] = batches;
+    checkParents(runs, 'reading.rag');
+    assert.deepEqual(
+      runs.map((r) => r.name),
+      [
+        'reading.rag',
+        'reading.rag.retrieve',
+        'reading.rag.assess',
+        'reading.rag.generate',
+        'reading.model',
+        'reading.rag.verify',
+      ],
+    );
+    const [root, retrieved, assessed, generated, model, verified] = runs;
+    assert.equal(model.parent_run_id, generated.id);
+    assert.doesNotMatch(JSON.stringify(batches), /内部标题|model\.invalid/);
+    if (mode === 'metrics') {
+      assert.doesNotMatch(JSON.stringify(batches), /模拟问题|模拟答案|本轮唯一证据|demo\.md/);
+      assert.equal(model.extra.metadata.inputTokens, 12);
+      return;
+    }
+    assert.equal(root.inputs.question, question);
+    assert.equal(retrieved.run_type, 'retriever');
+    assert.equal(retrieved.outputs.documents[0].page_content, text);
+    assert.equal(retrieved.outputs.documents[0].metadata.number, 1);
+    assert.equal(assessed.outputs.next, 'generate');
+    assert.deepEqual(model.inputs.messages, requests[0].messages);
+    assert.equal(model.inputs.messages[0].content, prompt('rag.answer'));
+    assert.equal(JSON.parse(model.inputs.messages[1].content).sources[0].text, text);
+    assert.equal(verified.outputs.status, 'answered');
+    assert.equal(root.outputs.answer, result.answer);
+  });
+}

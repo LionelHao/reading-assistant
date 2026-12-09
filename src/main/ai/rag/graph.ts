@@ -1,6 +1,7 @@
 import '../observability/bootstrap.ts';
 import { Annotation, END, START, StateGraph } from '@langchain/langgraph';
 import { type generateAnswer, prepareEvidence, verifyAnswer } from './answer.ts';
+import { traceStep } from '../observability/runtime.ts';
 import type { RagChunk } from './split.ts';
 
 type Evidence = ReturnType<typeof prepareEvidence>;
@@ -19,7 +20,17 @@ const state = Annotation.Root({
   steps: Annotation<string[]>({ reducer: (steps, next) => steps.concat(next), default: () => [] }),
 });
 
-export async function runRagGraph(question: string, { retrieve, generate }: RagPorts, signal: AbortSignal) {
+export async function runRagGraph(question: string, ports: RagPorts, signal: AbortSignal) {
+  return traceStep(
+    'reading.rag',
+    'chain',
+    () => ({ question }),
+    () => executeGraph(question, ports, signal),
+    ({ status, answer, steps }) => ({ status, answer, steps }),
+  );
+}
+
+async function executeGraph(question: string, { retrieve, generate }: RagPorts, signal: AbortSignal) {
   signal.throwIfAborted();
   if (!question.trim()) throw new Error('请输入要查询的问题。');
 
@@ -27,28 +38,61 @@ export async function runRagGraph(question: string, { retrieve, generate }: RagP
   const graph = new StateGraph(state)
     .addNode('retrieve', async ({ question }) => {
       signal.throwIfAborted();
-      const hits = await retrieve(question, signal);
+      const evidence = await traceStep(
+        'reading.rag.retrieve',
+        'retriever',
+        () => ({ query: question }),
+        async () => prepareEvidence(question, await retrieve(question, signal)),
+        ({ sources }) => ({
+          documents: sources.map(({ text, ...metadata }) => ({
+            type: 'Document',
+            page_content: text,
+            metadata,
+          })),
+        }),
+      );
       signal.throwIfAborted();
-      return { evidence: prepareEvidence(question, hits), steps: ['retrieve'] };
+      return { evidence, steps: ['retrieve'] };
     })
-    .addNode('assess', ({ evidence }) => {
-      signal.throwIfAborted();
-      let result: Result | null = null;
-      if (!evidence.sources.length) result = verifyAnswer(evidence, '');
-      else if (!generate) result = { status: 'preview', answer: '', sources: evidence.sources };
-      return { result, steps: ['assess'] };
-    })
+    .addNode('assess', ({ evidence }) =>
+      traceStep(
+        'reading.rag.assess',
+        'chain',
+        () => ({ count: evidence.sources.length }),
+        async () => {
+          signal.throwIfAborted();
+          let result: Result | null = null;
+          if (!evidence.sources.length) result = verifyAnswer(evidence, '');
+          else if (!generate) result = { status: 'preview', answer: '', sources: evidence.sources };
+          return { result, steps: ['assess'] };
+        },
+        ({ result }) => ({ next: result?.status ?? 'generate' }),
+      ),
+    )
     .addNode('generate', async ({ evidence }) => {
       signal.throwIfAborted();
       if (!generate) throw new Error('本轮未启用生成。');
-      const draft = await generate(evidence, signal);
+      const draft = await traceStep(
+        'reading.rag.generate',
+        'chain',
+        () => ({ count: evidence.sources.length }),
+        () => generate(evidence, signal),
+      );
       signal.throwIfAborted();
       return { draft, steps: ['generate'] };
     })
-    .addNode('verify', ({ evidence, draft }) => {
-      signal.throwIfAborted();
-      return { result: verifyAnswer(evidence, draft), steps: ['verify'] };
-    })
+    .addNode('verify', ({ evidence, draft }) =>
+      traceStep(
+        'reading.rag.verify',
+        'chain',
+        () => ({ allowed: evidence.sources.map((s) => s.number) }),
+        async () => {
+          signal.throwIfAborted();
+          return { result: verifyAnswer(evidence, draft), steps: ['verify'] };
+        },
+        ({ result }) => ({ status: result.status, answer: result.answer }),
+      ),
+    )
     .addEdge(START, 'retrieve')
     .addEdge('retrieve', 'assess')
     .addConditionalEdges('assess', ({ result }) => (result ? END : 'generate'), [END, 'generate'])

@@ -8,9 +8,26 @@ import { parseArgs } from 'node:util';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 
+// 只有 graph --trace 可以读取用户的追踪模式，其他命令一律关闭远程观测。
+const configuredMode = process.env.READING_LANGSMITH_MODE;
 process.env.READING_LANGSMITH_MODE = 'off';
 const [command, ...args] = process.argv.slice(2);
 async function main() {
+  if (command === 'eval' && !args.length) {
+    const { evaluateRag } = await import('../evals/rag.js');
+    const report = await evaluateRag();
+    console.table(report.results);
+    console.log(
+      '前五条命中',
+      report.hits + '/' + report.total,
+      '空结果检查',
+      report.empty,
+      '全部通过',
+      report.passed,
+    );
+    if (!report.passed) process.exitCode = 1;
+    return;
+  }
   if (command === 'documents' && !args.length) {
     const pages = projectDocuments();
     console.table(
@@ -62,6 +79,7 @@ async function main() {
         keyword: { type: 'boolean' },
         vector: { type: 'boolean' },
         source: { type: 'string' },
+        ...(command === 'graph' ? { trace: { type: 'boolean' } } : {}),
         ...(command !== 'search' ? { generate: { type: 'boolean' } } : {}),
       },
     });
@@ -69,7 +87,15 @@ async function main() {
       throw new Error('请给出一个问题，检索模式只能选一种。');
     const [question] = positionals;
     const envFile = join(projectRoot, '.env');
-    if (values.generate && existsSync(envFile)) process.loadEnvFile(envFile);
+    if (values.trace) {
+      if (configuredMode === undefined) delete process.env.READING_LANGSMITH_MODE;
+      else process.env.READING_LANGSMITH_MODE = configuredMode;
+    }
+    if ((values.generate || values.trace) && existsSync(envFile)) process.loadEnvFile(envFile);
+    if (values.trace) {
+      const { traceStatus } = await import('../src/main/ai/observability/transport.ts');
+      console.warn(traceStatus());
+    }
     const { openProjectIndex } = await import('../src/main/ai/rag/store.ts');
     const { ProjectRetriever } = await import('../src/main/ai/rag/retriever.ts');
     const db = openProjectIndex(true);
@@ -123,6 +149,10 @@ async function main() {
       );
     } finally {
       db.close();
+      if (values.trace) {
+        const { pendingTraces } = await import('../src/main/ai/observability/transport.ts');
+        await Promise.allSettled(pendingTraces());
+      }
     }
     return;
   }

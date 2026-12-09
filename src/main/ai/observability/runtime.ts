@@ -25,6 +25,11 @@ interface Step {
 const current = new AsyncLocalStorage<Step | undefined>();
 const operations = new Set([
   'reading.discussion.ask',
+  'reading.rag',
+  'reading.rag.retrieve',
+  'reading.rag.assess',
+  'reading.rag.generate',
+  'reading.rag.verify',
   'reading.model',
   'reading.graph',
   'reading.tool',
