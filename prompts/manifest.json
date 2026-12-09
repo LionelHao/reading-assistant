@@ -544,6 +544,40 @@
       ]
     },
     {
+      "id": "tools.count_occurrences",
+      "file": "tools/count_occurrences.md",
+      "version": 1,
+      "role": "tool",
+      "variables": [],
+      "sha256": "f037df4db83d8b5e780a9e95dc5b934e54a116dc38711f85340bf9913ce2e591",
+      "contract": "仅在试用中按字面量、区分大小写、非重叠匹配，返回 occurrences。",
+      "evaluations": [
+        "tests/model-runtime.test.js",
+        "tests/trace-workflows.test.js"
+      ],
+      "purpose": "统计片段出现次数",
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "id": "tools.count_occurrences_term",
+      "file": "tools/count_occurrences_term.md",
+      "version": 1,
+      "role": "fragment",
+      "variables": [],
+      "sha256": "b4ad951e0de48ec5deca2830bc6e2a94fb9b037c24cfb3def28668cf16512a60",
+      "contract": "说明 count_occurrences 的 term 参数。",
+      "evaluations": [
+        "tests/model-runtime.test.js",
+        "tests/trace-workflows.test.js"
+      ],
+      "purpose": "说明待匹配片段",
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
       "id": "portable.answer",
       "file": "portable/answer.md",
       "version": 1,

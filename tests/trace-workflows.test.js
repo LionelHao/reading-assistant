@@ -352,3 +352,45 @@ test('拒绝未知工具，名称固定且不会将越权参数作为已执行�
   assert.doesNotMatch(JSON.stringify(runs), /提前断开/);
   assert.match(JSON.stringify(last.outputs), /不完整/);
 });
+
+test('教学 3 · 试用只向模型声明两个计数工具，词语计数的调用 ID 贯穿回填与追踪', async (t) => {
+  const args = { text: '读书，读书，再读书', term: '读书' };
+  const { requests, collect } = offline(t, (request) =>
+    request.tool_choice === 'auto' ? tool('match-1', 'count_occurrences', args) : '共 3 次。',
+  );
+  const updates = [];
+  const result = await runReadingRequest(
+    '「读书，读书，再读书」里「读书」出现几次？',
+    (event) => updates.push(event),
+    signal(),
+  );
+  const [runs] = await collect();
+  assert.equal(result.text, '共 3 次。');
+  assert.deepEqual(
+    requests.map((request) => request.tool_choice),
+    ['auto', 'none'],
+  );
+  assert.deepEqual(
+    requests[0].tools.map((entry) => entry.function.name),
+    ['count_text', 'count_occurrences'],
+  );
+  const definition = requests[0].tools[1].function;
+  assert.equal(definition.description, prompt('tools.count_occurrences'));
+  assert.equal(definition.parameters.additionalProperties, false);
+  assert.deepEqual(definition.parameters.required, ['text', 'term']);
+  assert.equal(definition.parameters.properties.term.minLength, 1);
+  assert.equal(updates[0].label, '词语计数');
+  assert.equal(updates[1].content, '{"occurrences":3}');
+  assert.deepEqual(requests[1].messages.at(-1), {
+    role: 'tool',
+    tool_call_id: 'match-1',
+    content: updates[1].content,
+  });
+  checkParents(runs, 'reading.trial');
+  assert.deepEqual(
+    runs.map((run) => run.name),
+    ['reading.trial', 'reading.model', 'count_occurrences', 'reading.model'],
+  );
+  assert.deepEqual(runs[2].inputs, { tool_call_id: 'match-1', arguments: args });
+  assert.deepEqual(runs[2].outputs, { content: updates[1].content, isError: false });
+});

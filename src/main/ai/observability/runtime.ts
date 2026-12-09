@@ -39,6 +39,7 @@ const operations = new Set([
   'reading.chapter.merge',
   'reading.tool.rejected',
   'count_text',
+  'count_occurrences',
   'search_reading_library',
   'search_current_book',
   'offer_archive',

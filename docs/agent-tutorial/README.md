@@ -27,7 +27,7 @@ for (const text of ['读书让人保持好奇。', '晨光透过树叶']) {
 JS
 ```
 
-第二行问题应含「晨光透过树叶」。两份元数据都显示版本 2，且 SHA-256 相同。试着省略 `{ text }`，渲染会在调用模型前报“变量不匹配”。
+第二条问题应含「晨光透过树叶」。两份元数据都显示版本 2，且 SHA-256 相同。试着省略 `{ text }`，渲染会在调用模型前报“变量不匹配”。
 
 **修改指令时**，例如把“一句话”改成“只回复数字”，先更新[规格和验收样例](../../specs/009-agent-tutorial/spec.md)，再编辑模板。以下命令会更新清单并展示差异。检查版本与哈希是否只影响预期的模板。模板使用继承时还要检查子模板。
 
@@ -64,3 +64,50 @@ node --import ./scripts/offline-env.js --test --test-name-pattern='教学 2|试�
 在[请求测试](../../tests/model-runtime.test.js)里对比两次请求开头的消息，确认系统提示只出现一次。在[追踪测试](../../tests/trace-workflows.test.js)里查看两个模型节点的 `promptId`、`promptVersion` 和 `promptHash`。测试用模拟回复检查代码发送了什么，无法证明模型在每个问题上都会遵守提示。
 
 练习时可以把系统模板的第一句改为“用读者提问的语言回答，先给出结果，再用一句话解释依据。”更新清单并重跑上面的测试。若已启用 LangSmith full，用合成文字发起新试算，打开 `reading.trial → reading.model → Input → System` 查看变化。旧追踪保留修改前的消息。full 会上传当次问答与工具内容，详见[观测指南](../../src/main/ai/observability/README.md)。
+
+## 3 · 用 LangChain 定义一个本地工具
+
+在「模型试用」里输入“请调用 count_occurrences，统计「读书，读书，再读书」中「读书」出现了几次”。期望结果是 3。换成“这段话有多少个字符”，对应的工具仍是 `count_text`。
+
+### 从描述读到执行
+
+1. **说明用途。** 比较 [count_occurrences.md](../../prompts/tools/count_occurrences.md) 与 [count_text.md](../../prompts/tools/count_text.md)。前者数片段，后者数 Unicode 码点。工具描述影响模型如何选择工具。
+2. **限定参数。** 在[工具注册表](../../src/main/ai/tools/registry.ts)找 `schemas.count_occurrences`。`text` 是原文，`term` 是待查片段。两项都不能是空串，严格对象会拒绝多出的字段。空格本身可以是查找目标，因此没有调用 `trim()`。
+3. **实现计算。** 搜索 `const countOccurrences = tool(`。LangChain 的 [tool 函数](https://docs.langchain.com/oss/javascript/langchain/tools) 把执行函数与名称、描述和参数规则关联起来。示例用 `indexOf` 查找字面量，每次跳过已命中的长度。`aaaa` 中的 `aa` 算两次，点号只匹配点号。
+4. **授予权限。** `trialTools` 只列出两项计数工具。模型能看到的 `toolSpecs` 和执行时的 `lookup` 共用这份名单。若模型请求读取书架，宿主会拒绝。登记一个工具不会自动开放所有工作流的权限。
+5. **对照回填。** [试用入口](../../src/main/reading-request.ts) 把工具结果追加到消息。第二次请求的 `tool_call_id` 应当与第一次模型输出的调用 ID 一致。将工具名加入[追踪名称白名单](../../src/main/ai/observability/runtime.ts)，才能在调用树中直接认出它。
+
+### 先绕开模型，单独验证计算
+
+```bash
+node --import ./scripts/offline-env.js --input-type=module <<'JS'
+import { runTool } from './src/main/tools.ts';
+const reply = await runTool({
+  type: 'toolCall',
+  id: 'match-1',
+  name: 'count_occurrences',
+  argumentsJson: JSON.stringify({ text: '读书，读书，再读书', term: '读书' }),
+});
+console.log(reply.toolCallId, reply.isError, reply.content);
+JS
+```
+
+预期输出为 `match-1 false {"occurrences":3}`。将 `term` 设为 `''`，应看到 `isError` 变成 true。这个练习验证了参数与执行器。再运行下面的测试，检查模拟模型如何接收结果。
+
+```bash
+node --import ./scripts/offline-env.js --test --test-name-pattern='教学 3|注册表共享' tests/model-runtime.test.js tests/trace-workflows.test.js
+```
+
+### 再从 LangSmith 看一遍
+
+如需真实调用，先完全退出已打开的开发应用。确认 [LangSmith 配置](../../src/main/ai/observability/README.md) 指向你的开发环境，在 macOS 终端执行 `READING_LANGSMITH_MODE=full npm start`。该命令只对本次启动生效，应用运行期间其他操作也会上传内容。仅使用允许上传的测试数据，模型请求可能计费。
+
+在窗口右下角展开「模型试用」，输入本课第一句示例，点击「调用模型」。在 LangSmith 的 Tracing 页面选 Local，打开最新的 `reading.trial`。模型实际选择工具时，应能依次看到下表中的节点。
+
+| 节点 | 查看哪里 | 应看到什么 |
+| --- | --- | --- |
+| 第一个 reading.model | Tools、Input、Output | 两个可用工具、系统规则和用户问题、模型提出的工具参数 |
+| count_occurrences | Input、Output | text、term、调用 ID 和 `{"occurrences":3}` |
+| 第二个 reading.model | Input、Output | 工具回填及最终回答 |
+
+如果只有一次模型调用，先看第一个节点的 Tools 和 Output。模型可以选择直接回答。单独运行工具得到 3，只能说明计算正确。要确认这次回答真的调用过工具，还需看调用树和回填 ID。

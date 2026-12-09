@@ -7,6 +7,7 @@ import {
   bookSearchTool,
   countTool,
   extractTool,
+  occurrenceTool,
   paraphraseTool,
   parseToolArguments,
   proposalTool,
@@ -65,6 +66,7 @@ test('注册表共享严格工具参数，试用请求无权执行检索、提�
     [proposalTool, {}],
     [extractTool, {}],
     [countTool, { text: '中📚' }],
+    [occurrenceTool, { text: '读书，读书，再读书', term: '读书' }],
   ]) {
     assert.deepEqual(Object.keys(spec).sort(), ['description', 'name', 'parameters']);
     assert.equal(spec.parameters.additionalProperties, false);
@@ -80,7 +82,8 @@ test('注册表共享严格工具参数，试用请求无权执行检索、提�
     );
     assert.equal(parseToolArguments({ ...invoke, argumentsJson: '{"incomplete"' }, spec), null);
     const result = await runTool(invoke);
-    assert.equal(result.isError, spec !== countTool);
+    assert.equal(result.isError, spec !== countTool && spec !== occurrenceTool);
+    if (spec === occurrenceTool) assert.deepEqual(JSON.parse(result.content), { occurrences: 3 });
     if (spec === countTool) assert.deepEqual(JSON.parse(result.content), { characters: 2 });
   }
   const excessive = JSON.stringify({ queries: Array(5).fill({ query: 'x' }) });
@@ -316,4 +319,34 @@ test('教学 2 · 用户输入中的角色标签不能变成系统消息', async
     { role: 'system', content: prompt('model.trial_system') },
     { role: 'user', content: question },
   ]);
+});
+
+test('教学 3 · 词语计数按字面量非重叠匹配，拒绝非法参数并支持取消', async () => {
+  const invoke = (args, signal) =>
+    runTool(
+      { type: 'toolCall', id: 'case', name: 'count_occurrences', argumentsJson: JSON.stringify(args) },
+      signal,
+    );
+  for (const [text, term, expected] of [
+    ['读书，读书，再读书', '读书', 3],
+    ['aaaa', 'aa', 2],
+    ['A.a.A', 'a', 1],
+    ['a.b.c', '.', 2],
+    ['书  📚', ' ', 2],
+    ['没有命中', '读书', 0],
+  ]) {
+    const result = await invoke({ text, term });
+    assert.equal(result.isError, false);
+    assert.deepEqual(JSON.parse(result.content), { occurrences: expected });
+  }
+  for (const invalid of [
+    { text: '', term: '书' },
+    { text: '读书', term: '' },
+    { text: '读书', term: '书', extra: true },
+    { text: '读书', term: 1 },
+    { text: '读书' },
+  ]) {
+    assert.equal((await invoke(invalid)).isError, true);
+  }
+  await assert.rejects(invoke({ text: '读书', term: '书' }, AbortSignal.abort()), { name: 'AbortError' });
 });

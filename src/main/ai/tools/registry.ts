@@ -1,11 +1,13 @@
 import '../observability/bootstrap.ts';
 import { tool } from 'langchain';
 import { z } from 'zod';
+import { traceStep } from '../observability/runtime.ts';
 import { prompt } from '../prompts/index.ts';
 import type { ToolCall, ToolResultMessage } from '../../types.ts';
 
 const query = z.string().min(1).max(500);
 const term = z.string().min(2).max(60);
+const originalText = z.string().min(1).describe(prompt('tools.count_text_field'));
 const schemas = {
   search_reading_library: z.strictObject({
     query,
@@ -31,8 +33,10 @@ const schemas = {
   }),
   offer_archive: z.strictObject({}),
   extract_web_article: z.strictObject({}),
-  count_text: z.strictObject({
-    text: z.string().min(1).describe(prompt('tools.count_text_field')),
+  count_text: z.strictObject({ text: originalText }),
+  count_occurrences: z.strictObject({
+    text: originalText,
+    term: z.string().min(1).describe(prompt('tools.count_occurrences_term')),
   }),
 };
 
@@ -56,6 +60,7 @@ export const paraphraseTool = define('rewrite_book_queries');
 export const proposalTool = define('offer_archive');
 export const extractTool = define('extract_web_article');
 export const countTool = define('count_text');
+export const occurrenceTool = define('count_occurrences');
 
 export function parseToolArguments<Name extends ToolName>(
   call: ToolCall,
@@ -71,27 +76,70 @@ export function parseToolArguments(call: ToolCall, spec: ToolSpec<ToolName>) {
   }
 }
 
-// 仅试用面板可直接执行这个无副作用的工具。检索和归档由各自工作流限定访问范围。
+// 将同一份 schema 用于模型声明、参数校验和 LangChain 执行。
 const countText = tool(({ text }) => JSON.stringify({ characters: Array.from(text).length }), {
   name: countTool.name,
   description: countTool.description,
   schema: schemas.count_text,
 });
 
-export const toolSpecs = [countTool];
+const countOccurrences = tool(
+  ({ text, term }) => {
+    let occurrences = 0;
+    // term 非空。每次跳过整个匹配段，因此 "aaaa" 中的 "aa" 计两次。
+    for (let at = text.indexOf(term); at !== -1; at = text.indexOf(term, at + term.length)) {
+      occurrences++;
+    }
+    return JSON.stringify({ occurrences });
+  },
+  { name: occurrenceTool.name, description: occurrenceTool.description, schema: schemas.count_occurrences },
+);
+
+function trialTool<Name extends ToolName>(
+  spec: ToolSpec<Name>,
+  label: string,
+  execute: (args: z.output<(typeof schemas)[Name]>, signal?: AbortSignal) => Promise<string>,
+) {
+  return {
+    spec,
+    label,
+    prepare(call: ToolCall) {
+      const args = parseToolArguments(call, spec);
+      return args && { args, invoke: (signal?: AbortSignal) => execute(args, signal) };
+    },
+  };
+}
+
+// 这份名单同时决定模型能看到什么、宿主能执行什么。检索和归档仍由各自的工作流授权。
+const trialTools = [
+  trialTool(countTool, '字符统计', (args, signal) => countText.invoke(args, { signal })),
+  trialTool(occurrenceTool, '词语计数', (args, signal) => countOccurrences.invoke(args, { signal })),
+];
+export const toolSpecs = trialTools.map(({ spec }) => spec);
+
+function lookup(name: string) {
+  return trialTools.find(({ spec }) => spec.name === name);
+}
 
 export function toolLabel(name: string): string {
-  return name === countTool.name ? '字符统计' : name;
+  return lookup(name)?.label ?? '未注册的工具';
 }
 
 export async function runTool(call: ToolCall, signal?: AbortSignal): Promise<ToolResultMessage> {
+  const entry = lookup(call.name);
+  const prepared = entry?.prepare(call);
   const result = { role: 'toolResult' as const, toolCallId: call.id, toolName: call.name };
-  if (call.name !== countTool.name) {
-    return { ...result, content: '未注册此工具。', isError: true };
-  }
-  const args = parseToolArguments(call, countTool);
-  if (!args) return { ...result, content: '工具参数不符合 JSON Schema。', isError: true };
-  signal?.throwIfAborted();
-  const content = await countText.invoke(args, { signal });
-  return { ...result, content, isError: false };
+  return traceStep(
+    entry?.spec.name ?? 'reading.tool.rejected',
+    'tool',
+    () => ({ tool_call_id: call.id, arguments: prepared?.args ?? null }),
+    async () => {
+      if (!entry) return { ...result, content: '未注册此工具。', isError: true };
+      if (!prepared) return { ...result, content: '工具参数不符合 JSON Schema。', isError: true };
+      signal?.throwIfAborted();
+      const content = await prepared.invoke(signal);
+      return { ...result, content, isError: false };
+    },
+    ({ content, isError }) => ({ content, isError }),
+  );
 }

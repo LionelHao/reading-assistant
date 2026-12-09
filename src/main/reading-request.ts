@@ -1,6 +1,6 @@
 import { prompt } from './ai/prompts/index.ts';
 import { streamModel } from './llm.ts';
-import { countTool, parseToolArguments, runTool, toolLabel, toolSpecs } from './tools.ts';
+import { runTool, toolLabel, toolSpecs } from './tools.ts';
 import { traceStep } from './ai/observability/runtime.ts';
 import type { Message, ReadingUpdate } from './types.ts';
 
@@ -86,13 +86,7 @@ async function executeTrial(input: string, onUpdate: (update: ReadingUpdate) => 
       signal.throwIfAborted();
       const label = toolLabel(call.name);
       onUpdate({ type: 'tool_start', label });
-      const result = await traceStep(
-        call.name === countTool.name ? countTool.name : 'reading.tool.rejected',
-        'tool',
-        () => ({ tool_call_id: call.id, arguments: parseToolArguments(call, countTool) }),
-        () => runTool(call, signal),
-        ({ content, isError }) => ({ content, isError }),
-      );
+      const result = await runTool(call, signal);
       messages.push(result);
       onUpdate({ type: 'tool_result', label, content: result.content, isError: result.isError });
     }
