@@ -3,3 +3,6 @@ node_modules/
 .env
 .env.*
 !.env.example
+
+# 本机教学索引，包含由项目正文生成的词项和向量
+/.reading-rag/

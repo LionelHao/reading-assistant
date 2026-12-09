@@ -3,6 +3,7 @@ import { projectDocuments } from '../src/main/ai/rag/documents.ts';
 
 import { splitDocuments } from '../src/main/ai/rag/split.ts';
 import { localEmbeddings } from '../src/main/ai/rag/embeddings.ts';
+
 process.env.READING_LANGSMITH_MODE = 'off';
 const [command, ...args] = process.argv.slice(2);
 async function main() {
@@ -36,6 +37,17 @@ async function main() {
     const samples = splitDocuments(projectDocuments()).slice(0, 2);
     const vectors = await model.embedDocuments(samples.map((c) => c.pageContent));
     console.log({ model: model.fingerprint, count: vectors.length, dimension: vectors[0]?.length });
+    return;
+  }
+  if (command === 'index' && (!args.length || (args.length === 1 && args[0] === '--keyword'))) {
+    const { openProjectIndex, buildIndex } = await import('../src/main/ai/rag/store.ts');
+    const model = args.length ? undefined : await localEmbeddings();
+    const db = openProjectIndex();
+    try {
+      console.log(await buildIndex(db, splitDocuments(projectDocuments()), model));
+    } finally {
+      db.close();
+    }
     return;
   }
   throw new Error('用法见 docs/rag-tutorial/README.md');

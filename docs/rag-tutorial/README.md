@@ -9,3 +9,4 @@
 | [04](04.md) | `npm run rag -- documents` | 资料来源与版本 |
 | [05](05.md) | `npm run rag -- split` | 行号与重叠范围 |
 | [06](06.md) | `npm run rag -- embed` | 本机模型版本和向量维度 |
+| [07](07.md) | `npm run rag -- index` | SQLite 索引与复用数量 |
