@@ -1,4 +1,6 @@
+import { childEnvironment } from './infrastructure/child-environment.ts';
 import { execFile } from 'node:child_process';
+import { stat } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
@@ -18,7 +20,7 @@ export function createProjectSearch(database) {
   const runtime = {
     cwd: root,
     env: {
-      ...process.env,
+      ...childEnvironment(),
       PYTHONPATH: root,
       PATH: `/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:${process.env.PATH || ''}`,
     },
@@ -88,5 +90,16 @@ export function createProjectSearch(database) {
     return { state: 'ready', index: state };
   }
 
-  return { refresh, search, status: () => state, checkDependency, close: () => shutdown.abort() };
+  async function snapshotVersion() {
+    if (!available()) return null;
+    try {
+      const info = await stat(database);
+      return [info.ino, info.mtimeMs, info.size].join('/');
+    } catch (error) {
+      if (error.code === 'ENOENT') return null;
+      throw error;
+    }
+  }
+  const exportSnapshot = () => execute('export-projects', [], {timeout:30000, maxBuffer:64 * 1024 * 1024});
+  return { refresh, search, snapshotVersion, exportSnapshot, status: () => state, checkDependency, close: () => shutdown.abort() };
 }

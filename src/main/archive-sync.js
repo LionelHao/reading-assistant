@@ -10,7 +10,7 @@ const bookJobId = id => key(['document', 'areas', id]);
 const deletionJobId = id => key(['discussion-delete', id]);
 
 /** 配置与队列保存在本机，写入只能由配置好的工作器执行。 */
-export function createArchiveSync({ database, library, publisher, projects, discussionStore, distill = distillViewpoint }) {
+export function createArchiveSync({ database, library, publisher, projects, discussionStore, excludedDocument, distill = distillViewpoint }) {
   mkdirSync(dirname(database), { recursive: true, mode: 0o700 });
   const db = new DatabaseSync(database);
   db.exec(`
@@ -87,6 +87,7 @@ export function createArchiveSync({ database, library, publisher, projects, disc
   }
 
   function queueBook(id) {
+    if (id === excludedDocument) return;
     const jobId = bookJobId(id);
     db.exec('BEGIN');
     try {
@@ -109,6 +110,7 @@ export function createArchiveSync({ database, library, publisher, projects, disc
   }
 
   function queueDiscussion(session, turn, index) {
+    if (session.document === excludedDocument) return;
     if (!turn.question || turn.state === 'streaming' || removing.has(session.document) || deletion.get(deletionJobId(session.id))) return;
     const id = key(['discussion', session.id, turn.id]);
     const payload = { layout: 'areas', sessionId: session.id, document: session.document, anchor: session.anchor,

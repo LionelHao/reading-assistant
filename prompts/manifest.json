@@ -1,0 +1,645 @@
+{
+  "schemaVersion": 1,
+  "chapterPromptRevision": 1,
+  "prompts": [
+    {
+      "id": "discussion.system",
+      "file": "discussion/system.md",
+      "version": 1,
+      "role": "system",
+      "variables": [],
+      "sha256": "2d1589f799225f72242160a2e74662778ef2e70702ffdeba7e8441ae961d2ed1",
+      "contract": "依据当轮证据回答或请求受允许的检索工具。",
+      "evaluations": [
+        "tests/prompts.test.js",
+        "tests/discussion.test.js"
+      ],
+      "purpose": "普通阅读讨论与检索决策",
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "id": "discussion.book_answer",
+      "file": "discussion/book_answer.md",
+      "version": 1,
+      "role": "system",
+      "variables": [],
+      "sha256": "da69cacf23085bad10d71b92fb745ff20be2f5145748975da44ce60c6d2e3a24",
+      "contract": "根据当轮证据作答并标引编号，证据不足时说明缺口。",
+      "evaluations": [
+        "tests/prompts.test.js",
+        "tests/discussion.test.js"
+      ],
+      "purpose": "教材取证回答基础规则",
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "id": "discussion.locate",
+      "file": "discussion/locate.md",
+      "version": 1,
+      "role": "system",
+      "variables": [],
+      "sha256": "05d676f4017819bd00d09c3be1f163bd5fe19a18fb43e6d81d9b4307f1ec4fa6",
+      "contract": "根据当轮证据作答并标引编号，证据不足时说明缺口。",
+      "evaluations": [
+        "tests/prompts.test.js",
+        "tests/discussion.test.js"
+      ],
+      "purpose": "书内定位短答",
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "id": "discussion.rewrite",
+      "file": "discussion/rewrite.md",
+      "version": 1,
+      "role": "system",
+      "variables": [],
+      "sha256": "0b65b4c2e64318d21f12bf6626e8c6eedf6f1f794b049cd4044b838ef5bd6bcd",
+      "contract": "调用 rewrite_book_queries 生成书内补查词，不向读者展示。",
+      "evaluations": [
+        "tests/prompts.test.js",
+        "tests/discussion.test.js"
+      ],
+      "purpose": "弱证据查询改写",
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "id": "discussion.weak_locate",
+      "file": "discussion/weak_locate.md",
+      "version": 1,
+      "role": "system",
+      "variables": [],
+      "extends": "discussion.locate",
+      "sha256": "9704f78d8f4fc1bbd015d526427c59ae2e10bb039c6f66199df2624f03aa6b5c",
+      "contract": "短答或内部补查标记，未确认前不得展示。",
+      "evaluations": [
+        "tests/prompts.test.js",
+        "tests/discussion.test.js"
+      ],
+      "purpose": "弱命中暂存答复",
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "id": "discussion.compare",
+      "file": "discussion/compare.md",
+      "version": 1,
+      "role": "system",
+      "variables": [],
+      "extends": "discussion.book_answer",
+      "sha256": "3de0c27dc1a7d4c0fa3aff5d155021e3709df06774a293fd65eb04ce75aa8e19",
+      "contract": "根据当轮证据作答并标引编号，证据不足时说明缺口。",
+      "evaluations": [
+        "tests/prompts.test.js",
+        "tests/discussion.test.js"
+      ],
+      "purpose": "分组比较",
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "id": "discussion.grouped",
+      "file": "discussion/grouped.md",
+      "version": 1,
+      "role": "system",
+      "variables": [],
+      "extends": "discussion.book_answer",
+      "sha256": "c419cc274fc782ecb53f3e5f08369dcc63cc74dde41d0cc56180122246539539",
+      "contract": "根据当轮证据作答并标引编号，证据不足时说明缺口。",
+      "evaluations": [
+        "tests/prompts.test.js",
+        "tests/discussion.test.js"
+      ],
+      "purpose": "按组回答",
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "id": "discussion.chapter_comparison",
+      "file": "discussion/chapter_comparison.md",
+      "version": 1,
+      "role": "system",
+      "variables": [],
+      "extends": "discussion.system",
+      "sha256": "9f4aca50009b782e475e5096300e14e90e57e867aed3629565a6492a7cd93b0e",
+      "contract": "按章节拆分检索请求并区分各自证据。",
+      "evaluations": [
+        "tests/prompts.test.js",
+        "tests/discussion.test.js"
+      ],
+      "purpose": "前后章节取证规划",
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "id": "discussion.named_books",
+      "file": "discussion/named_books.md",
+      "version": 1,
+      "role": "system",
+      "variables": [],
+      "extends": "discussion.system",
+      "sha256": "d77e851067ed4a804acba608fa5d403a09f45812ca41d11db8d8054d9c11450a",
+      "contract": "根据当轮证据作答并标引编号，证据不足时说明缺口。",
+      "evaluations": [
+        "tests/prompts.test.js",
+        "tests/discussion.test.js"
+      ],
+      "purpose": "按明确书名限定回答",
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "id": "discussion.overview",
+      "file": "discussion/overview.md",
+      "version": 1,
+      "role": "system",
+      "variables": [],
+      "extends": "discussion.book_answer",
+      "sha256": "5342327374fb968cae00c0f2762f6bce618883f182feb4b21916e93b676e1654",
+      "contract": "根据当轮证据作答并标引编号，证据不足时说明缺口。",
+      "evaluations": [
+        "tests/prompts.test.js",
+        "tests/discussion.test.js"
+      ],
+      "purpose": "整书概览",
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "id": "discussion.citation_gap",
+      "file": "discussion/citation_gap.md",
+      "version": 1,
+      "role": "system",
+      "variables": [],
+      "extends": "discussion.locate",
+      "sha256": "b921241efece6218732150617cda38b8363c3ef7a8932da07c529268820c6168",
+      "contract": "根据当轮证据作答并标引编号，证据不足时说明缺口。",
+      "evaluations": [
+        "tests/prompts.test.js",
+        "tests/discussion.test.js"
+      ],
+      "purpose": "分组漏引补答",
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "id": "chapter.study",
+      "file": "chapter/study.md",
+      "version": 1,
+      "role": "system",
+      "variables": [
+        "mode",
+        "limit"
+      ],
+      "sha256": "4cee29bbf16d9cfdadc67de6943e1670435db66f89b7b65e2187d1969948df81",
+      "contract": "提取或合并章节要点，返回含 summary、points 和有效 refs 的 JSON。",
+      "evaluations": [
+        "tests/prompts.test.js",
+        "tests/chapter-study.test.js"
+      ],
+      "purpose": "章节学习输出约束",
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "id": "chapter.extract",
+      "file": "chapter/extract.md",
+      "version": 1,
+      "role": "fragment",
+      "variables": [],
+      "sha256": "1fefef8e12edaa1c9bb308592117e3e8a647b18fac1cbd1f291209c07e6c0757",
+      "contract": "提取或合并章节要点，返回含 summary、points 和有效 refs 的 JSON。",
+      "evaluations": [
+        "tests/prompts.test.js",
+        "tests/chapter-study.test.js"
+      ],
+      "purpose": "按原文批次提取",
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "id": "chapter.merge",
+      "file": "chapter/merge.md",
+      "version": 1,
+      "role": "fragment",
+      "variables": [],
+      "sha256": "53dfb65c18ddf56de570eb4431dc0a1bbab9cfb9afffd53947fbf3304c002dcd",
+      "contract": "提取或合并章节要点，返回含 summary、points 和有效 refs 的 JSON。",
+      "evaluations": [
+        "tests/prompts.test.js",
+        "tests/chapter-study.test.js"
+      ],
+      "purpose": "合并章节条目",
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "id": "chapter.final",
+      "file": "chapter/final.md",
+      "version": 1,
+      "role": "fragment",
+      "variables": [],
+      "sha256": "4199acc96111758badbbeeb26e1fceeca39509c7328e0f48dcc33f22d96e4f9d",
+      "contract": "提取或合并章节要点，返回含 summary、points 和有效 refs 的 JSON。",
+      "evaluations": [
+        "tests/prompts.test.js",
+        "tests/chapter-study.test.js"
+      ],
+      "purpose": "最终章节配额",
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "id": "chapter.batch",
+      "file": "chapter/batch.md",
+      "version": 1,
+      "role": "fragment",
+      "variables": [],
+      "sha256": "63753a29158430043571ad22ebdff419deae6c9074576875a859d975a7cd1d5b",
+      "contract": "提取或合并章节要点，返回含 summary、points 和有效 refs 的 JSON。",
+      "evaluations": [
+        "tests/prompts.test.js",
+        "tests/chapter-study.test.js"
+      ],
+      "purpose": "中间批次配额",
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "id": "chapter.retry",
+      "file": "chapter/retry.md",
+      "version": 1,
+      "role": "fragment",
+      "variables": [],
+      "sha256": "0ce8b0c46e987457b436516f2f5364a28b4795a7eeab057298fdbd34d810dc42",
+      "contract": "提取或合并章节要点，返回含 summary、points 和有效 refs 的 JSON。",
+      "evaluations": [
+        "tests/prompts.test.js",
+        "tests/chapter-study.test.js"
+      ],
+      "purpose": "纠正无效 JSON",
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "id": "archive.suggest",
+      "file": "archive/suggest.md",
+      "version": 1,
+      "role": "system",
+      "variables": [],
+      "sha256": "e926a11d4d2b24095798244352af2643914d94fbaca96f4e5f4bc0ffbc2f709c",
+      "contract": "只允许提议 offer_archive，不执行提炼或写入。",
+      "evaluations": [
+        "tests/prompts.test.js",
+        "tests/archive.test.js"
+      ],
+      "purpose": "评估是否发起归档提议",
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "id": "archive.segment",
+      "file": "archive/segment.md",
+      "version": 1,
+      "role": "system",
+      "variables": [],
+      "sha256": "88774a6e54885a422ac089823b900cfd7b843a4b8ea1caf852de3e9ebbb0499e",
+      "contract": "将已授权的长讨论片段压缩为观点提炼的中间文本。",
+      "evaluations": [
+        "tests/prompts.test.js",
+        "tests/archive.test.js"
+      ],
+      "purpose": "压缩长讨论片段",
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "id": "archive.distill",
+      "file": "archive/distill.md",
+      "version": 1,
+      "role": "system",
+      "variables": [],
+      "sha256": "f97b5171af0c4e1e1a3eb9835c38dda403959b874ad3a6dda04684ed54fa5768",
+      "contract": "返回仅包含非空 title 和 markdown 的 JSON 对象。",
+      "evaluations": [
+        "tests/prompts.test.js",
+        "tests/archive.test.js"
+      ],
+      "purpose": "生成已授权观点",
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "id": "web.import",
+      "file": "web/import.md",
+      "version": 1,
+      "role": "user",
+      "variables": [],
+      "sha256": "6e83e2171767def6f4a261c532031d4c51c505ee88b4595e33044b857abb090e",
+      "contract": "仅请求使用 extract_web_article 导入用户指定的链接。",
+      "evaluations": [
+        "tests/prompts.test.js",
+        "tests/web-import.test.js"
+      ],
+      "purpose": "请求网页提取工具",
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "id": "model.test",
+      "file": "model/test.md",
+      "version": 1,
+      "role": "user",
+      "variables": [],
+      "sha256": "5a9fe4adf161467553eb2c3bc9c85659e7ea5368a0f1ea93ca621997d4d225eb",
+      "contract": "以用户消息测试流式连接。",
+      "evaluations": [
+        "tests/prompts.test.js",
+        "tests/model-runtime.test.js",
+        "tests/model-settings.test.js"
+      ],
+      "purpose": "测试桌面模型连接",
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "id": "model.demo",
+      "file": "model/demo.md",
+      "version": 1,
+      "role": "user",
+      "variables": [],
+      "sha256": "cc1690934f90df303fe0f1ca1b814b24bb5b201469383803cb6aab3075d372f1",
+      "contract": "在试用面板填入可编辑的字符统计示例。",
+      "evaluations": [
+        "tests/prompts.test.js",
+        "tests/model-runtime.test.js",
+        "tests/model-settings.test.js"
+      ],
+      "purpose": "演示字符计数工具",
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "id": "tools.search_reading_library",
+      "file": "tools/search_reading_library.md",
+      "version": 1,
+      "role": "tool",
+      "variables": [],
+      "sha256": "5e17069356ae8cf59beb6a2bf3e095c277e37c2b55890c6524ea1ba3be7a707d",
+      "contract": "工具说明与同名注册工具的严格参数契约配套。",
+      "evaluations": [
+        "tests/prompts.test.js",
+        "tests/model-runtime.test.js"
+      ],
+      "purpose": "跨资料检索",
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "id": "tools.search_current_book",
+      "file": "tools/search_current_book.md",
+      "version": 1,
+      "role": "tool",
+      "variables": [],
+      "sha256": "3afd8f9150da1d4df4b71735615664af9d8097918ec005e5ddfffc5ca928bcab",
+      "contract": "工具说明与同名注册工具的严格参数契约配套。",
+      "evaluations": [
+        "tests/prompts.test.js",
+        "tests/model-runtime.test.js"
+      ],
+      "purpose": "本书分项检索",
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "id": "tools.rewrite_book_queries",
+      "file": "tools/rewrite_book_queries.md",
+      "version": 1,
+      "role": "tool",
+      "variables": [],
+      "sha256": "f34b243aaa7ec3f6a33893843d360470873c9385c1f169336d065b280a21dd20",
+      "contract": "工具说明与同名注册工具的严格参数契约配套。",
+      "evaluations": [
+        "tests/prompts.test.js",
+        "tests/model-runtime.test.js"
+      ],
+      "purpose": "改写书内查询",
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "id": "tools.offer_archive",
+      "file": "tools/offer_archive.md",
+      "version": 1,
+      "role": "tool",
+      "variables": [],
+      "sha256": "efdb9cb5fae333d327f346a5251cc20be1aed8b031d8c25315c5898083f3876b",
+      "contract": "工具说明与同名注册工具的严格参数契约配套。",
+      "evaluations": [
+        "tests/prompts.test.js",
+        "tests/model-runtime.test.js"
+      ],
+      "purpose": "提议归档",
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "id": "tools.extract_web_article",
+      "file": "tools/extract_web_article.md",
+      "version": 1,
+      "role": "tool",
+      "variables": [],
+      "sha256": "ea4cc377807bd149cda5be90608ea14d8d93dc4be6419ae363dadfa894b31614",
+      "contract": "工具说明与同名注册工具的严格参数契约配套。",
+      "evaluations": [
+        "tests/prompts.test.js",
+        "tests/model-runtime.test.js"
+      ],
+      "purpose": "提取网页正文",
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "id": "tools.count_text",
+      "file": "tools/count_text.md",
+      "version": 1,
+      "role": "tool",
+      "variables": [],
+      "sha256": "66a0457bb42c3753cbd16aa8fa5ca527708165e517ba15ee80195b980c3b044d",
+      "contract": "工具说明与同名注册工具的严格参数契约配套。",
+      "evaluations": [
+        "tests/prompts.test.js",
+        "tests/model-runtime.test.js"
+      ],
+      "purpose": "统计 Unicode 码点",
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "id": "tools.count_text_field",
+      "file": "tools/count_text_field.md",
+      "version": 1,
+      "role": "tool",
+      "variables": [],
+      "sha256": "e7d0485a6b1be650b3713d672896ae42389c9bc52a7234b91b2cf81c1906d079",
+      "contract": "说明 count_text 的 text 字段所需的原文。",
+      "evaluations": [
+        "tests/prompts.test.js",
+        "tests/model-runtime.test.js"
+      ],
+      "purpose": "描述待统计文字字段",
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "id": "portable.answer",
+      "file": "portable/answer.md",
+      "version": 1,
+      "role": "system",
+      "variables": [],
+      "sha256": "8b19874a258e3ab87c75e8d054185ef6b3b54115053a583448511be7c3c60b6c",
+      "contract": "供离线阅读客户端使用，保留证据编号与来源定位。",
+      "evaluations": [
+        "tests/prompts.test.js",
+        "tests/selection-context.test.js",
+        "ios/Tests/ReaderChecks.swift"
+      ],
+      "purpose": "共享离线检索回答",
+      "platforms": [
+        "desktop",
+        "ios"
+      ]
+    },
+    {
+      "id": "portable.fallback",
+      "file": "portable/fallback.md",
+      "version": 1,
+      "role": "system",
+      "variables": [],
+      "sha256": "a6ccdeb82202c22d28d6056969da21a400e44aab464c2a57dba360597f57cb66",
+      "contract": "无共享消息时，根据唯一摘录回答并使用 [1] 引用。",
+      "evaluations": [
+        "tests/prompts.test.js",
+        "tests/selection-context.test.js",
+        "ios/Tests/ReaderChecks.swift"
+      ],
+      "purpose": "手机直连回退回答",
+      "platforms": [
+        "ios"
+      ]
+    },
+    {
+      "id": "portable.test",
+      "file": "portable/test.md",
+      "version": 1,
+      "role": "user",
+      "variables": [],
+      "sha256": "526688f6964a3a5f37e67a9ec8ea1d459713cd2325d7c3c4e827b5844572e4d1",
+      "contract": "以用户消息测试 iPhone 的模型连接。",
+      "evaluations": [
+        "tests/prompts.test.js",
+        "tests/selection-context.test.js",
+        "ios/Tests/ReaderChecks.swift"
+      ],
+      "purpose": "测试手机模型连接",
+      "platforms": [
+        "ios"
+      ]
+    },
+    {
+      "id": "portable.passage",
+      "file": "portable/passage.md",
+      "version": 1,
+      "role": "user",
+      "variables": [
+        "label",
+        "quote",
+        "question"
+      ],
+      "sha256": "f01c99d95c9356bf610954c30745831ea4b8486b27b55fdafd4f67a12ad7a9ae",
+      "contract": "拼接选段位置、引文和提问，保留读者输入原样。",
+      "evaluations": [
+        "tests/prompts.test.js",
+        "tests/selection-context.test.js",
+        "ios/Tests/ReaderChecks.swift"
+      ],
+      "purpose": "拼接摘录和提问",
+      "platforms": [
+        "ios"
+      ]
+    },
+    {
+      "id": "portable.preceding",
+      "file": "portable/preceding.md",
+      "version": 1,
+      "role": "fragment",
+      "variables": [
+        "text"
+      ],
+      "sha256": "3844ecddad2306b46092946ab1ece1937a80ab1edfe016b852a2b49b779e0ca2",
+      "contract": "仅在存在前文时附加前文。",
+      "evaluations": [
+        "tests/prompts.test.js",
+        "tests/selection-context.test.js",
+        "ios/Tests/ReaderChecks.swift"
+      ],
+      "purpose": "补充摘录前文",
+      "platforms": [
+        "ios"
+      ]
+    },
+    {
+      "id": "portable.following",
+      "file": "portable/following.md",
+      "version": 1,
+      "role": "fragment",
+      "variables": [
+        "text"
+      ],
+      "sha256": "65a5a9cdf984aeea4ea9e61e76d2c89a263857077b52e92d14a7367ebc37c37b",
+      "contract": "仅在存在后文时附加后文。",
+      "evaluations": [
+        "tests/prompts.test.js",
+        "tests/selection-context.test.js",
+        "ios/Tests/ReaderChecks.swift"
+      ],
+      "purpose": "补充摘录后文",
+      "platforms": [
+        "ios"
+      ]
+    }
+  ]
+}

@@ -6,16 +6,19 @@
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self'; img-src 'self' data: blob:; font-src 'self' data: blob:; form-action 'none'; base-uri 'none'">
     <title>阅读助理</title>
     <link rel="stylesheet" href="./styles.css">
+    <link rel="stylesheet" href="./trace-dashboard.css">
     <script src="./index.js" defer></script>
     <script type="module" src="./shelf.js"></script>
     <script type="module" src="./sync-panel.js"></script>
     <script type="module" src="./settings-panel.js"></script>
+    <script type="module" src="./trace-dashboard.js"></script>
   </head>
   <body>
     <div id="shelf-home" hidden>
       <header class="home-toolbar">
         <div class="app-title"><span class="app-mark" aria-hidden="true">阅</span>阅读助理</div>
         <div class="reader-actions">
+          <button type="button" data-open-traces aria-haspopup="dialog">问答追踪</button>
           <button id="open-settings" type="button" data-open-settings>设置</button>
           <button class="primary" type="button" data-import>＋ 导入资料</button>
         </div>
@@ -75,6 +78,7 @@
         <p id="sync-feedback" role="status">启用后，资料全文和逐轮讨论都会写入各自的书籍目录。</p>
         <div id="sync-jobs"></div>
       </details>
+      <button type="button" data-open-traces aria-haspopup="dialog">问答追踪</button>
       <button type="button" data-open-settings>设置</button>
     </aside>
 
@@ -284,6 +288,77 @@
       <button id="verify-wechat" type="button" hidden>打开微信验证窗口</button>
     </dialog>
     <div id="app-feedback" class="app-feedback" role="status" hidden></div>
+    <dialog id="trace-dialog" aria-labelledby="trace-title">
+      <div class="trace-shell">
+        <header class="trace-header">
+          <div class="trace-heading">
+            <h2 id="trace-title">问答追踪</h2>
+            <p id="trace-source">本机记录</p>
+          </div>
+          <div class="trace-actions">
+            <label class="trace-capture" title="仅保存在本机。关闭后停止记录新的模型调用，已有记录随追踪轮转。">
+              <input id="trace-capture" type="checkbox" role="switch" disabled>
+              <span>记录完整内容<small>仅保存在本机</small></span>
+            </label>
+            <input id="trace-file" type="file" accept=".jsonl,.jsonl.1,application/x-ndjson" hidden>
+            <button id="trace-import" type="button">打开 JSONL</button>
+            <button id="trace-refresh" type="button">刷新</button>
+            <button id="trace-local" type="button" hidden>返回本机记录</button>
+            <button id="trace-close" type="button" aria-label="关闭问答追踪" title="关闭" autofocus>×</button>
+          </div>
+        </header>
+        <div class="trace-body">
+          <p id="trace-notice" role="status" hidden></p>
+          <dl id="trace-overview" class="trace-overview" aria-label="问答统计"></dl>
+          <div class="trace-layout">
+            <section class="trace-list-panel" aria-labelledby="trace-list-title">
+              <header>
+                <h3 id="trace-list-title">问答记录</h3>
+                <span id="trace-count" aria-live="polite"></span>
+              </header>
+              <div class="trace-filters">
+                <input id="trace-search" type="search" aria-label="搜索问答记录" placeholder="搜索路由或 Trace ID">
+                <select id="trace-filter" aria-label="筛选问答记录">
+                  <option value="all">全部记录</option>
+                  <option value="supplement">发生补查</option>
+                  <option value="unresolved">引用未匹配</option>
+                  <option value="complete">已完成</option>
+                  <option value="failed">失败</option>
+                  <option value="cancelled">已取消</option>
+                </select>
+              </div>
+              <div id="trace-list"></div>
+              <footer id="trace-pages" hidden>
+                <button id="trace-prev" type="button">上一页</button>
+                <span id="trace-page"></span>
+                <button id="trace-next" type="button">下一页</button>
+              </footer>
+            </section>
+            <section id="trace-detail" class="trace-detail" aria-label="问答链路"></section>
+          </div>
+        </div>
+      </div>
+    </dialog>
+    <dialog id="trace-model-dialog" aria-labelledby="trace-model-title">
+      <div class="trace-model-shell">
+        <header class="trace-header">
+          <div class="trace-heading">
+            <h2 id="trace-model-title">模型调用</h2>
+            <p id="trace-model-meta"></p>
+          </div>
+          <div class="trace-actions">
+            <button id="trace-model-close" type="button" aria-label="关闭模型调用详情" title="关闭" autofocus>×</button>
+          </div>
+        </header>
+        <div id="trace-model-tabs" role="group" aria-label="模型调用内容" hidden>
+          <button type="button" data-trace-content="messages" aria-pressed="true">发送给模型</button>
+          <button type="button" data-trace-content="response" aria-pressed="false">模型输出</button>
+          <button type="button" data-trace-content="tools" aria-pressed="false">工具调用</button>
+          <button type="button" data-trace-content="raw" aria-pressed="false">原始请求</button>
+        </div>
+        <div id="trace-model-content"></div>
+      </div>
+    </dialog>
     <dialog id="settings-dialog" aria-labelledby="settings-title">
       <header class="settings-header">
         <h2 id="settings-title">设置</h2>
@@ -304,6 +379,12 @@
         </div>
         <p id="settings-model-status" class="settings-note" role="status" aria-live="polite"></p>
       </form>
+      <section class="settings-dependencies">
+        <h3>iCloud 云盘 · 书架同步</h3>
+        <p>Mac 书架中的 PDF 和 TXT 自动发送到 iPhone，两端的讨论自动汇合。</p>
+        <button id="pilot-check" type="button">立即检查同步</button>
+        <p id="pilot-status" role="status"></p>
+      </section>
       <section class="settings-dependencies" aria-labelledby="dependencies-title">
         <div class="settings-header">
           <h3 id="dependencies-title">运行依赖</h3>

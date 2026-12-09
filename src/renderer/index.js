@@ -13,9 +13,13 @@ const toolResults = document.querySelector('#tool-results');
  * 示例里的「读书让人保持好奇。」包含句号，共 9 个 Unicode 码点。
  * @example exampleButton.click(); // 效果和用户在页面点击「试算字符数」相同
  */
-exampleButton.addEventListener('click', () => {
-  promptField.value = '请调用 count_text 工具统计「读书让人保持好奇。」的字符数，再用一句话告诉我结果。';
-  form.requestSubmit();
+exampleButton.addEventListener('click', async () => {
+  try {
+    promptField.value = await window.readingAssistant.modelExample();
+    form.requestSubmit();
+  } catch (error) {
+    status.textContent = error.message;
+  }
 });
 
 /**

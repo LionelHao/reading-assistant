@@ -1,0 +1,5787 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>宏伟蓝图</title>
+<style>
+@keyframes gbp-pulse{0%,100%{box-shadow:0 0 0 0 rgba(45,106,79,.35)}50%{box-shadow:0 0 0 6px rgba(45,106,79,0)}}
+@keyframes gbp-fadein{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+*{box-sizing:border-box}
+body{margin:0;--bg:#faf9f7;--surface:#fff;--ink:#191817;--ink2:#4d4842;--ink3:#8a837a;
+ --line:#e8e3da;--line2:#d5cec2;
+ --sans:-apple-system,BlinkMacSystemFont,'PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif;
+ --serif:Georgia,'Songti SC','STSong',serif;--mono:ui-monospace,'SF Mono',Menlo,Consolas,monospace;
+ background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.7}
+a{color:#1e4fa3;text-decoration:none}a:hover{text-decoration:underline}
+::selection{background:#e9eff9}
+button:hover{filter:brightness(.97)}
+@media print{button,#gbp-graph{display:none!important}}
+</style></head>
+<body>
+
+<!-- ===== 唯一真相源：写入方只改这段 JSON，其余全部是派生视图 ===== -->
+<script type="application/json" id="gbp-data">
+{
+ "gbp": "2.0-html",
+ "id": "gb-阅读助理首版宏伟蓝图",
+ "title": "阅读助理首版宏伟蓝图",
+ "status": "done",
+ "owner": "@leo",
+ "horizon": "M5",
+ "updated": "2026-12-07T08:55:21Z",
+ "journal": "./journal.jsonl",
+ "thresholds": {
+  "claimed": 7,
+  "delivered": 7,
+  "blocked": 10
+ },
+ "summary": "阅读助理是一款 Lionel 自用的 macOS 阅读应用，支持导入网页、TXT 和 PDF，在原文上与 Agent 讨论并按需跨资料取证。经授权的讨论和观点可归入 GitHub 私有知识库的项目。\n\nLionel 于 2026-12-07 确认桌面端验收通过。M1 至 M5 均已完成，首版 R1 至 R7 的验收记录、运行版本、GitHub 知识库回读与清理证据已归档。最新版包含书架首页、标星与删除、按需展开的阅读侧栏，以及从原文标记打开讨论历史。\n\n首版在 Lionel 的 Mac 上从正式项目目录运行。桌面验收版本由 Git 基线和本机工作区改动组成，版本详情见 M5 验收记录。",
+ "ownerNote": "桌面端验收通过了。",
+ "actors": [],
+ "goals": [
+  "导入网页、TXT 和 PDF，并能按原文位置继续阅读及讨论。",
+  "按问题调用跨资料检索，并提供可回查证据。",
+  "完整保存讨论和导入文本，经授权将观点及讨论归档到 dev-brain 对应项目。"
+ ],
+ "nonGoals": [
+  "首版范围为单用户 macOS。账户管理、多人协作、其他平台、登录墙和扫描 PDF OCR 留待后续。",
+  "首版运行范围为 Lionel 的 Mac，安装包分发、开发者证书和 Apple 公证不在范围内。"
+ ],
+ "doneWhen": [
+  "从目标 Mac 的项目目录启动桌面应用，完成三种导入、原文定位、会话恢复及跨资料取证。",
+  "授权前没有观点提炼和对应写入。授权后可在 GitHub main 回查完整文本、获批讨论、观点和来源。",
+  "Lionel 完成本机实机验收。记录启动命令、工程目录、源码与依赖锁文件哈希、实际清理及同卷前后可用空间。"
+ ],
+ "milestones": [
+  {
+   "id": "M1",
+   "name": "验证关键链路",
+   "exit": "三类样本、阅读锚点、真实向量检索和 GitHub 写入的验证记录齐全。已选定应用实现路径并形成首版验收用例。"
+  },
+  {
+   "id": "M2",
+   "name": "导入与阅读",
+   "exit": "网页正文、TXT 和 PDF 经过导入、格式保留、阅读定位及重启恢复验收。"
+  },
+  {
+   "id": "M3",
+   "name": "讨论与检索",
+   "exit": "选区讨论和中断恢复通过。能在当前文档直接回答，也能检索并回查其他资料或 dev-brain 项目笔记。"
+  },
+  {
+   "id": "M4",
+   "name": "授权沉淀与同步",
+   "exit": "用户在对话中授权后可回读项目中的观点及获批讨论。网页、TXT 和 PDF 全文文本同步、重试和并发复核通过。"
+  },
+  {
+   "id": "M5",
+   "name": "macOS 安装交付",
+   "exit": "Lionel 在自己的 Mac 上从项目目录启动并完成完整验收。归档启动方式、源码及依赖版本、实际清理和同卷空间实测。"
+  }
+ ],
+ "unknowns": [
+  {
+   "id": "U-01",
+   "state": "已回答",
+   "q": "正文结构和跨三种文档的选区定位能保留到什么程度？",
+   "impact": "决定导入工具和阅读器的正文契约，以及 R1、R2 的长文档验收口径。",
+   "answeredBy": "验证关键链路｜导入与定位｜验证正文提取及三类文档的定位方式",
+   "answer": "结构化网页、双编码 TXT 及 PDF 文字层能定位。PDF 规范化检索字符串需映射回原字与坐标，5 MiB TXT 和 50 页 PDF 已测"
+  },
+  {
+   "id": "U-02",
+   "state": "已回答",
+   "q": "现有 dev-brain-rag 能复用哪些能力，真实嵌入能否召回指定证据？",
+   "impact": "决定 R4 的索引、引用和安装方式。",
+   "answeredBy": "验证关键链路｜语义检索｜实测语义召回与项目笔记检索",
+   "answer": "真实 BGE-M3 和 dev-brain-rag 的读取与取证可复用。广义项目问题的主页漏召回需补候选或按文档去重，M3 扩充测试并验证安装依赖"
+  },
+  {
+   "id": "U-03",
+   "state": "已回答",
+   "q": "大型文本、项目路径与 GitHub 并发写入的可用实现是什么？",
+   "impact": "决定 R6 的 TXT 全文同步、归档路径和发布状态。",
+   "answeredBy": "验证关键链路｜知识库同步｜验证固定版本读取和原子提交方案",
+   "answer": "采用固定 SHA 和 expectedHeadOid，隔离 GitHub 分支已验证原子提交、冲突拒绝和原始 TXT 分片回读。大型上传边界在 M4 实测"
+  },
+  {
+   "id": "U-04",
+   "state": "已回答",
+   "q": "目标 Mac 的系统与架构、安装包依赖及正式路径如何确定？",
+   "impact": "决定 R7 的候选包制作与交付核验。",
+   "answeredBy": "验证关键链路｜macOS 环境｜确定安装平台和依赖交付方式",
+   "answer": "当前目标为 Apple M1 arm64 和 macOS 26.6.2，已从临时 DMG 启动。正式包拟交付至 release/macos/reading-assistant.dmg"
+  },
+  {
+   "id": "U-05",
+   "state": "已回答",
+   "q": "在 M2 验收环境按首次与重复导入分开记录，三类代表样本能否稳定达到已确认的可读与定位 p95 门槛？",
+   "impact": "决定 R1、R2 的性能验收结论，现有混合样本用于对照。",
+   "answeredBy": "导入与阅读｜阶段验收｜验收三类资料的导入阅读与恢复",
+   "answer": "Apple M1 桌面环境下真实 W3C、5 MiB TXT 与 50 页 PDF 各做 20 次首次和 20 次重复导入。首次 p95 为 2.661、1.040 和 0.587 秒，重复 p95 为 2.418、0.588 和 0.126 秒，皆达到既定 5、2、2 秒门槛。保留网页 HTML 抓取、正文提取及图片下载逐次计时。"
+  },
+  {
+   "id": "U-06",
+   "state": "已回答",
+   "q": "有文字层的含图或分栏 PDF 能否保持原页、页码和指定文字圈选？",
+   "impact": "决定 R2 对代表性复杂版面的实机验收覆盖。",
+   "answeredBy": "导入与阅读｜阅读器｜实现书架排版与跨重启定位",
+   "answer": "两页带嵌入图像的双栏 PDF 已实测。第 2 页保留原版式和图像，右栏目标文字可圈选并交给提问入口。新进程重新打开后仍可回读页码与原选区。结果适用于本次有文字层的代表样本。"
+  },
+  {
+   "id": "U-07",
+   "state": "已回答",
+   "q": "模型异常中断或资料更新后，能否继续回看原版本、原选区、已显示的回复及重试记录？",
+   "impact": "影响 R3 对讨论恢复、文档绑定和原文回查的验收。",
+   "answeredBy": "讨论与检索｜选区讨论｜实现选区提问和完整流式会话恢复",
+   "answer": "真实 Electron 桌面使用可控流式回复，四种中断均保留已经显示的片段和引用，重试新增轮次并关联原记录。旧讨论可找回改版前原文及选区，目标段落失效时仍保留选区文字。PDF 跳页竞态修复后复验通过。"
+  },
+  {
+   "id": "U-08",
+   "state": "已回答",
+   "q": "书架资料更新及项目索引过期后能否正确切换到对应版本，并保持引用与来源版本一致？",
+   "impact": "影响 R4 的索引新鲜度和来源可回查性。",
+   "answeredBy": "讨论与检索｜向量索引｜建立书架索引并接入项目笔记检索",
+   "answer": "书架新导入及同名更新版的片段均完成向量化并排序第一，初版仍可按版本回查。项目索引由 53cb0d8 刷新到 d716cad，刷新前没有旧项目引用且书架可查，刷新后 19 条引用回读到固定提交和位置。"
+  },
+  {
+   "id": "U-09",
+   "state": "已回答",
+   "q": "忽略、收起或拒绝保存提议后重开讨论，是否保留本地全文且不创建观点提炼、归档任务或成果写入？",
+   "impact": "决定 R5 授权边界及启用文本同步时的分流验收。",
+   "answeredBy": "授权沉淀与同步｜对话授权｜在对话中征询保存并冻结获批会话范围",
+   "answer": "独立 macOS 桌面用受控模型和发布端验证忽略、收起及拒绝。重启后完整对话和提议状态可回读，三类未批准分支提炼、归档任务与归档写入均为零；启用文本同步只回填原始资料。"
+  },
+  {
+   "id": "U-10",
+   "state": "已回答",
+   "q": "三类资料的正式同步是否按收件箱或项目落位，并可从固定提交回读正文、字节和页码？",
+   "impact": "决定 R6 在网页、TXT 双编码、按页 PDF 和长文本分片的覆盖范围。",
+   "answeredBy": "授权沉淀与同步｜文本同步｜同步网页和 PDF 提取全文及原始 TXT",
+   "answer": "真实 GitHub 隔离分支回读已验证收件箱和项目落位、网页来源与正文、双编码 TXT 字节、按页 PDF 和长 TXT 分片复原。正式 dev-brain 的 421 字节 TXT 还有独立历史回读；网页和 PDF 本轮使用工程仓库隔离分支。"
+  },
+  {
+   "id": "U-11",
+   "state": "已回答",
+   "q": "归档发布遇到网络、进程重启或保护分支时，能否沿同一获批快照恢复，并在主分支回读之前保留正确状态？",
+   "impact": "决定 R6 幂等性、远端冲突处理和已发布状态的可核验性。",
+   "answeredBy": "授权沉淀与同步｜项目归档｜提炼观点并写入完整获批讨论与出处",
+   "answer": "真实桌面在提炼后强制退出，经重启、网络失败和 GitHub 拒绝旧分支头后，沿原任务与快照完成一次归档，提炼仅一次。受控保护分支测试复用同一工作分支和 PR，直到主分支全部内容回读正确才显示已发布；缺失出处与同名冲突会拒绝写入。"
+  },
+  {
+   "id": "U-12",
+   "state": "已回答",
+   "q": "本机启动的应用能否完成模型安全配置、GitHub 私有库连接和本机依赖检查，并在重启后复用设置？",
+   "impact": "决定 R7 能否从本机启动进入三类阅读、问答和同步。",
+   "answeredBy": "macOS 安装交付｜实机验收｜执行本机启动到项目观点回查的全流程",
+   "answer": "目标 Mac 用 npm start 启动。应用内以系统钥匙串保护模型设置，重启后复用同一配置并收到真实 DeepSeek 回复。GitHub CLI、Ollama BGE-M3 和 Python 项目检索均已实测，正式库六个项目可只读连接。"
+  },
+  {
+   "id": "U-13",
+   "state": "已失效",
+   "q": "目标 Mac 的 Developer ID 与公证工具能否对候选 DMG 完成正式签名、票据校验和 Gatekeeper 验证？",
+   "impact": "决定是否能把候选交给实机独立验收。",
+   "answeredBy": "macOS 安装交付｜安装包｜生成目标 Mac 的正式候选安装包",
+   "answer": "Lionel 确认首版仅在自己的 Mac 上运行。签名候选属于历史证据，证书配置、公证和分发不再作为交付条件。"
+  }
+ ],
+ "tasks": [
+  {
+   "id": "验证关键链路｜macOS 环境｜确定安装平台和依赖交付方式",
+   "milestone": "M1",
+   "kind": "交付",
+   "size": "S",
+   "confidence": "中",
+   "maturity": "shaped",
+   "criteria": [
+    {
+     "text": "记录首位用户的目标 Mac 架构、系统版本和安装验证步骤。",
+     "met": true
+    },
+    {
+     "text": "检查 Electron 与阅读、检索依赖进入安装包的方式，明确凭据配置入口和正式交付位置。",
+     "met": true
+    },
+    {
+     "text": "记录独立安装、首次启动和日后旧包清理所需的证据及检验方法。",
+     "met": true
+    }
+   ],
+   "state": "verified",
+   "stateChangedAt": "2026-12-07T02:49:16Z",
+   "claimedBy": "@codex",
+   "claimedAt": "2026-12-06T11:00:11Z",
+   "activity": [
+    {
+     "at": "2026-12-06T11:00:11Z",
+     "by": "@codex",
+     "note": "验证关键链路｜macOS 环境｜确定安装平台和依赖交付方式 —— 核对目标 Mac、Electron 运行包及可验证的打包路径"
+    },
+    {
+     "at": "2026-12-06T11:05:10Z",
+     "by": "@codex",
+     "note": "验证关键链路｜macOS 环境｜确定安装平台和依赖交付方式 —— M1 Mac mini 上制作并挂载 arm64 临时 DMG，从独立暂存安装副本打开现有原型，固化正式应用安装验收路径"
+    },
+    {
+     "at": "2026-12-06T11:08:48Z",
+     "by": "@codex",
+     "note": "验证关键链路｜macOS 环境｜确定安装平台和依赖交付方式 —— 临时 DMG 已卸载，应用副本、模型索引及验证缓存已清理，卷可用空间实测增加约 1.82 GiB"
+    },
+    {
+     "at": "2026-12-07T02:49:16Z",
+     "by": "@leo",
+     "note": "验证关键链路｜macOS 环境｜确定安装平台和依赖交付方式 —— Lionel 确认 macOS 安装平台与依赖交付方式验收通过"
+    }
+   ],
+   "awaiting": "@leo",
+   "artifacts": [
+    {
+     "title": "macOS 安装验证报告",
+     "href": "./validation/m1/macos.md"
+    },
+    {
+     "title": "临时 DMG 和启动证据",
+     "href": "./validation/m1/macos-evidence.jsonl"
+    },
+    {
+     "title": "临时包和缓存清理实测",
+     "href": "./validation/m1/cleanup-evidence.json"
+    }
+   ],
+   "verifiedBy": "@leo",
+   "verifiedAt": "2026-12-07T02:49:16Z"
+  },
+  {
+   "id": "验证关键链路｜导入与定位｜验证正文提取及三类文档的定位方式",
+   "milestone": "M1",
+   "kind": "交付",
+   "size": "M",
+   "confidence": "中",
+   "maturity": "shaped",
+   "deps": [
+    {
+     "id": "验证关键链路｜验收样本｜建立三类资料与对话基准样本",
+     "soft": false
+    }
+   ],
+   "criteria": [
+    {
+     "text": "对三类验收样本保存提取结果及界面定位证据，记录网页保留的正文结构和 PDF 页定位。",
+     "met": true
+    },
+    {
+     "text": "用 UTF-8 与 GB18030 中文样本比较 TXT 提取结果，记录失败呈现与回退路径。",
+     "met": true
+    },
+    {
+     "text": "记录代表性长文档的导入耗时、峰值资源和定位表现，给出首版可测目标。",
+     "met": true
+    }
+   ],
+   "state": "verified",
+   "artifacts": [
+    {
+     "title": "网页 TXT 和 PDF 定位报告",
+     "href": "./validation/m1/reader.md"
+    },
+    {
+     "title": "导入与定位原始证据",
+     "href": "./validation/m1/reader-evidence.json"
+    },
+    {
+     "title": "50 页 PDF 证据",
+     "href": "./validation/m1/long-pdf-evidence.json"
+    },
+    {
+     "title": "合入 M4 后桌面导入定位实测",
+     "href": "./validation/m1/reader-recheck-desktop.json"
+    },
+    {
+     "title": "5 MiB TXT 和 50 页 PDF 各 20 次实测",
+     "href": "./validation/m1/reader-recheck-performance.json"
+    },
+    {
+     "title": "PDF 第 2 页中文跨行选区",
+     "href": "./validation/m1/m1-pdf-location.png"
+    }
+   ],
+   "activity": [
+    {
+     "at": "2026-12-06T11:07:02Z",
+     "by": "@codex",
+     "note": "验证关键链路｜导入与定位｜验证正文提取及三类文档的定位方式 —— 预验证已完成。PDF 中文跨行和兼容部首需映射回原坐标。样本正式验收后进入该任务的交付流程"
+    },
+    {
+     "at": "2026-12-07T02:58:55Z",
+     "by": "@codex",
+     "note": "验证关键链路｜导入与定位｜验证正文提取及三类文档的定位方式 —— 认领，使用已验收样本在合入 M4 的实际应用复测"
+    },
+    {
+     "at": "2026-12-07T03:05:29Z",
+     "by": "@codex",
+     "note": "验证关键链路｜导入与定位｜验证正文提取及三类文档的定位方式 —— 已复测网页正文、UTF-8 与 GB18030 等值、PDF 跨行第 2 页定位、重启恢复及失败提示，挂载长文资源和耗时证据，交 Lionel 验收；两项共同验收后可汇总 M1 基线"
+    },
+    {
+     "at": "2026-12-07T03:08:58Z",
+     "by": "@leo",
+     "note": "验证关键链路｜导入与定位｜验证正文提取及三类文档的定位方式 —— Lionel 确认正文提取及三类文档定位复验通过"
+    }
+   ],
+   "stateChangedAt": "2026-12-07T03:08:58Z",
+   "claimedBy": "@codex",
+   "claimedAt": "2026-12-07T02:58:55Z",
+   "awaiting": "@leo",
+   "verifiedBy": "@leo",
+   "verifiedAt": "2026-12-07T03:08:58Z"
+  },
+  {
+   "id": "验证关键链路｜知识库同步｜验证固定版本读取和原子提交方案",
+   "milestone": "M1",
+   "kind": "交付",
+   "size": "M",
+   "confidence": "中",
+   "maturity": "shaped",
+   "criteria": [
+    {
+     "text": "从授权连接固定读取 dev-brain 主分支规则，并写出资料、会话和观点与项目目录的路径映射。",
+     "met": true
+    },
+    {
+     "text": "在隔离的 GitHub 测试目标演示预期分支头写入、多文件原子提交、冲突处理和提交后回读。",
+     "met": true
+    },
+    {
+     "text": "验证原始 TXT 可按字节或可逆分片重建，记录容量限制和预计的发布状态。",
+     "met": true
+    }
+   ],
+   "state": "verified",
+   "stateChangedAt": "2026-12-07T02:49:16Z",
+   "claimedBy": "@codex",
+   "claimedAt": "2026-12-06T11:00:11Z",
+   "activity": [
+    {
+     "at": "2026-12-06T11:00:11Z",
+     "by": "@codex",
+     "note": "验证关键链路｜知识库同步｜验证固定版本读取和原子提交方案 —— 固定读取私有知识库，仅用隔离测试 ref 验证写入和并发保护"
+    },
+    {
+     "at": "2026-12-06T11:05:10Z",
+     "by": "@codex",
+     "note": "验证关键链路｜知识库同步｜验证固定版本读取和原子提交方案 —— 隔离分支通过原子提交、旧头冲突拒绝、固定版本回读和 TXT 分片重建，临时分支已删除"
+    },
+    {
+     "at": "2026-12-07T02:49:16Z",
+     "by": "@leo",
+     "note": "验证关键链路｜知识库同步｜验证固定版本读取和原子提交方案 —— Lionel 确认 GitHub 固定版本读取与原子提交验证通过"
+    }
+   ],
+   "awaiting": "@leo",
+   "artifacts": [
+    {
+     "title": "知识库验证报告",
+     "href": "./validation/m1/github.md"
+    },
+    {
+     "title": "GitHub API 证据",
+     "href": "./validation/m1/github-evidence.jsonl"
+    }
+   ],
+   "verifiedBy": "@leo",
+   "verifiedAt": "2026-12-07T02:49:16Z"
+  },
+  {
+   "id": "验证关键链路｜语义检索｜实测语义召回与项目笔记检索",
+   "milestone": "M1",
+   "kind": "交付",
+   "size": "M",
+   "confidence": "中",
+   "maturity": "shaped",
+   "deps": [
+    {
+     "id": "验证关键链路｜验收样本｜建立三类资料与对话基准样本",
+     "soft": false
+    }
+   ],
+   "criteria": [
+    {
+     "text": "用真实嵌入模型对标注样本执行向量召回，记录命中片段、来源位置和耗时。",
+     "met": true
+    },
+    {
+     "text": "验证已有 dev-brain-rag 的索引版本变化和引用回读，记录可复用范围和安装依赖。",
+     "met": true
+    },
+    {
+     "text": "给出首版检索的可判定阈值及索引刷新、证据不足的判定依据。",
+     "met": true
+    }
+   ],
+   "state": "verified",
+   "artifacts": [
+    {
+     "title": "真实向量与项目笔记检索报告",
+     "href": "./validation/m1/retrieval.md"
+    },
+    {
+     "title": "真实模型和 MCP 原始实测",
+     "href": "./validation/m1/retrieval-evidence.jsonl"
+    },
+    {
+     "title": "真实 BGE-M3 书架召回与缺证答复",
+     "href": "./validation/m1/retrieval-recheck-shelf.json"
+    },
+    {
+     "title": "真实项目检索排名与固定引用",
+     "href": "./validation/m1/retrieval-recheck-projects.json"
+    },
+    {
+     "title": "索引版本刷新与 GitHub 回读",
+     "href": "./validation/m1/retrieval-recheck-project-index.jsonl"
+    }
+   ],
+   "activity": [
+    {
+     "at": "2026-12-06T11:07:38Z",
+     "by": "@codex",
+     "note": "验证关键链路｜语义检索｜实测语义召回与项目笔记检索 —— 预验证完成，BGE-M3 书架八题第一位命中，混合索引 745 段，项目主页广义查询第六；验证了定向补候选和 MCP 证据回读"
+    },
+    {
+     "at": "2026-12-07T02:58:55Z",
+     "by": "@codex",
+     "note": "验证关键链路｜语义检索｜实测语义召回与项目笔记检索 —— 认领，复测真实 BGE-M3 排名、项目索引版本和引用回读"
+    },
+    {
+     "at": "2026-12-07T03:05:29Z",
+     "by": "@codex",
+     "note": "验证关键链路｜语义检索｜实测语义召回与项目笔记检索 —— 14 道书架和 6 道项目题均在前五命中，两道无答案题均说明缺证，拒绝旧项目索引并刷新到当前版本，19 条引用通过固定版本回读；交 Lionel 验收"
+    },
+    {
+     "at": "2026-12-07T03:08:58Z",
+     "by": "@leo",
+     "note": "验证关键链路｜语义检索｜实测语义召回与项目笔记检索 —— Lionel 确认语义召回与项目笔记检索复验通过"
+    }
+   ],
+   "stateChangedAt": "2026-12-07T03:08:58Z",
+   "claimedBy": "@codex",
+   "claimedAt": "2026-12-07T02:58:55Z",
+   "awaiting": "@leo",
+   "verifiedBy": "@leo",
+   "verifiedAt": "2026-12-07T03:08:58Z"
+  },
+  {
+   "id": "验证关键链路｜验收基线｜汇总验证结果并确认首版验收口径",
+   "milestone": "M1",
+   "kind": "交付",
+   "size": "S",
+   "confidence": "高",
+   "maturity": "shaped",
+   "deps": [
+    {
+     "id": "验证关键链路｜导入与定位｜验证正文提取及三类文档的定位方式",
+     "soft": false
+    },
+    {
+     "id": "验证关键链路｜语义检索｜实测语义召回与项目笔记检索",
+     "soft": false
+    },
+    {
+     "id": "验证关键链路｜知识库同步｜验证固定版本读取和原子提交方案",
+     "soft": false
+    },
+    {
+     "id": "验证关键链路｜macOS 环境｜确定安装平台和依赖交付方式",
+     "soft": false
+    }
+   ],
+   "criteria": [
+    {
+     "text": "汇总各任务的可核查证据并确定首版正文导入、检索和 GitHub 写入的实现基线。",
+     "met": true
+    },
+    {
+     "text": "建立 PRD R1 至 R7 到测试数据和通过条件的对应表，并记录实测形成的指标。",
+     "met": true
+    },
+    {
+     "text": "记录尚未关闭的选择、负责回答的任务和影响范围。",
+     "met": true
+    }
+   ],
+   "state": "verified",
+   "artifacts": [
+    {
+     "title": "M1 结果汇总和 R1–R7 实机验收基线",
+     "href": "./validation/m1/README.md"
+    }
+   ],
+   "activity": [
+    {
+     "at": "2026-12-06T11:08:48Z",
+     "by": "@codex",
+     "note": "验证关键链路｜验收基线｜汇总验证结果并确认首版验收口径 —— 六项证据汇总及可判定验收口径已整理完毕；该任务等待上游独立验收"
+    },
+    {
+     "at": "2026-12-07T03:08:58Z",
+     "by": "@codex",
+     "note": "验证关键链路｜验收基线｜汇总验证结果并确认首版验收口径 —— 认领首版验收基线汇总，核对五项验收证据、R1 至 R7 通过标准和后续决策归属"
+    },
+    {
+     "at": "2026-12-07T03:12:31Z",
+     "by": "@codex",
+     "note": "验证关键链路｜验收基线｜汇总验证结果并确认首版验收口径 —— 交付 M1 首版验收基线。汇总五项已验收结果及证据，对照 PRD R1–R7 明确样本、通过门槛、实测与后续承接任务；请 Lionel 独立验收，验收通过后解锁 M2 阶段规划"
+    },
+    {
+     "at": "2026-12-07T03:19:27Z",
+     "by": "@leo",
+     "note": "验证关键链路｜验收基线｜汇总验证结果并确认首版验收口径 —— Lionel 确认 M1 首版验收基线通过，解锁 M2 阶段规划"
+    }
+   ],
+   "stateChangedAt": "2026-12-07T03:19:27Z",
+   "claimedBy": "@codex",
+   "claimedAt": "2026-12-07T03:08:58Z",
+   "awaiting": "@leo",
+   "verifiedBy": "@leo",
+   "verifiedAt": "2026-12-07T03:19:27Z"
+  },
+  {
+   "id": "验证关键链路｜验收样本｜建立三类资料与对话基准样本",
+   "milestone": "M1",
+   "kind": "交付",
+   "size": "S",
+   "confidence": "高",
+   "maturity": "shaped",
+   "criteria": [
+    {
+     "text": "登记可复用的公开网页、含中文章节的 TXT 和可选择文本的 PDF 样本，记录来源、使用条件和内容版本。",
+     "met": true
+    },
+    {
+     "text": "给每类样本标注预期正文、选区和段落或页码，并建立失败导入样本。",
+     "met": true
+    },
+    {
+     "text": "记录当前文档可答、需要跨资料和证据不足三种问题的预期出处。",
+     "met": true
+    }
+   ],
+   "state": "verified",
+   "stateChangedAt": "2026-12-07T02:49:16Z",
+   "claimedBy": "@codex",
+   "claimedAt": "2026-12-06T11:00:11Z",
+   "activity": [
+    {
+     "at": "2026-12-06T11:00:11Z",
+     "by": "@codex",
+     "note": "验证关键链路｜验收样本｜建立三类资料与对话基准样本 —— 建立可复验的公开与合成样本，并标注引用和失败用例"
+    },
+    {
+     "at": "2026-12-06T11:02:11Z",
+     "by": "@codex",
+     "note": "验证关键链路｜验收样本｜建立三类资料与对话基准样本 —— 公开网页、合成网页、双编码 TXT、两页文字层 PDF 及失败样本已登记，预期选区和跨资料问题可复核"
+    },
+    {
+     "at": "2026-12-07T02:49:16Z",
+     "by": "@leo",
+     "note": "验证关键链路｜验收样本｜建立三类资料与对话基准样本 —— Lionel 确认三类资料与对话基准样本验收通过"
+    }
+   ],
+   "awaiting": "@leo",
+   "artifacts": [
+    {
+     "title": "样本清单与索引",
+     "href": "./validation/m1/fixtures.md"
+    },
+    {
+     "title": "样本 SHA-256",
+     "href": "./validation/m1/fixtures/sha256.txt"
+    }
+   ],
+   "verifiedBy": "@leo",
+   "verifiedAt": "2026-12-07T02:49:16Z"
+  },
+  {
+   "id": "导入与阅读｜书籍文件｜导入 TXT 和 PDF 并保留全文与版本",
+   "milestone": "M2",
+   "kind": "交付",
+   "size": "L",
+   "confidence": "中",
+   "maturity": "shaped",
+   "deps": [
+    {
+     "id": "导入与阅读｜阶段规划｜展开导入与阅读任务",
+     "soft": false
+    }
+   ],
+   "state": "verified",
+   "artifacts": [
+    {
+     "title": "M2 可操作应用与验收记录",
+     "href": "./validation/m2/README.md"
+    },
+    {
+     "title": "三类基准样本及预期",
+     "href": "./validation/m1/fixtures.md"
+    },
+    {
+     "title": "基准样本哈希",
+     "href": "./validation/m1/fixtures/sha256.txt"
+    },
+    {
+     "title": "M2 网页与书籍导入复验报告",
+     "href": "./validation/m2/import-recheck.md"
+    },
+    {
+     "title": "双编码、按页正文、原件哈希与新旧版本",
+     "href": "./validation/m2/m2-books-result.json"
+    },
+    {
+     "title": "桌面文件入口与失败回读",
+     "href": "./validation/m2/m2-books-desktop-result.json"
+    },
+    {
+     "title": "无文字层 PDF 的桌面提示",
+     "href": "./validation/m2/m2-books-pdf-no-text-layer.png"
+    }
+   ],
+   "activity": [
+    {
+     "at": "2026-12-07T01:24:09Z",
+     "by": "@codex",
+     "note": "导入与阅读｜书籍文件｜导入 TXT 和 PDF 并保留全文与版本 —— 桌面实现已通过实测，验收入口、证据和原始耗时已挂载，正式状态沿现有里程碑依赖推进"
+    },
+    {
+     "at": "2026-12-07T03:21:32Z",
+     "by": "@codex",
+     "note": "导入与阅读｜书籍文件｜导入 TXT 和 PDF 并保留全文与版本 —— 展开 R2 文件任务，落实双编码、PDF 按页全文、原件回读与版本去重"
+    },
+    {
+     "at": "2026-12-07T03:48:44Z",
+     "by": "@codex",
+     "note": "导入与阅读｜书籍文件｜导入 TXT 和 PDF 并保留全文与版本 —— 认领并复测 TXT 双编码、PDF 按页提取、文件哈希、版本与无文字层失败"
+    },
+    {
+     "at": "2026-12-07T03:55:38Z",
+     "by": "@codex",
+     "note": "导入与阅读｜书籍文件｜导入 TXT 和 PDF 并保留全文与版本 —— 完成双编码全文等值、PDF 按页回读、原始哈希、两类版本与三个失败场景的复验，交 Lionel 验收"
+    },
+    {
+     "at": "2026-12-07T03:59:20Z",
+     "by": "@leo",
+     "note": "导入与阅读｜书籍文件｜导入 TXT 和 PDF 并保留全文与版本 —— Lionel 确认 TXT 双编码及 PDF 导入复验通过"
+    }
+   ],
+   "criteria": [
+    {
+     "text": "使用批准的 UTF-8、GB18030 TXT 和两页文字层 PDF，回读结果符合样本全文、换行与页数，TXT 和 PDF 原件哈希均与导入前一致。",
+     "met": true
+    },
+    {
+     "text": "同一原件重复导入返回已有文档标识；用改变字节的样本重验新版本及旧版本仍可打开。",
+     "met": true
+    },
+    {
+     "text": "坏编码 TXT、损坏 PDF 和无文字层 PDF 分别显示可识别的失败原因，书架无新增失败条目。",
+     "met": true
+    }
+   ],
+   "stateChangedAt": "2026-12-07T03:59:20Z",
+   "claimedBy": "@codex",
+   "claimedAt": "2026-12-07T03:48:44Z",
+   "awaiting": "@leo",
+   "verifiedBy": "@leo",
+   "verifiedAt": "2026-12-07T03:59:20Z"
+  },
+  {
+   "id": "导入与阅读｜导入入口｜实现应用内网页和文件导入入口",
+   "maturity": "shaped",
+   "state": "verified",
+   "kind": "交付",
+   "milestone": "M2",
+   "size": "M",
+   "confidence": "高",
+   "deps": [
+    {
+     "id": "导入与阅读｜网页文章｜实现链接导入和 Agent 正文提取工具",
+     "soft": false
+    },
+    {
+     "id": "导入与阅读｜书籍文件｜导入 TXT 和 PDF 并保留全文与版本",
+     "soft": false
+    }
+   ],
+   "artifacts": [
+    {
+     "title": "M2 可操作应用与验收记录",
+     "href": "./validation/m2/README.md"
+    },
+    {
+     "title": "桌面导入入口原始回归",
+     "href": "./validation/m2/acceptance-evidence.json"
+    },
+    {
+     "title": "M2 导入入口与阅读器复验",
+     "href": "./validation/m2/entry-reader-recheck.md"
+    },
+    {
+     "title": "混合导入、取消、重试及新旧标识",
+     "href": "./validation/m2/m2-entry-result.json"
+    },
+    {
+     "title": "桌面混合导入与部分失败提示",
+     "href": "./validation/m2/m2-entry-mixed.png"
+    }
+   ],
+   "activity": [
+    {
+     "at": "2026-12-07T01:24:09Z",
+     "by": "@codex",
+     "note": "导入与阅读｜导入入口｜实现应用内网页和文件导入入口 —— 桌面实现已通过实测，验收入口、证据和原始耗时已挂载，正式状态沿现有里程碑依赖推进"
+    },
+    {
+     "at": "2026-12-07T03:21:32Z",
+     "by": "@codex",
+     "note": "导入与阅读｜导入入口｜实现应用内网页和文件导入入口 —— 展开应用入口验收，补验混合文件与取消场景，并保留三种实际进入书架的证据"
+    },
+    {
+     "at": "2026-12-07T03:59:20Z",
+     "by": "@codex",
+     "note": "导入与阅读｜导入入口｜实现应用内网页和文件导入入口 —— 认领桌面导入入口，复测取消、多文件部分失败、失败后重试及重复导入"
+    },
+    {
+     "at": "2026-12-07T04:05:43Z",
+     "by": "@codex",
+     "note": "导入与阅读｜导入入口｜实现应用内网页和文件导入入口 —— 桌面复验粘贴、选择和拖放，补齐取消原状态、混合导入部分失败、同路径修复重试及重复导入证据，交 Lionel 验收"
+    },
+    {
+     "at": "2026-12-07T04:19:40Z",
+     "by": "@leo",
+     "note": "导入与阅读｜导入入口｜实现应用内网页和文件导入入口 —— Lionel 确认桌面导入入口、混合导入、取消和重试验收通过"
+    }
+   ],
+   "criteria": [
+    {
+     "text": "在隔离桌面书架分别用粘贴链接、系统文件择取和拖放入口导入，成功的网页、TXT 和 PDF 出现在书架并能打开正文；成功和重复均有可读反馈，重复导入不增加条目。",
+     "met": true
+    },
+    {
+     "text": "取消文件选择后，书架和正在打开的资料保持可用；一次同时导入有效与失败文件，成功项保留、失败项显示原因，重新导入有效文件可恢复。",
+     "met": true
+    }
+   ],
+   "stateChangedAt": "2026-12-07T04:19:40Z",
+   "claimedBy": "@codex",
+   "claimedAt": "2026-12-07T03:59:20Z",
+   "awaiting": "@leo",
+   "verifiedBy": "@leo",
+   "verifiedAt": "2026-12-07T04:19:40Z"
+  },
+  {
+   "id": "导入与阅读｜网页文章｜实现链接导入和 Agent 正文提取工具",
+   "milestone": "M2",
+   "kind": "交付",
+   "size": "L",
+   "confidence": "中",
+   "maturity": "shaped",
+   "deps": [
+    {
+     "id": "导入与阅读｜阶段规划｜展开导入与阅读任务",
+     "soft": false
+    }
+   ],
+   "state": "verified",
+   "artifacts": [
+    {
+     "title": "M2 可操作应用与验收记录",
+     "href": "./validation/m2/README.md"
+    },
+    {
+     "title": "已合入 GitHub 的导入实现",
+     "href": "https://github.com/LionelHao/reading-assistant/commit/71e2c16ebd12cac7ba336db36cdccd3dd2e9388e"
+    },
+    {
+     "title": "桌面网页导入和失败证据",
+     "href": "./validation/m1/reader-recheck-desktop.json"
+    },
+    {
+     "title": "M2 网页与书籍导入复验报告",
+     "href": "./validation/m2/import-recheck.md"
+    },
+    {
+     "title": "W3C 与微信真实桌面复验",
+     "href": "./validation/m2/m2-web-desktop-result.json"
+    },
+    {
+     "title": "固定布局、模型回退和验证页复现",
+     "href": "./validation/m2/m2-web-fallback-result.json"
+    },
+    {
+     "title": "微信原文章真实导入截图",
+     "href": "./validation/m2/m2-wechat-recheck.png"
+    }
+   ],
+   "activity": [
+    {
+     "at": "2026-12-07T01:24:09Z",
+     "by": "@codex",
+     "note": "导入与阅读｜网页文章｜实现链接导入和 Agent 正文提取工具 —— 桌面实现已通过实测，验收入口、证据和原始耗时已挂载，正式状态沿现有里程碑依赖推进"
+    },
+    {
+     "at": "2026-12-07T02:00:08Z",
+     "by": "@codex",
+     "note": "导入与阅读｜网页文章｜实现链接导入和 Agent 正文提取工具 —— Lionel 确认微信文章回归通过，导入与阅读实现已合入项目 main"
+    },
+    {
+     "at": "2026-12-07T03:21:32Z",
+     "by": "@codex",
+     "note": "导入与阅读｜网页文章｜实现链接导入和 Agent 正文提取工具 —— 展开 R1 网页任务，保留现有提交与微信回归证据，补齐模型回退和失败恢复验收"
+    },
+    {
+     "at": "2026-12-07T03:48:44Z",
+     "by": "@codex",
+     "note": "导入与阅读｜网页文章｜实现链接导入和 Agent 正文提取工具 —— 认领并复测真实网页、微信样本及 Agent 回退与失败恢复"
+    },
+    {
+     "at": "2026-12-07T03:55:38Z",
+     "by": "@codex",
+     "note": "导入与阅读｜网页文章｜实现链接导入和 Agent 正文提取工具 —— W3C 真实 Agent 导入及原微信文章原文回读已复验，补齐固定布局、重定向、模型 503 回退、网页失败重试和微信验证页的可复核证据，交 Lionel 验收"
+    },
+    {
+     "at": "2026-12-07T03:59:20Z",
+     "by": "@leo",
+     "note": "导入与阅读｜网页文章｜实现链接导入和 Agent 正文提取工具 —— Lionel 确认网页导入和正文提取复验通过"
+    }
+   ],
+   "criteria": [
+    {
+     "text": "通过桌面链接入口导入 W3C 样本并记录 Agent 工具调用；固定布局样本核对标题、段落、列表、正文链接和可用图片，保存原始及最终 URL。",
+     "met": true
+    },
+    {
+     "text": "用原微信样本核对验证页不入书架，完成需要的页面验证后回读正文；旧版本留下的验证页不作为正文，重试入口可用。",
+     "met": true
+    },
+    {
+     "text": "模型不可用时能直接提取公开正文；超时、正文缺失或访问受限时可识别原因，已有资料可访问，恢复或更换有效链接后可重试。",
+     "met": true
+    }
+   ],
+   "stateChangedAt": "2026-12-07T03:59:20Z",
+   "claimedBy": "@codex",
+   "claimedAt": "2026-12-07T03:48:44Z",
+   "awaiting": "@leo",
+   "verifiedBy": "@leo",
+   "verifiedAt": "2026-12-07T03:59:20Z"
+  },
+  {
+   "id": "导入与阅读｜阅读器｜实现书架排版与跨重启定位",
+   "milestone": "M2",
+   "kind": "交付",
+   "size": "L",
+   "confidence": "中",
+   "maturity": "shaped",
+   "deps": [
+    {
+     "id": "导入与阅读｜网页文章｜实现链接导入和 Agent 正文提取工具",
+     "soft": false
+    },
+    {
+     "id": "导入与阅读｜书籍文件｜导入 TXT 和 PDF 并保留全文与版本",
+     "soft": false
+    }
+   ],
+   "state": "verified",
+   "artifacts": [
+    {
+     "title": "M2 可操作应用与验收记录",
+     "href": "./validation/m2/README.md"
+    },
+    {
+     "title": "三类定位与跨重启桌面复验",
+     "href": "./validation/m1/reader-recheck-desktop.json"
+    },
+    {
+     "title": "PDF 跨行原文圈选",
+     "href": "./validation/m1/m1-pdf-location.png"
+    },
+    {
+     "title": "M2 导入入口与阅读器复验",
+     "href": "./validation/m2/entry-reader-recheck.md"
+    },
+    {
+     "title": "四份资料的圈选、原文回读和进程重启",
+     "href": "./validation/m2/m2-reader-result.json"
+    },
+    {
+     "title": "复杂 PDF 圈选和原画布",
+     "href": "./validation/m2/m2-reader-complex-pdf-selection.png"
+    },
+    {
+     "title": "带图双栏 PDF 验收样本",
+     "href": "./validation/m2/fixtures/m2-reader-columns-image.pdf"
+    }
+   ],
+   "activity": [
+    {
+     "at": "2026-12-07T01:24:09Z",
+     "by": "@codex",
+     "note": "导入与阅读｜阅读器｜实现书架排版与跨重启定位 —— 桌面实现已通过实测，验收入口、证据和原始耗时已挂载，正式状态沿现有里程碑依赖推进"
+    },
+    {
+     "at": "2026-12-07T03:21:32Z",
+     "by": "@codex",
+     "note": "导入与阅读｜阅读器｜实现书架排版与跨重启定位 —— 展开书架与阅读器任务，保留三类定位复验证据，并补验复杂文字层 PDF"
+    },
+    {
+     "at": "2026-12-07T03:59:20Z",
+     "by": "@codex",
+     "note": "导入与阅读｜阅读器｜实现书架排版与跨重启定位 —— 认领阅读器，复测三类资料定位、圈选、提问入口及退出重启后的恢复，补齐复杂文字层 PDF"
+    },
+    {
+     "at": "2026-12-07T04:05:43Z",
+     "by": "@codex",
+     "note": "导入与阅读｜阅读器｜实现书架排版与跨重启定位 —— 复验网页段落、TXT 章节、PDF 跨行圈选至提问入口，真实退出重启后恢复位置及原选区；补齐带图双栏 PDF 样本，交 Lionel 验收"
+    },
+    {
+     "at": "2026-12-07T04:19:40Z",
+     "by": "@leo",
+     "note": "导入与阅读｜阅读器｜实现书架排版与跨重启定位 —— Lionel 确认三类资料圈选、版式和跨重启位置恢复验收通过"
+    }
+   ],
+   "criteria": [
+    {
+     "text": "网页段落、TXT 章节及 PDF 页均能定位和圈选，选区可交给提问入口；复核第 2 页温度原文的跨行选区及画布排版。",
+     "met": true
+    },
+    {
+     "text": "退出桌面应用再打开，书架资料均可访问，分别回读网页和 TXT 的保存滚动位置、PDF 页码及保存的原文选区。",
+     "met": true
+    },
+    {
+     "text": "增加一份带文字层的含图或分栏 PDF 样本，核对阅读器呈现原页、页码正确且标注的目标文字可圈选。",
+     "met": true
+    }
+   ],
+   "stateChangedAt": "2026-12-07T04:19:40Z",
+   "claimedBy": "@codex",
+   "claimedAt": "2026-12-07T03:59:20Z",
+   "awaiting": "@leo",
+   "verifiedBy": "@leo",
+   "verifiedAt": "2026-12-07T04:19:40Z"
+  },
+  {
+   "id": "导入与阅读｜阶段规划｜展开导入与阅读任务",
+   "milestone": "M2",
+   "kind": "展开",
+   "size": "S",
+   "confidence": "高",
+   "maturity": "shaped",
+   "deps": [
+    {
+     "id": "验证关键链路｜验收基线｜汇总验证结果并确认首版验收口径",
+     "soft": false
+    }
+   ],
+   "criteria": [
+    {
+     "text": "M2 的种子任务逐项转成可认领任务或明确记录取代及去向。",
+     "met": true
+    },
+    {
+     "text": "可认领任务的验收条件可独立核验，依赖无环并覆盖阶段出口。",
+     "met": true
+    },
+    {
+     "text": "待验证事项有对应任务，蓝图视野、输入资料和变更时间线同步更新。",
+     "met": true
+    }
+   ],
+   "state": "verified",
+   "stateChangedAt": "2026-12-07T03:48:44Z",
+   "claimedBy": "@codex",
+   "claimedAt": "2026-12-07T03:19:27Z",
+   "activity": [
+    {
+     "at": "2026-12-07T03:19:27Z",
+     "by": "@codex",
+     "note": "导入与阅读｜阶段规划｜展开导入与阅读任务 —— 认领 M2 阶段规划，逐项核对现有代码、桌面证据、R1/R2 门槛与待补验场景"
+    },
+    {
+     "at": "2026-12-07T03:21:33Z",
+     "by": "@codex",
+     "note": "导入与阅读｜阶段规划｜展开导入与阅读任务 —— 交付 M2 阶段规划。五个原种子已展开，逐项挂载实测证据和客观验收标准，补验归属及阶段出口已复核。请 Lionel 独立验收后解锁网页和书籍任务"
+    },
+    {
+     "at": "2026-12-07T03:48:44Z",
+     "by": "@leo",
+     "note": "导入与阅读｜阶段规划｜展开导入与阅读任务 —— Lionel 确认 M2 阶段规划通过，解锁网页文章和书籍文件"
+    }
+   ],
+   "awaiting": "@leo",
+   "artifacts": [
+    {
+     "title": "M2 阶段规划与验收矩阵",
+     "href": "./validation/m2/plan.md"
+    },
+    {
+     "title": "已有导入与阅读桌面验收记录",
+     "href": "./validation/m2/README.md"
+    }
+   ],
+   "verifiedBy": "@leo",
+   "verifiedAt": "2026-12-07T03:48:44Z"
+  },
+  {
+   "id": "导入与阅读｜阶段验收｜验收三类资料的导入阅读与恢复",
+   "milestone": "M2",
+   "kind": "交付",
+   "size": "M",
+   "confidence": "中",
+   "maturity": "shaped",
+   "deps": [
+    {
+     "id": "导入与阅读｜阅读器｜实现书架排版与跨重启定位",
+     "soft": false
+    },
+    {
+     "id": "导入与阅读｜导入入口｜实现应用内网页和文件导入入口",
+     "soft": false
+    }
+   ],
+   "state": "verified",
+   "activity": [
+    {
+     "at": "2026-12-07T01:06:06Z",
+     "by": "@codex",
+     "note": "导入与阅读｜阶段验收｜验收三类资料的导入阅读与恢复 —— M2 必须从可运行桌面应用的导入入口实测三种资料进书架、打开、选区定位和重启恢复"
+    },
+    {
+     "at": "2026-12-07T01:24:09Z",
+     "by": "@codex",
+     "note": "导入与阅读｜阶段验收｜验收三类资料的导入阅读与恢复 —— 桌面实现已通过实测，验收入口、证据和原始耗时已挂载，正式状态沿现有里程碑依赖推进"
+    },
+    {
+     "at": "2026-12-07T03:21:32Z",
+     "by": "@codex",
+     "note": "导入与阅读｜阶段验收｜验收三类资料的导入阅读与恢复 —— 展开 M2 阶段出口，沿用已验收的 R1/R2 测试与性能门槛，并注明需保留的实机证据"
+    },
+    {
+     "at": "2026-12-07T04:19:40Z",
+     "by": "@codex",
+     "note": "导入与阅读｜阶段验收｜验收三类资料的导入阅读与恢复 —— 认领 M2 整体验收，从桌面复跑三类通过、失败、重试及重启链路，分开记录首次、重复、网页抓取与正文提取耗时"
+    },
+    {
+     "at": "2026-12-07T04:27:33Z",
+     "by": "@codex",
+     "note": "导入与阅读｜阶段验收｜验收三类资料的导入阅读与恢复 —— 完成三类桌面导入、圈选定位、失败恢复及进程重启回查。首次与重复分别完成各格式 20 次，六组 p95 通过，交 Lionel 验收后解锁 M3 阶段规划"
+    },
+    {
+     "at": "2026-12-07T04:28:44Z",
+     "by": "@leo",
+     "note": "导入与阅读｜阶段验收｜验收三类资料的导入阅读与恢复 —— Lionel 确认 M2 整体验收通过，解锁 M3 阶段规划"
+    }
+   ],
+   "artifacts": [
+    {
+     "title": "M2 可操作应用与验收记录",
+     "href": "./validation/m2/README.md"
+    },
+    {
+     "title": "M2 阶段规划与验收矩阵",
+     "href": "./validation/m2/plan.md"
+    },
+    {
+     "title": "既有 M2 桌面耗时",
+     "href": "./validation/m2/performance-evidence.json"
+    },
+    {
+     "title": "M1 首版验收基线",
+     "href": "./validation/m1/README.md"
+    },
+    {
+     "title": "M2 整体验收报告与验收结论",
+     "href": "./validation/m2/stage-recheck.md"
+    },
+    {
+     "title": "三类桌面完整链路与重启数据",
+     "href": "./validation/m2/m2-stage-functional.json"
+    },
+    {
+     "title": "TXT 和 PDF 同路径失败修复重试",
+     "href": "./validation/m2/m2-stage-file-retry.json"
+    },
+    {
+     "title": "120 次性能采样及网页分段原始数据",
+     "href": "./validation/m2/m2-stage-performance.jsonl"
+    },
+    {
+     "title": "六组首次及重复导入 p95 数据",
+     "href": "./validation/m2/m2-stage-performance-summary.json"
+    },
+    {
+     "title": "50 页 PDF 末页桌面核验",
+     "href": "./validation/m2/m2-full-perf-page50.png"
+    }
+   ],
+   "criteria": [
+    {
+     "text": "从指定版本的 macOS 桌面应用完成网页、TXT 与 PDF 的导入、打开、排版、圈选、失败重试和应用重启定位；记录每类证据及所用样本和版本。",
+     "met": true
+    },
+    {
+     "text": "公开网页可读、5 MiB TXT 尾段和 50 页文字层 PDF 末页各至少测 20 次，p95 分别不高于 5 秒、2 秒和 2 秒。记录逐次测量，区分首次与重复导入，网页抓取和本地提取分别记录。",
+     "met": true
+    },
+    {
+     "text": "归档入口、阅读器及上游格式检查记录和截图，逐项给出通过或失败及原因，并由 Lionel 独立验收。",
+     "met": true
+    }
+   ],
+   "stateChangedAt": "2026-12-07T04:28:44Z",
+   "claimedBy": "@codex",
+   "claimedAt": "2026-12-07T04:19:40Z",
+   "awaiting": "@leo",
+   "verifiedBy": "@leo",
+   "verifiedAt": "2026-12-07T04:28:44Z"
+  },
+  {
+   "id": "讨论与检索｜Agent 取证｜按用户意图选择检索并显示可回查引用",
+   "milestone": "M3",
+   "kind": "交付",
+   "size": "L",
+   "confidence": "中",
+   "maturity": "shaped",
+   "deps": [
+    {
+     "id": "讨论与检索｜选区讨论｜实现选区提问和完整流式会话恢复",
+     "soft": false
+    },
+    {
+     "id": "讨论与检索｜向量索引｜建立书架索引并接入项目笔记检索",
+     "soft": false
+    }
+   ],
+   "state": "verified",
+   "artifacts": [
+    {
+     "title": "M3 应用实测及用户验收入口",
+     "href": "./validation/m3/README.md"
+    },
+    {
+     "title": "真实模型篇内、跨 PDF 和项目问答",
+     "href": "./validation/m3/real-model-evidence.jsonl"
+    },
+    {
+     "title": "既有事实核查与中断回归",
+     "href": "../tests/discussion.test.js"
+    },
+    {
+     "title": "真实模型七轮复测和验收步骤",
+     "href": "./validation/m3/agent-evidence-recheck.md"
+    },
+    {
+     "title": "同一会话的工具轨迹、9 条引用回查和缺证答复",
+     "href": "./validation/m3/agent-recheck.json"
+    },
+    {
+     "title": "跨网页原文回查",
+     "href": "./validation/m3/agent-web.png"
+    },
+    {
+     "title": "PDF 第二页原文回查",
+     "href": "./validation/m3/agent-book.png"
+    },
+    {
+     "title": "明确指出原文缺少次数上限",
+     "href": "./validation/m3/agent-unanswerable.png"
+    }
+   ],
+   "activity": [
+    {
+     "at": "2026-12-07T02:15:55Z",
+     "by": "@codex",
+     "note": "讨论与检索｜Agent 取证｜按用户意图选择检索并显示可回查引用 —— 已挂桌面实测、真实模型与向量验证、引用回查和恢复证据，独立验收顺序沿用现有依赖"
+    },
+    {
+     "at": "2026-12-07T04:30:37Z",
+     "by": "@codex",
+     "note": "讨论与检索｜Agent 取证｜按用户意图选择检索并显示可回查引用 —— 展开意图、来源、引用回查和事实缺证的正反用例，已有结果保留为复测基线"
+    },
+    {
+     "at": "2026-12-07T04:31:12Z",
+     "by": "@codex",
+     "note": "讨论与检索｜Agent 取证｜按用户意图选择检索并显示可回查引用 —— 对应 PRD R4 的三类预埋证据，单列跨网页、跨书籍和项目笔记用例"
+    },
+    {
+     "at": "2026-12-07T04:51:32Z",
+     "by": "@codex",
+     "note": "讨论与检索｜Agent 取证｜按用户意图选择检索并显示可回查引用 —— 认领真实模型桌面链路，逐项复验篇内、书架、项目范围、事实核查、缺证和逐条引文回查。"
+    },
+    {
+     "at": "2026-12-07T05:00:34Z",
+     "by": "@codex",
+     "note": "讨论与检索｜Agent 取证｜按用户意图选择检索并显示可回查引用 —— 真实 deepseek-flash 在同一桌面会话复测七个场景，记录篇内零跨库调用、两类书架检索和项目限定范围，逐条打开 9 张引用并回读固定出处。独立事实命中、相近主体干扰和篇内无答案均实测。本轮修复网页重复标题的定位和缺证引用提示，待 Lionel 验收后解锁 M3 桌面整体验收。"
+    },
+    {
+     "at": "2026-12-07T05:07:22Z",
+     "by": "@leo",
+     "note": "讨论与检索｜Agent 取证｜按用户意图选择检索并显示可回查引用 —— Lionel 确认 Agent 取证验收通过。真实模型七轮复测涵盖篇内、书架与项目笔记的检索范围、9 张引用回查、独立证据和缺证答复，解锁 M3 桌面整体验收。"
+    }
+   ],
+   "criteria": [
+    {
+     "text": "用真实模型在同一会话中先问篇内问题，再分别对照另一篇网页和一本书，最后查项目笔记。核对篇内问答无需跨资料检索，分别记录跨文章、跨书籍与跨项目笔记的实际搜索范围和命中。",
+     "met": true
+    },
+    {
+     "text": "逐条点击展示的引用，核对编号对应本轮证据，可回到网页或 TXT 原文、PDF 目标页，或打开 GitHub 固定提交中的对应文件和位置。",
+     "met": true
+    },
+    {
+     "text": "覆盖明确只看本文或限定库范围、事实核查的独立证据命中与干扰反例，以及无答案问题。候选未同时支持待核查主体和主张时，答复说明缺证。",
+     "met": true
+    }
+   ],
+   "stateChangedAt": "2026-12-07T05:07:22Z",
+   "claimedBy": "@codex",
+   "claimedAt": "2026-12-07T04:51:32Z",
+   "awaiting": "@leo",
+   "verifiedBy": "@leo",
+   "verifiedAt": "2026-12-07T05:07:22Z"
+  },
+  {
+   "id": "讨论与检索｜向量索引｜建立书架索引并接入项目笔记检索",
+   "milestone": "M3",
+   "kind": "交付",
+   "size": "L",
+   "confidence": "中",
+   "maturity": "shaped",
+   "deps": [
+    {
+     "id": "讨论与检索｜阶段规划｜展开讨论与检索任务",
+     "soft": false
+    }
+   ],
+   "state": "verified",
+   "artifacts": [
+    {
+     "title": "M3 应用实测及用户验收入口",
+     "href": "./validation/m3/README.md"
+    },
+    {
+     "title": "已有 M3 前五召回结果",
+     "href": "./validation/m3/retrieval-benchmark.json"
+    },
+    {
+     "title": "项目索引刷新与固定引用验证",
+     "href": "./validation/m1/retrieval-recheck-project-index.jsonl"
+    },
+    {
+     "title": "M3 两项复测报告",
+     "href": "./validation/m3/task-recheck.md"
+    },
+    {
+     "title": "20 道题逐题排名、索引刷新和 19 条固定引用",
+     "href": "./validation/m3/index-recheck.json"
+    }
+   ],
+   "activity": [
+    {
+     "at": "2026-12-07T02:15:55Z",
+     "by": "@codex",
+     "note": "讨论与检索｜向量索引｜建立书架索引并接入项目笔记检索 —— 已挂桌面实测、真实模型与向量验证、引用回查和恢复证据，独立验收顺序沿用现有依赖"
+    },
+    {
+     "at": "2026-12-07T04:30:37Z",
+     "by": "@codex",
+     "note": "讨论与检索｜向量索引｜建立书架索引并接入项目笔记检索 —— 将 R4 索引任务展开为样本召回、文档版本、项目索引新鲜度与回读证据"
+    },
+    {
+     "at": "2026-12-07T04:34:55Z",
+     "by": "@codex",
+     "note": "讨论与检索｜向量索引｜建立书架索引并接入项目笔记检索 —— 认领真实 BGE-M3、过期索引刷新、资料版本及固定提交引用回读复验"
+    },
+    {
+     "at": "2026-12-07T04:43:01Z",
+     "by": "@codex",
+     "note": "讨论与检索｜向量索引｜建立书架索引并接入项目笔记检索 —— 真实 BGE-M3 前五召回 20/20（书架 14/14、项目 6/6），合成资料初版及修订版均排第一。旧项目索引拒绝返回旧引用且书架继续工作，101.143 秒后刷新完成，逐条回读 19 条固定提交引用。待 Lionel 验收，与选区讨论同时通过后解锁 Agent 取证。"
+    },
+    {
+     "at": "2026-12-07T04:51:32Z",
+     "by": "@leo",
+     "note": "讨论与检索｜向量索引｜建立书架索引并接入项目笔记检索 —— Lionel 确认书架与项目召回、新旧版索引、过期刷新及固定引用回读验收通过。"
+    }
+   ],
+   "criteria": [
+    {
+     "text": "以真实 BGE-M3 和预先标注的至少 20 道可答题复测书架和项目检索，预期证据进入前五的比例至少为 90%。逐题登记范围、预期出处、实际排名和命中。",
+     "met": true
+    },
+    {
+     "text": "导入新资料及其更新版后，书架索引能找回对应内容，候选与引用指向正确文档版本。记录向量和项目索引的就绪状态。",
+     "met": true
+    },
+    {
+     "text": "用过期项目索引触发刷新，刷新前不给出旧版项目证据，并显示可理解的状态；刷新后记录 GitHub 提交并回读引用，刷新期间本地资料仍可检索。",
+     "met": true
+    }
+   ],
+   "stateChangedAt": "2026-12-07T04:51:32Z",
+   "claimedBy": "@codex",
+   "claimedAt": "2026-12-07T04:34:55Z",
+   "awaiting": "@leo",
+   "verifiedBy": "@leo",
+   "verifiedAt": "2026-12-07T04:51:32Z"
+  },
+  {
+   "id": "讨论与检索｜选区讨论｜实现选区提问和完整流式会话恢复",
+   "milestone": "M3",
+   "kind": "交付",
+   "size": "L",
+   "confidence": "中",
+   "maturity": "shaped",
+   "deps": [
+    {
+     "id": "讨论与检索｜阶段规划｜展开讨论与检索任务",
+     "soft": false
+    }
+   ],
+   "state": "verified",
+   "artifacts": [
+    {
+     "title": "M3 应用实测及用户验收入口",
+     "href": "./validation/m3/README.md"
+    },
+    {
+     "title": "三种入口与中断恢复实测",
+     "href": "./validation/m3/desktop-results.log"
+    },
+    {
+     "title": "阅读器重启后回读原选区",
+     "href": "./validation/m2/m2-stage-functional.json"
+    },
+    {
+     "title": "M3 两项复测与验收步骤",
+     "href": "./validation/m3/task-recheck.md"
+    },
+    {
+     "title": "三类选区、中断状态、重试关联和原版本回查",
+     "href": "./validation/m3/discussion-recheck.json"
+    },
+    {
+     "title": "异常退出后桌面恢复画面",
+     "href": "./validation/m3/discussion-abnormal-reopen.png"
+    },
+    {
+     "title": "同名更新后返回原文",
+     "href": "./validation/m3/discussion-original-version.png"
+    }
+   ],
+   "activity": [
+    {
+     "at": "2026-12-07T02:15:55Z",
+     "by": "@codex",
+     "note": "讨论与检索｜选区讨论｜实现选区提问和完整流式会话恢复 —— 已挂桌面实测、真实模型与向量验证、引用回查和恢复证据，独立验收顺序沿用现有依赖"
+    },
+    {
+     "at": "2026-12-07T04:30:36Z",
+     "by": "@codex",
+     "note": "讨论与检索｜选区讨论｜实现选区提问和完整流式会话恢复 —— 将 R3 展开为三类选区、已显示回复持久化、异常与重试、原版本回读检查"
+    },
+    {
+     "at": "2026-12-07T04:34:55Z",
+     "by": "@codex",
+     "note": "讨论与检索｜选区讨论｜实现选区提问和完整流式会话恢复 —— 认领三类实际选区、受控流式中断与恢复、旧版本和原选区回查复验"
+    },
+    {
+     "at": "2026-12-07T04:43:24Z",
+     "by": "@codex",
+     "note": "讨论与检索｜选区讨论｜实现选区提问和完整流式会话恢复 —— 完成网页、TXT、PDF 圈选与追问，验证取消、断流、关窗、强制退出后的部分回复、状态、引用、重试及顺序。验证同名新版与旧讨论归属，模拟定位失效时原引文仍可见。修复 PDF 面板重排覆盖跳页，关窗复跑后两种入口均从第 1 页回到第 2 页。待 Lionel 验收，与向量索引同时通过后解锁 Agent 取证。"
+    },
+    {
+     "at": "2026-12-07T04:51:32Z",
+     "by": "@leo",
+     "note": "讨论与检索｜选区讨论｜实现选区提问和完整流式会话恢复 —— Lionel 确认三类圈选讨论、四种中断恢复、重试与旧版原文回查验收通过。"
+    }
+   ],
+   "criteria": [
+    {
+     "text": "在网页、TXT、PDF 各选一段原文发起讨论，核对保存的文档版本、原文、滚动位置或 PDF 页码。提交后回读用户消息和已显示的流式回复。",
+     "met": true
+    },
+    {
+     "text": "覆盖主动取消、模型失败、关窗和异常退出，重新进入原资料后能看到先前部分回复、状态、引用和轮次顺序。重试新增一轮，并保留原失败记录与关联标识。",
+     "met": true
+    },
+    {
+     "text": "能从历史讨论回到原选区并继续追问；用原资料及其更新版分别验证历史讨论仍对应原版本。旧定位失效时仍可查看原选区文字。",
+     "met": true
+    }
+   ],
+   "stateChangedAt": "2026-12-07T04:51:32Z",
+   "claimedBy": "@codex",
+   "claimedAt": "2026-12-07T04:34:55Z",
+   "awaiting": "@leo",
+   "verifiedBy": "@leo",
+   "verifiedAt": "2026-12-07T04:51:32Z"
+  },
+  {
+   "id": "讨论与检索｜阶段规划｜展开讨论与检索任务",
+   "milestone": "M3",
+   "kind": "展开",
+   "size": "S",
+   "confidence": "高",
+   "maturity": "shaped",
+   "deps": [
+    {
+     "id": "导入与阅读｜阶段验收｜验收三类资料的导入阅读与恢复",
+     "soft": false
+    }
+   ],
+   "criteria": [
+    {
+     "text": "M3 的种子任务逐项转成可认领任务或明确记录取代及去向。",
+     "met": true
+    },
+    {
+     "text": "可认领任务的验收条件可独立核验，依赖无环并覆盖阶段出口。",
+     "met": true
+    },
+    {
+     "text": "待验证事项有对应任务，蓝图视野、输入资料和变更时间线同步更新。",
+     "met": true
+    }
+   ],
+   "state": "verified",
+   "stateChangedAt": "2026-12-07T04:34:55Z",
+   "claimedBy": "@codex",
+   "claimedAt": "2026-12-07T04:28:44Z",
+   "activity": [
+    {
+     "at": "2026-12-07T04:28:44Z",
+     "by": "@codex",
+     "note": "讨论与检索｜阶段规划｜展开讨论与检索任务 —— 认领 M3 阶段规划，核对已合入的选区讨论、书架与项目检索、实测证据及待补验标准"
+    },
+    {
+     "at": "2026-12-07T04:30:37Z",
+     "by": "@codex",
+     "note": "讨论与检索｜阶段规划｜展开讨论与检索任务 —— 交付 M3 阶段规划，四个原种子任务已展开并挂载证据，客观标准和两个补验问题已归属。请 Lionel 独立验收后解锁选区讨论与向量索引"
+    },
+    {
+     "at": "2026-12-07T04:34:55Z",
+     "by": "@leo",
+     "note": "讨论与检索｜阶段规划｜展开讨论与检索任务 —— Lionel 确认 M3 阶段规划通过，解锁选区讨论和向量索引"
+    }
+   ],
+   "awaiting": "@leo",
+   "artifacts": [
+    {
+     "title": "M3 阶段规划与验收矩阵",
+     "href": "./validation/m3/plan.md"
+    },
+    {
+     "title": "既有选区讨论和检索实测",
+     "href": "./validation/m3/README.md"
+    }
+   ],
+   "verifiedBy": "@leo",
+   "verifiedAt": "2026-12-07T04:34:55Z"
+  },
+  {
+   "id": "讨论与检索｜阶段验收｜验收本篇问答跨资料取证与重启恢复",
+   "milestone": "M3",
+   "kind": "交付",
+   "size": "M",
+   "confidence": "中",
+   "maturity": "shaped",
+   "deps": [
+    {
+     "id": "讨论与检索｜Agent 取证｜按用户意图选择检索并显示可回查引用",
+     "soft": false
+    }
+   ],
+   "state": "verified",
+   "artifacts": [
+    {
+     "title": "M3 应用实测及用户验收入口",
+     "href": "./validation/m3/README.md"
+    },
+    {
+     "title": "已合入 GitHub 的讨论及检索实现",
+     "href": "https://github.com/LionelHao/reading-assistant/commit/d251f4d7603ccb601d1febc96ef8518d36390afa"
+    },
+    {
+     "title": "M3 阶段规划与验收矩阵",
+     "href": "./validation/m3/plan.md"
+    },
+    {
+     "title": "已有桌面体验与验收入口",
+     "href": "./validation/m3/README.md"
+    },
+    {
+     "title": "M3 桌面整体验收报告与验收步骤",
+     "href": "./validation/m3/stage-recheck.md"
+    },
+    {
+     "title": "八个真实问答、13 张引用、取消及重启恢复记录",
+     "href": "./validation/m3/stage-recheck.json"
+    },
+    {
+     "title": "异常退出后桌面恢复",
+     "href": "./validation/m3/stage-reopened.png"
+    },
+    {
+     "title": "重启后在同一会话继续提问",
+     "href": "./validation/m3/stage-resumed.png"
+    },
+    {
+     "title": "20 道题的排名、索引固定提交与回读",
+     "href": "./validation/m3/index-recheck.json"
+    }
+   ],
+   "activity": [
+    {
+     "at": "2026-12-07T02:15:55Z",
+     "by": "@codex",
+     "note": "讨论与检索｜阶段验收｜验收本篇问答跨资料取证与重启恢复 —— 已挂桌面实测、真实模型与向量验证、引用回查和恢复证据，独立验收顺序沿用现有依赖"
+    },
+    {
+     "at": "2026-12-07T02:31:44Z",
+     "by": "@codex",
+     "note": "讨论与检索｜阶段验收｜验收本篇问答跨资料取证与重启恢复 —— Lionel 授权合入 M3 代码，GitHub main 已回读；蓝图独立验收按现状记录"
+    },
+    {
+     "at": "2026-12-07T04:30:37Z",
+     "by": "@codex",
+     "note": "讨论与检索｜阶段验收｜验收本篇问答跨资料取证与重启恢复 —— 展开 M3 阶段出口，汇合 R3 流式恢复与 R4 意图取证并保留独立验证标准"
+    },
+    {
+     "at": "2026-12-07T05:08:10Z",
+     "by": "@codex",
+     "note": "讨论与检索｜阶段验收｜验收本篇问答跨资料取证与重启恢复 —— 认领 M3 桌面整体验收：在版本固定的隔离应用中串行复跑三类圈选、真实模型取证与引用、取消及异常退出后恢复并续问，汇总已验收的召回率和缺证记录。"
+    },
+    {
+     "at": "2026-12-07T05:12:28Z",
+     "by": "@codex",
+     "note": "讨论与检索｜阶段验收｜验收本篇问答跨资料取证与重启恢复 —— 完成 M3 桌面整体验收复测，八个真实模型场景和 13 张引用回查通过，重启恢复 7 轮并完成真实重试和续问。汇总书架 14/14 与项目 6/6 的前五召回，保留缺证、索引与版本证据。待 Lionel 独立验收后解锁 M4 阶段规划。"
+    },
+    {
+     "at": "2026-12-07T05:19:21Z",
+     "by": "@leo",
+     "note": "讨论与检索｜阶段验收｜验收本篇问答跨资料取证与重启恢复 —— Lionel 确认 M3 桌面整体验收通过，认可三类选区、真实取证、索引基线、引用回读和中断后恢复，解锁 M4 阶段规划。"
+    }
+   ],
+   "criteria": [
+    {
+     "text": "在指定 macOS 桌面版本和独立书架内完成三类选区提问、同一会话的篇内及跨资料追问、项目来源回查。为每种来源留存样本、问答和点击引用结果。",
+     "met": true
+    },
+    {
+     "text": "用同一桌面应用复跑取消或中断后重启恢复与继续追问；检查已保存消息、原选区和引用。汇总至少 20 道可答题的前五命中率（须至少为 90%）及缺证结果。",
+     "met": true
+    },
+    {
+     "text": "分别归档真实模型问答、受控异常回归、索引提交、检索排名及引用回读证据，记录通过或失败的场景，由 Lionel 独立验收。",
+     "met": true
+    }
+   ],
+   "stateChangedAt": "2026-12-07T05:19:21Z",
+   "claimedBy": "@codex",
+   "claimedAt": "2026-12-07T05:08:10Z",
+   "awaiting": "@leo",
+   "verifiedBy": "@leo",
+   "verifiedAt": "2026-12-07T05:19:21Z"
+  },
+  {
+   "id": "授权沉淀与同步｜对话授权｜在对话中征询保存并冻结获批会话范围",
+   "milestone": "M4",
+   "kind": "交付",
+   "size": "L",
+   "confidence": "中",
+   "maturity": "shaped",
+   "deps": [
+    {
+     "id": "授权沉淀与同步｜阶段规划｜展开授权沉淀与同步任务",
+     "soft": false
+    },
+    {
+     "id": "讨论与检索｜选区讨论｜实现选区提问和完整流式会话恢复",
+     "soft": false
+    }
+   ],
+   "state": "verified",
+   "artifacts": [
+    {
+     "title": "M4 授权归档与文本同步验证",
+     "href": "./validation/m4/README.md"
+    },
+    {
+     "title": "M4 阶段规划与验收矩阵",
+     "href": "./validation/m4/plan.md"
+    },
+    {
+     "title": "桌面提议、拒绝与恢复",
+     "href": "./validation/m4/desktop-readonly.json"
+    },
+    {
+     "title": "正式库批准前归档任务为零",
+     "href": "./validation/m4/production-evidence.jsonl"
+    },
+    {
+     "title": "对话授权复测报告",
+     "href": "./validation/m4/authorization-recheck.md"
+    },
+    {
+     "title": "三条未批准路径、冻结快照和去重记录",
+     "href": "./validation/m4/authorization-recheck.json"
+    },
+    {
+     "title": "批准前项目和轮次截图",
+     "href": "./validation/m4/authorization-frozen-range.png"
+    }
+   ],
+   "activity": [
+    {
+     "at": "2026-12-07T02:47:02Z",
+     "by": "@codex",
+     "note": "授权沉淀与同步｜对话授权｜在对话中征询保存并冻结获批会话范围 —— 挂载桌面提议、拒绝、批准及轮次冻结验证，保留任务原状态"
+    },
+    {
+     "at": "2026-12-07T05:21:46Z",
+     "by": "@codex",
+     "note": "授权沉淀与同步｜对话授权｜在对话中征询保存并冻结获批会话范围 —— 展开 R5 对话内提议、未确认分支、批准及快照冻结验收。"
+    },
+    {
+     "at": "2026-12-07T05:28:37Z",
+     "by": "@codex",
+     "note": "授权沉淀与同步｜对话授权｜在对话中征询保存并冻结获批会话范围 —— 认领桌面对话授权开发，复跑主动提议、手动保存、未批准分支、项目和轮次冻结。"
+    },
+    {
+     "at": "2026-12-07T05:33:04Z",
+     "by": "@codex",
+     "note": "授权沉淀与同步｜对话授权｜在对话中征询保存并冻结获批会话范围 —— 独立桌面验证主动提议、手动保存、忽略、收起和拒绝及重启。三条未批准分支提炼、归档任务及写入均为零；重复批准只形成一条已获批范围的归档，后续两轮保留本机。交 Lionel 验收。"
+    },
+    {
+     "at": "2026-12-07T05:38:41Z",
+     "by": "@leo",
+     "note": "授权沉淀与同步｜对话授权｜在对话中征询保存并冻结获批会话范围 —— Lionel 确认对话授权验收通过，接受未批准分流、重启恢复及单次批准冻结范围的证据。"
+    }
+   ],
+   "criteria": [
+    {
+     "text": "在隔离桌面用 Agent 主动提议和用户主动保存各发起一次，核对提议展示的选区和结束轮次，批准前可确认目标项目。",
+     "met": true
+    },
+    {
+     "text": "忽略、收起未确认和暂不保存各跑一次。重开原文后完整对话仍在，观点提炼调用、归档任务和讨论成果远端写入各为 0。另核对未启用同步时批准入口不可用。",
+     "met": true
+    },
+    {
+     "text": "批准后继续追问并重复批准，记录同一授权的任务 ID、目标项目和获批结束轮次。归档只冻结批准时的轮次、原选区和资料版本，新增消息仍可本地回读。",
+     "met": true
+    }
+   ],
+   "stateChangedAt": "2026-12-07T05:38:41Z",
+   "claimedBy": "@codex",
+   "claimedAt": "2026-12-07T05:28:37Z",
+   "awaiting": "@leo",
+   "verifiedBy": "@leo",
+   "verifiedAt": "2026-12-07T05:38:41Z"
+  },
+  {
+   "id": "授权沉淀与同步｜文本同步｜同步网页和 PDF 提取全文及原始 TXT",
+   "milestone": "M4",
+   "kind": "交付",
+   "size": "L",
+   "confidence": "中",
+   "maturity": "shaped",
+   "deps": [
+    {
+     "id": "授权沉淀与同步｜阶段规划｜展开授权沉淀与同步任务",
+     "soft": false
+    },
+    {
+     "id": "验证关键链路｜知识库同步｜验证固定版本读取和原子提交方案",
+     "soft": false
+    }
+   ],
+   "state": "verified",
+   "artifacts": [
+    {
+     "title": "M4 授权归档与文本同步验证",
+     "href": "./validation/m4/README.md"
+    },
+    {
+     "title": "M4 阶段规划与验收矩阵",
+     "href": "./validation/m4/plan.md"
+    },
+    {
+     "title": "正式库 TXT 字节回读",
+     "href": "./validation/m4/production-evidence.jsonl"
+    },
+    {
+     "title": "真实 GitHub 分片与文件回读",
+     "href": "./validation/m4/github-evidence.jsonl"
+    },
+    {
+     "title": "三类全文同步复测报告",
+     "href": "./validation/m4/text-sync-recheck.md"
+    },
+    {
+     "title": "固定提交、原始字节与分片哈希、同一任务重试",
+     "href": "./validation/m4/text-sync-recheck.json"
+    },
+    {
+     "title": "重试确认和重复导入截图",
+     "href": "./validation/m4/text-sync-confirmed.png"
+    }
+   ],
+   "activity": [
+    {
+     "at": "2026-12-07T02:47:02Z",
+     "by": "@codex",
+     "note": "授权沉淀与同步｜文本同步｜同步网页和 PDF 提取全文及原始 TXT —— 挂载三类文本、原始 TXT 核对和真实 GitHub 分片回读证据，保留任务原状态"
+    },
+    {
+     "at": "2026-12-07T05:21:46Z",
+     "by": "@codex",
+     "note": "授权沉淀与同步｜文本同步｜同步网页和 PDF 提取全文及原始 TXT —— 展开 R6 三类文本回填与新增同步、落位、分片还原和防重复验收。"
+    },
+    {
+     "at": "2026-12-07T05:28:37Z",
+     "by": "@codex",
+     "note": "授权沉淀与同步｜文本同步｜同步网页和 PDF 提取全文及原始 TXT —— 认领文本同步开发，复跑网页、双编码 TXT 与 PDF 的回填和新增同步，并核对分片及固定提交回读。"
+    },
+    {
+     "at": "2026-12-07T05:35:03Z",
+     "by": "@codex",
+     "note": "授权沉淀与同步｜文本同步｜同步网页和 PDF 提取全文及原始 TXT —— 真实 GitHub 隔离分支回读 6 份合成资料，验证网页正文和 URL、双编码 TXT、按页 PDF 与长 TXT 四分片重组。已有收件箱回填和项目新增；真实提交后二次回读失败只重试原任务和提交，重复导入无新增记录。临时分支已清理。交 Lionel 验收。"
+    },
+    {
+     "at": "2026-12-07T05:38:41Z",
+     "by": "@leo",
+     "note": "授权沉淀与同步｜文本同步｜同步网页和 PDF 提取全文及原始 TXT —— Lionel 确认文本同步验收通过，接受真实 GitHub 隔离分支的全文、分片、原字节和重试去重证据。"
+    }
+   ],
+   "criteria": [
+    {
+     "text": "用代表性网页、UTF-8 与 GB18030 TXT 及带文字层的 PDF 复测启用前回填、启用后导入，验证默认收件箱和显式项目参考目录。核对同步开关和未批准讨论的分流。",
+     "met": true
+    },
+    {
+     "text": "从固定 GitHub 提交回读网页完整提取正文和来源 URL、两种 TXT 的原始字节与 SHA-256、PDF 提取全文和完整页码。用跨过分片门槛的样本按清单重组，长度和 SHA-256 与原始文本一致。",
+     "met": true
+    },
+    {
+     "text": "对同一文档版本重复导入或同步重试，核对仍为一个文档同步任务和同一份远端资料。回执仅在 GitHub 主分支回读确认后显示已同步。",
+     "met": true
+    }
+   ],
+   "stateChangedAt": "2026-12-07T05:38:41Z",
+   "claimedBy": "@codex",
+   "claimedAt": "2026-12-07T05:28:37Z",
+   "awaiting": "@leo",
+   "verifiedBy": "@leo",
+   "verifiedAt": "2026-12-07T05:38:41Z"
+  },
+  {
+   "id": "授权沉淀与同步｜阶段规划｜展开授权沉淀与同步任务",
+   "milestone": "M4",
+   "kind": "展开",
+   "size": "S",
+   "confidence": "高",
+   "maturity": "shaped",
+   "deps": [
+    {
+     "id": "讨论与检索｜阶段验收｜验收本篇问答跨资料取证与重启恢复",
+     "soft": false
+    }
+   ],
+   "criteria": [
+    {
+     "text": "M4 的种子任务逐项转成可认领任务或明确记录取代及去向。",
+     "met": true
+    },
+    {
+     "text": "可认领任务的验收条件可独立核验，依赖无环并覆盖阶段出口。",
+     "met": true
+    },
+    {
+     "text": "待验证事项有对应任务，蓝图视野、输入资料和变更时间线同步更新。",
+     "met": true
+    }
+   ],
+   "state": "verified",
+   "stateChangedAt": "2026-12-07T05:28:37Z",
+   "claimedBy": "@codex",
+   "claimedAt": "2026-12-07T05:19:22Z",
+   "activity": [
+    {
+     "at": "2026-12-07T05:19:22Z",
+     "by": "@codex",
+     "note": "授权沉淀与同步｜阶段规划｜展开授权沉淀与同步任务 —— 认领 M4 阶段规划，核对已合入实现、既有正式库验收与隔离实测，明确授权分流、全文同步、归档重试和阶段出口。"
+    },
+    {
+     "at": "2026-12-07T05:21:46Z",
+     "by": "@codex",
+     "note": "授权沉淀与同步｜阶段规划｜展开授权沉淀与同步任务 —— 完成四个种子任务展开和补证归属，核对现有正式库固定提交与相互链接。Lionel 验收后解锁对话授权及文本同步并行复测。"
+    },
+    {
+     "at": "2026-12-07T05:28:37Z",
+     "by": "@leo",
+     "note": "授权沉淀与同步｜阶段规划｜展开授权沉淀与同步任务 —— Lionel 确认 M4 阶段规划验收通过并授权认领开发，解锁对话授权与文本同步。"
+    }
+   ],
+   "awaiting": "@leo",
+   "artifacts": [
+    {
+     "title": "M4 已有实测、四项验收标准与执行依赖",
+     "href": "./validation/m4/plan.md"
+    },
+    {
+     "title": "已由 Lionel 确认的正式库生产验收",
+     "href": "./validation/m4/production-evidence.jsonl"
+    }
+   ],
+   "verifiedBy": "@leo",
+   "verifiedAt": "2026-12-07T05:28:37Z"
+  },
+  {
+   "id": "授权沉淀与同步｜阶段验收｜验收授权分流索引刷新及 GitHub 回读",
+   "milestone": "M4",
+   "kind": "交付",
+   "size": "M",
+   "confidence": "中",
+   "maturity": "shaped",
+   "deps": [
+    {
+     "id": "授权沉淀与同步｜项目归档｜提炼观点并写入完整获批讨论与出处",
+     "soft": false
+    }
+   ],
+   "state": "verified",
+   "artifacts": [
+    {
+     "title": "M4 授权归档与文本同步验证",
+     "href": "./validation/m4/README.md"
+    },
+    {
+     "title": "M4 正式知识库端到端证据",
+     "href": "./validation/m4/production-evidence.jsonl"
+    },
+    {
+     "title": "写后检索的应用截图",
+     "href": "./validation/m4/production-retrieval.png"
+    },
+    {
+     "title": "GitHub main 上的 M4 提交",
+     "href": "https://github.com/LionelHao/reading-assistant/commit/573df479463ef966e11d434c9b7241933b337a2c"
+    },
+    {
+     "title": "M4 阶段规划与验收矩阵",
+     "href": "./validation/m4/plan.md"
+    },
+    {
+     "title": "写后新会话的命中与固定出处",
+     "href": "./validation/m4/production-retrieval.json"
+    },
+    {
+     "title": "M4 整体验收与独立验收入口",
+     "href": "./validation/m4/stage-recheck.md"
+    },
+    {
+     "title": "固定提交、授权、去重、索引及新会话取证",
+     "href": "./validation/m4/m4-stage.json"
+    },
+    {
+     "title": "回读失败时的待重试状态",
+     "href": "./validation/m4/m4-stage-retry.png"
+    },
+    {
+     "title": "自动刷新后新会话取证截图",
+     "href": "./validation/m4/m4-stage-retrieval.png"
+    }
+   ],
+   "activity": [
+    {
+     "at": "2026-12-07T02:47:02Z",
+     "by": "@codex",
+     "note": "授权沉淀与同步｜阶段验收｜验收授权分流索引刷新及 GitHub 回读 —— 记录合成数据的分层验证及待完成的正式项目写后回查，保留任务原状态"
+    },
+    {
+     "at": "2026-12-07T02:55:48Z",
+     "by": "@codex",
+     "note": "授权沉淀与同步｜阶段验收｜验收授权分流索引刷新及 GitHub 回读 —— 正式 dev-brain 主分支回读通过，应用自动重建混合索引，新会话实际命中并引用归档观点；挂载验证证据"
+    },
+    {
+     "at": "2026-12-07T02:58:55Z",
+     "by": "@codex",
+     "note": "授权沉淀与同步｜阶段验收｜验收授权分流索引刷新及 GitHub 回读 —— Lionel 确认 M4 验证通过并授权合入，GitHub main 已回读 573df47"
+    },
+    {
+     "at": "2026-12-07T05:21:46Z",
+     "by": "@codex",
+     "note": "授权沉淀与同步｜阶段验收｜验收授权分流索引刷新及 GitHub 回读 —— 明确阶段出口，将正文同步、讨论授权、归档重试和发布后检索汇为独立验收。"
+    },
+    {
+     "at": "2026-12-07T05:47:05Z",
+     "by": "@codex",
+     "note": "授权沉淀与同步｜阶段验收｜验收授权分流索引刷新及 GitHub 回读 —— 认领 M4 整体验收，在同一隔离 macOS 桌面环境连续复跑三类正文同步、拒绝与批准、失败去重、发布后自动刷新及新会话的固定引用回读。"
+    },
+    {
+     "at": "2026-12-07T05:52:02Z",
+     "by": "@codex",
+     "note": "授权沉淀与同步｜阶段验收｜验收授权分流索引刷新及 GitHub 回读 —— 同一桌面版本验证三类四份正文的真实 GitHub 回读、拒绝零归档、批准冻结两轮、一次提炼与同任务回读重试。项目索引自动刷新到归档提交，新会话点击观点固定行号。已复核正式库固定样本、隔离分支已清理，待 Lionel 验收后解锁 M5 阶段规划。"
+    },
+    {
+     "at": "2026-12-07T05:54:36Z",
+     "by": "@leo",
+     "note": "授权沉淀与同步｜阶段验收｜验收授权分流索引刷新及 GitHub 回读 —— Lionel 确认 M4 整体验收通过，认可三类文本同步、授权分流、失败重试和新会话写后取证，解锁 M5。"
+    }
+   ],
+   "criteria": [
+    {
+     "text": "在标识明确的桌面版本中汇总三类文本同步、拒绝与批准分流、完整问答及观点回执、失败重试和重复去重。每项都能按样本和固定提交核对。",
+     "met": true
+    },
+    {
+     "text": "确认发布后项目索引就绪。用独立新会话限定同一项目检索，得到新归档观点并点击回读，记录索引提交、候选、固定版本文件与行号。已有正式样本可用于固定提交复查。",
+     "met": true
+    },
+    {
+     "text": "分别登记桌面与真实 GitHub 证据、受控故障与保护分支证据、未覆盖情况及通过标准，待 Lionel 独立验收。",
+     "met": true
+    }
+   ],
+   "stateChangedAt": "2026-12-07T05:54:36Z",
+   "claimedBy": "@codex",
+   "claimedAt": "2026-12-07T05:47:05Z",
+   "awaiting": "@leo",
+   "verifiedBy": "@leo",
+   "verifiedAt": "2026-12-07T05:54:36Z"
+  },
+  {
+   "id": "授权沉淀与同步｜项目归档｜提炼观点并写入完整获批讨论与出处",
+   "milestone": "M4",
+   "kind": "交付",
+   "size": "L",
+   "confidence": "中",
+   "maturity": "shaped",
+   "deps": [
+    {
+     "id": "授权沉淀与同步｜对话授权｜在对话中征询保存并冻结获批会话范围",
+     "soft": false
+    },
+    {
+     "id": "授权沉淀与同步｜文本同步｜同步网页和 PDF 提取全文及原始 TXT",
+     "soft": false
+    }
+   ],
+   "state": "verified",
+   "artifacts": [
+    {
+     "title": "M4 授权归档与文本同步验证",
+     "href": "./validation/m4/README.md"
+    },
+    {
+     "title": "M4 阶段规划与验收矩阵",
+     "href": "./validation/m4/plan.md"
+    },
+    {
+     "title": "桌面归档和回执",
+     "href": "./validation/m4/desktop-archive.json"
+    },
+    {
+     "title": "真实 GitHub 并发与冲突",
+     "href": "./validation/m4/github-evidence.jsonl"
+    },
+    {
+     "title": "正式库讨论及观点回读",
+     "href": "./validation/m4/production-evidence.jsonl"
+    },
+    {
+     "title": "项目归档复测及验收入口",
+     "href": "./validation/m4/project-archive-recheck.md"
+    },
+    {
+     "title": "真实模型、重启、并发与固定提交回读",
+     "href": "./validation/m4/project-archive-desktop.json"
+    },
+    {
+     "title": "模拟保护分支、同名冲突和出处缺失记录",
+     "href": "./validation/m4/project-archive-protected.json"
+    },
+    {
+     "title": "桌面归档回执和本地后续轮次",
+     "href": "./validation/m4/project-archive-published.png"
+    }
+   ],
+   "activity": [
+    {
+     "at": "2026-12-07T02:47:02Z",
+     "by": "@codex",
+     "note": "授权沉淀与同步｜项目归档｜提炼观点并写入完整获批讨论与出处 —— 挂载本地实现、真实模型提炼及桌面模拟写入项目验收证据，保留任务原状态"
+    },
+    {
+     "at": "2026-12-07T05:21:46Z",
+     "by": "@codex",
+     "note": "授权沉淀与同步｜项目归档｜提炼观点并写入完整获批讨论与出处 —— 展开完整获批讨论和观点、发布失败恢复、并发及保护分支的验收标准。"
+    },
+    {
+     "at": "2026-12-07T05:38:42Z",
+     "by": "@codex",
+     "note": "授权沉淀与同步｜项目归档｜提炼观点并写入完整获批讨论与出处 —— 认领完整获批讨论与独立观点发布、固定版本回读、发布失败与进程重启、并发冲突、原始出处缺失及保护分支回读。"
+    },
+    {
+     "at": "2026-12-07T05:43:31Z",
+     "by": "@codex",
+     "note": "授权沉淀与同步｜项目归档｜提炼观点并写入完整获批讨论与出处 —— 真实桌面以 DeepSeek 提炼一次，强制退出后沿用原任务并经网络失败重试，GitHub 真实拒绝旧分支头后成功保留并发提交，一次归档准确回读两轮和观点。受控接口完成出处缺失、同名冲突及待合入到主分支回读。待 Lionel 验收后解锁 M4 阶段验收。"
+    },
+    {
+     "at": "2026-12-07T05:47:05Z",
+     "by": "@leo",
+     "note": "授权沉淀与同步｜项目归档｜提炼观点并写入完整获批讨论与出处 —— Lionel 确认项目归档验收通过，接受获批范围、真实回读、重启与并发证据及受控保护分支流程，解锁 M4 阶段验收。"
+    }
+   ],
+   "criteria": [
+    {
+     "text": "批准后在所选项目用一次发布保存完整获批问答和独立观点，固定提交回读逐轮核对原文和回复、项目归属、选区及原文链接，后续未批准轮次不写入该快照。",
+     "met": true
+    },
+    {
+     "text": "用隔离故障验证发布失败、重启恢复、远端分支头变化、同名冲突和出处缺失。记录任务 ID、提炼次数和远端版本。已提炼观点重试不重算，冲突或出处缺失不覆盖或误报已发布。",
+     "met": true
+    },
+    {
+     "text": "在隔离保护分支或受控接口复跑提交评审流程。未合入时显示待合入，重试复用同一分支和 PR。保护流程完成后读取 main 和对应内容，确认后才显示已归档。",
+     "met": true
+    }
+   ],
+   "stateChangedAt": "2026-12-07T05:47:05Z",
+   "claimedBy": "@codex",
+   "claimedAt": "2026-12-07T05:38:42Z",
+   "awaiting": "@leo",
+   "verifiedBy": "@leo",
+   "verifiedAt": "2026-12-07T05:47:05Z"
+  },
+  {
+   "id": "macOS 安装交付｜交付清理｜替换正式包并清理被取代的构建副本",
+   "milestone": "M5",
+   "kind": "交付",
+   "size": "M",
+   "confidence": "中",
+   "maturity": "shaped",
+   "deps": [
+    {
+     "id": "macOS 安装交付｜实机验收｜执行从安装到项目观点回查的全流程",
+     "soft": false
+    }
+   ],
+   "state": "superseded",
+   "criteria": [
+    {
+     "text": "仅在候选实机验收通过后替换正式路径 release/macos/reading-assistant.dmg，确认替换后的版本和 SHA-256 与通过验证的候选一致。",
+     "met": false
+    },
+    {
+     "text": "逐处盘点正式和构建目录、隐藏回滚、历史报告、验证目录、归档和临时目录，包括嵌套运行包、安装包、同版副本和解压版。确认已替代且未使用后实际删除，仅清理可再生的结束验证缓存，保护用户数据、源码、素材与验收证据。",
+     "met": false
+    },
+    {
+     "text": "登记实际删除路径和数量、正式包及用途、在用副本路径和占用进程及复查条件，同卷记录清理前后实测可用字节数；各平台和用途仅保留正式位置最新已验证的一份。",
+     "met": false
+    }
+   ],
+   "artifacts": [
+    {
+     "title": "M5 替换验收与清理关卡",
+     "href": "./validation/m5/plan.md"
+    },
+    {
+     "title": "M1 临时包清理实测",
+     "href": "./validation/m1/cleanup-evidence.json"
+    }
+   ],
+   "activity": [
+    {
+     "at": "2026-12-07T05:56:41Z",
+     "by": "@codex",
+     "note": "macOS 安装交付｜交付清理｜替换正式包并清理被取代的构建副本 —— 落实先验证再替换、穿透盘点、同轮实际清理、正式哈希与磁盘实测。"
+    },
+    {
+     "at": "2026-12-07T06:45:13Z",
+     "by": "@codex",
+     "note": "被 macOS 安装交付｜交付清理｜确认正式运行目录和清理记录 取代：对照新的本机运行方式确认长期路径，保留实际清理和空间核对。"
+    }
+   ],
+   "stateChangedAt": "2026-12-07T06:45:13Z",
+   "supersededBy": [
+    "macOS 安装交付｜交付清理｜确认正式运行目录和清理记录"
+   ]
+  },
+  {
+   "id": "macOS 安装交付｜交付清理｜确认正式运行目录和清理记录",
+   "maturity": "shaped",
+   "state": "verified",
+   "kind": "交付",
+   "milestone": "M5",
+   "size": "M",
+   "confidence": "高",
+   "deps": [
+    {
+     "id": "macOS 安装交付｜实机验收｜执行本机启动到项目观点回查的全流程",
+     "soft": false
+    }
+   ],
+   "criteria": [
+    {
+     "text": "核对正式项目目录、启动命令、已验收源码、依赖版本和锁文件哈希。",
+     "met": true
+    },
+    {
+     "text": "遍历原交付位置、隐藏回滚、历史报告、归档和临时目录，复核已替代产物及测试副本实际清除。登记在用例外、同卷空间实测及证据路径。",
+     "met": true
+    }
+   ],
+   "stateChangedAt": "2026-12-07T07:34:25Z",
+   "claimedBy": "@codex",
+   "claimedAt": "2026-12-07T07:09:17Z",
+   "activity": [
+    {
+     "at": "2026-12-07T07:09:17Z",
+     "by": "@codex",
+     "note": "macOS 安装交付｜交付清理｜确认正式运行目录和清理记录 —— 核对正式启动路径、源码和依赖锁文件哈希，复查旧包装、临时验证副本、归档和磁盘空间证据。"
+    },
+    {
+     "at": "2026-12-07T07:15:10Z",
+     "by": "@codex",
+     "note": "macOS 安装交付｜交付清理｜确认正式运行目录和清理记录 —— 正式目录 npm start 实机启动和正常退出通过，源码及锁文件指纹与验收版本一致。复查旧签名 DMG 及临时副本已移除，清理 M2 字节码遗留及本轮验证资料，实测增加 7864320 字节。待 Lionel 验收后进入 M5 阶段验收。"
+    },
+    {
+     "at": "2026-12-07T07:34:25Z",
+     "by": "@leo",
+     "note": "macOS 安装交付｜交付清理｜确认正式运行目录和清理记录 —— Lionel 确认正式运行目录和清理记录验收通过，解锁 M5 阶段验收。"
+    }
+   ],
+   "awaiting": "@leo",
+   "artifacts": [
+    {
+     "title": "M5 正式运行目录与清理复查",
+     "href": "./validation/m5/formal-runtime-cleanup.md"
+    },
+    {
+     "title": "M5 实际启动与源码及依赖哈希",
+     "href": "./validation/m5/formal-runtime-evidence.json"
+    },
+    {
+     "title": "M5 历史包复查及本轮清理实测",
+     "href": "./validation/m5/formal-cleanup-recheck.json"
+    }
+   ],
+   "verifiedBy": "@leo",
+   "verifiedAt": "2026-12-07T07:34:25Z"
+  },
+  {
+   "id": "macOS 安装交付｜安装包｜生成目标 Mac 的正式候选安装包",
+   "milestone": "M5",
+   "kind": "交付",
+   "size": "L",
+   "confidence": "中",
+   "maturity": "shaped",
+   "deps": [
+    {
+     "id": "macOS 安装交付｜阶段规划｜展开macOS 安装交付任务",
+     "soft": false
+    },
+    {
+     "id": "macOS 安装交付｜首次配置｜实现安装版模型配置与依赖检查",
+     "soft": false
+    }
+   ],
+   "state": "superseded",
+   "criteria": [
+    {
+     "text": "用依赖锁文件生成 Apple Silicon arm64 候选 DMG，记录项目提交、纳入的本地差异 SHA-256、Electron 版本、依赖和临时产物路径，验证正文及 PDF 运行资源随包。",
+     "met": true
+    },
+    {
+     "text": "检查包内应用资源、解包文件列表和配置，核实真实凭据、个人数据库和开发配置未入包；完成 Developer ID 签名、Hardened Runtime、公证及票据与 Gatekeeper 验证。",
+     "met": false
+    },
+    {
+     "text": "校验 DMG、记录字节数和 SHA-256，挂载后验证候选安装副本可以启动。保留此前可用正式包，证据能对应唯一的候选文件。",
+     "met": true
+    }
+   ],
+   "artifacts": [
+    {
+     "title": "M5 实施基线与验收矩阵",
+     "href": "./validation/m5/plan.md"
+    },
+    {
+     "title": "M1 临时出包及安装验证",
+     "href": "./validation/m1/macos.md"
+    },
+    {
+     "title": "M5 候选 DMG 制作与安装实测",
+     "href": "./validation/m5/candidate-recheck.md"
+    },
+    {
+     "title": "M5 候选源码、依赖与哈希清单",
+     "href": "./validation/m5/candidate-manifest.json"
+    },
+    {
+     "title": "M5 签名、票据与 Gatekeeper 实测",
+     "href": "./validation/m5/candidate-signing.json"
+    }
+   ],
+   "activity": [
+    {
+     "at": "2026-12-07T05:56:41Z",
+     "by": "@codex",
+     "note": "macOS 安装交付｜安装包｜生成目标 Mac 的正式候选安装包 —— 展开候选出包、签名公证、包内容检查与安装启动，并依赖首次配置完成。"
+    },
+    {
+     "at": "2026-12-07T06:15:36Z",
+     "by": "@codex",
+     "note": "macOS 安装交付｜安装包｜生成目标 Mac 的正式候选安装包 —— 认领 arm64 候选 DMG，固定源与依赖清单、Developer ID 签名、公证、Gatekeeper 及挂载安装副本验证。"
+    },
+    {
+     "at": "2026-12-07T06:25:43Z",
+     "by": "@codex",
+     "note": "macOS 安装交付｜安装包｜生成目标 Mac 的正式候选安装包 —— arm64 DMG 已完成签名、资源与敏感文件检查，挂载复制后设置、TXT 及 PDF 阅读通过。保留唯一签名候选，验证副本已清理。公证配置缺失，Gatekeeper 仍拒绝，保留签名及公证标准待复验。"
+    },
+    {
+     "at": "2026-12-07T06:45:13Z",
+     "by": "@codex",
+     "note": "被 macOS 安装交付｜本机启动｜验证目标 Mac 的本机启动和阅读 取代：按 Lionel 确认的本机运行范围，以项目目录启动验证承接原候选包任务。"
+    }
+   ],
+   "stateChangedAt": "2026-12-07T06:45:13Z",
+   "claimedBy": "@codex",
+   "claimedAt": "2026-12-07T06:15:36Z",
+   "blockedReason": "等待 @leo 提供本机 notarytool 钥匙串配置名称或完成配置，随后由 @codex 提交公证、粘贴票据并复验 Gatekeeper。",
+   "supersededBy": [
+    "macOS 安装交付｜本机启动｜验证目标 Mac 的本机启动和阅读"
+   ]
+  },
+  {
+   "id": "macOS 安装交付｜实机验收｜执行从安装到项目观点回查的全流程",
+   "milestone": "M5",
+   "kind": "交付",
+   "size": "L",
+   "confidence": "中",
+   "maturity": "shaped",
+   "deps": [
+    {
+     "id": "macOS 安装交付｜安装包｜生成目标 Mac 的正式候选安装包",
+     "soft": false
+    }
+   ],
+   "state": "superseded",
+   "criteria": [
+    {
+     "text": "在目标 Mac 从记录了 SHA-256 的候选 DMG 安装并 Finder 启动，使用应用内配置连接模型与知识库，启动和重启均可恢复本机资料和会话。",
+     "met": false
+    },
+    {
+     "text": "从安装版覆盖网页、TXT、带文字层 PDF 的导入、定位、圈选、失败重试；验证篇内、跨书架和项目取证、引用回查及重启后继续讨论。适用门槛和样本对照 M1 至 M3 已确认基线。",
+     "met": false
+    },
+    {
+     "text": "在安装版分别拒绝和授权归档，核对完整获批轮次、原文及观点互链、三类同步及 TXT 字节哈希；记录新会话命中和固定 GitHub 提交及行号，保存版本与界面证据供 Lionel 独立验收。",
+     "met": false
+    }
+   ],
+   "artifacts": [
+    {
+     "title": "M5 实施基线与验收矩阵",
+     "href": "./validation/m5/plan.md"
+    },
+    {
+     "title": "M4 写后回查验收基线",
+     "href": "./validation/m4/stage-recheck.md"
+    }
+   ],
+   "activity": [
+    {
+     "at": "2026-12-07T05:56:41Z",
+     "by": "@codex",
+     "note": "macOS 安装交付｜实机验收｜执行从安装到项目观点回查的全流程 —— 把目标 Mac 从安装、首次配置到真实归档与索引回查的步骤转为可逐项核对的实机标准。"
+    },
+    {
+     "at": "2026-12-07T06:45:13Z",
+     "by": "@codex",
+     "note": "被 macOS 安装交付｜实机验收｜执行本机启动到项目观点回查的全流程 取代：把全流程实机验收移到本机启动环境，沿用功能和数据验收要求。"
+    }
+   ],
+   "stateChangedAt": "2026-12-07T06:45:13Z",
+   "supersededBy": [
+    "macOS 安装交付｜实机验收｜执行本机启动到项目观点回查的全流程"
+   ]
+  },
+  {
+   "id": "macOS 安装交付｜实机验收｜执行本机启动到项目观点回查的全流程",
+   "maturity": "shaped",
+   "state": "verified",
+   "kind": "交付",
+   "milestone": "M5",
+   "size": "L",
+   "confidence": "高",
+   "deps": [
+    {
+     "id": "macOS 安装交付｜本机启动｜验证目标 Mac 的本机启动和阅读",
+     "soft": false
+    }
+   ],
+   "criteria": [
+    {
+     "text": "在目标 Mac 用已核对的本机方式启动。使用独立资料，实测应用内模型配置、GitHub 私有库及本机检索依赖，重启后恢复设置。",
+     "met": true
+    },
+    {
+     "text": "按已验收的样本和适用门槛复测网页、TXT、PDF 的导入、失败重试、选区定位、篇内和跨资料取证及重启恢复。",
+     "met": true
+    },
+    {
+     "text": "分别验证拒绝和授权归档，核对获批轮次、观点原文互链、三类同步、TXT 字节哈希、固定 GitHub 提交及新会话召回。",
+     "met": true
+    }
+   ],
+   "stateChangedAt": "2026-12-07T07:09:16Z",
+   "claimedBy": "@codex",
+   "claimedAt": "2026-12-07T06:50:09Z",
+   "activity": [
+    {
+     "at": "2026-12-07T06:50:09Z",
+     "by": "@codex",
+     "note": "macOS 安装交付｜实机验收｜执行本机启动到项目观点回查的全流程 —— 用本机启动方式复测三类导入、真实模型、跨资料取证、恢复、授权分流和 GitHub 提交回读，以隔离样本记录验收证据。"
+    },
+    {
+     "at": "2026-12-07T07:04:28Z",
+     "by": "@codex",
+     "note": "macOS 安装交付｜实机验收｜执行本机启动到项目观点回查的全流程 —— 本机全链路复测通过。三类导入、真实模型、跨资料引用、重启恢复、拒绝与获批范围以及 GitHub 固定提交回读均有证据。修正项目主页误选元数据的情况，写后新会话可召回观点。等待 Lionel 验收，随后确认正式运行目录和清理记录。"
+    },
+    {
+     "at": "2026-12-07T07:09:16Z",
+     "by": "@leo",
+     "note": "macOS 安装交付｜实机验收｜执行本机启动到项目观点回查的全流程 —— Lionel 确认 M5 本机全链路验收通过，解锁正式运行目录和清理记录。"
+    }
+   ],
+   "awaiting": "@leo",
+   "artifacts": [
+    {
+     "title": "M5 本机全链路验收报告",
+     "href": "./validation/m5/local-e2e-recheck.md"
+    },
+    {
+     "title": "M5 三类导入、选区和模型取证",
+     "href": "./validation/m5/local-e2e-initial.json"
+    },
+    {
+     "title": "M5 重启、授权和 GitHub 回读",
+     "href": "./validation/m5/local-e2e-final.json"
+    },
+    {
+     "title": "M5 两份归档的原样回读",
+     "href": "./validation/m5/local-e2e-archive-readback.json"
+    },
+    {
+     "title": "M5 隔离分支和运行资料清理",
+     "href": "./validation/m5/local-e2e-cleanup.json"
+    }
+   ],
+   "verifiedBy": "@leo",
+   "verifiedAt": "2026-12-07T07:09:16Z"
+  },
+  {
+   "id": "macOS 安装交付｜本机启动｜验证目标 Mac 的本机启动和阅读",
+   "maturity": "shaped",
+   "state": "verified",
+   "kind": "交付",
+   "milestone": "M5",
+   "size": "M",
+   "confidence": "高",
+   "deps": [
+    {
+     "id": "macOS 安装交付｜首次配置｜实现安装版模型配置与依赖检查",
+     "soft": false
+    }
+   ],
+   "criteria": [
+    {
+     "text": "在目标 arm64 Mac 的干净隔离目录用 npm ci 安装依赖，通过 npm start 打开桌面应用和设置。记录源版本、锁文件哈希、Node 和 Electron 版本、正式项目目录和启动命令。",
+     "met": true
+    },
+    {
+     "text": "通过桌面拖入 TXT 和文字层 PDF，检查正文、目录、两页画布和可选文字；退出重开后恢复书架和页码。",
+     "met": true
+    },
+    {
+     "text": "保留运行、重启与清理证据，清理已被取代且无人使用的候选 DMG 和本轮复验副本，记录实际释放空间。",
+     "met": true
+    }
+   ],
+   "stateChangedAt": "2026-12-07T06:50:09Z",
+   "claimedBy": "@codex",
+   "claimedAt": "2026-12-07T06:45:13Z",
+   "activity": [
+    {
+     "at": "2026-12-07T06:45:13Z",
+     "by": "@codex",
+     "note": "macOS 安装交付｜本机启动｜验证目标 Mac 的本机启动和阅读 —— 验证干净依赖安装、项目目录启动、设置、TXT/PDF 导入与重启恢复，并处理已取代的候选产物。"
+    },
+    {
+     "at": "2026-12-07T06:48:04Z",
+     "by": "@codex",
+     "note": "macOS 安装交付｜本机启动｜验证目标 Mac 的本机启动和阅读 —— 在目标 Mac 隔离环境执行 npm ci 与 npm start，实测设置、TXT 和 PDF 阅读及重启恢复第 2 页，记录源码与锁文件哈希。旧候选 DMG 和复验副本已清理，实测可用空间增加 599187456 字节，等待 Lionel 验收。"
+    },
+    {
+     "at": "2026-12-07T06:50:09Z",
+     "by": "@leo",
+     "note": "macOS 安装交付｜本机启动｜验证目标 Mac 的本机启动和阅读 —— Lionel 确认本机启动和阅读验收通过，解锁本机全链路验收。"
+    }
+   ],
+   "awaiting": "@leo",
+   "artifacts": [
+    {
+     "title": "M5 本机启动与阅读复验",
+     "href": "./validation/m5/local-start-recheck.md"
+    },
+    {
+     "title": "M5 本机验证的启动与恢复记录",
+     "href": "./validation/m5/local-start-evidence.json"
+    },
+    {
+     "title": "M5 本机交付调整的清理实测",
+     "href": "./validation/m5/local-start-cleanup.json"
+    }
+   ],
+   "verifiedBy": "@leo",
+   "verifiedAt": "2026-12-07T06:50:09Z"
+  },
+  {
+   "id": "macOS 安装交付｜阶段规划｜展开macOS 安装交付任务",
+   "milestone": "M5",
+   "kind": "展开",
+   "size": "S",
+   "confidence": "高",
+   "maturity": "shaped",
+   "deps": [
+    {
+     "id": "授权沉淀与同步｜阶段验收｜验收授权分流索引刷新及 GitHub 回读",
+     "soft": false
+    }
+   ],
+   "criteria": [
+    {
+     "text": "M5 的种子任务逐项转成可认领任务或明确记录取代及去向。",
+     "met": true
+    },
+    {
+     "text": "可认领任务的验收条件可独立核验，依赖无环并覆盖阶段出口。",
+     "met": true
+    },
+    {
+     "text": "待验证事项有对应任务，蓝图视野、输入资料和变更时间线同步更新。",
+     "met": true
+    }
+   ],
+   "state": "verified",
+   "stateChangedAt": "2026-12-07T06:02:43Z",
+   "claimedBy": "@codex",
+   "claimedAt": "2026-12-07T05:54:36Z",
+   "activity": [
+    {
+     "at": "2026-12-07T05:54:36Z",
+     "by": "@codex",
+     "note": "macOS 安装交付｜阶段规划｜展开macOS 安装交付任务 —— 认领 M5 阶段规划，核对当前桌面实现、首次配置、签名公证、打包依赖、实机验收及正式包替换清理。"
+    },
+    {
+     "at": "2026-12-07T05:56:41Z",
+     "by": "@codex",
+     "note": "macOS 安装交付｜阶段规划｜展开macOS 安装交付任务 —— 展开原四个种子任务，单列 R7 首次配置和依赖检查，明确候选签名公证、实机验证、正式替换与同轮清理的顺序。待 Lionel 验收后解锁首次配置。"
+    },
+    {
+     "at": "2026-12-07T06:02:43Z",
+     "by": "@leo",
+     "note": "macOS 安装交付｜阶段规划｜展开macOS 安装交付任务 —— Lionel 确认 M5 阶段规划，解锁安装版首次配置和依赖检查。"
+    }
+   ],
+   "awaiting": "@leo",
+   "artifacts": [
+    {
+     "title": "M5 安装交付规划与五项任务验收矩阵",
+     "href": "./validation/m5/plan.md"
+    },
+    {
+     "title": "M1 macOS 临时出包与平台实测",
+     "href": "./validation/m1/macos.md"
+    }
+   ],
+   "verifiedBy": "@leo",
+   "verifiedAt": "2026-12-07T06:02:43Z"
+  },
+  {
+   "id": "macOS 安装交付｜阶段验收｜验收本机功能与交付证据",
+   "maturity": "shaped",
+   "state": "verified",
+   "kind": "交付",
+   "milestone": "M5",
+   "size": "M",
+   "confidence": "高",
+   "deps": [
+    {
+     "id": "macOS 安装交付｜交付清理｜确认正式运行目录和清理记录",
+     "soft": false
+    }
+   ],
+   "criteria": [
+    {
+     "text": "Lionel 根据本机实机记录独立验收 R7，包括启动、配置、三类导入、讨论恢复、检索、归档与 GitHub 回读。",
+     "met": true
+    },
+    {
+     "text": "核对本机运行目录、源码和锁文件哈希，以及清单、清理前后同卷可用空间和仍在用副本的复查安排。",
+     "met": true
+    }
+   ],
+   "stateChangedAt": "2026-12-07T08:55:04Z",
+   "claimedBy": "@codex",
+   "claimedAt": "2026-12-07T07:34:25Z",
+   "activity": [
+    {
+     "at": "2026-12-07T07:34:25Z",
+     "by": "@codex",
+     "note": "macOS 安装交付｜阶段验收｜验收本机功能与交付证据 —— 汇总并交叉核验首版本机功能、正式运行版本及各轮实际清理，准备 Lionel 独立阶段验收。"
+    },
+    {
+     "at": "2026-12-07T07:37:57Z",
+     "by": "@codex",
+     "note": "macOS 安装交付｜阶段验收｜验收本机功能与交付证据 —— R1 至 R7 功能证据、正式工作区与锁文件哈希、GitHub 固定对象和历史清理已复核。类型检查与 12 项测试通过。第 1 条待 Lionel 独立验收确认。"
+    },
+    {
+     "at": "2026-12-07T08:55:04Z",
+     "by": "@leo",
+     "note": "macOS 安装交付｜阶段验收｜验收本机功能与交付证据 —— Lionel 于 2026-12-07 确认桌面端验收通过。验收记录已补入书架首页、标星与删除、侧栏换书、选区标记和历史回读，以及新版正式运行指纹和清理实测。"
+    }
+   ],
+   "awaiting": "@leo",
+   "artifacts": [
+    {
+     "title": "阅读助理首版本机交付验收",
+     "href": "./validation/m5/stage-acceptance.md"
+    },
+    {
+     "title": "M5 版本、性能和 GitHub 回读复核",
+     "href": "./validation/m5/stage-audit.json"
+    },
+    {
+     "title": "新版桌面书架实机截图",
+     "href": "./validation/m5/m5-desktop-bookshelf.png"
+    },
+    {
+     "title": "新版原文标记与讨论历史实机截图",
+     "href": "./validation/m5/m5-desktop-discussion-mark.png"
+    }
+   ],
+   "verifiedBy": "@leo",
+   "verifiedAt": "2026-12-07T08:55:04Z"
+  },
+  {
+   "id": "macOS 安装交付｜阶段验收｜验收正式包哈希清理实测和交付证据",
+   "milestone": "M5",
+   "kind": "交付",
+   "size": "S",
+   "confidence": "中",
+   "maturity": "shaped",
+   "deps": [
+    {
+     "id": "macOS 安装交付｜交付清理｜替换正式包并清理被取代的构建副本",
+     "soft": false
+    }
+   ],
+   "state": "superseded",
+   "criteria": [
+    {
+     "text": "正式 DMG 的路径、版本、字节数、架构、SHA-256 与已通过的候选一致，并保留签名、公证、Gatekeeper 和安装证据。",
+     "met": false
+    },
+    {
+     "text": "从独立实机记录核对首次配置、导入、讨论恢复、授权归档、GitHub 回读和新会话取证均通过 R7。",
+     "met": false
+    },
+    {
+     "text": "复核实际删除项、同卷前后可用空间、按用途留存的最新包及仍在用副本的复查安排。归档版本、哈希、实测记录并交 Lionel 独立验收。",
+     "met": false
+    }
+   ],
+   "artifacts": [
+    {
+     "title": "M5 实施基线与最终验收矩阵",
+     "href": "./validation/m5/plan.md"
+    }
+   ],
+   "activity": [
+    {
+     "at": "2026-12-07T05:56:41Z",
+     "by": "@codex",
+     "note": "macOS 安装交付｜阶段验收｜验收正式包哈希清理实测和交付证据 —— 固定首版出口为已验证的正式包、R7 实机证据和已完成的替换清理。"
+    },
+    {
+     "at": "2026-12-07T06:45:13Z",
+     "by": "@codex",
+     "note": "被 macOS 安装交付｜阶段验收｜验收本机功能与交付证据 取代：采用本机功能、运行版本、数据和实际清理证据作为首版出口。"
+    }
+   ],
+   "stateChangedAt": "2026-12-07T06:45:13Z",
+   "supersededBy": [
+    "macOS 安装交付｜阶段验收｜验收本机功能与交付证据"
+   ]
+  },
+  {
+   "id": "macOS 安装交付｜首次配置｜实现安装版模型配置与依赖检查",
+   "maturity": "shaped",
+   "state": "verified",
+   "kind": "交付",
+   "milestone": "M5",
+   "size": "M",
+   "confidence": "中",
+   "deps": [
+    {
+     "id": "macOS 安装交付｜阶段规划｜展开macOS 安装交付任务",
+     "soft": false
+    }
+   ],
+   "criteria": [
+    {
+     "text": "在应用内可配置模型地址、模型名和密钥，并完成一次实际模型探测。用系统 Keychain 支持的加密持久化，应用退出重开后可调用，界面或诊断只显示配置状态。",
+     "met": true
+    },
+    {
+     "text": "提供 GitHub 私有仓库连接检查和项目列表。复用目标 Mac 的 GitHub CLI 授权，分别注入缺少 CLI 授权、Ollama/BGE-M3 不可用和 dev-brain-rag 不可用，验证状态及可操作的恢复入口或步骤，已有资料可打开。",
+     "met": true
+    },
+    {
+     "text": "验证 Finder 启动的应用能找到目标 Mac 的外部运行依赖，保留开发版的既有配置启动方式。准备用可安装候选复核首次配置、重启和本机数据路径。",
+     "met": true
+    }
+   ],
+   "artifacts": [
+    {
+     "title": "M5 实施基线与验收矩阵",
+     "href": "./validation/m5/plan.md"
+    },
+    {
+     "title": "首次配置复测与验收入口",
+     "href": "./validation/m5/first-run-recheck.md"
+    },
+    {
+     "title": "真实模型重开、GitHub 只读与依赖缺失记录",
+     "href": "./validation/m5/first-run-recheck.json"
+    },
+    {
+     "title": "应用设置与依赖状态截图",
+     "href": "./validation/m5/m5-settings-healthy.png"
+    },
+    {
+     "title": "缺依赖定位和恢复提示截图",
+     "href": "./validation/m5/m5-settings-missing.png"
+    }
+   ],
+   "activity": [
+    {
+     "at": "2026-12-07T05:56:41Z",
+     "by": "@codex",
+     "note": "macOS 安装交付｜首次配置｜实现安装版模型配置与依赖检查 —— 挂载首次配置与依赖验收方法。"
+    },
+    {
+     "at": "2026-12-07T06:02:44Z",
+     "by": "@codex",
+     "note": "macOS 安装交付｜首次配置｜实现安装版模型配置与依赖检查 —— 认领应用内模型配置、安全持久化及 GitHub、Ollama 和项目检索依赖诊断，验证重启和开发配置兼容。"
+    },
+    {
+     "at": "2026-12-07T06:13:24Z",
+     "by": "@codex",
+     "note": "macOS 安装交付｜首次配置｜实现安装版模型配置与依赖检查 —— 实现应用内模型设置、钥匙串支持的加密持久化及 GitHub/Ollama/项目检索检查。Finder 启动隔离桌面真实模型与 GitHub 读取通过，重启沿用设置、缺依赖仍可读、开发配置兼容及退出停止索引均有证据。待 Lionel 验收后解锁正式候选 DMG。"
+    },
+    {
+     "at": "2026-12-07T06:15:36Z",
+     "by": "@leo",
+     "note": "macOS 安装交付｜首次配置｜实现安装版模型配置与依赖检查 —— Lionel 确认首次配置和依赖检查通过，解锁正式候选安装包。"
+    }
+   ],
+   "stateChangedAt": "2026-12-07T06:15:36Z",
+   "claimedBy": "@codex",
+   "claimedAt": "2026-12-07T06:02:44Z",
+   "awaiting": "@leo",
+   "verifiedBy": "@leo",
+   "verifiedAt": "2026-12-07T06:15:36Z"
+  }
+ ],
+ "timeline": [
+  {
+   "at": "2026-12-07",
+   "by": "@leo",
+   "tag": "验收",
+   "kind": "status",
+   "tasks": [
+    "验证关键链路｜验收样本｜建立三类资料与对话基准样本"
+   ],
+   "text": "验证关键链路｜验收样本｜建立三类资料与对话基准样本 —— Lionel 确认三类资料与对话基准样本验收通过"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@leo",
+   "tag": "验收",
+   "kind": "status",
+   "tasks": [
+    "验证关键链路｜知识库同步｜验证固定版本读取和原子提交方案"
+   ],
+   "text": "验证关键链路｜知识库同步｜验证固定版本读取和原子提交方案 —— Lionel 确认 GitHub 固定版本读取与原子提交验证通过"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@leo",
+   "tag": "验收",
+   "kind": "status",
+   "tasks": [
+    "验证关键链路｜macOS 环境｜确定安装平台和依赖交付方式"
+   ],
+   "text": "验证关键链路｜macOS 环境｜确定安装平台和依赖交付方式 —— Lionel 确认 macOS 安装平台与依赖交付方式验收通过"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@leo",
+   "tag": "验收",
+   "kind": "status",
+   "tasks": [
+    "验证关键链路｜导入与定位｜验证正文提取及三类文档的定位方式"
+   ],
+   "text": "验证关键链路｜导入与定位｜验证正文提取及三类文档的定位方式 —— Lionel 确认正文提取及三类文档定位复验通过"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@leo",
+   "tag": "验收",
+   "kind": "status",
+   "tasks": [
+    "验证关键链路｜语义检索｜实测语义召回与项目笔记检索"
+   ],
+   "text": "验证关键链路｜语义检索｜实测语义召回与项目笔记检索 —— Lionel 确认语义召回与项目笔记检索复验通过"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@leo",
+   "tag": "验收",
+   "kind": "status",
+   "tasks": [
+    "验证关键链路｜验收基线｜汇总验证结果并确认首版验收口径"
+   ],
+   "text": "验证关键链路｜验收基线｜汇总验证结果并确认首版验收口径 —— Lionel 确认 M1 首版验收基线通过，解锁 M2 阶段规划"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@leo",
+   "tag": "验收",
+   "kind": "status",
+   "tasks": [
+    "导入与阅读｜阶段规划｜展开导入与阅读任务"
+   ],
+   "text": "导入与阅读｜阶段规划｜展开导入与阅读任务 —— Lionel 确认 M2 阶段规划通过，解锁网页文章和书籍文件"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@leo",
+   "tag": "验收",
+   "kind": "status",
+   "tasks": [
+    "导入与阅读｜网页文章｜实现链接导入和 Agent 正文提取工具"
+   ],
+   "text": "导入与阅读｜网页文章｜实现链接导入和 Agent 正文提取工具 —— Lionel 确认网页导入和正文提取复验通过"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@leo",
+   "tag": "验收",
+   "kind": "status",
+   "tasks": [
+    "导入与阅读｜书籍文件｜导入 TXT 和 PDF 并保留全文与版本"
+   ],
+   "text": "导入与阅读｜书籍文件｜导入 TXT 和 PDF 并保留全文与版本 —— Lionel 确认 TXT 双编码及 PDF 导入复验通过"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@leo",
+   "tag": "验收",
+   "kind": "status",
+   "tasks": [
+    "导入与阅读｜导入入口｜实现应用内网页和文件导入入口"
+   ],
+   "text": "导入与阅读｜导入入口｜实现应用内网页和文件导入入口 —— Lionel 确认桌面导入入口、混合导入、取消和重试验收通过"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@leo",
+   "tag": "验收",
+   "kind": "status",
+   "tasks": [
+    "导入与阅读｜阅读器｜实现书架排版与跨重启定位"
+   ],
+   "text": "导入与阅读｜阅读器｜实现书架排版与跨重启定位 —— Lionel 确认三类资料圈选、版式和跨重启位置恢复验收通过"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@leo",
+   "tag": "验收",
+   "kind": "status",
+   "tasks": [
+    "导入与阅读｜阶段验收｜验收三类资料的导入阅读与恢复"
+   ],
+   "text": "导入与阅读｜阶段验收｜验收三类资料的导入阅读与恢复 —— Lionel 确认 M2 整体验收通过，解锁 M3 阶段规划"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@leo",
+   "tag": "验收",
+   "kind": "status",
+   "tasks": [
+    "讨论与检索｜阶段规划｜展开讨论与检索任务"
+   ],
+   "text": "讨论与检索｜阶段规划｜展开讨论与检索任务 —— Lionel 确认 M3 阶段规划通过，解锁选区讨论和向量索引"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@leo",
+   "tag": "验收",
+   "kind": "status",
+   "tasks": [
+    "讨论与检索｜选区讨论｜实现选区提问和完整流式会话恢复"
+   ],
+   "text": "讨论与检索｜选区讨论｜实现选区提问和完整流式会话恢复 —— Lionel 确认三类圈选讨论、四种中断恢复、重试与旧版原文回查验收通过。"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@leo",
+   "tag": "验收",
+   "kind": "status",
+   "tasks": [
+    "讨论与检索｜向量索引｜建立书架索引并接入项目笔记检索"
+   ],
+   "text": "讨论与检索｜向量索引｜建立书架索引并接入项目笔记检索 —— Lionel 确认书架与项目召回、新旧版索引、过期刷新及固定引用回读验收通过。"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@leo",
+   "tag": "验收",
+   "kind": "status",
+   "tasks": [
+    "讨论与检索｜Agent 取证｜按用户意图选择检索并显示可回查引用"
+   ],
+   "text": "讨论与检索｜Agent 取证｜按用户意图选择检索并显示可回查引用 —— Lionel 确认 Agent 取证验收通过。真实模型七轮复测涵盖篇内、书架与项目笔记的检索范围、9 张引用回查、独立证据和缺证答复，解锁 M3 桌面整体验收。"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@leo",
+   "tag": "验收",
+   "kind": "status",
+   "tasks": [
+    "讨论与检索｜阶段验收｜验收本篇问答跨资料取证与重启恢复"
+   ],
+   "text": "讨论与检索｜阶段验收｜验收本篇问答跨资料取证与重启恢复 —— Lionel 确认 M3 桌面整体验收通过，认可三类选区、真实取证、索引基线、引用回读和中断后恢复，解锁 M4 阶段规划。"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@leo",
+   "tag": "验收",
+   "kind": "status",
+   "tasks": [
+    "授权沉淀与同步｜阶段规划｜展开授权沉淀与同步任务"
+   ],
+   "text": "授权沉淀与同步｜阶段规划｜展开授权沉淀与同步任务 —— Lionel 确认 M4 阶段规划验收通过并授权认领开发，解锁对话授权与文本同步。"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@leo",
+   "tag": "验收",
+   "kind": "status",
+   "tasks": [
+    "授权沉淀与同步｜对话授权｜在对话中征询保存并冻结获批会话范围"
+   ],
+   "text": "授权沉淀与同步｜对话授权｜在对话中征询保存并冻结获批会话范围 —— Lionel 确认对话授权验收通过，接受未批准分流、重启恢复及单次批准冻结范围的证据。"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@leo",
+   "tag": "验收",
+   "kind": "status",
+   "tasks": [
+    "授权沉淀与同步｜文本同步｜同步网页和 PDF 提取全文及原始 TXT"
+   ],
+   "text": "授权沉淀与同步｜文本同步｜同步网页和 PDF 提取全文及原始 TXT —— Lionel 确认文本同步验收通过，接受真实 GitHub 隔离分支的全文、分片、原字节和重试去重证据。"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@leo",
+   "tag": "验收",
+   "kind": "status",
+   "tasks": [
+    "授权沉淀与同步｜项目归档｜提炼观点并写入完整获批讨论与出处"
+   ],
+   "text": "授权沉淀与同步｜项目归档｜提炼观点并写入完整获批讨论与出处 —— Lionel 确认项目归档验收通过，接受获批范围、真实回读、重启与并发证据及受控保护分支流程，解锁 M4 阶段验收。"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@leo",
+   "tag": "验收",
+   "kind": "status",
+   "tasks": [
+    "授权沉淀与同步｜阶段验收｜验收授权分流索引刷新及 GitHub 回读"
+   ],
+   "text": "授权沉淀与同步｜阶段验收｜验收授权分流索引刷新及 GitHub 回读 —— Lionel 确认 M4 整体验收通过，认可三类文本同步、授权分流、失败重试和新会话写后取证，解锁 M5。"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@leo",
+   "tag": "验收",
+   "kind": "status",
+   "tasks": [
+    "macOS 安装交付｜阶段规划｜展开macOS 安装交付任务"
+   ],
+   "text": "macOS 安装交付｜阶段规划｜展开macOS 安装交付任务 —— Lionel 确认 M5 阶段规划，解锁安装版首次配置和依赖检查。"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@leo",
+   "tag": "验收",
+   "kind": "status",
+   "tasks": [
+    "macOS 安装交付｜首次配置｜实现安装版模型配置与依赖检查"
+   ],
+   "text": "macOS 安装交付｜首次配置｜实现安装版模型配置与依赖检查 —— Lionel 确认首次配置和依赖检查通过，解锁正式候选安装包。"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@leo",
+   "tag": "验收",
+   "kind": "status",
+   "tasks": [
+    "macOS 安装交付｜本机启动｜验证目标 Mac 的本机启动和阅读"
+   ],
+   "text": "macOS 安装交付｜本机启动｜验证目标 Mac 的本机启动和阅读 —— Lionel 确认本机启动和阅读验收通过，解锁本机全链路验收。"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@leo",
+   "tag": "验收",
+   "kind": "status",
+   "tasks": [
+    "macOS 安装交付｜实机验收｜执行本机启动到项目观点回查的全流程"
+   ],
+   "text": "macOS 安装交付｜实机验收｜执行本机启动到项目观点回查的全流程 —— Lionel 确认 M5 本机全链路验收通过，解锁正式运行目录和清理记录。"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@leo",
+   "tag": "验收",
+   "kind": "status",
+   "tasks": [
+    "macOS 安装交付｜交付清理｜确认正式运行目录和清理记录"
+   ],
+   "text": "macOS 安装交付｜交付清理｜确认正式运行目录和清理记录 —— Lionel 确认正式运行目录和清理记录验收通过，解锁 M5 阶段验收。"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@leo",
+   "tag": "验收",
+   "kind": "status",
+   "tasks": [
+    "macOS 安装交付｜阶段验收｜验收本机功能与交付证据"
+   ],
+   "text": "macOS 安装交付｜阶段验收｜验收本机功能与交付证据 —— Lionel 于 2026-12-07 确认桌面端验收通过。验收记录已补入书架首页、标星与删除、侧栏换书、选区标记和历史回读，以及新版正式运行指纹和清理实测。"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "认领",
+   "kind": "status",
+   "tasks": [
+    "验证关键链路｜导入与定位｜验证正文提取及三类文档的定位方式"
+   ],
+   "text": "验证关键链路｜导入与定位｜验证正文提取及三类文档的定位方式 —— 认领，使用已验收样本在合入 M4 的实际应用复测"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "认领",
+   "kind": "status",
+   "tasks": [
+    "验证关键链路｜语义检索｜实测语义召回与项目笔记检索"
+   ],
+   "text": "验证关键链路｜语义检索｜实测语义召回与项目笔记检索 —— 认领，复测真实 BGE-M3 排名、项目索引版本和引用回读"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "认领",
+   "kind": "status",
+   "tasks": [
+    "验证关键链路｜验收基线｜汇总验证结果并确认首版验收口径"
+   ],
+   "text": "验证关键链路｜验收基线｜汇总验证结果并确认首版验收口径 —— 认领首版验收基线汇总，核对五项验收证据、R1 至 R7 通过标准和后续决策归属"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "认领",
+   "kind": "status",
+   "tasks": [
+    "导入与阅读｜阶段规划｜展开导入与阅读任务"
+   ],
+   "text": "导入与阅读｜阶段规划｜展开导入与阅读任务 —— 认领 M2 阶段规划，逐项核对现有代码、桌面证据、R1/R2 门槛与待补验场景"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "认领",
+   "kind": "status",
+   "tasks": [
+    "导入与阅读｜网页文章｜实现链接导入和 Agent 正文提取工具"
+   ],
+   "text": "导入与阅读｜网页文章｜实现链接导入和 Agent 正文提取工具 —— 认领并复测真实网页、微信样本及 Agent 回退与失败恢复"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "认领",
+   "kind": "status",
+   "tasks": [
+    "导入与阅读｜书籍文件｜导入 TXT 和 PDF 并保留全文与版本"
+   ],
+   "text": "导入与阅读｜书籍文件｜导入 TXT 和 PDF 并保留全文与版本 —— 认领并复测 TXT 双编码、PDF 按页提取、文件哈希、版本与无文字层失败"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "认领",
+   "kind": "status",
+   "tasks": [
+    "导入与阅读｜导入入口｜实现应用内网页和文件导入入口"
+   ],
+   "text": "导入与阅读｜导入入口｜实现应用内网页和文件导入入口 —— 认领桌面导入入口，复测取消、多文件部分失败、失败后重试及重复导入"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "认领",
+   "kind": "status",
+   "tasks": [
+    "导入与阅读｜阅读器｜实现书架排版与跨重启定位"
+   ],
+   "text": "导入与阅读｜阅读器｜实现书架排版与跨重启定位 —— 认领阅读器，复测三类资料定位、圈选、提问入口及退出重启后的恢复，补齐复杂文字层 PDF"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "认领",
+   "kind": "status",
+   "tasks": [
+    "导入与阅读｜阶段验收｜验收三类资料的导入阅读与恢复"
+   ],
+   "text": "导入与阅读｜阶段验收｜验收三类资料的导入阅读与恢复 —— 认领 M2 整体验收，从桌面复跑三类通过、失败、重试及重启链路，分开记录首次、重复、网页抓取与正文提取耗时"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "认领",
+   "kind": "status",
+   "tasks": [
+    "讨论与检索｜阶段规划｜展开讨论与检索任务"
+   ],
+   "text": "讨论与检索｜阶段规划｜展开讨论与检索任务 —— 认领 M3 阶段规划，核对已合入的选区讨论、书架与项目检索、实测证据及待补验标准"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "认领",
+   "kind": "status",
+   "tasks": [
+    "讨论与检索｜选区讨论｜实现选区提问和完整流式会话恢复"
+   ],
+   "text": "讨论与检索｜选区讨论｜实现选区提问和完整流式会话恢复 —— 认领三类实际选区、受控流式中断与恢复、旧版本和原选区回查复验"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "认领",
+   "kind": "status",
+   "tasks": [
+    "讨论与检索｜向量索引｜建立书架索引并接入项目笔记检索"
+   ],
+   "text": "讨论与检索｜向量索引｜建立书架索引并接入项目笔记检索 —— 认领真实 BGE-M3、过期索引刷新、资料版本及固定提交引用回读复验"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "认领",
+   "kind": "status",
+   "tasks": [
+    "讨论与检索｜Agent 取证｜按用户意图选择检索并显示可回查引用"
+   ],
+   "text": "讨论与检索｜Agent 取证｜按用户意图选择检索并显示可回查引用 —— 认领真实模型桌面链路，逐项复验篇内、书架、项目范围、事实核查、缺证和逐条引文回查。"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "认领",
+   "kind": "status",
+   "tasks": [
+    "讨论与检索｜阶段验收｜验收本篇问答跨资料取证与重启恢复"
+   ],
+   "text": "讨论与检索｜阶段验收｜验收本篇问答跨资料取证与重启恢复 —— 认领 M3 桌面整体验收：在版本固定的隔离应用中串行复跑三类圈选、真实模型取证与引用、取消及异常退出后恢复并续问，汇总已验收的召回率和缺证记录。"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "认领",
+   "kind": "status",
+   "tasks": [
+    "授权沉淀与同步｜阶段规划｜展开授权沉淀与同步任务"
+   ],
+   "text": "授权沉淀与同步｜阶段规划｜展开授权沉淀与同步任务 —— 认领 M4 阶段规划，核对已合入实现、既有正式库验收与隔离实测，明确授权分流、全文同步、归档重试和阶段出口。"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "认领",
+   "kind": "status",
+   "tasks": [
+    "授权沉淀与同步｜对话授权｜在对话中征询保存并冻结获批会话范围"
+   ],
+   "text": "授权沉淀与同步｜对话授权｜在对话中征询保存并冻结获批会话范围 —— 认领桌面对话授权开发，复跑主动提议、手动保存、未批准分支、项目和轮次冻结。"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "认领",
+   "kind": "status",
+   "tasks": [
+    "授权沉淀与同步｜文本同步｜同步网页和 PDF 提取全文及原始 TXT"
+   ],
+   "text": "授权沉淀与同步｜文本同步｜同步网页和 PDF 提取全文及原始 TXT —— 认领文本同步开发，复跑网页、双编码 TXT 与 PDF 的回填和新增同步，并核对分片及固定提交回读。"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "认领",
+   "kind": "status",
+   "tasks": [
+    "授权沉淀与同步｜项目归档｜提炼观点并写入完整获批讨论与出处"
+   ],
+   "text": "授权沉淀与同步｜项目归档｜提炼观点并写入完整获批讨论与出处 —— 认领完整获批讨论与独立观点发布、固定版本回读、发布失败与进程重启、并发冲突、原始出处缺失及保护分支回读。"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "认领",
+   "kind": "status",
+   "tasks": [
+    "授权沉淀与同步｜阶段验收｜验收授权分流索引刷新及 GitHub 回读"
+   ],
+   "text": "授权沉淀与同步｜阶段验收｜验收授权分流索引刷新及 GitHub 回读 —— 认领 M4 整体验收，在同一隔离 macOS 桌面环境连续复跑三类正文同步、拒绝与批准、失败去重、发布后自动刷新及新会话的固定引用回读。"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "认领",
+   "kind": "status",
+   "tasks": [
+    "macOS 安装交付｜阶段规划｜展开macOS 安装交付任务"
+   ],
+   "text": "macOS 安装交付｜阶段规划｜展开macOS 安装交付任务 —— 认领 M5 阶段规划，核对当前桌面实现、首次配置、签名公证、打包依赖、实机验收及正式包替换清理。"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "认领",
+   "kind": "status",
+   "tasks": [
+    "macOS 安装交付｜首次配置｜实现安装版模型配置与依赖检查"
+   ],
+   "text": "macOS 安装交付｜首次配置｜实现安装版模型配置与依赖检查 —— 认领应用内模型配置、安全持久化及 GitHub、Ollama 和项目检索依赖诊断，验证重启和开发配置兼容。"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "认领",
+   "kind": "status",
+   "tasks": [
+    "macOS 安装交付｜安装包｜生成目标 Mac 的正式候选安装包"
+   ],
+   "text": "macOS 安装交付｜安装包｜生成目标 Mac 的正式候选安装包 —— 认领 arm64 候选 DMG，固定源与依赖清单、Developer ID 签名、公证、Gatekeeper 及挂载安装副本验证。"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "认领",
+   "kind": "status",
+   "tasks": [
+    "macOS 安装交付｜本机启动｜验证目标 Mac 的本机启动和阅读"
+   ],
+   "text": "macOS 安装交付｜本机启动｜验证目标 Mac 的本机启动和阅读 —— 验证干净依赖安装、项目目录启动、设置、TXT/PDF 导入与重启恢复，并处理已取代的候选产物。"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "认领",
+   "kind": "status",
+   "tasks": [
+    "macOS 安装交付｜实机验收｜执行本机启动到项目观点回查的全流程"
+   ],
+   "text": "macOS 安装交付｜实机验收｜执行本机启动到项目观点回查的全流程 —— 用本机启动方式复测三类导入、真实模型、跨资料取证、恢复、授权分流和 GitHub 提交回读，以隔离样本记录验收证据。"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "认领",
+   "kind": "status",
+   "tasks": [
+    "macOS 安装交付｜交付清理｜确认正式运行目录和清理记录"
+   ],
+   "text": "macOS 安装交付｜交付清理｜确认正式运行目录和清理记录 —— 核对正式启动路径、源码和依赖锁文件哈希，复查旧包装、临时验证副本、归档和磁盘空间证据。"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "认领",
+   "kind": "status",
+   "tasks": [
+    "macOS 安装交付｜阶段验收｜验收本机功能与交付证据"
+   ],
+   "text": "macOS 安装交付｜阶段验收｜验收本机功能与交付证据 —— 汇总并交叉核验首版本机功能、正式运行版本及各轮实际清理，准备 Lionel 独立阶段验收。"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "背景文档",
+   "kind": "structure",
+   "tasks": [],
+   "text": "背景文档 +M2 导入与阅读实机验收 —— 提供用户动手验收的步骤、已验证结果、截图和耗时"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "背景文档",
+   "kind": "structure",
+   "tasks": [],
+   "text": "背景文档 +M3 选区讨论与检索实机验收 —— 接入从选区到检索、引用与恢复的验收证据"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "背景文档",
+   "kind": "structure",
+   "tasks": [],
+   "text": "背景文档 +M4 授权归档与文本同步验证 —— 增加 M4 开发版验收入口和证据索引"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "背景文档",
+   "kind": "structure",
+   "tasks": [],
+   "text": "背景文档 +M4 阶段规划与验收矩阵 —— 挂载 M4 实现与证据基线、补证安排和阶段出口。"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "背景文档",
+   "kind": "structure",
+   "tasks": [],
+   "text": "背景文档 +M5 安装交付规划与验收矩阵 —— 挂载目标 Mac 基线、配置与构建依赖、正式候选流程及实机清理标准。"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "背景文档",
+   "kind": "structure",
+   "tasks": [],
+   "text": "背景文档 +桌面书架与选区讨论交互设计 —— 接入 Lionel 确认的桌面交互设计，供最终验收对照。"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "登记未知",
+   "kind": "structure",
+   "tasks": [],
+   "text": "U-05 —— 登记现有 20 次样本的口径差异，明确 M2 复测任务"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "登记未知",
+   "kind": "structure",
+   "tasks": [],
+   "text": "U-06 —— 把 M1 留下的复杂版式补验落实到阅读器任务"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "登记未知",
+   "kind": "structure",
+   "tasks": [],
+   "text": "U-07 —— 记录异常恢复及资料更新组合场景的补验归属"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "登记未知",
+   "kind": "structure",
+   "tasks": [],
+   "text": "U-08 —— 安排文档新旧版本及项目索引刷新回读验证"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "登记未知",
+   "kind": "structure",
+   "tasks": [],
+   "text": "U-09 —— 将未批准的各类分支补证归入对话授权任务。"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "登记未知",
+   "kind": "structure",
+   "tasks": [],
+   "text": "U-10 —— 将正式网页和 PDF 固定提交回读及双编码和长文本复测归入文本同步。"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "登记未知",
+   "kind": "structure",
+   "tasks": [],
+   "text": "U-11 —— 将队列恢复、幂等和保护分支流程证据归入项目归档。"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "登记未知",
+   "kind": "structure",
+   "tasks": [],
+   "text": "U-12 —— 登记开发模式与正式安装版之间的首次配置缺口。"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "登记未知",
+   "kind": "structure",
+   "tasks": [],
+   "text": "U-13 —— 已有本机身份和工具探测，正式候选及公证流程仍待执行。"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "未知更新",
+   "kind": "structure",
+   "tasks": [],
+   "text": "U-06 —— 在 M2 阅读器真实桌面中核对带图双栏 PDF，技术未知由代表样本实测回答"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "未知更新",
+   "kind": "structure",
+   "tasks": [],
+   "text": "U-05 —— M2 整体复测已分组验证三类性能门槛"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "未知更新",
+   "kind": "structure",
+   "tasks": [],
+   "text": "U-08 —— 记录书架版本更新、项目索引与固定提交引用复测答案"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "未知更新",
+   "kind": "structure",
+   "tasks": [],
+   "text": "U-07 —— 记录中断恢复、原资料版本与历史选区回查答案"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "未知更新",
+   "kind": "structure",
+   "tasks": [],
+   "text": "U-09 —— 登记三个未批准分支的桌面与重启证据"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "未知更新",
+   "kind": "structure",
+   "tasks": [],
+   "text": "U-10 —— 记录三类文本、双编码与长文本在真实隔离环境的固定版本回读"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "未知更新",
+   "kind": "structure",
+   "tasks": [],
+   "text": "U-11 —— 记录真实队列重启、并发 GitHub 归档与受控保护分支的结果。"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "未知更新",
+   "kind": "structure",
+   "tasks": [],
+   "text": "U-12 —— 记录首次配置的桌面验证，并将正式候选安装后复核归入实机验收。"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "未知更新",
+   "kind": "structure",
+   "tasks": [],
+   "text": "U-13 —— 记录签名、镜像校验和安装证据，等待有效钥匙串配置后提交公证。"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "未知更新",
+   "kind": "structure",
+   "tasks": [],
+   "text": "U-12 —— 将首次配置的实机复测从候选安装版迁移到本机启动路线。"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "未知更新",
+   "kind": "structure",
+   "tasks": [],
+   "text": "U-13 —— 按变更后的交付范围关闭公证关键未知。"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "未知更新",
+   "kind": "structure",
+   "tasks": [],
+   "text": "U-12 —— 本机全链路实测已回答首次配置及重启复用问题，验收结果随同一任务交付。"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "更新",
+   "kind": "structure",
+   "tasks": [
+    "导入与阅读｜阶段验收｜验收三类资料的导入阅读与恢复"
+   ],
+   "text": "导入与阅读｜阶段验收｜验收三类资料的导入阅读与恢复 —— M2 必须从可运行桌面应用的导入入口实测三种资料进书架、打开、选区定位和重启恢复"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "更新",
+   "kind": "status",
+   "tasks": [
+    "导入与阅读｜网页文章｜实现链接导入和 Agent 正文提取工具"
+   ],
+   "text": "导入与阅读｜网页文章｜实现链接导入和 Agent 正文提取工具 —— 桌面实现已通过实测，验收入口、证据和原始耗时已挂载，正式状态沿现有里程碑依赖推进"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "更新",
+   "kind": "status",
+   "tasks": [
+    "导入与阅读｜书籍文件｜导入 TXT 和 PDF 并保留全文与版本"
+   ],
+   "text": "导入与阅读｜书籍文件｜导入 TXT 和 PDF 并保留全文与版本 —— 桌面实现已通过实测，验收入口、证据和原始耗时已挂载，正式状态沿现有里程碑依赖推进"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "更新",
+   "kind": "status",
+   "tasks": [
+    "导入与阅读｜导入入口｜实现应用内网页和文件导入入口"
+   ],
+   "text": "导入与阅读｜导入入口｜实现应用内网页和文件导入入口 —— 桌面实现已通过实测，验收入口、证据和原始耗时已挂载，正式状态沿现有里程碑依赖推进"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "更新",
+   "kind": "status",
+   "tasks": [
+    "导入与阅读｜阅读器｜实现书架排版与跨重启定位"
+   ],
+   "text": "导入与阅读｜阅读器｜实现书架排版与跨重启定位 —— 桌面实现已通过实测，验收入口、证据和原始耗时已挂载，正式状态沿现有里程碑依赖推进"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "更新",
+   "kind": "status",
+   "tasks": [
+    "导入与阅读｜阶段验收｜验收三类资料的导入阅读与恢复"
+   ],
+   "text": "导入与阅读｜阶段验收｜验收三类资料的导入阅读与恢复 —— 桌面实现已通过实测，验收入口、证据和原始耗时已挂载，正式状态沿现有里程碑依赖推进"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "更新",
+   "kind": "status",
+   "tasks": [
+    "导入与阅读｜网页文章｜实现链接导入和 Agent 正文提取工具"
+   ],
+   "text": "导入与阅读｜网页文章｜实现链接导入和 Agent 正文提取工具 —— Lionel 确认微信文章回归通过，导入与阅读实现已合入项目 main"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "更新",
+   "kind": "status",
+   "tasks": [
+    "讨论与检索｜选区讨论｜实现选区提问和完整流式会话恢复"
+   ],
+   "text": "讨论与检索｜选区讨论｜实现选区提问和完整流式会话恢复 —— 已挂桌面实测、真实模型与向量验证、引用回查和恢复证据，独立验收顺序沿用现有依赖"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "更新",
+   "kind": "status",
+   "tasks": [
+    "讨论与检索｜向量索引｜建立书架索引并接入项目笔记检索"
+   ],
+   "text": "讨论与检索｜向量索引｜建立书架索引并接入项目笔记检索 —— 已挂桌面实测、真实模型与向量验证、引用回查和恢复证据，独立验收顺序沿用现有依赖"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "更新",
+   "kind": "status",
+   "tasks": [
+    "讨论与检索｜Agent 取证｜按用户意图选择检索并显示可回查引用"
+   ],
+   "text": "讨论与检索｜Agent 取证｜按用户意图选择检索并显示可回查引用 —— 已挂桌面实测、真实模型与向量验证、引用回查和恢复证据，独立验收顺序沿用现有依赖"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "更新",
+   "kind": "status",
+   "tasks": [
+    "讨论与检索｜阶段验收｜验收本篇问答跨资料取证与重启恢复"
+   ],
+   "text": "讨论与检索｜阶段验收｜验收本篇问答跨资料取证与重启恢复 —— 已挂桌面实测、真实模型与向量验证、引用回查和恢复证据，独立验收顺序沿用现有依赖"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "更新",
+   "kind": "status",
+   "tasks": [
+    "讨论与检索｜阶段验收｜验收本篇问答跨资料取证与重启恢复"
+   ],
+   "text": "讨论与检索｜阶段验收｜验收本篇问答跨资料取证与重启恢复 —— Lionel 授权合入 M3 代码，GitHub main 已回读；蓝图独立验收按现状记录"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "更新",
+   "kind": "status",
+   "tasks": [
+    "授权沉淀与同步｜对话授权｜在对话中征询保存并冻结获批会话范围"
+   ],
+   "text": "授权沉淀与同步｜对话授权｜在对话中征询保存并冻结获批会话范围 —— 挂载桌面提议、拒绝、批准及轮次冻结验证，保留任务原状态"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "更新",
+   "kind": "status",
+   "tasks": [
+    "授权沉淀与同步｜文本同步｜同步网页和 PDF 提取全文及原始 TXT"
+   ],
+   "text": "授权沉淀与同步｜文本同步｜同步网页和 PDF 提取全文及原始 TXT —— 挂载三类文本、原始 TXT 核对和真实 GitHub 分片回读证据，保留任务原状态"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "更新",
+   "kind": "status",
+   "tasks": [
+    "授权沉淀与同步｜项目归档｜提炼观点并写入完整获批讨论与出处"
+   ],
+   "text": "授权沉淀与同步｜项目归档｜提炼观点并写入完整获批讨论与出处 —— 挂载本地实现、真实模型提炼及桌面模拟写入项目验收证据，保留任务原状态"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "更新",
+   "kind": "status",
+   "tasks": [
+    "授权沉淀与同步｜阶段验收｜验收授权分流索引刷新及 GitHub 回读"
+   ],
+   "text": "授权沉淀与同步｜阶段验收｜验收授权分流索引刷新及 GitHub 回读 —— 记录合成数据的分层验证及待完成的正式项目写后回查，保留任务原状态"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "更新",
+   "kind": "status",
+   "tasks": [
+    "授权沉淀与同步｜阶段验收｜验收授权分流索引刷新及 GitHub 回读"
+   ],
+   "text": "授权沉淀与同步｜阶段验收｜验收授权分流索引刷新及 GitHub 回读 —— 正式 dev-brain 主分支回读通过，应用自动重建混合索引，新会话实际命中并引用归档观点；挂载验证证据"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "更新",
+   "kind": "status",
+   "tasks": [
+    "授权沉淀与同步｜阶段验收｜验收授权分流索引刷新及 GitHub 回读"
+   ],
+   "text": "授权沉淀与同步｜阶段验收｜验收授权分流索引刷新及 GitHub 回读 —— Lionel 确认 M4 验证通过并授权合入，GitHub main 已回读 573df47"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "更新",
+   "kind": "structure",
+   "tasks": [
+    "导入与阅读｜网页文章｜实现链接导入和 Agent 正文提取工具"
+   ],
+   "text": "导入与阅读｜网页文章｜实现链接导入和 Agent 正文提取工具 —— 展开 R1 网页任务，保留现有提交与微信回归证据，补齐模型回退和失败恢复验收"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "更新",
+   "kind": "structure",
+   "tasks": [
+    "导入与阅读｜书籍文件｜导入 TXT 和 PDF 并保留全文与版本"
+   ],
+   "text": "导入与阅读｜书籍文件｜导入 TXT 和 PDF 并保留全文与版本 —— 展开 R2 文件任务，落实双编码、PDF 按页全文、原件回读与版本去重"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "更新",
+   "kind": "structure",
+   "tasks": [
+    "导入与阅读｜导入入口｜实现应用内网页和文件导入入口"
+   ],
+   "text": "导入与阅读｜导入入口｜实现应用内网页和文件导入入口 —— 展开应用入口验收，补验混合文件与取消场景，并保留三种实际进入书架的证据"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "更新",
+   "kind": "structure",
+   "tasks": [
+    "导入与阅读｜阅读器｜实现书架排版与跨重启定位"
+   ],
+   "text": "导入与阅读｜阅读器｜实现书架排版与跨重启定位 —— 展开书架与阅读器任务，保留三类定位复验证据，并补验复杂文字层 PDF"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "更新",
+   "kind": "structure",
+   "tasks": [
+    "导入与阅读｜阶段验收｜验收三类资料的导入阅读与恢复"
+   ],
+   "text": "导入与阅读｜阶段验收｜验收三类资料的导入阅读与恢复 —— 展开 M2 阶段出口，沿用已验收的 R1/R2 测试与性能门槛，并注明需保留的实机证据"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "更新",
+   "kind": "structure",
+   "tasks": [
+    "讨论与检索｜选区讨论｜实现选区提问和完整流式会话恢复"
+   ],
+   "text": "讨论与检索｜选区讨论｜实现选区提问和完整流式会话恢复 —— 将 R3 展开为三类选区、已显示回复持久化、异常与重试、原版本回读检查"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "更新",
+   "kind": "structure",
+   "tasks": [
+    "讨论与检索｜向量索引｜建立书架索引并接入项目笔记检索"
+   ],
+   "text": "讨论与检索｜向量索引｜建立书架索引并接入项目笔记检索 —— 将 R4 索引任务展开为样本召回、文档版本、项目索引新鲜度与回读证据"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "更新",
+   "kind": "structure",
+   "tasks": [
+    "讨论与检索｜Agent 取证｜按用户意图选择检索并显示可回查引用"
+   ],
+   "text": "讨论与检索｜Agent 取证｜按用户意图选择检索并显示可回查引用 —— 展开意图、来源、引用回查和事实缺证的正反用例，已有结果保留为复测基线"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "更新",
+   "kind": "structure",
+   "tasks": [
+    "讨论与检索｜阶段验收｜验收本篇问答跨资料取证与重启恢复"
+   ],
+   "text": "讨论与检索｜阶段验收｜验收本篇问答跨资料取证与重启恢复 —— 展开 M3 阶段出口，汇合 R3 流式恢复与 R4 意图取证并保留独立验证标准"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "更新",
+   "kind": "structure",
+   "tasks": [
+    "讨论与检索｜Agent 取证｜按用户意图选择检索并显示可回查引用"
+   ],
+   "text": "讨论与检索｜Agent 取证｜按用户意图选择检索并显示可回查引用 —— 对应 PRD R4 的三类预埋证据，单列跨网页、跨书籍和项目笔记用例"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "更新",
+   "kind": "structure",
+   "tasks": [
+    "授权沉淀与同步｜对话授权｜在对话中征询保存并冻结获批会话范围"
+   ],
+   "text": "授权沉淀与同步｜对话授权｜在对话中征询保存并冻结获批会话范围 —— 展开 R5 对话内提议、未确认分支、批准及快照冻结验收。"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "更新",
+   "kind": "structure",
+   "tasks": [
+    "授权沉淀与同步｜文本同步｜同步网页和 PDF 提取全文及原始 TXT"
+   ],
+   "text": "授权沉淀与同步｜文本同步｜同步网页和 PDF 提取全文及原始 TXT —— 展开 R6 三类文本回填与新增同步、落位、分片还原和防重复验收。"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "更新",
+   "kind": "structure",
+   "tasks": [
+    "授权沉淀与同步｜项目归档｜提炼观点并写入完整获批讨论与出处"
+   ],
+   "text": "授权沉淀与同步｜项目归档｜提炼观点并写入完整获批讨论与出处 —— 展开完整获批讨论和观点、发布失败恢复、并发及保护分支的验收标准。"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "更新",
+   "kind": "structure",
+   "tasks": [
+    "授权沉淀与同步｜阶段验收｜验收授权分流索引刷新及 GitHub 回读"
+   ],
+   "text": "授权沉淀与同步｜阶段验收｜验收授权分流索引刷新及 GitHub 回读 —— 明确阶段出口，将正文同步、讨论授权、归档重试和发布后检索汇为独立验收。"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "更新",
+   "kind": "status",
+   "tasks": [
+    "macOS 安装交付｜首次配置｜实现安装版模型配置与依赖检查"
+   ],
+   "text": "macOS 安装交付｜首次配置｜实现安装版模型配置与依赖检查 —— 挂载首次配置与依赖验收方法。"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "更新",
+   "kind": "structure",
+   "tasks": [
+    "macOS 安装交付｜安装包｜生成目标 Mac 的正式候选安装包"
+   ],
+   "text": "macOS 安装交付｜安装包｜生成目标 Mac 的正式候选安装包 —— 展开候选出包、签名公证、包内容检查与安装启动，并依赖首次配置完成。"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "更新",
+   "kind": "structure",
+   "tasks": [
+    "macOS 安装交付｜实机验收｜执行从安装到项目观点回查的全流程"
+   ],
+   "text": "macOS 安装交付｜实机验收｜执行从安装到项目观点回查的全流程 —— 把目标 Mac 从安装、首次配置到真实归档与索引回查的步骤转为可逐项核对的实机标准。"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "更新",
+   "kind": "structure",
+   "tasks": [
+    "macOS 安装交付｜交付清理｜替换正式包并清理被取代的构建副本"
+   ],
+   "text": "macOS 安装交付｜交付清理｜替换正式包并清理被取代的构建副本 —— 落实先验证再替换、穿透盘点、同轮实际清理、正式哈希与磁盘实测。"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "更新",
+   "kind": "structure",
+   "tasks": [
+    "macOS 安装交付｜阶段验收｜验收正式包哈希清理实测和交付证据"
+   ],
+   "text": "macOS 安装交付｜阶段验收｜验收正式包哈希清理实测和交付证据 —— 固定首版出口为已验证的正式包、R7 实机证据和已完成的替换清理。"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "新增",
+   "kind": "structure",
+   "tasks": [
+    "导入与阅读｜导入入口｜实现应用内网页和文件导入入口"
+   ],
+   "text": "新增 导入与阅读｜导入入口｜实现应用内网页和文件导入入口 —— 把已有 PRD 的网页链接粘贴和 TXT/PDF 文件选择或拖入单列为桌面交付任务"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "新增",
+   "kind": "structure",
+   "tasks": [
+    "macOS 安装交付｜首次配置｜实现安装版模型配置与依赖检查"
+   ],
+   "text": "新增 macOS 安装交付｜首次配置｜实现安装版模型配置与依赖检查 —— 承接 R7 已有首次配置要求，单列模型安全存储、依赖检查及现有工程配置兼容。"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "总览更新",
+   "kind": "structure",
+   "tasks": [],
+   "text": "更新 summary —— 在首页明确当前可操作功能、M1 技术证据、M2 应用内验收及最终交付条件"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "总览更新",
+   "kind": "structure",
+   "tasks": [],
+   "text": "更新 summary —— 更新当前可验收的应用流程及证据入口"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "总览更新",
+   "kind": "structure",
+   "tasks": [],
+   "text": "更新 summary —— 更新现有应用能力和审阅入口"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "总览更新",
+   "kind": "structure",
+   "tasks": [],
+   "text": "更新 summary —— 更新 M3 合入和 M4 开发版验证进展，记录 M1 验收卡点"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "总览更新",
+   "kind": "structure",
+   "tasks": [],
+   "text": "更新 summary —— 同步三项 M1 独立验收与可认领状态，登记 M4 正式库实测闭环"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "总览更新",
+   "kind": "structure",
+   "tasks": [],
+   "text": "更新 summary —— 更新 M4 主分支合入状态及 M1 两项待验收状态"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "总览更新",
+   "kind": "structure",
+   "tasks": [],
+   "text": "更新 summary —— 同步 M1 五项已验收及首版验收基线待验收状态"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "总览更新",
+   "kind": "structure",
+   "tasks": [],
+   "text": "更新 horizon、summary —— 将蓝图展开视野推进至 M2，记录 M1 已验收和 M2 展开后的认领顺序"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "总览更新",
+   "kind": "structure",
+   "tasks": [],
+   "text": "更新 summary —— 同步 M2 规划已验收及网页、书籍两项待验收的状态"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "总览更新",
+   "kind": "structure",
+   "tasks": [],
+   "text": "更新 summary —— 同步 M2 网页和书籍已验收，导入入口与阅读器待验收"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "总览更新",
+   "kind": "structure",
+   "tasks": [],
+   "text": "更新 summary —— 同步 M2 实施项验收通过与整体验收待审状态"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "总览更新",
+   "kind": "structure",
+   "tasks": [],
+   "text": "更新 horizon、summary —— 已登记 M2 通过并将蓝图展开视野推进至 M3"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "总览更新",
+   "kind": "structure",
+   "tasks": [],
+   "text": "更新 summary —— 同步 M3 阶段规划已验收、两项复测待验收及下游依赖"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "总览更新",
+   "kind": "structure",
+   "tasks": [],
+   "text": "更新 summary —— 同步选区讨论和向量索引已验收，Agent 取证复测待验收。"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "总览更新",
+   "kind": "structure",
+   "tasks": [],
+   "text": "更新 summary —— 同步 Agent 取证验收通过及 M3 桌面整体验收已解锁。"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "总览更新",
+   "kind": "structure",
+   "tasks": [],
+   "text": "更新 summary —— 同步 M3 桌面整体验收已完成复测并待 Lionel 独立验收。"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "总览更新",
+   "kind": "structure",
+   "tasks": [],
+   "text": "更新 horizon、summary —— 同步 M3 验收通过和 M4 阶段规划已交付，将视野推进至 M4。"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "总览更新",
+   "kind": "structure",
+   "tasks": [],
+   "text": "更新 summary —— 同步 M4 阶段规划通过、授权和文本同步复测待验收及后续项目归档依赖。"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "总览更新",
+   "kind": "structure",
+   "tasks": [],
+   "text": "更新 summary —— 同步授权和文本已验收、项目归档复测待验收及阶段出口当前状态。"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "总览更新",
+   "kind": "structure",
+   "tasks": [],
+   "text": "更新 summary —— 同步项目归档已验收、M4 整体复测待验收及 M5 阶段规划依赖。"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "总览更新",
+   "kind": "structure",
+   "tasks": [],
+   "text": "更新 horizon、summary —— 同步 M4 整体验收通过并推进至 M5，等待阶段规划独立验收。"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "总览更新",
+   "kind": "structure",
+   "tasks": [],
+   "text": "更新 summary —— 同步 M5 规划通过及首次配置已交付，明确正式候选安装后复核。"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "总览更新",
+   "kind": "structure",
+   "tasks": [],
+   "text": "更新 summary —— 同步首次配置已验收和签名候选的公证卡点。"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "总览更新",
+   "kind": "structure",
+   "tasks": [],
+   "text": "更新 doneWhen、milestones、nonGoals、summary —— 以本机运行更新完工定义及 M5 出口，保留既有阶段和历史任务主键。"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "总览更新",
+   "kind": "structure",
+   "tasks": [],
+   "text": "更新 summary —— 同步本机启动已验收及全链路待验收。"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "总览更新",
+   "kind": "structure",
+   "tasks": [],
+   "text": "更新 summary —— 同步本机全链路已验收和正式运行目录清理复查待验收。"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "总览更新",
+   "kind": "structure",
+   "tasks": [],
+   "text": "更新 summary —— 同步正式运行和清理已验收，首版本机交付等待最终独立确认。"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "总览更新",
+   "kind": "structure",
+   "tasks": [],
+   "text": "更新 status、summary —— 按已确认的本机范围将首版标记为完成。核对 M1 至 M5 的全部有效任务和关键未知。"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "总览更新",
+   "kind": "structure",
+   "tasks": [],
+   "text": "更新 ownerNote —— 记录 Lionel 对桌面端验收结果的确认。"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "受阻",
+   "kind": "status",
+   "tasks": [
+    "macOS 安装交付｜安装包｜生成目标 Mac 的正式候选安装包"
+   ],
+   "text": "macOS 安装交付｜安装包｜生成目标 Mac 的正式候选安装包 —— arm64 DMG 已完成签名、资源与敏感文件检查，挂载复制后设置、TXT 及 PDF 阅读通过。保留唯一签名候选，验证副本已清理。公证配置缺失，Gatekeeper 仍拒绝，保留签名及公证标准待复验。"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "取代",
+   "kind": "replan",
+   "tasks": [
+    "macOS 安装交付｜本机启动｜验证目标 Mac 的本机启动和阅读",
+    "macOS 安装交付｜安装包｜生成目标 Mac 的正式候选安装包"
+   ],
+   "text": "新增 macOS 安装交付｜本机启动｜验证目标 Mac 的本机启动和阅读 —— 按 Lionel 确认的本机运行范围，以项目目录启动验证承接原候选包任务。"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "取代",
+   "kind": "replan",
+   "tasks": [
+    "macOS 安装交付｜实机验收｜执行本机启动到项目观点回查的全流程",
+    "macOS 安装交付｜实机验收｜执行从安装到项目观点回查的全流程"
+   ],
+   "text": "新增 macOS 安装交付｜实机验收｜执行本机启动到项目观点回查的全流程 —— 把全流程实机验收移到本机启动环境，沿用功能和数据验收要求。"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "取代",
+   "kind": "replan",
+   "tasks": [
+    "macOS 安装交付｜交付清理｜确认正式运行目录和清理记录",
+    "macOS 安装交付｜交付清理｜替换正式包并清理被取代的构建副本"
+   ],
+   "text": "新增 macOS 安装交付｜交付清理｜确认正式运行目录和清理记录 —— 对照新的本机运行方式确认长期路径，保留实际清理和空间核对。"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "取代",
+   "kind": "replan",
+   "tasks": [
+    "macOS 安装交付｜阶段验收｜验收本机功能与交付证据",
+    "macOS 安装交付｜阶段验收｜验收正式包哈希清理实测和交付证据"
+   ],
+   "text": "新增 macOS 安装交付｜阶段验收｜验收本机功能与交付证据 —— 采用本机功能、运行版本、数据和实际清理证据作为首版出口。"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@leo",
+   "tag": "决策 DEC-005",
+   "kind": "decision",
+   "id": "DEC-005",
+   "tasks": [
+    "macOS 安装交付｜本机启动｜验证目标 Mac 的本机启动和阅读",
+    "macOS 安装交付｜实机验收｜执行本机启动到项目观点回查的全流程",
+    "macOS 安装交付｜交付清理｜确认正式运行目录和清理记录",
+    "macOS 安装交付｜阶段验收｜验收本机功能与交付证据"
+   ],
+   "text": "首版由 Lionel 在自己的 Mac 上以项目目录启动桌面应用并验收。安装包分发、开发者证书和 Apple 公证不属于本阶段。仍为单用户，保留应用内模型配置和 GitHub 连接。",
+   "supersedes": [
+    "DEC-001"
+   ]
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "交付",
+   "kind": "status",
+   "tasks": [
+    "验证关键链路｜导入与定位｜验证正文提取及三类文档的定位方式"
+   ],
+   "text": "验证关键链路｜导入与定位｜验证正文提取及三类文档的定位方式 —— 已复测网页正文、UTF-8 与 GB18030 等值、PDF 跨行第 2 页定位、重启恢复及失败提示，挂载长文资源和耗时证据，交 Lionel 验收；两项共同验收后可汇总 M1 基线"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "交付",
+   "kind": "status",
+   "tasks": [
+    "验证关键链路｜语义检索｜实测语义召回与项目笔记检索"
+   ],
+   "text": "验证关键链路｜语义检索｜实测语义召回与项目笔记检索 —— 14 道书架和 6 道项目题均在前五命中，两道无答案题均说明缺证，拒绝旧项目索引并刷新到当前版本，19 条引用通过固定版本回读；交 Lionel 验收"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "交付",
+   "kind": "status",
+   "tasks": [
+    "验证关键链路｜验收基线｜汇总验证结果并确认首版验收口径"
+   ],
+   "text": "验证关键链路｜验收基线｜汇总验证结果并确认首版验收口径 —— 交付 M1 首版验收基线。汇总五项已验收结果及证据，对照 PRD R1–R7 明确样本、通过门槛、实测与后续承接任务；请 Lionel 独立验收，验收通过后解锁 M2 阶段规划"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "交付",
+   "kind": "status",
+   "tasks": [
+    "导入与阅读｜阶段规划｜展开导入与阅读任务"
+   ],
+   "text": "导入与阅读｜阶段规划｜展开导入与阅读任务 —— 交付 M2 阶段规划。五个原种子已展开，逐项挂载实测证据和客观验收标准，补验归属及阶段出口已复核。请 Lionel 独立验收后解锁网页和书籍任务"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "交付",
+   "kind": "status",
+   "tasks": [
+    "导入与阅读｜网页文章｜实现链接导入和 Agent 正文提取工具"
+   ],
+   "text": "导入与阅读｜网页文章｜实现链接导入和 Agent 正文提取工具 —— W3C 真实 Agent 导入及原微信文章原文回读已复验，补齐固定布局、重定向、模型 503 回退、网页失败重试和微信验证页的可复核证据，交 Lionel 验收"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "交付",
+   "kind": "status",
+   "tasks": [
+    "导入与阅读｜书籍文件｜导入 TXT 和 PDF 并保留全文与版本"
+   ],
+   "text": "导入与阅读｜书籍文件｜导入 TXT 和 PDF 并保留全文与版本 —— 完成双编码全文等值、PDF 按页回读、原始哈希、两类版本与三个失败场景的复验，交 Lionel 验收"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "交付",
+   "kind": "status",
+   "tasks": [
+    "导入与阅读｜导入入口｜实现应用内网页和文件导入入口"
+   ],
+   "text": "导入与阅读｜导入入口｜实现应用内网页和文件导入入口 —— 桌面复验粘贴、选择和拖放，补齐取消原状态、混合导入部分失败、同路径修复重试及重复导入证据，交 Lionel 验收"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "交付",
+   "kind": "status",
+   "tasks": [
+    "导入与阅读｜阅读器｜实现书架排版与跨重启定位"
+   ],
+   "text": "导入与阅读｜阅读器｜实现书架排版与跨重启定位 —— 复验网页段落、TXT 章节、PDF 跨行圈选至提问入口，真实退出重启后恢复位置及原选区；补齐带图双栏 PDF 样本，交 Lionel 验收"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "交付",
+   "kind": "status",
+   "tasks": [
+    "导入与阅读｜阶段验收｜验收三类资料的导入阅读与恢复"
+   ],
+   "text": "导入与阅读｜阶段验收｜验收三类资料的导入阅读与恢复 —— 完成三类桌面导入、圈选定位、失败恢复及进程重启回查。首次与重复分别完成各格式 20 次，六组 p95 通过，交 Lionel 验收后解锁 M3 阶段规划"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "交付",
+   "kind": "status",
+   "tasks": [
+    "讨论与检索｜阶段规划｜展开讨论与检索任务"
+   ],
+   "text": "讨论与检索｜阶段规划｜展开讨论与检索任务 —— 交付 M3 阶段规划，四个原种子任务已展开并挂载证据，客观标准和两个补验问题已归属。请 Lionel 独立验收后解锁选区讨论与向量索引"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "交付",
+   "kind": "status",
+   "tasks": [
+    "讨论与检索｜向量索引｜建立书架索引并接入项目笔记检索"
+   ],
+   "text": "讨论与检索｜向量索引｜建立书架索引并接入项目笔记检索 —— 真实 BGE-M3 前五召回 20/20（书架 14/14、项目 6/6），合成资料初版及修订版均排第一。旧项目索引拒绝返回旧引用且书架继续工作，101.143 秒后刷新完成，逐条回读 19 条固定提交引用。待 Lionel 验收，与选区讨论同时通过后解锁 Agent 取证。"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "交付",
+   "kind": "status",
+   "tasks": [
+    "讨论与检索｜选区讨论｜实现选区提问和完整流式会话恢复"
+   ],
+   "text": "讨论与检索｜选区讨论｜实现选区提问和完整流式会话恢复 —— 完成网页、TXT、PDF 圈选与追问，验证取消、断流、关窗、强制退出后的部分回复、状态、引用、重试及顺序。验证同名新版与旧讨论归属，模拟定位失效时原引文仍可见。修复 PDF 面板重排覆盖跳页，关窗复跑后两种入口均从第 1 页回到第 2 页。待 Lionel 验收，与向量索引同时通过后解锁 Agent 取证。"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "交付",
+   "kind": "status",
+   "tasks": [
+    "讨论与检索｜Agent 取证｜按用户意图选择检索并显示可回查引用"
+   ],
+   "text": "讨论与检索｜Agent 取证｜按用户意图选择检索并显示可回查引用 —— 真实 deepseek-flash 在同一桌面会话复测七个场景，记录篇内零跨库调用、两类书架检索和项目限定范围，逐条打开 9 张引用并回读固定出处。独立事实命中、相近主体干扰和篇内无答案均实测。本轮修复网页重复标题的定位和缺证引用提示，待 Lionel 验收后解锁 M3 桌面整体验收。"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "交付",
+   "kind": "status",
+   "tasks": [
+    "讨论与检索｜阶段验收｜验收本篇问答跨资料取证与重启恢复"
+   ],
+   "text": "讨论与检索｜阶段验收｜验收本篇问答跨资料取证与重启恢复 —— 完成 M3 桌面整体验收复测，八个真实模型场景和 13 张引用回查通过，重启恢复 7 轮并完成真实重试和续问。汇总书架 14/14 与项目 6/6 的前五召回，保留缺证、索引与版本证据。待 Lionel 独立验收后解锁 M4 阶段规划。"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "交付",
+   "kind": "status",
+   "tasks": [
+    "授权沉淀与同步｜阶段规划｜展开授权沉淀与同步任务"
+   ],
+   "text": "授权沉淀与同步｜阶段规划｜展开授权沉淀与同步任务 —— 完成四个种子任务展开和补证归属，核对现有正式库固定提交与相互链接。Lionel 验收后解锁对话授权及文本同步并行复测。"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "交付",
+   "kind": "status",
+   "tasks": [
+    "授权沉淀与同步｜对话授权｜在对话中征询保存并冻结获批会话范围"
+   ],
+   "text": "授权沉淀与同步｜对话授权｜在对话中征询保存并冻结获批会话范围 —— 独立桌面验证主动提议、手动保存、忽略、收起和拒绝及重启。三条未批准分支提炼、归档任务及写入均为零；重复批准只形成一条已获批范围的归档，后续两轮保留本机。交 Lionel 验收。"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "交付",
+   "kind": "status",
+   "tasks": [
+    "授权沉淀与同步｜文本同步｜同步网页和 PDF 提取全文及原始 TXT"
+   ],
+   "text": "授权沉淀与同步｜文本同步｜同步网页和 PDF 提取全文及原始 TXT —— 真实 GitHub 隔离分支回读 6 份合成资料，验证网页正文和 URL、双编码 TXT、按页 PDF 与长 TXT 四分片重组。已有收件箱回填和项目新增；真实提交后二次回读失败只重试原任务和提交，重复导入无新增记录。临时分支已清理。交 Lionel 验收。"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "交付",
+   "kind": "status",
+   "tasks": [
+    "授权沉淀与同步｜项目归档｜提炼观点并写入完整获批讨论与出处"
+   ],
+   "text": "授权沉淀与同步｜项目归档｜提炼观点并写入完整获批讨论与出处 —— 真实桌面以 DeepSeek 提炼一次，强制退出后沿用原任务并经网络失败重试，GitHub 真实拒绝旧分支头后成功保留并发提交，一次归档准确回读两轮和观点。受控接口完成出处缺失、同名冲突及待合入到主分支回读。待 Lionel 验收后解锁 M4 阶段验收。"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "交付",
+   "kind": "status",
+   "tasks": [
+    "授权沉淀与同步｜阶段验收｜验收授权分流索引刷新及 GitHub 回读"
+   ],
+   "text": "授权沉淀与同步｜阶段验收｜验收授权分流索引刷新及 GitHub 回读 —— 同一桌面版本验证三类四份正文的真实 GitHub 回读、拒绝零归档、批准冻结两轮、一次提炼与同任务回读重试。项目索引自动刷新到归档提交，新会话点击观点固定行号。已复核正式库固定样本、隔离分支已清理，待 Lionel 验收后解锁 M5 阶段规划。"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "交付",
+   "kind": "status",
+   "tasks": [
+    "macOS 安装交付｜阶段规划｜展开macOS 安装交付任务"
+   ],
+   "text": "macOS 安装交付｜阶段规划｜展开macOS 安装交付任务 —— 展开原四个种子任务，单列 R7 首次配置和依赖检查，明确候选签名公证、实机验证、正式替换与同轮清理的顺序。待 Lionel 验收后解锁首次配置。"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "交付",
+   "kind": "status",
+   "tasks": [
+    "macOS 安装交付｜首次配置｜实现安装版模型配置与依赖检查"
+   ],
+   "text": "macOS 安装交付｜首次配置｜实现安装版模型配置与依赖检查 —— 实现应用内模型设置、钥匙串支持的加密持久化及 GitHub/Ollama/项目检索检查。Finder 启动隔离桌面真实模型与 GitHub 读取通过，重启沿用设置、缺依赖仍可读、开发配置兼容及退出停止索引均有证据。待 Lionel 验收后解锁正式候选 DMG。"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "交付",
+   "kind": "status",
+   "tasks": [
+    "macOS 安装交付｜本机启动｜验证目标 Mac 的本机启动和阅读"
+   ],
+   "text": "macOS 安装交付｜本机启动｜验证目标 Mac 的本机启动和阅读 —— 在目标 Mac 隔离环境执行 npm ci 与 npm start，实测设置、TXT 和 PDF 阅读及重启恢复第 2 页，记录源码与锁文件哈希。旧候选 DMG 和复验副本已清理，实测可用空间增加 599187456 字节，等待 Lionel 验收。"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "交付",
+   "kind": "status",
+   "tasks": [
+    "macOS 安装交付｜实机验收｜执行本机启动到项目观点回查的全流程"
+   ],
+   "text": "macOS 安装交付｜实机验收｜执行本机启动到项目观点回查的全流程 —— 本机全链路复测通过。三类导入、真实模型、跨资料引用、重启恢复、拒绝与获批范围以及 GitHub 固定提交回读均有证据。修正项目主页误选元数据的情况，写后新会话可召回观点。等待 Lionel 验收，随后确认正式运行目录和清理记录。"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "交付",
+   "kind": "status",
+   "tasks": [
+    "macOS 安装交付｜交付清理｜确认正式运行目录和清理记录"
+   ],
+   "text": "macOS 安装交付｜交付清理｜确认正式运行目录和清理记录 —— 正式目录 npm start 实机启动和正常退出通过，源码及锁文件指纹与验收版本一致。复查旧签名 DMG 及临时副本已移除，清理 M2 字节码遗留及本轮验证资料，实测增加 7864320 字节。待 Lionel 验收后进入 M5 阶段验收。"
+  },
+  {
+   "at": "2026-12-07",
+   "by": "@codex",
+   "tag": "交付",
+   "kind": "status",
+   "tasks": [
+    "macOS 安装交付｜阶段验收｜验收本机功能与交付证据"
+   ],
+   "text": "macOS 安装交付｜阶段验收｜验收本机功能与交付证据 —— R1 至 R7 功能证据、正式工作区与锁文件哈希、GitHub 固定对象和历史清理已复核。类型检查与 12 项测试通过。第 1 条待 Lionel 独立验收确认。"
+  },
+  {
+   "at": "2026-12-06",
+   "by": "@codex",
+   "tag": "认领",
+   "kind": "status",
+   "tasks": [
+    "验证关键链路｜验收样本｜建立三类资料与对话基准样本"
+   ],
+   "text": "验证关键链路｜验收样本｜建立三类资料与对话基准样本 —— 建立可复验的公开与合成样本，并标注引用和失败用例"
+  },
+  {
+   "at": "2026-12-06",
+   "by": "@codex",
+   "tag": "认领",
+   "kind": "status",
+   "tasks": [
+    "验证关键链路｜知识库同步｜验证固定版本读取和原子提交方案"
+   ],
+   "text": "验证关键链路｜知识库同步｜验证固定版本读取和原子提交方案 —— 固定读取私有知识库，仅用隔离测试 ref 验证写入和并发保护"
+  },
+  {
+   "at": "2026-12-06",
+   "by": "@codex",
+   "tag": "认领",
+   "kind": "status",
+   "tasks": [
+    "验证关键链路｜macOS 环境｜确定安装平台和依赖交付方式"
+   ],
+   "text": "验证关键链路｜macOS 环境｜确定安装平台和依赖交付方式 —— 核对目标 Mac、Electron 运行包及可验证的打包路径"
+  },
+  {
+   "at": "2026-12-06",
+   "by": "@codex",
+   "tag": "背景文档",
+   "kind": "structure",
+   "tasks": [],
+   "text": "背景文档 +阅读助理首版 PRD —— 接入首版范围和验收基线"
+  },
+  {
+   "at": "2026-12-06",
+   "by": "@codex",
+   "tag": "背景文档",
+   "kind": "structure",
+   "tasks": [],
+   "text": "背景文档 +当前工程和启动说明 —— 记录工程原型基线"
+  },
+  {
+   "at": "2026-12-06",
+   "by": "@codex",
+   "tag": "背景文档",
+   "kind": "structure",
+   "tasks": [],
+   "text": "背景文档 +dev-brain 知识库规则固定版本 —— 记录 GitHub 真相源及并发写入规则"
+  },
+  {
+   "at": "2026-12-06",
+   "by": "@codex",
+   "tag": "背景文档",
+   "kind": "structure",
+   "tasks": [],
+   "text": "背景文档 +M1 验证证据和首版验收基线 —— 接入实测记录、限制与首版验收用例表"
+  },
+  {
+   "at": "2026-12-06",
+   "by": "@codex",
+   "tag": "登记未知",
+   "kind": "structure",
+   "tasks": [],
+   "text": "U-01 —— 将实现未知分派给具体验证任务"
+  },
+  {
+   "at": "2026-12-06",
+   "by": "@codex",
+   "tag": "登记未知",
+   "kind": "structure",
+   "tasks": [],
+   "text": "U-02 —— 将实现未知分派给具体验证任务"
+  },
+  {
+   "at": "2026-12-06",
+   "by": "@codex",
+   "tag": "登记未知",
+   "kind": "structure",
+   "tasks": [],
+   "text": "U-03 —— 将实现未知分派给具体验证任务"
+  },
+  {
+   "at": "2026-12-06",
+   "by": "@codex",
+   "tag": "登记未知",
+   "kind": "structure",
+   "tasks": [],
+   "text": "U-04 —— 将实现未知分派给具体验证任务"
+  },
+  {
+   "at": "2026-12-06",
+   "by": "@codex",
+   "tag": "未知更新",
+   "kind": "structure",
+   "tasks": [],
+   "text": "U-01 —— 记录实际导入与定位决策"
+  },
+  {
+   "at": "2026-12-06",
+   "by": "@codex",
+   "tag": "未知更新",
+   "kind": "structure",
+   "tasks": [],
+   "text": "U-03 —— 记录同步链路验证结果"
+  },
+  {
+   "at": "2026-12-06",
+   "by": "@codex",
+   "tag": "未知更新",
+   "kind": "structure",
+   "tasks": [],
+   "text": "U-04 —— 记录当前目标 Mac 与验证路径"
+  },
+  {
+   "at": "2026-12-06",
+   "by": "@codex",
+   "tag": "未知更新",
+   "kind": "structure",
+   "tasks": [],
+   "text": "U-02 —— 登记命中、反例和实际可复用范围"
+  },
+  {
+   "at": "2026-12-06",
+   "by": "@codex",
+   "tag": "更新",
+   "kind": "status",
+   "tasks": [
+    "验证关键链路｜导入与定位｜验证正文提取及三类文档的定位方式"
+   ],
+   "text": "验证关键链路｜导入与定位｜验证正文提取及三类文档的定位方式 —— 预验证已完成。PDF 中文跨行和兼容部首需映射回原坐标。样本正式验收后进入该任务的交付流程"
+  },
+  {
+   "at": "2026-12-06",
+   "by": "@codex",
+   "tag": "更新",
+   "kind": "status",
+   "tasks": [
+    "验证关键链路｜语义检索｜实测语义召回与项目笔记检索"
+   ],
+   "text": "验证关键链路｜语义检索｜实测语义召回与项目笔记检索 —— 预验证完成，BGE-M3 书架八题第一位命中，混合索引 745 段，项目主页广义查询第六；验证了定向补候选和 MCP 证据回读"
+  },
+  {
+   "at": "2026-12-06",
+   "by": "@codex",
+   "tag": "更新",
+   "kind": "status",
+   "tasks": [
+    "验证关键链路｜macOS 环境｜确定安装平台和依赖交付方式"
+   ],
+   "text": "验证关键链路｜macOS 环境｜确定安装平台和依赖交付方式 —— 临时 DMG 已卸载，应用副本、模型索引及验证缓存已清理，卷可用空间实测增加约 1.82 GiB"
+  },
+  {
+   "at": "2026-12-06",
+   "by": "@codex",
+   "tag": "更新",
+   "kind": "status",
+   "tasks": [
+    "验证关键链路｜验收基线｜汇总验证结果并确认首版验收口径"
+   ],
+   "text": "验证关键链路｜验收基线｜汇总验证结果并确认首版验收口径 —— 六项证据汇总及可判定验收口径已整理完毕；该任务等待上游独立验收"
+  },
+  {
+   "at": "2026-12-06",
+   "by": "@codex",
+   "tag": "新增里程碑",
+   "kind": "structure",
+   "tasks": [],
+   "text": "按输入验证、阅读、讨论、知识库归档和安装交付建立五个验收关口"
+  },
+  {
+   "at": "2026-12-06",
+   "by": "@codex",
+   "tag": "新增 26 项",
+   "kind": "structure",
+   "tasks": [
+    "验证关键链路｜验收样本｜建立三类资料与对话基准样本",
+    "验证关键链路｜导入与定位｜验证正文提取及三类文档的定位方式",
+    "验证关键链路｜语义检索｜实测语义召回与项目笔记检索",
+    "验证关键链路｜知识库同步｜验证固定版本读取和原子提交方案",
+    "验证关键链路｜macOS 环境｜确定安装平台和依赖交付方式",
+    "验证关键链路｜验收基线｜汇总验证结果并确认首版验收口径",
+    "导入与阅读｜阶段规划｜展开导入与阅读任务",
+    "导入与阅读｜网页文章｜实现链接导入和 Agent 正文提取工具",
+    "导入与阅读｜书籍文件｜导入 TXT 和 PDF 并保留全文与版本",
+    "导入与阅读｜阅读器｜实现书架排版与跨重启定位",
+    "导入与阅读｜阶段验收｜验收三类资料的导入阅读与恢复",
+    "讨论与检索｜阶段规划｜展开讨论与检索任务",
+    "讨论与检索｜选区讨论｜实现选区提问和完整流式会话恢复",
+    "讨论与检索｜向量索引｜建立书架索引并接入项目笔记检索",
+    "讨论与检索｜Agent 取证｜按用户意图选择检索并显示可回查引用",
+    "讨论与检索｜阶段验收｜验收本篇问答跨资料取证与重启恢复",
+    "授权沉淀与同步｜阶段规划｜展开授权沉淀与同步任务",
+    "授权沉淀与同步｜文本同步｜同步网页和 PDF 提取全文及原始 TXT",
+    "授权沉淀与同步｜对话授权｜在对话中征询保存并冻结获批会话范围",
+    "授权沉淀与同步｜项目归档｜提炼观点并写入完整获批讨论与出处",
+    "授权沉淀与同步｜阶段验收｜验收授权分流索引刷新及 GitHub 回读",
+    "macOS 安装交付｜阶段规划｜展开macOS 安装交付任务",
+    "macOS 安装交付｜安装包｜生成目标 Mac 的正式候选安装包",
+    "macOS 安装交付｜实机验收｜执行从安装到项目观点回查的全流程",
+    "macOS 安装交付｜交付清理｜替换正式包并清理被取代的构建副本",
+    "macOS 安装交付｜阶段验收｜验收正式包哈希清理实测和交付证据"
+   ],
+   "text": "新增 验证关键链路｜验收样本｜建立三类资料与对话基准样本、验证关键链路｜导入与定位｜验证正文提取及三类文档的定位方式、验证关键链路｜语义检索｜实测语义召回与项目笔记检索、验证关键链路｜知识库同步｜验证固定版本读取和原子提交方案、验证关键链路｜macOS 环境｜确定安装平台和依赖交付方式、验证关键链路｜验收基线｜汇总验证结果并确认首版验收口径、导入与阅读｜阶段规划｜展开导入与阅读任务、导入与阅读｜网页文章｜实现链接导入和 Agent 正文提取工具、导入与阅读｜书籍文件｜导入 TXT 和 PDF 并保留全文与版本、导入与阅读｜阅读器｜实现书架排版与跨重启定位、导入与阅读｜阶段验收｜验收三类资料的导入阅读与恢复、讨论与检索｜阶段规划｜展开讨论与检索任务、讨论与检索｜选区讨论｜实现选区提问和完整流式会话恢复、讨论与检索｜向量索引｜建立书架索引并接入项目笔记检索、讨论与检索｜Agent 取证｜按用户意图选择检索并显示可回查引用、讨论与检索｜阶段验收｜验收本篇问答跨资料取证与重启恢复、授权沉淀与同步｜阶段规划｜展开授权沉淀与同步任务、授权沉淀与同步｜文本同步｜同步网页和 PDF 提取全文及原始 TXT、授权沉淀与同步｜对话授权｜在对话中征询保存并冻结获批会话范围、授权沉淀与同步｜项目归档｜提炼观点并写入完整获批讨论与出处、授权沉淀与同步｜阶段验收｜验收授权分流索引刷新及 GitHub 回读、macOS 安装交付｜阶段规划｜展开macOS 安装交付任务、macOS 安装交付｜安装包｜生成目标 Mac 的正式候选安装包、macOS 安装交付｜实机验收｜执行从安装到项目观点回查的全流程、macOS 安装交付｜交付清理｜替换正式包并清理被取代的构建副本、macOS 安装交付｜阶段验收｜验收正式包哈希清理实测和交付证据 —— 展开 M1 验证任务，并登记其余四阶段的交付种子与展开依赖"
+  },
+  {
+   "at": "2026-12-06",
+   "by": "@codex",
+   "tag": "总览更新",
+   "kind": "structure",
+   "tasks": [],
+   "text": "更新 doneWhen、goals、nonGoals、summary —— 根据 Lionel 确认的首版能力、授权和同步要求建立主线"
+  },
+  {
+   "at": "2026-12-06",
+   "by": "@codex",
+   "tag": "总览更新",
+   "kind": "structure",
+   "tasks": [],
+   "text": "更新 status —— 通过蓝图协议和必读链接核验，首批验证任务可认领"
+  },
+  {
+   "at": "2026-12-06",
+   "by": "@codex",
+   "tag": "决策 DEC-004",
+   "kind": "decision",
+   "id": "DEC-004",
+   "tasks": [
+    "验证关键链路｜知识库同步｜验证固定版本读取和原子提交方案",
+    "授权沉淀与同步｜文本同步｜同步网页和 PDF 提取全文及原始 TXT",
+    "授权沉淀与同步｜项目归档｜提炼观点并写入完整获批讨论与出处",
+    "授权沉淀与同步｜阶段验收｜验收授权分流索引刷新及 GitHub 回读"
+   ],
+   "text": "GitHub 同步导入资料的全文，包含原始 TXT。获批讨论和观点归入相关项目，发布以 main 回读为准。"
+  },
+  {
+   "at": "2026-12-06",
+   "by": "@codex",
+   "tag": "决策 DEC-003",
+   "kind": "decision",
+   "id": "DEC-003",
+   "tasks": [
+    "验证关键链路｜语义检索｜实测语义召回与项目笔记检索",
+    "讨论与检索｜向量索引｜建立书架索引并接入项目笔记检索",
+    "讨论与检索｜Agent 取证｜按用户意图选择检索并显示可回查引用"
+   ],
+   "text": "公开资料和私有资料都可发送给用户配置的模型。Agent 按问题决定是否检索其他资料，并保留可回查证据。"
+  },
+  {
+   "at": "2026-12-06",
+   "by": "@codex",
+   "tag": "决策 DEC-002",
+   "kind": "decision",
+   "id": "DEC-002",
+   "tasks": [
+    "讨论与检索｜选区讨论｜实现选区提问和完整流式会话恢复",
+    "授权沉淀与同步｜对话授权｜在对话中征询保存并冻结获批会话范围",
+    "授权沉淀与同步｜项目归档｜提炼观点并写入完整获批讨论与出处"
+   ],
+   "text": "完整讨论随时保存。Agent 可在当前讨论中发起保存请求，用户授权之后才开始提炼和归档该次观点。"
+  },
+  {
+   "at": "2026-12-06",
+   "by": "@codex",
+   "tag": "决策 DEC-001",
+   "kind": "decision",
+   "id": "DEC-001",
+   "tasks": [
+    "验证关键链路｜macOS 环境｜确定安装平台和依赖交付方式",
+    "macOS 安装交付｜安装包｜生成目标 Mac 的正式候选安装包",
+    "macOS 安装交付｜实机验收｜执行从安装到项目观点回查的全流程"
+   ],
+   "text": "首版由 Lionel 单用户在 macOS 安装包中验收。配置外部模型和 GitHub 连接，应用无需账户体系。"
+  },
+  {
+   "at": "2026-12-06",
+   "by": "@codex",
+   "tag": "交付",
+   "kind": "status",
+   "tasks": [
+    "验证关键链路｜验收样本｜建立三类资料与对话基准样本"
+   ],
+   "text": "验证关键链路｜验收样本｜建立三类资料与对话基准样本 —— 公开网页、合成网页、双编码 TXT、两页文字层 PDF 及失败样本已登记，预期选区和跨资料问题可复核"
+  },
+  {
+   "at": "2026-12-06",
+   "by": "@codex",
+   "tag": "交付",
+   "kind": "status",
+   "tasks": [
+    "验证关键链路｜知识库同步｜验证固定版本读取和原子提交方案"
+   ],
+   "text": "验证关键链路｜知识库同步｜验证固定版本读取和原子提交方案 —— 隔离分支通过原子提交、旧头冲突拒绝、固定版本回读和 TXT 分片重建，临时分支已删除"
+  },
+  {
+   "at": "2026-12-06",
+   "by": "@codex",
+   "tag": "交付",
+   "kind": "status",
+   "tasks": [
+    "验证关键链路｜macOS 环境｜确定安装平台和依赖交付方式"
+   ],
+   "text": "验证关键链路｜macOS 环境｜确定安装平台和依赖交付方式 —— M1 Mac mini 上制作并挂载 arm64 临时 DMG，从独立暂存安装副本打开现有原型，固化正式应用安装验收路径"
+  }
+ ],
+ "docs": [
+  {
+   "title": "阅读助理首版 PRD",
+   "href": "./reading-assistant-prd.md",
+   "role": "定义",
+   "must": true
+  },
+  {
+   "title": "当前工程和启动说明",
+   "href": "../README.md",
+   "role": "背景"
+  },
+  {
+   "title": "dev-brain 知识库规则固定版本",
+   "href": "https://github.com/LionelHao/dev-brain/blob/53cb0d8d60b835b6c22435bc0ebbef70e90d8fbc/AGENTS.md",
+   "role": "依赖"
+  },
+  {
+   "title": "M1 验证证据和首版验收基线",
+   "href": "./validation/m1/README.md",
+   "role": "数据"
+  },
+  {
+   "title": "M2 导入与阅读实机验收",
+   "href": "./validation/m2/README.md",
+   "role": "数据"
+  },
+  {
+   "title": "M3 选区讨论与检索实机验收",
+   "href": "./validation/m3/README.md",
+   "role": "数据"
+  },
+  {
+   "title": "M4 授权归档与文本同步验证",
+   "href": "./validation/m4/README.md",
+   "role": "数据"
+  },
+  {
+   "title": "M4 阶段规划与验收矩阵",
+   "href": "./validation/m4/plan.md",
+   "role": "设计"
+  },
+  {
+   "title": "M5 安装交付规划与验收矩阵",
+   "href": "./validation/m5/plan.md",
+   "role": "设计"
+  },
+  {
+   "title": "桌面书架与选区讨论交互设计",
+   "href": "./design/reading-workspace-interaction.md",
+   "role": "设计"
+  }
+ ]
+}
+</script>
+
+<div style="max-width:1360px;margin:0 auto;padding:40px 32px 120px"><div id="gbp-root"></div>
+<footer style="margin-top:70px;padding-top:22px;border-top:1px solid var(--line);
+ font-size:12px;color:var(--ink3);line-height:1.9">
+GBP-HTML v2.0 · 本文件是自包含的单文件蓝图：数据在 <code>#gbp-data</code>，视图全部由页内渲染器现算。<br>
+<b>文档维护宪法：</b>任何触及任务的文档修改，都必须在同一次写入中向「决策与变更时间线」追加一条。
+没有时间线条目的任务变更是非法写入。<br>
+校验与写入请用 <code>gbp.py check / sync / log</code>，不要手改派生区域。
+</footer></div>
+
+<script>
+/* ===== GBP-HTML v2.0 渲染器 =====
+   唯一真相源是页面里 id="gbp-data" 的 JSON 数据块。
+   本文件不存任何状态，所有视图（完成度 / 可认领 / 当前责任人 / 卡点榜 / 健康信号 / 依赖图）
+   都是从 tasks[] 现算的。改数据不改这里。 */
+(function () {
+  var D = JSON.parse(document.getElementById('gbp-data').textContent);
+  var TERM = { verified: 1, dropped: 1, superseded: 1 };
+  var SOFT_OK = { claimed: 1, blocked: 1, delivered: 1, verified: 1 };
+  var ZH = { verified: '已验收', delivered: '待验收', claimed: '进行中', blocked: '受阻',
+             todo: '待认领', dropped: '已放弃', superseded: '已取代' };
+  var C = { verified: '#2d6a4f', delivered: '#b45309', claimed: '#1e4fa3', blocked: '#b3261e',
+            todo: '#6b6459', dropped: '#9c958a', superseded: '#6d5b9e' };
+  var BG = { verified: '#e8f2ed', delivered: '#fdf3e3', claimed: '#e9eff9', blocked: '#fceceb',
+             todo: '#f0ede8', dropped: '#f4f2ee', superseded: '#efebf7' };
+  var TH = D.thresholds || { claimed: 7, delivered: 7, blocked: 10 };
+  var SIZE_UNIT = { S: 1, M: 2, L: 4, XL: 8 };
+  var NOW = new Date(D.updated);
+  var T = {}, byId = {};
+  D.tasks.forEach(function (t) { T[t.id] = t; });
+  (D.actors || []).forEach(function (a) { byId[a.id] = a; });
+  var esc = function (s) { return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); };
+  function taskParts(x) {
+    var id = typeof x === 'string' ? x : x.id;
+    var p = String(id || '').split('｜');
+    return p.length === 3 ? p : null;
+  }
+  function taskSpecific(x) {
+    var p = taskParts(x);
+    return p ? p[2] : ((typeof x === 'string' ? (T[x] && T[x].title) : x.title) || (typeof x === 'string' ? x : x.id));
+  }
+  function taskCompact(x) {
+    var p = taskParts(x);
+    return p ? p[1] + '｜' + p[2] : (typeof x === 'string' ? x : x.id);
+  }
+  function taskFull(x) {
+    if (taskParts(x)) return typeof x === 'string' ? x : x.id;
+    return (typeof x === 'string' ? x : x.id) + ((typeof x === 'string' ? (T[x] && T[x].title) : x.title) ? ' · ' + taskSpecific(x) : '');
+  }
+  function taskAnchor(id) { return 'task-' + encodeURIComponent(id).replace(/%/g, '_'); }
+  function taskHref(id) { return '#' + taskAnchor(id); }
+  // esc() 转义一切是正确的安全默认，不改；只在 mdb() 上开一条受限的链接语法。
+  // 白名单：只认相对路径与 http(s)://，javascript:/data: 这类不匹配正则即降级为纯文本。
+  var mdb = function (s) {
+    return esc(s)
+      .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
+      .replace(/\[([^\]]+)\]\(((?:\.{1,2}\/|\/(?!\/))[^)\s]*|[\w.\-]+\.\w+|https?:\/\/[^)\s]+)\)/g,
+               function (m, txt, href) { return '<a href="' + href.replace(/&amp;/g, '&') + '">' + txt + '</a>'; });
+  };
+
+  /* ---------- 派生 ---------- */
+  var rev = {};
+  D.tasks.forEach(function (t) {
+    (t.deps || []).forEach(function (d) { (rev[d.id] = rev[d.id] || []).push(t.id); });
+  });
+  function unmet(t) {
+    return (t.deps || []).filter(function (d) {
+      var s = T[d.id] && T[d.id].state;
+      return d.soft ? !SOFT_OK[s] : s !== 'verified';
+    }).map(function (d) { return d.id; });
+  }
+  function isReady(t) { return t.maturity === 'shaped' && t.state === 'todo' && !unmet(t).length; }
+  function holder(t) {                                   // §10.2 当前责任人
+    if (TERM[t.state]) return null;
+    if (t.state === 'claimed') return t.claimedBy || null;
+    if (t.state === 'blocked') { var m = (t.blockedReason || '').match(/@[\w-]+/); return m ? m[0] : null; }
+    if (t.state === 'delivered') return t.awaiting || null;
+    return isReady(t) ? '__pool__' : null;               // not-ready / seed 不单独计入待办
+  }
+  function transDown(id) {
+    var out = {}, st = (rev[id] || []).slice();
+    while (st.length) { var c = st.pop(); if (!out[c]) { out[c] = 1; st = st.concat(rev[c] || []); } }
+    return Object.keys(out);
+  }
+  function lastAct(t) { var a = t.activity || []; return a.length ? a[a.length - 1] : null; }
+  function days(ts) { return ts ? Math.max(0, Math.round((NOW - new Date(ts)) / 864e5)) : null; }
+  // 停滞 = 距最后一次「状态变更」；不用最后活动，否则一条复核记录就能把告警清零
+  function staleDays(t) {
+    var a = (t.activity || [])[0];
+    return days(t.stateChangedAt || t.claimedAt || (a && a.at));
+  }
+  function freshDays(t) { var a = lastAct(t); return a ? days(a.at) : null; }
+  function overdue(t) { var d = staleDays(t); return d != null && TH[t.state] != null && d > TH[t.state]; }
+  function waitingOn(t, seen) {
+    seen = seen || {}; var out = {};
+    unmet(t).forEach(function (id) {
+      var h = holder(T[id]);
+      if (h && h !== '__pool__') out[h] = 1;
+      else if (!seen[id]) { seen[id] = 1; waitingOn(T[id], seen).forEach(function (x) { out[x] = 1; }); }
+    });
+    return Object.keys(out);
+  }
+  var shaped = D.tasks.filter(function (t) { return t.maturity === 'shaped'; });
+  var seeds = D.tasks.filter(function (t) { return t.maturity === 'seed'; });
+  var cnt = {}; Object.keys(ZH).forEach(function (k) { cnt[k] = 0; });
+  shaped.forEach(function (t) { cnt[t.state]++; });
+  var denom = shaped.length - cnt.dropped - cnt.superseded;
+  var pct = denom ? Math.round(100 * cnt.verified / denom) : 0;
+  var readyList = D.tasks.filter(isReady);
+
+  /* ---------- 小部件 ---------- */
+  function avatar(id, sz) {
+    var a = byId[id] || { initials: (id || '?').slice(1, 3).toUpperCase(), color: '#8a837a', kind: 'human' };
+    sz = sz || 22;
+    return '<span title="' + esc(id) + '" style="display:inline-flex;align-items:center;justify-content:center;'
+      + 'width:' + sz + 'px;height:' + sz + 'px;border-radius:' + (a.kind === 'agent' ? '6px' : '50%')
+      + ';background:' + a.color + ';color:#fff;font-size:' + Math.round(sz * .43) + 'px;font-weight:700;'
+      + 'flex-shrink:0;letter-spacing:-.02em">' + esc(a.initials) + '</span>';
+  }
+  function who(id, sz) {
+    if (!id) return '<span style="color:var(--ink3)">—</span>';
+    return '<span style="display:inline-flex;align-items:center;gap:5px;font-size:12.5px;color:var(--ink2)">'
+      + avatar(id, sz || 20) + esc(id) + '</span>';
+  }
+  function pill(s, extra) {
+    return '<span style="display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:600;'
+      + 'padding:2px 9px;border-radius:20px;white-space:nowrap;color:' + C[s] + ';background:' + BG[s] + ';'
+      + (extra || '') + '"><i style="width:5px;height:5px;border-radius:50%;background:currentColor"></i>'
+      + ZH[s] + '</span>';
+  }
+  function readyBadge() {
+    return '<span style="display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:700;'
+      + 'padding:2px 9px;border-radius:20px;color:#fff;background:#2d6a4f;animation:gbp-pulse 2.4s infinite">✦ 可认领</span>';
+  }
+  var $ = function (h) { var d = document.createElement('div'); d.innerHTML = h; return d.firstElementChild; };
+  var CARD = 'background:var(--surface);border:1px solid var(--line);border-radius:12px;';
+  var H2 = 'font-family:var(--serif);font-size:19px;margin:0;font-weight:600;';
+
+  /* ================= C-0A 这是什么 · 上下文前置 =================
+     第一次打开的人/Agent 先要知道「整件事是干什么的」，才谈得上看进度和卡点。
+     早期版本把目标折叠在文档最底部，接入方反馈"进来一脸懵"——这是信息层级错了。 */
+  function hero() {
+    var ul = function (a, color) {
+      return '<ul style="margin:0;padding-left:17px;font-size:13px;line-height:1.75;color:var(--ink2)">'
+        + (a || []).map(function (x) { return '<li style="margin-bottom:5px">' + mdb(x) + '</li>'; }).join('')
+        + '</ul>';
+    };
+    var col = function (title, items, color) {
+      if (!(items || []).length) return '';
+      return '<div><div style="font-size:11.5px;font-weight:700;letter-spacing:.08em;'
+        + 'color:' + color + ';margin-bottom:9px">' + title + '</div>' + ul(items) + '</div>';
+    };
+    // 里程碑路线：一眼看主线
+    var msDone = {}, msCur = D.horizon;
+    D.milestones.forEach(function (m) {
+      var L = D.tasks.filter(function (t) { return t.milestone === m.id && t.maturity === 'shaped'; });
+      var v = L.filter(function (t) { return t.state === 'verified'; }).length;
+      var d = L.filter(function (t) { return !TERM[t.state] || t.state === 'verified'; }).length;
+      msDone[m.id] = { pct: d ? Math.round(100 * v / d) : 0, n: L.length,
+                       seeds: D.tasks.filter(function (t) { return t.milestone === m.id && t.maturity === 'seed'; }).length };
+    });
+    var curIdx = D.milestones.map(function (m) { return m.id; }).indexOf(msCur);
+    var route = D.milestones.map(function (m, i) {
+      var st = i < curIdx ? 'done' : (i === curIdx ? 'cur' : 'future');
+      var mark = st === 'done' ? '✓' : (st === 'cur' ? '●' : '○');
+      var c = st === 'done' ? C.verified : (st === 'cur' ? C.claimed : 'var(--ink3)');
+      return '<div style="flex:1;min-width:150px;position:relative;padding:0 4px">'
+        + '<div style="display:flex;align-items:center;gap:7px;margin-bottom:5px">'
+        + '<span style="width:19px;height:19px;border-radius:50%;flex-shrink:0;display:flex;'
+        + 'align-items:center;justify-content:center;font-size:11px;font-weight:700;'
+        + (st === 'future' ? 'border:1.5px dashed var(--line2);color:var(--ink3)'
+                           : 'background:' + c + ';color:#fff') + '">' + mark + '</span>'
+        + '<b style="font-size:13px;' + (st === 'future' ? 'color:var(--ink3)' : '') + '">' + esc(m.id) + '</b>'
+        + '<span style="font-size:12.5px;' + (st === 'future' ? 'color:var(--ink3)' : 'color:var(--ink2)')
+        + '">' + esc(m.name) + '</span>'
+        + (st !== 'future' ? '<span style="font-family:var(--mono);font-size:10.5px;color:var(--ink3);'
+            + 'margin-left:auto">' + msDone[m.id].pct + '%</span>' : '')
+        + '</div>'
+        + '<div style="font-size:11.5px;color:var(--ink3);line-height:1.6;padding-left:26px">'
+        + esc((m.exit || '').slice(0, 60)) + ((m.exit || '').length > 60 ? '…' : '') + '</div>'
+        + (msDone[m.id].seeds ? '<div style="font-size:10.5px;color:var(--ink3);padding-left:26px;'
+            + 'margin-top:3px;font-style:italic">' + msDone[m.id].seeds + ' 个 seed 未展开</div>' : '')
+        + '</div>';
+    }).join('<div style="align-self:flex-start;margin-top:9px;color:var(--line2);flex-shrink:0">→</div>');
+
+    return $('<section style="' + CARD + 'padding:24px 26px 20px;margin-bottom:20px">'
+      + '<div style="display:flex;align-items:baseline;justify-content:space-between;margin-bottom:14px">'
+      + '<h2 style="' + H2 + '">这是什么</h2>'
+      + '<span style="font-size:11.5px;color:var(--ink3)">第一次打开？先读这一屏</span></div>'
+      + (D.summary ? '<div style="font-size:15px;line-height:1.85;color:var(--ink);'
+          + 'padding-left:14px;border-left:3px solid #c2410c;margin-bottom:20px;white-space:pre-wrap">'
+          + mdb(D.summary) + '</div>'
+        : '<div style="font-size:13px;color:#b3261e;margin-bottom:16px">'
+          + '⚠ 缺 <code>summary</code>——没有一段话讲清这是什么，进来的人只能自己拼</div>')
+      + '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:22px;'
+      + 'padding-bottom:18px;border-bottom:1px solid var(--line);margin-bottom:16px">'
+      + col('目标', D.goals, 'var(--ink3)')
+      + col('非目标 · 防跑偏', D.nonGoals, '#b3261e')
+      + col('完成的定义', D.doneWhen, C.verified)
+      + '</div>'
+      + '<div style="font-size:11.5px;font-weight:700;letter-spacing:.08em;color:var(--ink3);'
+      + 'margin-bottom:11px">主线 · ' + D.milestones.length + ' 个里程碑</div>'
+      + '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:flex-start">' + route + '</div>'
+      + '</section>');
+  }
+
+  /* ================= C-0B 我是谁 · 个人视图 =================
+     几十上百个任务时，"跟我有关的是哪些"是最高频的问题。身份存 URL hash，可分享。 */
+  var ME = (location.hash.match(/me=(@[\w-]+)/) || [])[1] || null;
+  function mine() {
+    var people = [];
+    (D.actors || []).forEach(function (a) { people.push(a.id); });
+    D.tasks.forEach(function (t) {
+      var h = holder(t);
+      if (h && h !== '__pool__' && people.indexOf(h) < 0) people.push(h);
+    });
+    if (!people.length) return null;
+    var chips = people.map(function (p) {
+      var n = D.tasks.filter(function (t) { return holder(t) === p; }).length;
+      var hot = D.tasks.some(function (t) { return holder(t) === p && overdue(t); });
+      var on = ME === p;
+      return '<button data-me="' + esc(p) + '" style="display:inline-flex;align-items:center;gap:6px;'
+        + 'font-size:12.5px;padding:5px 12px;border-radius:20px;cursor:pointer;font-family:inherit;'
+        + 'border:1px solid ' + (on ? 'var(--ink)' : (hot ? '#f0cfcc' : 'var(--line2)')) + ';'
+        + 'background:' + (on ? 'var(--ink)' : (hot ? '#fefaf9' : 'var(--surface)')) + ';'
+        + 'color:' + (on ? '#fff' : 'var(--ink2)') + '">'
+        + avatar(p, 17) + esc(p)
+        + '<span style="font-family:var(--mono);font-size:11px;opacity:.7">' + n + '</span></button>';
+    }).join('');
+
+    var box = '';
+    if (ME) {
+      var hold = D.tasks.filter(function (t) { return holder(t) === ME; });
+      var canTake = readyList;
+      var waitFor = D.tasks.filter(function (t) {
+        return t.state === 'todo' && !holder(t) && t.maturity === 'shaped'
+          && waitingOn(t).indexOf(ME) < 0 && false;
+      });
+      var iBlock = {};
+      hold.forEach(function (t) { transDown(t.id).forEach(function (x) { iBlock[x] = 1; }); });
+      var iWait = D.tasks.filter(function (t) {
+        return holder(t) === ME;
+      }).length ? [] : [];
+      // 待他人处理：我名下 blocked 的任务点名了别人，或我关心的下游在等别人
+      var waitOn = {};
+      D.tasks.forEach(function (t) {
+        if (t.claimedBy === ME && t.state === 'blocked') {
+          var m2 = (t.blockedReason || '').match(/@[\w-]+/);
+          if (m2 && m2[0] !== ME) (waitOn[m2[0]] = waitOn[m2[0]] || []).push(t.id);
+        }
+      });
+      var cell = function (n, label, color, body) {
+        return '<div style="flex:1;min-width:190px;border:1px solid var(--line);border-radius:10px;'
+          + 'padding:13px 15px;background:var(--surface)">'
+          + '<div style="display:flex;align-items:baseline;gap:8px;margin-bottom:7px">'
+          + '<span style="font-family:var(--serif);font-size:26px;font-weight:600;color:' + color + '">' + n + '</span>'
+          + '<span style="font-size:12.5px;color:var(--ink2)">' + label + '</span></div>'
+          + '<div style="font-size:12px;color:var(--ink3);line-height:1.7">' + (body || '—') + '</div></div>';
+      };
+      var lk = function (arr) {
+        return arr.slice(0, 6).map(function (t) {
+          return '<a href="' + taskHref(t.id) + '" style="font-size:11.5px">' + esc(taskCompact(t)) + '</a>';
+        }).join(' ') + (arr.length > 6 ? ' …' : '');
+      };
+      box = '<div style="display:flex;gap:11px;flex-wrap:wrap;margin-top:14px">'
+        + cell(hold.length, '<b>待我处理</b>', hold.some(overdue) ? '#b3261e' : C.claimed,
+               hold.length ? hold.map(function (t) {
+                 var d = staleDays(t);
+                 return '<div style="margin-bottom:3px">' + (overdue(t) ? '⚠ ' : '')
+                   + '<a href="' + taskHref(t.id) + '" style="font-size:11.5px">' + esc(taskFull(t)) + '</a> '
+                   + '<span style="color:var(--ink3)">· ' + ZH[t.state]
+                   + (d != null ? ' ' + d + ' 天' : '') + '</span></div>';
+               }).join('') : '暂无待我处理的任务')
+        + cell(canTake.length, '可认领任务', C.verified,
+               canTake.length ? lk(canTake) : '暂无可认领任务')
+        + cell(Object.keys(iBlock).length, '依赖我的下游任务', Object.keys(iBlock).length ? '#b45309' : 'var(--ink3)',
+               Object.keys(iBlock).length ? Object.keys(iBlock).slice(0, 8).map(function (x) {
+                 return '<a href="' + taskHref(x) + '" style="font-size:11.5px">' + esc(taskCompact(x)) + '</a>';
+               }).join(' ') : '暂无依赖我的下游任务')
+        + cell(Object.keys(waitOn).length, '待他人处理', Object.keys(waitOn).length ? '#b3261e' : 'var(--ink3)',
+               Object.keys(waitOn).length ? Object.keys(waitOn).map(function (k) {
+                 return '<div>' + esc(k) + ' · ' + waitOn[k].join('、') + '</div>';
+               }).join('') : '暂无待他人处理的事项')
+        + '</div>';
+    }
+
+    var el = $('<section style="' + CARD + 'padding:16px 20px 18px;margin-bottom:20px">'
+      + '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">'
+      + '<span style="font-size:12.5px;color:var(--ink3);white-space:nowrap">'
+      + (ME ? '<b style="color:var(--ink)">我是</b>' : '我是谁？点一下只看跟你有关的') + '</span>'
+      + chips
+      + (ME ? '<button data-me="" style="font-size:12px;padding:5px 11px;border-radius:20px;cursor:pointer;'
+          + 'font-family:inherit;border:1px dashed var(--line2);background:transparent;color:var(--ink3)">'
+          + '看全部 ×</button>' : '')
+      + '</div>' + box + '</section>');
+    el.querySelectorAll('[data-me]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        ME = b.dataset.me || null;
+        FILTER.mode = ME || 'all';
+        location.hash = ME ? 'me=' + ME : '';
+        rerender();
+      });
+    });
+    return el;
+  }
+
+  /* ================= C-00 背景文档 · 输入性 ================= */
+  function docsBar() {
+    var L = (D.docs || []).slice().sort(function (a, b) { return (b.must ? 1 : 0) - (a.must ? 1 : 0); });
+    if (!L.length) return null;
+    var must = L.filter(function (x) { return x.must; });
+    return $('<section style="' + CARD + 'padding:13px 18px;margin-bottom:20px;'
+      + 'display:flex;align-items:center;gap:12px;flex-wrap:wrap">'
+      + '<span style="font-size:12px;color:var(--ink3);white-space:nowrap">'
+      + (must.length ? '<b style="color:#c2410c">📚 进来先读</b>' : '📚 背景文档') + '</span>'
+      + L.map(function (x) {
+          var hot = !!x.must, pend = !!x.pending;
+          var inner = '<span style="font-size:10px;opacity:.7">' + esc(x.role || '背景') + '</span>'
+            + esc(x.title) + (pend ? '<span style="font-size:10px;opacity:.75">· 未接入</span>' : '');
+          var st = 'display:inline-flex;align-items:center;gap:6px;font-size:12.5px;'
+            + 'padding:4px 11px;border-radius:18px;text-decoration:none;'
+            + (pend ? 'background:var(--bg);border:1px dashed var(--line2);color:var(--ink3);cursor:not-allowed'
+              : hot ? 'background:#fdf1ea;border:1px solid #f0d9c9;color:#c2410c;font-weight:600'
+                    : 'background:var(--bg);border:1px solid var(--line);color:var(--ink2)');
+          return pend ? '<span title="文档尚未接入" style="' + st + '">' + inner + '</span>'
+                      : '<a href="' + esc(x.href) + '" style="' + st + '">' + inner + '</a>';
+        }).join('')
+      + '</section>');
+  }
+
+  /* ================= C-01 双面进度条 ================= */
+  function progressBar() {
+    var order = ['verified', 'delivered', 'claimed', 'blocked', 'todo', 'dropped', 'superseded'];
+    var shapedUnits = shaped.reduce(function (a, t) { return a + (SIZE_UNIT[t.size] || 2); }, 0);
+    var seedUnits = seeds.reduce(function (a, t) { return a + (SIZE_UNIT[t.size] || 2); }, 0);
+    var hp = shapedUnits / (shapedUnits + seedUnits) * 100;
+    var segs = order.filter(function (s) { return cnt[s]; }).map(function (s) {
+      return '<div title="' + ZH[s] + ' ' + cnt[s] + '" style="flex:' + cnt[s] + ';background:' + C[s] + '"></div>';
+    }).join('');
+    var sz = {}; seeds.forEach(function (t) { sz[t.size] = (sz[t.size] || 0) + 1; });
+    var szLabel = ['XL', 'L', 'M', 'S'].filter(function (k) { return sz[k]; })
+      .map(function (k) { return sz[k] + '×' + k; }).join(' + ') || '—';
+    var legend = order.filter(function (s) { return cnt[s]; }).map(function (s) {
+      return '<div style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--ink2)">'
+        + '<span style="width:8px;height:8px;border-radius:50%;background:' + C[s] + '"></span>' + ZH[s] + ' ' + cnt[s] + '</div>';
+    }).join('');
+    return $('<section style="' + CARD + 'box-shadow:0 1px 2px rgba(25,24,23,.04),0 2px 8px rgba(25,24,23,.03);'
+      + 'padding:26px 28px 22px;margin-bottom:24px">'
+      + '<div style="display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:12px;margin-bottom:18px">'
+      + '<div><div style="font-family:var(--serif);font-size:42px;font-weight:600;line-height:1">' + pct
+      + '%<span style="font-size:16px;color:var(--ink3);font-family:var(--sans);font-weight:400;margin-left:8px">已展开范围完成度</span></div>'
+      + '<div style="font-size:13px;color:var(--ink3);margin-top:8px">另有 <b style="color:var(--ink2)">' + seeds.length
+      + '</b> 个 seed 尚未展开（规模量级：' + szLabel + '）</div></div>'
+      + '<div style="text-align:right;font-size:12.5px;color:var(--ink3);line-height:1.7">'
+      + '<div>已展开 ' + shaped.length + ' / 全部 ' + D.tasks.length + ' 项任务</div>'
+      + '<div>horizon = ' + esc(D.horizon) + ' · 数字可能随展开而下降，这是正常行为</div></div></div>'
+      + '<div style="position:relative;display:flex;height:36px;border-radius:8px;overflow:hidden;'
+      + 'background:#efece6;border:1px solid var(--line2)">' + segs
+      + '<div style="flex:' + Math.max(seedUnits, 1) + ';position:relative;'
+      + 'background:repeating-linear-gradient(135deg,#e0dad0 0 7px,#eae5dc 7px 14px)">'
+      + '<div style="position:absolute;inset:0;background:linear-gradient(90deg,rgba(250,249,247,0),rgba(250,249,247,.94))"></div>'
+      + '<div style="position:absolute;top:50%;left:16px;transform:translateY(-50%);font-size:12px;'
+      + 'color:var(--ink3);font-weight:500">未展开 · seed（宽度为下限）</div></div>'
+      + '<div style="position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--ink);left:' + hp.toFixed(1) + '%;z-index:3">'
+      + '<span style="position:absolute;top:-19px;left:50%;transform:translateX(-50%);font-family:var(--mono);'
+      + 'font-size:10px;white-space:nowrap;background:var(--surface);padding:0 6px;border-radius:3px">horizon '
+      + esc(D.horizon) + '</span></div></div>'
+      + '<div style="display:flex;gap:16px;flex-wrap:wrap;margin-top:16px">' + legend + '</div></section>');
+  }
+
+  /* ================= C-02 卡点榜 ================= */
+  function blockerBoard() {
+    var rows = D.tasks.filter(function (t) { var h = holder(t); return h && h !== '__pool__'; })
+      .map(function (t) {
+        return { t: t, h: holder(t), d: staleDays(t) || 0, fr: freshDays(t), over: overdue(t),
+                 dir: (rev[t.id] || []).length, tr: transDown(t.id).length };
+      }).sort(function (a, b) { return (b.over - a.over) || (b.tr - a.tr) || (b.d - a.d); });
+    var body = rows.map(function (r, i) {
+      return '<div style="display:flex;align-items:center;gap:16px;padding:14px 20px;'
+        + 'border-bottom:1px solid var(--line);' + (r.over ? 'background:#fefaf9;' : '') + '">'
+        + (r.over ? '<span style="color:#b3261e;font-size:15px">⚠</span>'
+                  : '<span style="font-family:var(--mono);font-size:12px;color:var(--ink3);width:15px;text-align:center">' + (i + 1) + '</span>')
+        + '<div style="flex:1;min-width:0">'
+        + '<a href="' + taskHref(r.t.id) + '" style="font-weight:600;color:var(--ink)">' + esc(taskFull(r.t)) + '</a>'
+        + '<div style="margin-top:6px;display:flex;align-items:center;gap:9px;flex-wrap:wrap">'
+        + pill(r.t.state) + who(r.h) + '</div></div>'
+        + '<div style="display:flex;gap:24px;text-align:center;flex-shrink:0">'
+        + '<div><div style="font-family:var(--serif);font-size:20px;font-weight:600;'
+        + (r.over ? 'color:#b3261e' : '') + '">' + r.d + '<span style="font-size:11px">天</span></div>'
+        + '<div style="font-size:10.5px;color:var(--ink3);margin-top:2px">停滞'
+        + (r.fr != null && r.fr !== r.d ? '<br><span style="font-size:9.5px">' + r.fr + '天前有活动</span>' : '')
+        + '</div></div>'
+        + '<div><div style="font-family:var(--serif);font-size:20px;font-weight:600">' + r.dir
+        + '<span style="font-size:12px;color:var(--ink3)"> /' + r.tr + '</span></div>'
+        + '<div style="font-size:10.5px;color:var(--ink3);margin-top:2px">直接 / 全部下游任务</div></div></div></div>';
+    }).join('') || '<div style="padding:24px;text-align:center;color:var(--ink3);font-size:13.5px">当前无卡点</div>';
+    return $('<section style="' + CARD + 'overflow:hidden">'
+      + '<div style="padding:16px 20px;border-bottom:1px solid var(--line);display:flex;'
+      + 'align-items:baseline;justify-content:space-between"><h2 style="' + H2 + '">卡点榜</h2>'
+      + '<span style="font-size:12px;color:var(--ink3)">当前责任人 · 停滞时长 · 受影响的下游任务数</span></div>'
+      + '<div>' + body + '</div>'
+      + '<div style="padding:11px 20px;font-size:12px;color:var(--ink3);background:#fcfbf9">'
+      + '两列分开读：<b>受影响的下游任务</b>最多的是「优先保障的任务」，<b>停滞</b>最久的是「优先跟进的任务」，往往不是同一个。</div></section>');
+  }
+
+  /* ================= C-06 里程碑泳道 ================= */
+  function lanes() {
+    var html = D.milestones.map(function (ms) {
+      var list = D.tasks.filter(function (t) { return t.milestone === ms.id; });
+      var sh = list.filter(function (t) { return t.maturity === 'shaped'; });
+      var dn = sh.filter(function (t) { return t.state === 'verified'; }).length;
+      var de = sh.filter(function (t) { return !TERM[t.state] || t.state === 'verified'; }).length;
+      var p = de ? Math.round(100 * dn / de) : 0;
+      var cur = ms.id === D.horizon;
+      var blocks = list.map(function (t) {
+        var st = t.maturity === 'seed'
+          ? 'background:transparent;border:1.5px dashed var(--line2)'
+          : 'background:' + C[t.state] + (t.kind === '展开' ? ';opacity:.55' : '');
+        return '<a href="' + taskHref(t.id) + '" title="' + esc(taskFull(t)) + ' · '
+          + (t.maturity === 'seed' ? 'seed' : ZH[t.state]) + '" style="width:19px;height:19px;'
+          + 'border-radius:4px;display:block;' + st + '"></a>';
+      }).join('');
+      return '<div style="padding:11px 12px;border-radius:9px;margin-bottom:4px;'
+        + (cur ? 'background:#fbfaf8;border:1px solid var(--line)' : '') + '">'
+        + '<div style="display:flex;align-items:baseline;justify-content:space-between;margin-bottom:5px">'
+        + '<div><b style="font-size:14px;' + (cur ? '' : 'color:var(--ink2)') + '">' + ms.id + ' · ' + esc(ms.name) + '</b>'
+        + (cur ? '<span style="margin-left:8px;font-size:10.5px;background:#1e4fa3;color:#fff;padding:1px 7px;border-radius:10px">当前</span>' : '')
+        + '</div><span style="font-family:var(--serif);font-size:16px;font-weight:600;color:var(--ink2)">' + p + '%</span></div>'
+        + '<div style="font-size:12px;color:var(--ink3);margin-bottom:8px">' + esc(ms.exit) + '</div>'
+        + '<div style="display:flex;gap:4px;flex-wrap:wrap">' + blocks + '</div></div>';
+    }).join('');
+    return $('<section style="' + CARD + 'padding:18px 20px 14px"><h2 style="' + H2 + 'margin-bottom:14px">里程碑泳道</h2>'
+      + html + '<div style="font-size:12px;color:var(--ink3);padding:6px 12px 0">'
+      + '实心 = shaped（按状态着色）· 虚线空心 = seed（尚未展开）· 半透明 = 展开任务</div></section>');
+  }
+
+  /* ================= C-03 责任看板 ================= */
+  function court() {
+    var agg = {};
+    D.tasks.forEach(function (t) {
+      var h = holder(t); if (!h) return;
+      (agg[h] = agg[h] || []).push(t);
+    });
+    var pool = agg.__pool__ || []; delete agg.__pool__;
+    var cards = Object.keys(agg).sort(function (a, b) { return agg[b].length - agg[a].length; })
+      .map(function (k) {
+        var list = agg[k], hot = list.some(overdue);
+        var items = list.map(function (t) {
+          var d = staleDays(t), n = transDown(t.id).length;
+          var bits = []; if (d != null) bits.push(ZH[t.state] + ' ' + d + ' 天'); if (n) bits.push('卡住 ' + n + ' 个');
+          return '<div style="display:flex;gap:7px;align-items:baseline;font-size:12.5px;margin-top:5px">'
+            + '<span style="width:5px;height:5px;border-radius:50%;background:' + C[t.state] + ';margin-top:6px;flex-shrink:0"></span>'
+            + '<a href="' + taskHref(t.id) + '" style="font-size:11.5px;color:var(--ink);flex:1;min-width:0">' + esc(taskCompact(t)) + '</a>'
+            + (bits.length ? '<span style="color:var(--ink3);font-size:11.5px;white-space:nowrap">' + bits.join(' · ') + '</span>' : '')
+            + '</div>';
+        }).join('');
+        var a = byId[k] || {};
+        return '<div style="border:1px solid ' + (hot ? '#f0cfcc' : 'var(--line)') + ';border-radius:10px;'
+          + 'padding:13px 15px;' + (hot ? 'background:#fefaf9' : '') + '">'
+          + '<div style="display:flex;align-items:center;gap:9px">' + avatar(k, 26)
+          + '<div style="flex:1;min-width:0"><b style="font-size:13.5px">' + esc(k) + '</b>'
+          + (a.role ? '<span style="font-size:11px;color:var(--ink3);margin-left:6px">' + esc(a.role) + '</span>' : '')
+          + '</div><span style="font-family:var(--serif);font-size:22px;font-weight:600;'
+          + (hot ? 'color:#b3261e' : 'color:var(--ink2)') + '">' + list.length + '</span></div>' + items + '</div>';
+      }).join('');
+    var poolHtml = '<div style="border:1.5px dashed var(--line2);border-radius:10px;padding:13px 15px;background:#fdfcfa">'
+      + '<div style="display:flex;align-items:center;gap:9px;margin-bottom:2px">'
+      + '<span style="display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;'
+      + 'border-radius:50%;background:#2d6a4f;color:#fff;font-size:13px;font-weight:700">✦</span>'
+      + '<b style="font-size:13.5px;flex:1">待认领池</b>'
+      + '<span style="font-family:var(--serif);font-size:22px;font-weight:600;color:#2d6a4f">' + pool.length + '</span></div>'
+      + pool.map(function (t) {
+        return '<div style="font-size:12.5px;margin-top:5px;display:flex;gap:7px">'
+          + '<a href="' + taskHref(t.id) + '" style="font-size:11.5px;color:var(--ink)">' + esc(taskCompact(t)) + '</a></div>';
+      }).join('') + '</div>';
+    var waiting = D.tasks.filter(function (t) {
+      return t.state === 'todo' && !holder(t) && t.maturity === 'shaped';
+    });
+    var wDet = [], wPool = 0;
+    waiting.forEach(function (t) {
+      var w = waitingOn(t);
+      if (!w.length) wPool++; else wDet.push(taskCompact(t) + ' 等 ' + w.join(' / '));
+    });
+    if (wPool) wDet.push('另 ' + wPool + ' 个在等尚未认领的上游');
+    if (seeds.length) wDet.push(seeds.length + ' 个 seed 等展开任务');
+    return $('<section style="' + CARD + 'padding:18px 20px 20px">'
+      + '<div style="display:flex;align-items:baseline;justify-content:space-between;margin-bottom:13px">'
+      + '<h2 style="' + H2 + '">责任看板</h2>'
+      + '<span style="font-size:11.5px;color:var(--ink3)">按当前责任人统计待办数量</span></div>'
+      + '<div style="display:flex;flex-direction:column;gap:9px">' + cards + poolHtml + '</div>'
+      + '<div style="margin-top:11px;padding-top:10px;border-top:1px dashed var(--line);'
+      + 'font-size:11.5px;color:var(--ink3);line-height:1.7"><b>等待中（不计入上方）：</b>'
+      + esc(wDet.join('；')) + '</div></section>');
+  }
+
+  /* ================= C-08 健康信号 ================= */
+  function health() {
+    var S = [];
+    if (D.status === 'active' && !readyList.length)
+      S.push({ lv: 2, html: '<b>可认领池为空</b> —— 新人或新 Agent 现在打开这份蓝图，一件能领的事都没有' });
+    D.tasks.forEach(function (t) {
+      if (overdue(t)) S.push({ lv: 2, html: '<b>' + esc(taskFull(t)) + '</b> ' + ZH[t.state] + ' ' + staleDays(t)
+        + ' 天，超过 ' + TH[t.state] + ' 天阈值 —— 当前责任人：' + esc(holder(t) || '（无人）') });
+    });
+    (D.unknowns || []).forEach(function (u) {
+      if (u.state !== '待验证') return;
+      var hit = D.tasks.filter(function (t) {
+        return (t.activity || []).some(function (a) { return (a.warn || '').indexOf(u.id) >= 0; });
+      });
+      if (hit.length) S.push({ lv: 2, html: '<b>' + u.id + '</b> 仍为「待验证」，但它影响的 '
+        + hit.map(function (t) { return esc(taskCompact(t)); }).join('、') + ' 已交付 —— <b>在拿假设当事实施工</b>' });
+    });
+    D.tasks.forEach(function (t) {
+      if (t.kind === '展开' && isReady(t)) {
+        var d = staleDays(t);
+        S.push({ lv: 1, html: '<b>展开滞后</b>：' + esc(taskFull(t)) + ' 已可认领' + (d != null ? ' ' + d + ' 天' : '') + '无人认领' });
+      }
+    });
+    var body = S.sort(function (a, b) { return b.lv - a.lv; }).map(function (s) {
+      return '<div style="display:flex;gap:10px;padding:10px 13px;border-radius:8px;font-size:13px;line-height:1.6;'
+        + (s.lv === 2 ? 'background:#fceceb;border:1px solid #f2d3d1;color:#4d4842'
+                      : 'background:#fdf7f0;border:1px solid #f0e0cd;color:#4d4842') + '">'
+        + '<span style="flex-shrink:0;color:' + (s.lv === 2 ? '#b3261e' : '#b45309') + '">◆</span><div>' + s.html + '</div></div>';
+    }).join('') || '<div style="font-size:13px;color:var(--ink3)">当前无告警</div>';
+    return $('<section style="' + CARD + 'padding:18px 20px 20px"><h2 style="' + H2 + 'margin-bottom:12px">健康信号</h2>'
+      + '<div style="display:flex;flex-direction:column;gap:8px">' + body + '</div></section>');
+  }
+
+  function ownerNote() {
+    return $('<section style="background:#fdf8ee;border:1px solid #e8dcc0;border-radius:12px;padding:18px 20px">'
+      + '<div style="font-family:var(--mono);font-size:11px;letter-spacing:.1em;color:#8a6d3b;margin-bottom:9px">'
+      + '✎ OWNER 手写判断 · ' + esc(D.owner) + '</div>'
+      + '<div style="font-size:13.5px;line-height:1.75;color:var(--ink2);white-space:pre-wrap">'
+      + mdb(D.ownerNote || '') + '</div>'
+      + '<div style="margin-top:10px;font-size:11.5px;color:#a08b5f">'
+      + '这是本文档唯一由人手写的区块——机器算不出「最大风险是什么」。</div></section>');
+  }
+
+  /* ================= C-09 关键未知 ================= */
+  function unknowns() {
+    var rank = function (u) { return u.warn ? 0 : (u.state === '待验证' ? 1 : 2); };
+    var body = (D.unknowns || []).slice().sort(function (a, b) { return rank(a) - rank(b); }).map(function (u) {
+      var alert = !!u.warn, done = u.state === '已回答';
+      return '<div style="border:1px solid var(--line);border-left:3px solid '
+        + (alert ? '#b3261e' : done ? '#2d6a4f' : 'var(--ink3)') + ';border-radius:0 10px 10px 0;'
+        + 'padding:14px 17px;background:' + (alert ? '#fefaf9' : 'var(--surface)') + ';'
+        + (done ? 'opacity:.72;' : '') + 'margin-bottom:10px">'
+        + '<div style="display:flex;align-items:baseline;gap:10px;margin-bottom:7px;flex-wrap:wrap">'
+        + '<span style="font-family:var(--mono);font-size:12px;font-weight:700;color:#c2410c">' + u.id + '</span>'
+        + '<span style="font-weight:600;font-size:14.5px;flex:1;min-width:200px">' + esc(u.q) + '</span>'
+        + '<span style="font-size:11.5px;font-weight:600;padding:2px 9px;border-radius:11px;'
+        + (done ? 'background:#e8f2ed;color:#2d6a4f' : 'background:#fdf3e3;color:#b45309') + '">' + esc(u.state) + '</span></div>'
+        + '<div style="font-size:12.5px;color:var(--ink2)">影响：' + mdb(u.impact) + ' · 由 '
+        + '<a href="' + taskHref(u.answeredBy) + '">' + esc(taskFull(u.answeredBy)) + '</a> 回答</div>'
+        + (u.warn ? '<div style="margin-top:8px;padding:8px 11px;background:#fceceb;border-radius:6px;'
+          + 'font-size:12.5px;color:#b3261e;font-weight:600">⚠ ' + esc(u.warn) + '</div>' : '')
+        + (u.answer ? '<div style="margin-top:7px;font-size:12.5px;color:#2d6a4f">✓ ' + esc(u.answer) + '</div>' : '')
+        + '</div>';
+    }).join('');
+    return $('<section style="margin-top:24px;' + CARD + 'padding:18px 20px 12px">'
+      + '<div style="display:flex;align-items:baseline;justify-content:space-between;margin-bottom:13px">'
+      + '<h2 style="' + H2 + '">关键未知</h2><span style="font-size:12px;color:var(--ink3)">这计划哪里靠不住</span></div>'
+      + body + '</section>');
+  }
+
+  /* ================= C-04 / C-05 任务列表 ================= */
+  var FILTER = { mode: 'all', ms: null, hideVerified: true, hideSeed: false };
+  function passes(t) {
+    if (FILTER.ms && t.milestone !== FILTER.ms) return false;
+    if (FILTER.hideSeed && t.maturity === 'seed') return false;
+    if (FILTER.hideVerified && t.state === 'verified') return false;
+    if (FILTER.mode === 'ready') return isReady(t);
+    if (FILTER.mode === 'blocked') return overdue(t);
+    if (FILTER.mode === 'active') return t.state === 'claimed' || t.state === 'delivered';
+    if (FILTER.mode && FILTER.mode.charAt(0) === '@') return holder(t) === FILTER.mode;
+    return true;
+  }
+  function taskCard(t) {
+    if (t.maturity === 'seed') {
+      var lock = D.tasks.filter(function (x) { return x.kind === '展开' && x.milestone === t.milestone; })[0];
+      var sp = taskParts(t);
+      return '<div id="' + taskAnchor(t.id) + '" title="' + esc(taskFull(t)) + '" style="border:1.5px dashed var(--line2);border-radius:10px;background:#fcfbf9;'
+        + 'padding:13px 16px;margin-bottom:9px;scroll-margin-top:16px">'
+        + '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">'
+        + '<span style="font-size:12px;opacity:.5">🔒</span>'
+        + '<span style="font-size:11px;color:var(--ink3);background:var(--bg);padding:2px 8px;border-radius:10px">' + esc(sp ? sp[1] : t.id) + '</span>'
+        + '<span style="font-weight:600;color:var(--ink2);flex:1;min-width:150px">' + esc(taskSpecific(t)) + '</span>'
+        + '<span style="font-family:var(--mono);font-size:11px;color:var(--ink3);background:#f0ede8;'
+        + 'padding:2px 7px;border-radius:5px">' + esc(t.size) + ' · 置信度' + esc(t.confidence) + '</span>'
+        + '<span style="font-size:11px;color:var(--ink3);background:#f0ede8;padding:2px 8px;border-radius:11px">seed</span></div>'
+        + '<div style="margin-top:8px;font-size:12.5px;color:var(--ink3)">未成形 · <b>不可认领</b>'
+        + (lock ? '，需先完成 <a href="' + taskHref(lock.id) + '">' + esc(taskCompact(lock)) + '</a>' : '') + '</div></div>';
+    }
+    var ready = isReady(t), open = t.state === 'delivered' || t.state === 'blocked' || ready;
+    var deps = (t.deps || []).map(function (d) {
+      var s = T[d.id] ? T[d.id].state : 'todo';
+      return '<a href="' + taskHref(d.id) + '" style="font-size:11.5px;padding:2px 8px;border-radius:5px;'
+        + 'background:var(--bg);border:1px' + (d.soft ? ' dashed' : ' solid') + ' var(--line);color:var(--ink2);'
+        + 'display:inline-flex;align-items:center;gap:5px">'
+        + '<i style="width:5px;height:5px;border-radius:50%;background:' + C[s] + '"></i>' + esc(taskCompact(d.id))
+        + (d.soft ? '<em style="font-size:9.5px;color:var(--ink3);font-style:normal">接口</em>' : '') + '</a>';
+    }).join(' ');
+    var crit = (t.criteria || []).map(function (a) {
+      return '<li style="display:flex;gap:9px;padding:4px 0;line-height:1.6' + (a.met ? ';color:var(--ink3)' : '') + '">'
+        + '<span style="width:15px;height:15px;border:1.5px solid ' + (a.met ? '#2d6a4f' : 'var(--line2)')
+        + ';border-radius:4px;flex-shrink:0;margin-top:2px;display:flex;align-items:center;justify-content:center;'
+        + 'font-size:9px;color:#fff;' + (a.met ? 'background:#2d6a4f' : '') + '">' + (a.met ? '✓' : '') + '</span>'
+        + '<span>' + esc(a.text) + '</span></li>';
+    }).join('');
+    var arts = (t.artifacts || []).map(function (a) {
+      return '<a href="' + esc(a.href) + '" style="display:block;font-size:13px;margin-top:3px">📎 ' + esc(a.title) + '</a>';
+    }).join('');
+    var acts = (t.activity || []).map(function (a) {
+      return '<div style="font-size:12.5px;color:var(--ink2);margin-top:4px">'
+        + '<span style="font-family:var(--mono);color:var(--ink3)">' + esc((a.at || '').slice(0, 10)) + '</span> · '
+        + esc(a.by) + ' · ' + esc(a.note)
+        + (a.warn ? '<div style="color:#b3261e;margin-top:2px">⚠ ' + esc(a.warn) + '</div>' : '') + '</div>';
+    }).join('');
+    var row = function (k, v) {
+      return v ? '<div style="display:grid;grid-template-columns:70px 1fr;gap:12px;font-size:13px;margin-bottom:10px">'
+        + '<div style="color:var(--ink3);font-size:12.5px">' + k + '</div><div>' + v + '</div></div>' : '';
+    };
+    var h = holder(t), sd = staleDays(t);
+    var tp = taskParts(t);
+    return '<div class="gbp-task" id="' + taskAnchor(t.id) + '" title="' + esc(taskFull(t)) + '" data-open="' + (open ? 1 : 0) + '" style="border:1px solid '
+      + (ready ? '#2d6a4f' : 'var(--line)') + ';border-radius:10px;background:var(--surface);margin-bottom:9px;'
+      + 'scroll-margin-top:16px;' + (ready ? 'box-shadow:0 0 0 3px #e8f2ed;' : '')
+      + (t.state === 'verified' ? 'opacity:.72;' : '') + '">'
+      + '<div class="gbp-th" style="display:flex;align-items:center;gap:10px;padding:13px 16px;cursor:pointer;flex-wrap:wrap">'
+      + '<span class="gbp-caret" style="color:var(--ink3);font-size:10px;width:11px;transition:.2s;'
+      + (open ? 'transform:rotate(90deg)' : '') + '">▶</span>'
+      + '<span style="font-size:11px;color:var(--ink3);background:var(--bg);padding:2px 8px;border-radius:10px">' + esc(tp ? tp[1] : t.id) + '</span>'
+      + '<span style="font-weight:650;font-size:14.5px;flex:1;min-width:150px">' + esc(taskSpecific(t)) + '</span>'
+      + (t.kind === '展开' ? '<span style="font-size:10.5px;color:#c2410c;background:#fdf1ea;padding:2px 8px;border-radius:11px">展开任务</span>' : '')
+      + '<span style="font-family:var(--mono);font-size:11px;color:var(--ink3);background:#f0ede8;'
+      + 'padding:2px 7px;border-radius:5px">' + esc(t.size) + '</span>'
+      + (ready ? readyBadge() : pill(t.state)) + '</div>'
+      + '<div class="gbp-tb" style="display:' + (open ? 'block' : 'none') + ';padding:0 16px 16px;'
+      + 'border-top:1px solid var(--line);padding-top:14px">'
+      + row('当前责任人', h && h !== '__pool__' ? who(h) + (sd != null ? '<span style="color:var(--ink3);font-size:12px;margin-left:8px">停滞 '
+          + sd + ' 天' + (freshDays(t) != null && freshDays(t) !== sd ? ' · ' + freshDays(t) + ' 天前有活动' : '')
+          + '</span>' : '') : (ready ? '<span style="color:#2d6a4f">待认领池 —— 依赖全部满足，谁都能领</span>' : ''))
+      + row('里程碑', esc(t.milestone) + ' · 置信度 ' + esc(t.confidence))
+      + row('依赖', deps || '<span style="color:var(--ink3)">无</span>')
+      + row('认领', t.claimedBy ? who(t.claimedBy) + '<span style="color:var(--ink3);font-size:12px;margin-left:8px">'
+          + esc((t.claimedAt || '').slice(0, 10)) + '</span>' : '')
+      + row('待验收', t.awaiting ? who(t.awaiting) : '')
+      + row('阻塞原因', t.blockedReason ? '<span style="color:#b3261e">' + esc(t.blockedReason) + '</span>' : '')
+      + row('验收标准', crit ? '<ul style="list-style:none;padding:0;margin:0">' + crit + '</ul>' : '')
+      + row('产物', arts)
+      + row('活动记录', acts)
+      + row('验收', t.verifiedBy ? who(t.verifiedBy) + '<span style="color:var(--ink3);font-size:12px;margin-left:8px">'
+          + esc((t.verifiedAt || '').slice(0, 10)) + '</span>' : '')
+      + row('取代者', (t.supersededBy || []).map(function (x) {
+          return '<a href="' + taskHref(x) + '" style="font-size:12px">' + esc(taskCompact(x)) + '</a>'; }).join(' '))
+      + '</div></div>';
+  }
+  function taskSection() {
+    var sec = $('<section style="margin-top:24px;' + CARD + 'padding:18px 20px 14px">'
+      + '<div style="display:flex;align-items:baseline;justify-content:space-between;margin-bottom:13px">'
+      + '<h2 style="' + H2 + '">任务</h2><span id="gbp-tcount" style="font-size:12px;color:var(--ink3)"></span></div>'
+      + '<div id="gbp-tlist"></div></section>');
+    return sec;
+  }
+  function renderTasks() {
+    var list = D.tasks.filter(passes);
+    var order = { blocked: 0, delivered: 1, claimed: 2, todo: 3, superseded: 4, dropped: 5, verified: 6 };
+    list.sort(function (a, b) {
+      var ra = isReady(a) ? -1 : order[a.state], rb = isReady(b) ? -1 : order[b.state];
+      if (ra !== rb) return ra - rb;
+      return a.id < b.id ? -1 : 1;
+    });
+    document.getElementById('gbp-tlist').innerHTML = list.map(taskCard).join('');
+    document.getElementById('gbp-tcount').textContent = '显示 ' + list.length + ' / ' + D.tasks.length + ' 项';
+  }
+
+  /* ================= C-10 筛选栏 ================= */
+  function filterBar() {
+    var chips = [
+      { k: 'all', label: '全部', n: D.tasks.length },
+      { k: 'ready', label: '✦ 可认领', n: readyList.length },
+      { k: 'blocked', label: '⚠ 已超期', n: D.tasks.filter(overdue).length },
+      { k: 'active', label: '进行中', n: cnt.claimed + cnt.delivered }
+    ];
+    var mine = Object.keys(D.tasks.reduce(function (a, t) {
+      var h = holder(t); if (h && h !== '__pool__') a[h] = 1; return a; }, {}));
+    var el = $('<section style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:24px;'
+      + 'padding:12px 16px;' + CARD + 'border-radius:10px"><span style="font-size:12px;color:var(--ink3);margin-right:2px">筛选</span></section>');
+    function btn(label, n, on, fn) {
+      var b = $('<button style="font-size:12.5px;padding:5px 12px;border-radius:18px;cursor:pointer;font-family:inherit;'
+        + 'border:1px solid ' + (on ? 'var(--ink)' : 'var(--line2)') + ';background:' + (on ? 'var(--ink)' : 'var(--surface)')
+        + ';color:' + (on ? '#fff' : 'var(--ink2)') + '">' + label
+        + (n != null ? ' <span style="opacity:.6">' + n + '</span>' : '') + '</button>');
+      b.onclick = fn; return b;
+    }
+    chips.forEach(function (c) {
+      el.appendChild(btn(c.label, c.n, FILTER.mode === c.k, function () {
+        FILTER.mode = c.k; rerender(); }));
+    });
+    el.appendChild($('<span style="width:1px;height:19px;background:var(--line);margin:0 3px"></span>'));
+    mine.forEach(function (m) {
+      var n = D.tasks.filter(function (t) { return holder(t) === m; }).length;
+      el.appendChild(btn(avatar(m, 16) + ' ' + m, n, FILTER.mode === m, function () {
+        FILTER.mode = FILTER.mode === m ? 'all' : m; rerender(); }));
+    });
+    el.appendChild($('<span style="width:1px;height:19px;background:var(--line);margin:0 3px"></span>'));
+    D.milestones.forEach(function (ms) {
+      el.appendChild(btn(ms.id, null, FILTER.ms === ms.id, function () {
+        FILTER.ms = FILTER.ms === ms.id ? null : ms.id; rerender(); }));
+    });
+    el.appendChild($('<span style="width:1px;height:19px;background:var(--line);margin:0 3px"></span>'));
+    el.appendChild(btn('隐藏 seed', seeds.length, FILTER.hideSeed, function () {
+      FILTER.hideSeed = !FILTER.hideSeed; rerender(); }));
+    el.appendChild(btn('隐藏已验收', cnt.verified, FILTER.hideVerified, function () {
+      FILTER.hideVerified = !FILTER.hideVerified; rerender(); }));
+    return el;
+  }
+
+  /* ================= C-07 依赖图 ================= */
+  function graph() {
+    var cols = D.milestones.map(function (m) { return m.id; });
+    var pos = {}, W = 168, colH = {};
+    D.tasks.forEach(function (t) {
+      var ci = Math.max(0, cols.indexOf(t.milestone));
+      colH[ci] = (colH[ci] || 0);
+      var collapsed = t.state === 'verified' || t.maturity === 'seed';
+      pos[t.id] = { x: 40 + ci * W, y: 44 + colH[ci] * 30, c: collapsed, t: t };
+      colH[ci] += collapsed ? 0.62 : 1;
+    });
+    var H = 60 + Math.max.apply(null, Object.keys(colH).map(function (k) { return colH[k]; })) * 30;
+    var edges = [];
+    D.tasks.forEach(function (t) {
+      (t.deps || []).forEach(function (d) {
+        var a = pos[d.id], b = pos[t.id]; if (!a || !b) return;
+        edges.push({ from: d.id, to: t.id, d: 'M' + (a.x + 62) + ' ' + a.y + ' C' + (a.x + 110) + ' ' + a.y
+          + ',' + (b.x - 48) + ' ' + b.y + ',' + b.x + ' ' + b.y, soft: d.soft });
+      });
+    });
+    var svgEdges = edges.map(function (e) {
+      return '<path data-from="' + e.from + '" data-to="' + e.to + '" d="' + e.d + '" fill="none" '
+        + 'stroke="#c9c2b6" stroke-width="1.3"' + (e.soft ? ' stroke-dasharray="3 3"' : '') + '></path>';
+    }).join('');
+    var nodes = D.tasks.map(function (t) {
+      var p = pos[t.id];
+      if (p.c) {
+        var col = t.maturity === 'seed' ? 'var(--line2)' : C.verified;
+        return '<div class="gbp-n" data-id="' + esc(t.id) + '" title="' + esc(taskFull(t)) + '" '
+          + 'style="position:absolute;left:' + (p.x + 22) + 'px;top:' + (p.y - 5) + 'px;width:10px;height:10px;'
+          + 'border-radius:50%;cursor:pointer;' + (t.maturity === 'seed'
+            ? 'border:1.5px dashed ' + col : 'background:' + col) + '"></div>';
+      }
+      var label = taskSpecific(t); label = label.length > 8 ? label.slice(0, 8) + '…' : label;
+      return '<a class="gbp-n" data-id="' + esc(t.id) + '" href="' + taskHref(t.id) + '" title="' + esc(taskFull(t)) + '" '
+        + 'style="position:absolute;left:' + p.x + 'px;top:' + (p.y - 11) + 'px;width:62px;height:22px;'
+        + 'border-radius:5px;background:' + BG[t.state] + ';border:1.5px solid ' + C[t.state] + ';color:' + C[t.state]
+        + ';font-family:var(--mono);font-size:10.5px;display:flex;align-items:center;justify-content:center;'
+        + 'text-decoration:none;padding:0 4px;overflow:hidden">' + esc(label) + '</a>';
+    }).join('');
+    var heads = D.milestones.map(function (m, i) {
+      return '<div style="position:absolute;left:' + (40 + i * W) + 'px;top:8px;font-size:11.5px;'
+        + 'font-weight:600;color:var(--ink3)">' + m.id + '</div>';
+    }).join('');
+    var el = $('<section style="margin-top:24px;' + CARD + 'padding:18px 20px 20px">'
+      + '<div style="display:flex;align-items:baseline;justify-content:space-between;margin-bottom:6px">'
+      + '<h2 style="' + H2 + '">依赖图</h2>'
+      + '<span style="font-size:12px;color:var(--ink3)">点节点：'
+      + '<b style="color:#1e4fa3">蓝</b> = 待他人处理 · <b style="color:#b3261e">红</b> = 依赖我的下游任务</span></div>'
+      + '<div style="font-size:11.5px;color:var(--ink3);margin-bottom:10px">'
+      + '方框 = 待推进的 shaped 任务 · 实心圆点 = 已验收（折叠）· 虚线圆点 = seed · 列 = 里程碑 · 虚线边 = 软依赖（接口先行）</div>'
+      + '<div id="gbp-graph" style="position:relative;height:' + H + 'px;min-width:' + (cols.length * W + 60)
+      + 'px;overflow-x:auto;background:#fdfcfa;border:1px solid var(--line);border-radius:9px">'
+      + '<svg width="100%" height="' + H + '" style="position:absolute;left:0;top:0">' + svgEdges + '</svg>'
+      + heads + nodes + '</div></section>');
+    var sel = null;
+    el.querySelectorAll('.gbp-n').forEach(function (n) {
+      n.addEventListener('click', function (ev) {
+        var id = n.dataset.id;
+        if (sel === id) { sel = null; } else { sel = id; ev.preventDefault(); }
+        var up = {}, down = {};
+        (function w(x, acc, dir) {
+          (dir === 'up' ? (T[x].deps || []).map(function (d) { return d.id; }) : (rev[x] || []))
+            .forEach(function (y) { if (!acc[y]) { acc[y] = 1; w(y, acc, dir); } });
+        })(sel || id, up, 'up');
+        (function w(x, acc) {
+          (rev[x] || []).forEach(function (y) { if (!acc[y]) { acc[y] = 1; w(y, acc); } });
+        })(sel || id, down);
+        el.querySelectorAll('.gbp-n').forEach(function (m) {
+          var k = m.dataset.id, on = !sel || k === sel || up[k] || down[k];
+          m.style.opacity = on ? '1' : '.18';
+        });
+        el.querySelectorAll('path').forEach(function (p) {
+          var f = p.dataset.from, t2 = p.dataset.to;
+          p.setAttribute('stroke', '#c9c2b6'); p.setAttribute('stroke-width', '1.3'); p.style.opacity = 1;
+          if (!sel) return;
+          if ((up[f] || f === sel) && (up[t2] || t2 === sel)) { p.setAttribute('stroke', '#1e4fa3'); p.setAttribute('stroke-width', '2.2'); }
+          else if ((down[t2] || t2 === sel) && (down[f] || f === sel)) { p.setAttribute('stroke', '#b3261e'); p.setAttribute('stroke-width', '2.2'); }
+          else p.style.opacity = .12;
+        });
+      });
+    });
+    return el;
+  }
+
+  /* ================= C-12 当前生效的决策 ================= */
+  function decisions() {
+    var all = (D.timeline || []).filter(function (e) { return e.kind === 'decision' && e.id; });
+    if (!all.length) return null;
+    var byId = {}; all.forEach(function (e) { byId[e.id] = e; });
+    var dead = {};
+    all.forEach(function (e) { (e.supersedes || []).forEach(function (x) { dead[x] = 1; }); });
+    // 当前生效 = 未被任何其他决策的 supersedes 指向的那些；版本号 = 回溯链长 + 1
+    var act = all.filter(function (e) { return !dead[e.id]; }).map(function (e) {
+      var v = 1, cur = e, seen = {}; seen[e.id] = 1;
+      while ((cur.supersedes || []).length) {
+        var nxt = null;
+        (cur.supersedes || []).forEach(function (x) { if (!nxt && byId[x] && !seen[x]) nxt = byId[x]; });
+        if (!nxt) break;
+        seen[nxt.id] = 1; cur = nxt; v++;
+      }
+      return { e: e, v: v };
+    }).sort(function (a, b) { return a.e.at < b.e.at ? 1 : -1; });
+    // 影响面：哪些验收标准引用了它 —— 算出来，不存起来
+    function refs(id) {
+      var out = [];
+      D.tasks.forEach(function (t) {
+        (t.criteria || []).forEach(function (c, i) {
+          if ((c.refs || []).indexOf(id) >= 0) out.push({ t: t, i: i + 1, c: c });
+        });
+      });
+      return out;
+    }
+    var body = act.map(function (x) {
+      var r = refs(x.e.id), sup = x.e.supersedes || [];
+      return '<div style="border:1px solid var(--line);border-left:3px solid #c2410c;'
+        + 'border-radius:0 9px 9px 0;padding:13px 16px;background:var(--surface);margin-bottom:9px">'
+        + '<div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:6px">'
+        + '<span style="font-family:var(--mono);font-size:12px;font-weight:700;color:#c2410c">' + esc(x.e.id) + '</span>'
+        + (x.v > 1 ? '<span style="font-size:10.5px;background:#fdf1ea;color:#c2410c;padding:1px 7px;'
+            + 'border-radius:10px">v' + x.v + '</span>' : '')
+        + '<span style="flex:1;min-width:200px;font-size:14px;color:var(--ink)">' + mdb(x.e.text) + '</span>'
+        + '<span style="font-size:11.5px;color:var(--ink3);font-family:var(--mono)">' + esc(x.e.at) + '</span></div>'
+        + '<div style="font-size:11.5px;color:var(--ink3)">' + esc(x.e.by)
+        + (sup.length ? ' · 覆盖 ' + sup.map(esc).join('、') : '')
+        + (r.length ? ' · <b style="color:var(--ink2)">' + r.length + ' 条验收标准引用它</b>：'
+            + r.map(function (y) { return '<a href="' + taskHref(y.t.id) + '">' + esc(taskCompact(y.t)) + '#' + y.i + '</a>'; }).join(' ') : '')
+        + '</div></div>';
+    }).join('');
+    var supd = all.length - act.length;
+    return $('<section style="margin-top:24px;' + CARD + 'padding:18px 20px 12px">'
+      + '<div style="display:flex;align-items:baseline;justify-content:space-between;margin-bottom:6px">'
+      + '<h2 style="' + H2 + '">当前生效的决策</h2>'
+      + '<span style="font-size:12px;color:var(--ink3)">' + act.length + ' 条生效'
+      + (supd ? ' · ' + supd + ' 条已被覆盖' : '') + '</span></div>'
+      + '<div style="font-size:11.5px;color:var(--ink3);margin-bottom:13px">'
+      + '派生自时间线：未被任何其他决策 <code>supersedes</code> 指向的那些。'
+      + '版本号 = 沿覆盖链回溯的长度 + 1。影响面由 <code>criteria.refs</code> 反查得出，不另存。</div>'
+      + body + '</section>');
+  }
+
+  /* ================= C-11 决策与变更时间线（文档维护宪法） ================= */
+  function timeline() {
+    var ev = (D.timeline || []).slice().sort(function (a, b) { return a.at < b.at ? -1 : 1; });
+    if (!ev.length) return $('<section style="margin-top:24px;' + CARD + 'padding:18px 20px">'
+      + '<h2 style="' + H2 + '">决策与变更时间线</h2><div style="color:#b3261e;font-size:13px;margin-top:10px">'
+      + '⚠ 时间线为空 —— 违反文档维护宪法：任何触及任务的修改都必须在此留痕。</div></section>');
+    var TAGC = { '重规划': '#c2410c', '收紧标准': '#2d6a4f', '放宽标准': '#b3261e',
+                 '结构变更': '#6d5b9e', '验收': '#2d6a4f', '交付': '#b45309', '认领': '#1e4fa3',
+                 '受阻': '#b3261e', '取代': '#6d5b9e', '放弃': '#9c958a' };
+    var tagc = function (t) { return TAGC[t] || (t.indexOf('决策') === 0 ? '#c2410c' : '#6b6459'); };
+    var t0 = new Date(ev[0].at), t1 = new Date(ev[ev.length - 1].at);
+    var span = Math.max(1, (t1 - t0) / 864e5);
+    var days = {};
+    ev.forEach(function (e) { (days[e.at] = days[e.at] || []).push(e); });
+    var keys = Object.keys(days).sort();
+    var marks = keys.map(function (k, i) {
+      var x = ((new Date(k) - t0) / 864e5) / span * 100, list = days[k];
+      var big = list.some(function (e) { return e.kind === 'replan' || e.kind === 'decision' || e.kind === 'criteria-loosen'; });
+      var up = i % 2 === 0;
+      var col = big ? '#c2410c' : tagc(list[0].tag);
+      return '<div class="gbp-mk" data-day="' + k + '" style="position:absolute;left:' + x.toFixed(2) + '%;'
+        + (up ? 'bottom:50%' : 'top:50%') + ';transform:translateX(-50%);cursor:pointer;text-align:center;'
+        + 'display:flex;flex-direction:' + (up ? 'column' : 'column-reverse') + ';align-items:center">'
+        + '<div style="font-size:10px;font-family:var(--mono);color:var(--ink3);white-space:nowrap;margin:2px 0">'
+        + k.slice(5) + (list.length > 1 ? ' ·' + list.length : '') + '</div>'
+        + '<div style="width:1px;height:14px;background:var(--line2)"></div>'
+        + '<div style="width:' + (big ? 11 : 8) + 'px;height:' + (big ? 11 : 8) + 'px;border-radius:50%;'
+        + 'background:' + col + ';border:2px solid var(--surface);box-shadow:0 0 0 1px ' + col + '"></div></div>';
+    }).join('');
+    var el = $('<section style="margin-top:24px;' + CARD + 'padding:18px 20px 20px">'
+      + '<div style="display:flex;align-items:baseline;justify-content:space-between;margin-bottom:4px">'
+      + '<h2 style="' + H2 + '">决策与变更时间线</h2>'
+      + '<span style="font-size:12px;color:var(--ink3)">共 ' + ev.length + ' 条 · 点刻度看当天详情</span></div>'
+      + '<div style="font-size:11.5px;color:#c2410c;margin-bottom:16px">'
+      + '⚖ <b>文档维护宪法</b>：任何触及任务的文档修改，都必须在同一次写入中向本时间线追加一条。</div>'
+      + '<div style="position:relative;height:104px;margin:0 10px 6px">'
+      + '<div style="position:absolute;left:0;right:0;top:50%;height:1.5px;background:var(--line2)"></div>'
+      + marks + '</div>'
+      + '<div id="gbp-tlpanel" style="margin-top:10px"></div></section>');
+    function panel(day) {
+      var list = days[day] || [];
+      document.getElementById('gbp-tlpanel').innerHTML =
+        '<div style="border:1px solid var(--line);border-radius:9px;padding:13px 16px;background:#fdfcfa;'
+        + 'animation:gbp-fadein .18s ease-out">'
+        + '<div style="font-family:var(--mono);font-size:12px;color:var(--ink3);margin-bottom:9px">' + day + '</div>'
+        + list.map(function (e) {
+          return '<div style="display:flex;gap:10px;align-items:flex-start;font-size:13px;margin-bottom:7px">'
+            + '<span style="font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:11px;flex-shrink:0;'
+            + 'color:#fff;background:' + tagc(e.tag) + '">' + esc(e.tag) + '</span>'
+            + '<div style="flex:1;color:var(--ink2);line-height:1.65">' + mdb(e.text)
+            + '<div style="margin-top:2px;font-size:11.5px;color:var(--ink3)">' + esc(e.by)
+            + (e.tasks && e.tasks.length ? ' · ' + e.tasks.map(function (x) {
+                return '<a href="' + taskHref(x) + '">' + esc(taskCompact(x)) + '</a>'; }).join(' ') : '')
+            + '</div></div></div>';
+        }).join('') + '</div>';
+    }
+    el.querySelectorAll('.gbp-mk').forEach(function (m) {
+      m.addEventListener('click', function () { panel(m.dataset.day); });
+    });
+    setTimeout(function () { panel(keys[keys.length - 1]); }, 0);
+    return el;
+  }
+
+  /* ================= 项目定义（折叠） ================= */
+  function definition() {
+    var ul = function (a) { return '<ul style="margin:0;padding-left:19px;font-size:13.5px;color:var(--ink2);line-height:1.85">'
+      + (a || []).map(function (x) { return '<li>' + mdb(x) + '</li>'; }).join('') + '</ul>'; };
+    var el = $('<section style="margin-top:24px;' + CARD + 'overflow:hidden">'
+      + '<div id="gbp-defh" style="padding:15px 20px;cursor:pointer;display:flex;align-items:center;gap:10px">'
+      + '<span id="gbp-defc" style="color:var(--ink3);font-size:10px;width:11px">▶</span>'
+      + '<h2 style="' + H2 + 'flex:1">目标与完成定义 · 全文</h2>'
+      + '<span style="font-size:12px;color:var(--ink3)">顶部「这是什么」的完整版</span></div>'
+      + '<div id="gbp-defb" style="display:none;padding:0 20px 20px;border-top:1px solid var(--line);padding-top:16px">'
+      + '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:22px">'
+      + '<div><div style="font-size:12px;font-weight:700;letter-spacing:.08em;color:var(--ink3);margin-bottom:8px">目标</div>' + ul(D.goals) + '</div>'
+      + '<div><div style="font-size:12px;font-weight:700;letter-spacing:.08em;color:#b3261e;margin-bottom:8px">非目标（防跑偏）</div>' + ul(D.nonGoals) + '</div>'
+      + '<div><div style="font-size:12px;font-weight:700;letter-spacing:.08em;color:var(--ink3);margin-bottom:8px">完成的定义</div>' + ul(D.doneWhen) + '</div>'
+      + '</div></div></section>');
+    el.querySelector('#gbp-defh').onclick = function () {
+      var b = el.querySelector('#gbp-defb'), c = el.querySelector('#gbp-defc');
+      var on = b.style.display === 'none';
+      b.style.display = on ? 'block' : 'none';
+      c.style.transform = on ? 'rotate(90deg)' : '';
+      c.style.display = 'inline-block';
+    };
+    return el;
+  }
+
+  /* ================= 装配 ================= */
+  function header() {
+    return $('<header style="display:flex;align-items:flex-start;justify-content:space-between;gap:24px;'
+      + 'flex-wrap:wrap;margin-bottom:26px"><div>'
+      + '<div style="font-family:var(--mono);font-size:11px;letter-spacing:.16em;text-transform:uppercase;'
+      + 'color:var(--ink3);margin-bottom:8px">宏伟蓝图 · MASTER BLUEPRINT</div>'
+      + '<h1 style="font-family:var(--serif);font-size:32px;font-weight:600;margin:0 0 8px">' + esc(D.title) + '</h1>'
+      + '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:13.5px;color:var(--ink2)">'
+      + '<span style="background:#e9eff9;color:#1e4fa3;font-weight:600;padding:4px 11px;border-radius:20px">当前里程碑 · '
+      + esc(D.horizon) + '</span><span>owner ' + who(D.owner) + '</span>'
+      + '<span style="color:var(--ink3)">更新于 ' + esc((D.updated || '').replace('T', ' ').replace('Z', ' UTC')) + '</span>'
+      + '<span style="font-family:var(--mono);font-size:11px;color:var(--ink3);border:1px solid var(--line);'
+      + 'padding:2px 7px;border-radius:5px">gbp ' + esc(D.gbp) + '</span></div></div></header>');
+  }
+  var root = document.getElementById('gbp-root');
+  function rerender() {
+    root.innerHTML = '';
+    root.appendChild(header());
+    root.appendChild(hero());
+    var db = docsBar(); if (db) root.appendChild(db);
+    var mi = mine(); if (mi) root.appendChild(mi);
+    root.appendChild(progressBar());
+    root.appendChild(filterBar());
+    var two = $('<div style="display:flex;gap:24px;align-items:flex-start;flex-wrap:wrap"></div>');
+    var L = $('<div style="flex:1.6;min-width:460px;display:flex;flex-direction:column;gap:24px"></div>');
+    var R = $('<div style="flex:1;min-width:300px;display:flex;flex-direction:column;gap:24px"></div>');
+    L.appendChild(blockerBoard()); L.appendChild(lanes());
+    R.appendChild(court()); R.appendChild(health()); R.appendChild(ownerNote());
+    two.appendChild(L); two.appendChild(R); root.appendChild(two);
+    root.appendChild(unknowns());
+    root.appendChild(taskSection());
+    renderTasks();
+    root.appendChild(graph());
+    var dc = decisions(); if (dc) root.appendChild(dc);
+    root.appendChild(timeline());
+    root.appendChild(definition());
+    root.addEventListener('click', function (e) {
+      var th = e.target.closest && e.target.closest('.gbp-th'); if (!th) return;
+      var b = th.parentNode.querySelector('.gbp-tb'), c = th.querySelector('.gbp-caret');
+      var on = b.style.display === 'none';
+      b.style.display = on ? 'block' : 'none';
+      c.style.transform = on ? 'rotate(90deg)' : '';
+    });
+    if (location.hash) setTimeout(function () {
+      var el = document.getElementById(location.hash.slice(1));
+      if (el) { el.scrollIntoView({ block: 'center' }); el.style.transition = 'box-shadow .4s';
+        el.style.boxShadow = '0 0 0 3px #fdf1ea'; }
+    }, 60);
+  }
+  rerender();
+  window.GBP = { data: D, holder: holder, ready: isReady, rerender: rerender };
+})();
+
+</script>
+</body></html>

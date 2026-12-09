@@ -155,7 +155,7 @@ export function createLibrary(root) {
   }
 
   /** 导入一份本地 TXT 或 PDF，保留原始字节。 */
-  async function addFile(path, onProgress) {
+  async function addFile(path, onProgress, expectedId) {
     if (typeof path !== 'string') throw new Error('请选择要导入的文件。');
     const extension = extname(path).toLowerCase();
     if (extension !== '.txt' && extension !== '.pdf') throw new Error('请选择 TXT 或 PDF 文件。');
@@ -185,6 +185,7 @@ export function createLibrary(root) {
         await handle.close();
       }
       const id = hash.digest('hex');
+      if (expectedId && id !== expectedId) throw new Error('原件与预期的资料版本不符。');
       try {
         return { item: await readJson(join(directory(id), 'info.json')), duplicate: true };
       } catch (error) {
@@ -342,5 +343,7 @@ export function createLibrary(root) {
     });
   }
 
-  return { list, addWeb, addArticle, addFile, get, text, original, saveLocation, setStarred, remove };
+  return { list, addWeb, addArticle, addFile, get, text, original, originalPath: id => join(directory(id), 'original'),
+    bodyPath: id => join(directory(id), 'body.json'),
+    saveLocation, setStarred, remove };
 }

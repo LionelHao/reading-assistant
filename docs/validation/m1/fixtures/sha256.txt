@@ -1,0 +1,4 @@
+aa459363cf060560a8eae924eabc2d856628d36c262c18a24a4b77ae807f6253  docs/validation/m1/fixtures/article-layout.html
+219ca20700f4d347ac0744cd25318647280134433f94e858021538ff00c1ee76  docs/validation/m1/fixtures/reading-sample-gb18030.txt
+895b077871edb16318706a9f71518ee77620bdb6a4eceb3b384ed47577aa05b6  docs/validation/m1/fixtures/reading-sample-utf8.txt
+21159698f1efb9fed67f551a9fae2601fd878cdbc45a9001936e8479648e5727  docs/validation/m1/fixtures/reading-sample.pdf

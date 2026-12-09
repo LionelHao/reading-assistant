@@ -97,6 +97,20 @@ operation, path, *args = sys.argv[1:]
 database = Path(path)
 if operation == "refresh":
     result = ensure_current(database)
+elif operation == "export-projects":
+    # The mobile snapshot is limited to project notes in the existing application index.
+    with sqlite3.connect(database.resolve().as_uri() + "?mode=ro", uri=True) as conn:
+        conn.row_factory = sqlite3.Row
+        conn.execute("BEGIN")
+        sha = conn.execute("SELECT value FROM meta WHERE key='sha'").fetchone()[0]
+        rows = []
+        for row in conn.execute("SELECT * FROM chunks WHERE path LIKE '10-Projects/%' ORDER BY path, rowid"):
+            if not has_evidence(row["body"]):
+                continue
+            source = index.evidence(row, sha, full=True)
+            rows.append(dict(kind="project", title=source["heading"] or Path(source["path"]).stem,
+                             path=source["path"], locator=source["locator"], url=source["url"], text=source["text"]))
+        result = dict(revision=sha, rows=rows)
 else:
     query, project, overview, *hint = args
     result = evidence_for_query(database, query, project, overview == "true", hint[0] if hint else "")

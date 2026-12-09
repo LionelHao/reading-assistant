@@ -1,0 +1,64 @@
+import { streamModel, type ModelRequest } from '../../llm.ts';
+import { recordModelResult } from '../../discussion-telemetry.ts';
+import type { Message } from '../../types.ts';
+import { prompt } from '../prompts/index.ts';
+import type { DiscussionRun } from '../graphs/ports.ts';
+
+export interface AnswerRequest {
+  promptId: string;
+  messages: Message[];
+  tools?: ModelRequest['tools'];
+  choice?: ModelRequest['toolChoice'];
+  mode?: 'stream' | 'buffer' | 'ignore';
+}
+export function withEvidence(promptId: string, history: Message[], data: unknown): AnswerRequest {
+  return {
+    promptId,
+    messages: [
+      { role: 'system', content: prompt(promptId) },
+      ...history,
+      { role: 'user', content: JSON.stringify(data) },
+    ],
+  };
+}
+
+export async function complete(run: DiscussionRun, phase: string, request: AnswerRequest) {
+  const { turn, signal, tracing, publish } = run;
+  const { messages, tools = [], choice = 'none', mode = 'stream', promptId } = request;
+  signal.throwIfAborted();
+  return tracing.stage('reading.model', { phase, promptId }, async (span, observeExchange) => {
+    const started = performance.now();
+    const events = streamModel({
+      messages,
+      tools,
+      toolChoice: choice,
+      signal,
+      observeExchange,
+      phase,
+      promptId,
+    });
+    let first = true;
+    for await (const event of events) {
+      if (event.type !== 'text_delta' || mode === 'ignore') continue;
+      if (first) span?.setAttribute('firstTextMs', Math.round(performance.now() - started));
+      if (mode === 'stream' && !signal.aborted) {
+        turn.reply += first && turn.reply ? '\n\n' + event.delta : event.delta;
+        await publish();
+      }
+      first = false;
+    }
+    const result = await events.result();
+    recordModelResult(span, result);
+    turn.modelRuns ??= [];
+    turn.modelRuns.push({
+      elapsedMs: Math.round(performance.now() - started),
+      stop: result.stopReason,
+      ...(result.usage && { usage: result.usage }),
+    });
+    signal.throwIfAborted();
+    if (result.errorMessage) throw new Error(result.errorMessage);
+    if (result.stopReason === 'toolUse' && (choice === 'none' || !tools.length))
+      throw new Error('模型未完成基于资料的回复。');
+    return result;
+  });
+}

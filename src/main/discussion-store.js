@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { mkdir, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
+import { access, mkdir, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
@@ -92,9 +92,40 @@ export function createDiscussionStore(root) {
         if (!session) return;
         beforeRemove(session);
       }
+      await mkdir(join(root, '.removed'), { recursive: true });
+      await writeFile(join(root, '.removed', id), '', { mode: 0o600 });
       await rm(file, { force: true });
     });
   }
 
-  return { create, list, all, read, update, remove };
+  function mergeCloudTurn(document, id, anchor, turn) {
+    return serialize(id, async () => {
+      let session;
+      try { session = await read(id); }
+      catch (error) {
+        if (error.code !== 'ENOENT') throw error;
+        session = { id, document, anchor, createdAt: turn.createdAt, turns: [] };
+      }
+      if (session.document !== document || session.anchor.page !== anchor.page || session.anchor.text !== anchor.text) {
+        throw new Error('同步讨论的原文位置与本地记录冲突。');
+      }
+      const existing = session.turns.find(record => record.id === turn.id);
+      if (existing) {
+        if (existing.question !== turn.question || existing.reply !== turn.reply) throw new Error('同步讨论内容与本地记录冲突。');
+        return false;
+      }
+      session.turns.push(turn);
+      session.turns.sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id));
+      session.updatedAt = session.turns.at(-1).createdAt;
+      await write(session);
+      return true;
+    });
+  }
+
+  async function wasRemoved(id) {
+    path(id);
+    try { await access(join(root, '.removed', id)); return true; }
+    catch (e) { if (e.code === 'ENOENT') return false; throw e; }
+  }
+  return { create, list, all, read, update, remove, mergeCloudTurn, wasRemoved };
 }

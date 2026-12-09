@@ -1,5 +1,6 @@
 import { streamModel } from './llm.ts';
-import { runTool, toolLabel, toolSpecs } from './tools.ts';
+import { countTool, parseToolArguments, runTool, toolLabel, toolSpecs } from './tools.ts';
+import { traceStep } from './ai/observability/runtime.ts';
 import type { Message, ReadingUpdate } from './types.ts';
 
 /**
@@ -23,7 +24,18 @@ export async function runReadingRequest(
     throw new Error('请输入提示词。');
   }
 
-  const messages: Message[] = [{ role: 'user', content: prompt.trim() }];
+  const input = prompt.trim();
+  return traceStep(
+    'reading.trial',
+    'chain',
+    () => ({ prompt: input }),
+    () => executeTrial(input, onUpdate, signal),
+    ({ text, truncated, usage }) => ({ text, truncated, usage }),
+  );
+}
+
+async function executeTrial(input: string, onUpdate: (update: ReadingUpdate) => void, signal: AbortSignal) {
+  const messages: Message[] = [{ role: 'user', content: input }];
   let text = '';
 
   /**
@@ -35,7 +47,7 @@ export async function runReadingRequest(
    * // 如果 first 请求了工具，先把助手消息和工具结果加进 messages，再 await complete('none')。
    */
   async function complete(toolChoice: 'auto' | 'none') {
-    const stream = streamModel({ messages, tools: toolSpecs, toolChoice, signal });
+    const stream = streamModel({ messages, tools: toolSpecs, toolChoice, signal, phase: 'model_trial' });
     let firstDelta = true;
     for await (const event of stream) {
       if (event.type !== 'text_delta') continue;
@@ -45,6 +57,7 @@ export async function runReadingRequest(
       onUpdate({ type: 'text_delta', delta });
     }
     const result = await stream.result();
+    if (result.stopReason === 'aborted') throw new DOMException(result.errorMessage, 'AbortError');
     if (result.errorMessage) throw new Error(result.errorMessage);
     return result;
   }
@@ -60,7 +73,13 @@ export async function runReadingRequest(
       signal.throwIfAborted();
       const label = toolLabel(call.name);
       onUpdate({ type: 'tool_start', label });
-      const result = runTool(call);
+      const result = await traceStep(
+        call.name === countTool.name ? countTool.name : 'reading.tool.rejected',
+        'tool',
+        () => ({ tool_call_id: call.id, arguments: parseToolArguments(call, countTool) }),
+        () => runTool(call, signal),
+        ({ content, isError }) => ({ content, isError }),
+      );
       messages.push(result);
       onUpdate({ type: 'tool_result', label, content: result.content, isError: result.isError });
     }
@@ -69,9 +88,12 @@ export async function runReadingRequest(
   }
 
   if (!text.trim()) throw new Error('模型没有返回可显示的文本。');
-  const usage = first.usage && final.usage ? {
-    input: first.usage.input + (first === final ? 0 : final.usage.input),
-    output: first.usage.output + (first === final ? 0 : final.usage.output),
-  } : undefined;
+  const usage =
+    first.usage && final.usage
+      ? {
+          input: first.usage.input + (first === final ? 0 : final.usage.input),
+          output: first.usage.output + (first === final ? 0 : final.usage.output),
+        }
+      : undefined;
   return { text, truncated: final.stopReason === 'length', usage };
 }

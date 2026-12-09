@@ -1,3 +1,6 @@
+import '../shared/article-dom.js';
+import { foldPilotCitation } from '../shared/pilot-citation.js';
+
 const compact = text => text.replace(/\s+/gu, '');
 const discussion = window.readingAssistant.discussion;
 
@@ -95,16 +98,17 @@ const foldCitation = value => value.normalize('NFKC').replace(/\s+/gu, '');
 
 /** PDF 的换行和字形可能在提取文本与渲染字层中不同。将匹配位置映射回 DOM。 */
 function citationRange(index, anchor) {
-  const quote = foldCitation(anchor.text);
+  const fold = anchor.pilotCitation ? foldPilotCitation : foldCitation;
+  const quote = fold(anchor.text);
   if (!quote) return null;
-  const before = foldCitation(anchor.sourcePrefix || '');
-  const after = foldCitation(anchor.sourceSuffix || '');
+  const before = fold(anchor.sourcePrefix || '');
+  const after = fold(anchor.sourceSuffix || '');
   const starts = [];
   const ends = [];
   let text = '';
   let raw = 0;
   for (const char of index.text) {
-    const folded = foldCitation(char);
+    const folded = fold(char);
     text += folded;
     for (let i = 0; i < folded.length; i += 1) {
       starts.push(raw);
@@ -141,6 +145,10 @@ export function createReadingMarks({ body, pane, layer, onOpen, onSelection }) {
 
   function resolve(anchor) {
     if (!index || !anchor?.text || (anchor.page ?? null) !== page) return null;
+    if (body.classList.contains('source-web')) {
+      const match = globalThis.ReadingArticle.locate(body, anchor);
+      if (match) return match;
+    }
     if (Number.isSafeInteger(anchor.sourceStart)) return citationRange(index, anchor);
     if (Number.isSafeInteger(anchor.start) && Number.isSafeInteger(anchor.end)) {
       const range = index.range(anchor.start, anchor.end);
@@ -210,7 +218,8 @@ export function createReadingMarks({ body, pane, layer, onOpen, onSelection }) {
     const start = index.offset(range.startContainer, range.startOffset) + raw.length - raw.trimStart().length;
     const end = start + Math.min(4000, trimmed.length);
     const text = trimmed.length > 4000 ? trimmed.slice(0, 4000) : selected.toString().trim().slice(0, 4000);
-    return { anchor: { text, start, end, page, scroll: pane.scrollTop }, range };
+    return { anchor: { text, start, end, page, scroll: pane.scrollTop,
+      sourcePrefix: index.text.slice(Math.max(0,start-380),start), sourceSuffix: index.text.slice(end,end+380) }, range };
   }
 
   function updateSelection() {

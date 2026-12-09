@@ -1,0 +1,161 @@
+import { createHash, randomUUID } from 'node:crypto';
+import { constants } from 'node:fs';
+import { copyFile, lstat, mkdir, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
+
+const digest = /^[a-f0-9]{64}$/;
+const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
+const sameJSON = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const sorted = (a, b) => a.id.localeCompare(b.id);
+
+async function json(path, limit = 16 * 1024 * 1024) {
+  const info = await lstat(path);
+  if (!info.isFile() || info.size > limit) throw new Error('云盘记录格式或大小不符。');
+  return JSON.parse(await readFile(path, 'utf8'));
+}
+async function exists(path) {
+  try { return (await lstat(path)).isFile(); } catch (e) { if (e.code === 'ENOENT') return false; throw e; }
+}
+async function atomic(path, write) {
+  const temp = path + '.' + randomUUID() + '.tmp';
+  try { await write(temp); await rename(temp, path); }
+  finally { await rm(temp, { force: true }); }
+}
+const writeJSON = (path, value) => atomic(path, temp => writeFile(temp, JSON.stringify(value), { mode: 0o600 }));
+
+async function publishSnapshot(dir, data, previous) {
+  const name = 'rag-v1.json';
+  const target = join(dir, name);
+  if (data.digest !== previous || !await exists(target) && !await exists(join(dir, '.' + name + '.icloud'))) {
+    await atomic(target, temp => writeFile(temp, data.bytes, { mode: 0o600 }));
+  }
+  return data.digest;
+}
+
+// Web imports already contain a sanitized HTML snapshot with local data images.
+async function publishOriginal(dir, item, library, previous) {
+  const web = item.kind === 'web';
+  const name = web ? 'article-v1.json' : 'original.' + item.kind;
+  const path = web ? library.bodyPath(item.id) : library.originalPath(item.id);
+  const size = (await lstat(path)).size;
+  const target = join(dir, name);
+  const present = await exists(target) || await exists(join(dir, '.' + name + '.icloud'));
+  if (!web) {
+    if (!present) await atomic(target, temp => copyFile(path, temp, constants.COPYFILE_FICLONE));
+    return {size};
+  }
+  let digest = previous?.article?.digest;
+  if (!present || !digest || previous.size !== size) {
+    const bytes = await readFile(path);
+    digest = createHash('sha256').update(bytes).digest('hex');
+    await atomic(target, temp => writeFile(temp, bytes, {mode:0o600}));
+  }
+  return {size, article:{digest, url:item.finalUrl || item.source, byline:item.byline || ''}};
+}
+
+function phoneSources(turn, anchor, item) {
+  if (!Array.isArray(turn.sources)) return [{ ...anchor, kind:'library', document:item.id, title:item.title, number:1 }];
+  const seen = new Set();
+  for (const source of turn.sources) {
+    const validTarget = source?.kind === 'library' ? digest.test(source.document) :
+      source?.kind === 'project' && typeof source.url === 'string' && source.url.startsWith('https://github.com/');
+    if (!validTarget || !Number.isSafeInteger(source.number) || source.number < 1 || seen.has(source.number) ||
+        typeof source.text !== 'string' || !source.text || typeof source.title !== 'string') {
+      throw new Error('讨论引用不完整。');
+    }
+    seen.add(source.number);
+  }
+  return turn.sources;
+}
+
+// Only the Mac publishes the catalog. Phones publish turns for catalogued books.
+// A missing mount or incomplete download must never turn into an empty catalog.
+export function createCloudShelf(folder, library, store, onChange = () => {}, portable) {
+  let pending;
+  const root = join(folder, 'books-v1');
+  const excluded = join(root, 'excluded');
+  const receipts = new Set();
+  async function run() {
+    const parent = await lstat(dirname(folder));
+    if (!parent.isDirectory()) throw new Error('等待 iCloud 云盘。');
+    await mkdir(folder, { recursive: true });
+    const stat = await lstat(folder);
+    if (!stat.isDirectory()) throw new Error('等待 iCloud 书架目录。');
+    await mkdir(excluded, { recursive: true });
+    const blocked = new Set((await readdir(excluded)).map(name => name.replace(/^\.(.*)\.icloud$/, '$1').replace(/\.json$/, '')).filter(id => digest.test(id)));
+    const catalog = [];
+    const notes = [];
+    let received = 0;
+    const sessions = await store.all();
+    const local = new Map(sessions.map(s => [s.id, s]));
+    const previous = await json(join(root, 'catalog.json')).catch(e => { if (e.code === 'ENOENT') return { books: [] }; throw e; });
+    const { items } = await library.list();
+    for (const item of items) {
+      if (!['pdf', 'txt', 'web'].includes(item.kind) || blocked.has(item.id)) continue;
+      const dir = join(root, item.id);
+      try {
+        await mkdir(dir, { recursive: true });
+        const previousBook = previous.books.find(book => book.id === item.id);
+        const original = await publishOriginal(dir, item, library, previousBook);
+        catalog.push({id:item.id, kind:item.kind, title:item.title, created:item.importedAt, ...original});
+        if (portable) {
+          const meta = catalog.at(-1), old = previousBook?.rag;
+          try { meta.rag = await publishSnapshot(dir, await portable.book(item), old); }
+          catch (error) { if (old) meta.rag = old; notes.push(item.title + '：' + error.message); }
+        }
+        const files = new Set(await readdir(dir));
+        for (const session of sessions.filter(s => s.document === item.id)) {
+          for (const turn of session.turns) {
+            if (turn.state === 'streaming' || !uuid.test(turn.id)) continue;
+            const name = turn.id + '.json';
+            if (files.has(name) || files.has('.' + name + '.icloud')) continue;
+            await writeJSON(join(dir, name), { version: 1, document: item.id, session: session.id,
+              author: turn.pilotAuthor === 'iphone' ? 'iphone' : 'mac', anchor: session.anchor, turn });
+          }
+        }
+        for (const name of files) {
+          const id = name.slice(0, -5);
+          if (!name.endsWith('.json') || !uuid.test(id) || receipts.has(item.id + id)) continue;
+          try {
+            const event = await json(join(dir, name));
+            if (event.version !== 1 || event.document !== item.id || !uuid.test(event.session) || event.turn?.id !== id) {
+              throw new Error('讨论标识不匹配。');
+            }
+            if (event.author === 'mac') { receipts.add(item.id + id); continue; }
+            if (event.author !== 'iphone') throw new Error('讨论来源不符。');
+            const { anchor, turn } = event;
+            if (!anchor || typeof anchor.text !== 'string' || !['complete','interrupted','failed','cancelled'].includes(turn.state) ||
+                typeof turn.question !== 'string' || typeof turn.reply !== 'string' || !Number.isFinite(Date.parse(turn.createdAt))) {
+              throw new Error('讨论内容不完整。');
+            }
+            if (!local.get(event.session)?.turns.some(t => t.id === id)) {
+              // A deleted desktop discussion has a durable local receipt; cloud history is append-only.
+              if (await store.wasRemoved(event.session)) continue;
+              const imported = { ...turn, pilotAuthor: 'iphone', sources: phoneSources(turn, anchor, item) };
+              if (await store.mergeCloudTurn(item.id, event.session, anchor, imported)) received++;
+            }
+            receipts.add(item.id + id);
+          } catch (e) { notes.push(item.title + '：' + e.message); }
+        }
+      } catch (e) {
+        notes.push(item.title + '：' + e.message);
+        const old = previous.books.find(book => book.id === item.id);
+        if (old && !catalog.some(book => book.id === item.id)) catalog.push(old);
+      }
+    }
+    catalog.sort(sorted);
+    portable?.setCatalog(catalog);
+    let projects = previous.projects;
+    if (portable) {
+      try {
+        const snapshot = await portable.projectData();
+        if (snapshot) projects = await publishSnapshot(root, snapshot, previous.projects);
+      } catch (error) { notes.push('项目知识库：' + error.message); }
+    }
+    const manifest = {version:1, books:catalog, ...(projects && {projects})};
+    if (!sameJSON(manifest, previous)) await writeJSON(join(root, 'catalog.json'), manifest);
+    if (received) onChange();
+    return { changed: received > 0, message: '已纳入 ' + catalog.length + ' 份资料。' + (notes.length ? '待重试：' + notes[0] : '资料和讨论自动同步。') };
+  }
+  return { refresh: () => pending ??= run().finally(() => { pending = undefined; }) };
+}

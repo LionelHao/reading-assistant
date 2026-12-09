@@ -1,3 +1,4 @@
+import { childEnvironment } from './infrastructure/child-environment.ts';
 import { createHash } from 'node:crypto';
 import { execFile } from 'node:child_process';
 import { assertNoCredentials, booksFolder, clippingInbox, discussionFilesToRemove, viewpointsFolder } from './archive-format.js';
@@ -16,7 +17,7 @@ export function githubApi(args, data) {
   return new Promise((resolve, reject) => {
     const input = data === undefined ? [] : ['--input', '-'];
     const child = execFile('gh', ['api', '--hostname', 'github.com', ...args, ...input], {
-      env: { ...process.env, GH_PROMPT_DISABLED: '1',
+      env: { ...childEnvironment(), GH_PROMPT_DISABLED: '1',
         PATH: `/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:${process.env.PATH || ''}` },
       timeout: 45_000,
       maxBuffer: 12 * 1024 * 1024,

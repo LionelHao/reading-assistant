@@ -1,3 +1,4 @@
+import { childEnvironment } from './infrastructure/child-environment.ts';
 import { execFile } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
@@ -14,7 +15,7 @@ export async function recognizePage(pdf, page) {
     const bitmap = await surface.canvas.encode('png');
     return await new Promise((resolve, reject) => {
       const child = execFile('/usr/bin/osascript', ['-l', 'JavaScript', script],
-        { timeout: 90_000, maxBuffer: 4 * 1024 * 1024 }, (error, output) => {
+        { env: childEnvironment(), timeout: 90_000, maxBuffer: 4 * 1024 * 1024 }, (error, output) => {
           if (error) return reject(new Error('本机文字识别失败，请重试。', { cause: error }));
           try {
             resolve(JSON.parse(output));

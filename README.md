@@ -2,9 +2,15 @@
 
 基于 Electron 的桌面阅读应用。支持导入公开网页、TXT 和 PDF（含扫描书），在本地书架阅读、圈选文字并恢复阅读位置。
 
+原生 iPhone 客户端位于 [ios/](ios/README.md)。它在手机上导入和阅读 TXT、PDF，直接调用用户配置的模型处理选区提问，支持从讨论引用回到原文。
+
+Mac 书架里的 PDF、TXT 和已导入的网页文章会通过 iCloud 云盘自动发送到已关联的 iPhone，两端可继续查看相同资料的讨论和引用。手机会保存文章正文和导入时已收录的插图，Mac 关机后也可阅读。手机单独导入的书保存在手机上。参见 [iPhone 安装与书架同步](ios/README.md)。
+
+Mac 和 iPhone 共用离线书架与项目检索代码。手机在本地查询已下载书籍和项目知识库快照，跨书页码及项目来源随讨论一起同步。[手机端使用说明](ios/README.md)
+
 ## 本地启动
 
-阅读助理首版在本机以桌面窗口运行。使用 Node.js 22.13.0 或更新版本，在项目目录安装锁定的依赖后启动：
+阅读助理首版在本机以桌面窗口运行。使用 Node.js 22.18.0 或更新版本（本次验证使用 22.22.2），在项目目录安装锁定的依赖后启动：
 
 ```sh
 npm ci
@@ -33,25 +39,33 @@ npm start
 
 启用「资料与讨论同步」后，每份资料的全文写入 `LionelHao/dev-brain` 的 `20-Areas/阅读/书籍/<资料名>-<版本短 ID>/`，逐轮讨论进入书籍目录下的 `讨论/<会话 ID>/`。点击「同意提炼并归档」后，观点集中写入 `20-Areas/观点/` 并链接回讨论及原文。书架下方的「阅读观点」可展开观点全文、回到原文选区，或查看已发布的 GitHub 文件。
 
+Electron 主进程用 OpenTelemetry 记录问答路由、各次检索、补检、模型用量和最终引用编号的匹配结果。每轮一条 JSONL，保存在 Electron 用户数据目录下的 `telemetry/discussion-traces.jsonl`，macOS 默认目录为 `~/Library/Application Support/阅读助理`。文件以 5 MiB 轮转，保留当前和上一份。默认只记录本机运行指标，包含图节点、模型标识哈希、提示词版本、耗时和计数。模型未返回用量时对应字段缺省。
+
+从书架顶部或阅读器侧栏打开「问答追踪」。看板显示本机问答统计，可按状态、是否补查和引用编号是否匹配筛选。点选一轮问答即可查看按时间排列的执行过程，点击其中的步骤展开检索数量、模型用量或引用计数。用「打开 JSONL」可以查看以前保存的评测记录。
+
+看板右上角的「记录完整内容」默认关闭。开启后，今后发起的问答模型调用会额外保存实际发送的完整请求体，以及收到的文本、拒答文本、推理字段和工具参数。点击相应的模型步骤，可在「发送给模型」「模型输出」「工具调用」和「原始请求」之间切换。内容只写入本机用户数据目录的 `telemetry/model-content/`，与可导入的 JSONL 分开，随对应 trace 轮转移除。HTTP 请求头（含鉴权密钥）不写入记录。关闭开关停止记录新的调用，已有内容仍可查看。
+
+独立的章节、提炼、网页、连接测试和模型试用指标写入同目录的 `model-metrics.jsonl`。桌面端的 `READING_LANGSMITH_MODE` 默认为 `off`。选择 `metrics` 可按模型、路由和提示版本比较指标。显式选择 `full` 会把实际提示词、问答、检索原文和工具数据发送到 LangSmith，仅用于允许上传的资料。两种上报模式均需在本机 `.env` 配置独立的 `LANGSMITH_API_KEY` 并重启。详见[配置步骤、调用链示例和数据边界](src/main/ai/observability/README.md)。
+
+用现有单书用例复跑引用评测时，可运行 `node scripts/benchmark-book-policies.js "<教材 PDF>" "<隔离书架目录>" "<结果 JSON>" --representative`。默认六题会产生模型用量。脚本使用本机 BGE-M3 索引和已配置的模型，trace 写入隔离书架目录下同名的 `telemetry/` 路径。评测结果 JSON 含答复和证据摘录，适合保存在本地。
+
 ## L03 和 L04 实践
 
 展开窗口右下角的「模型试用」，再点击「试算字符数」。第一次请求允许模型调用本地 `count_text` 工具。主进程拼接分段参数，使用 JSON Schema 校验后执行工具，并用 `tool_call_id` 将结果交回模型。第二次请求生成最终回复。工具按 Unicode 码点计数，包含标点、空格和换行。示例「读书让人保持好奇。」共 9 个字符。
 
 本示例使用 DeepSeek 的非思考模式，每次提交最多执行一轮工具调用。普通提示词仍可以直接得到流式回复。
 
-## 工程结构
+## 工程结构与开发流程
 
-- `src/main/types.ts` 定义用户消息、助手消息、工具结果和模型事件。
-- `src/main/stream.ts` 从字节流解析 SSE，并提供事件迭代和最终结果两种读取方式。
-- `src/main/llm.ts` 将 DeepSeek 的流式数据转换为应用事件。
-- `src/main/tools.ts` 定义工具及其参数 schema，统一处理参数校验与执行结果。
-- `src/main/reading-request.ts` 消费模型事件并完成一轮工具执行与结果回填。
-- `src/main/web-import.js` 为 Agent 提供网页正文提取，保留可阅读的结构和来源。
-- `src/main/library.js` 处理本地文件与网页导入，存储书架和阅读位置。
-- `src/main/discussion.js` 将选区、历史和检索证据交给模型，并持续保存回复。
-- `src/main/shelf-search.js` 和 `src/main/project-search.js` 提供书架和项目笔记检索。
-- `src/main/index.js` 管理窗口、应用资源及模型和书架请求。API Key 由主进程读取。
-- `src/main/preload.cjs` 提供隔离的书架和模型接口。
-- `src/renderer/` 提供书架、正文与模型试用界面。
+从 [AGENTS.md 项目宪法](AGENTS.md) 和 [规格索引](specs/README.md) 开始。行为变更先写规格、技术计划、任务与验收条件。实施后把证据写回同一份规格。
 
-运行 `npm run typecheck` 可检查主进程的 TypeScript 类型。
+- [运行架构和流程图](docs/architecture/agent-runtime.md) 说明主进程装配、IPC、LangChain 模型与检索、LangGraph 讨论和提炼图以及宿主的持久化职责。
+- [提示词管理](prompts/README.md) 说明 Markdown、变量、版本、哈希与跨端打包。
+- [评测指南](evals/README.md) 区分离线回归和真实模型调用。[本轮报告](docs/validation/agent-refactor/report.md) 记录验证范围、实际用量和剩余问题。
+
+| 命令 | 作用 |
+| --- | --- |
+| `npm run check` | 检查规格、提示词、分层、代码风格与类型，执行 Node 测试及 36 个离线场景 |
+| `npm run check:electron` | 在隔离目录启动桌面窗口，用模拟传输验证预加载、IPC、模型和讨论落盘 |
+| `npm run check:ios` | 在装有 Xcode 的 Apple Silicon Mac 上验证 Swift 和桌面书架往返 |
+| `npm run eval:offline` | 单独运行模拟评测，无需模型密钥 |

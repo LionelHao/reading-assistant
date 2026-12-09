@@ -675,3 +675,17 @@ try {
 } finally {
   home.show(false);
 }
+
+async function checkCloudShelf() {
+  try {
+    const result = await window.readingAssistant.refreshCloud();
+    $('#pilot-status').textContent = result.message;
+  } catch (error) { $('#pilot-status').textContent = error.message; }
+}
+$('#pilot-check').addEventListener('click', checkCloudShelf);
+window.addEventListener('focus', checkCloudShelf);
+window.readingAssistant.onCloudChange(async () => {
+  showLibrary(await library.list());
+  if (current) await refreshMarks(current.id);
+});
+void checkCloudShelf();

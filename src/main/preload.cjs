@@ -8,6 +8,13 @@ async function libraryCall(channel, ...args) {
 }
 
 contextBridge.exposeInMainWorld('readingAssistant', {
+  modelExample: () => libraryCall('model:example'),
+  refreshCloud: () => libraryCall('cloud:refresh'),
+  onCloudChange: fn => ipcRenderer.on('cloud:changed', () => fn()),
+  readDiscussionTraces: () => libraryCall('telemetry:read'),
+  discussionContentStatus: () => libraryCall('telemetry:content-status'),
+  setDiscussionContentEnabled: enabled => libraryCall('telemetry:set-content', enabled),
+  readDiscussionModelContent: (traceId, spanId) => libraryCall('telemetry:read-model-content', traceId, spanId),
   settings: {
     model: () => libraryCall('settings:model'),
     saveModel: input => libraryCall('settings:save-model', input),

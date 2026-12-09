@@ -1,0 +1,22 @@
+name: Reading assistant checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  contracts:
+    runs-on: macos-15
+    timeout-minutes: 25
+    env:
+      READING_LANGSMITH_MODE: 'off'
+      DEVBRAIN_RAG_ENABLED: '0'
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22.22.2'
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - run: npm run check:ios
+      - run: npm run check:electron
+      - run: npm run check:electron -- --full-trace

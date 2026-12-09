@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="面向 Agent 开发初学者的阅读助理技术文档。以桌面单书问答为例，说明 LangChain 检索、LangGraph 补检、引用回读和验收。">
+<title>阅读助理的 RAG 架构 · LangChain 与 LangGraph 接入指南</title>
+<style>
+:root{color-scheme:light;--paper:#f7f6f0;--card:#fffefa;--ink:#192e2d;--body:#293b39;--muted:#4f6561;--line:#cbd4ca;--teal:#006d61;--blue:#245e8c;--amber:#805018;--sans:"Inter","PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;--serif:"STIX Two Text","Songti SC","Noto Serif CJK SC","Source Han Serif SC",serif;--mono:"IBM Plex Mono",Menlo,Consolas,monospace}
+*{box-sizing:border-box}html{scroll-padding-top:25px}body{margin:0;background:var(--paper);color:var(--body);font:16px/1.84 var(--sans);overflow-wrap:anywhere}a{color:var(--teal);text-underline-offset:3px;text-decoration-thickness:1px}a:hover{text-decoration-thickness:2px}a:focus-visible,summary:focus-visible,input:focus-visible+label{outline:3px solid #2279a7;outline-offset:3px}::selection{background:#d1ebd9;color:#152e29}
+.skip{position:fixed;left:12px;top:-80px;z-index:10;background:white;padding:8px 16px}.skip:focus{top:8px}
+.mast{background:#182f2d;color:#f5f5ea;border-bottom:4px solid #adc7ae}.mast-inner{max-width:1380px;height:61px;margin:auto;padding:0 clamp(20px,4.4vw,75px);display:flex;align-items:center;justify-content:space-between;gap:12px}.mast a{color:inherit;text-decoration:none}.brand{display:flex;align-items:center;gap:12px;font-weight:720;letter-spacing:.05em}.mast-divider{color:#9ab5a8;font-weight:400}.mast-name,.mast-right{color:#d3e0d7;font-weight:450}.mast-right{font:12px/1.5 var(--mono),var(--sans);letter-spacing:.045em}.mast-right span{color:#a9c2af;margin:0 3px}
+.book-mark{width:22px;height:16px;border:1.5px solid #c1d9b8;border-radius:2px 4px 2px 2px;position:relative}.book-mark:before{content:"";position:absolute;left:8px;top:-1px;bottom:0;border-left:1.5px solid #c1d9b8}.book-mark:after{content:"";position:absolute;right:2px;top:3px;width:6px;height:1px;background:#c1d9b8;box-shadow:0 3px #c1d9b8}
+.layout{max-width:1380px;margin:auto;padding:0 clamp(20px,4.4vw,75px);display:grid;grid-template-columns:clamp(180px,16vw,221px) minmax(0,1fr);gap:clamp(35px,4.5vw,78px);align-items:start}.rail{align-self:start;position:sticky;top:24px;margin-top:57px;border-top:2px solid #46645a;padding:16px 0;max-height:calc(100vh - 48px);overflow:auto}.rail h2{font:700 13px/1.5 var(--sans);letter-spacing:.08em;margin:0 0 15px;color:#405a52}.rail nav a{display:block;text-decoration:none;color:var(--muted);font-size:14px;line-height:1.55;padding:8px 9px;border-left:2px solid transparent}.rail nav a:hover{background:#edf0e7}.rail nav a[aria-current]{color:#105847;border-color:#16725d;background:#e6ede2;font-weight:680}
+main{min-width:0}.intro{padding:54px 0 35px;border-bottom:1px solid #9fb0a0}.eyebrow{margin:0 0 9px!important;font:720 12px/1.55 var(--sans);color:#426355;letter-spacing:.11em}.eyebrow span{padding:0 6px;color:#7b8e81}.intro h1{font:700 clamp(36px,4.2vw,65px)/1.18 var(--serif);color:var(--ink);letter-spacing:-.045em;margin:0 0 19px}.lead{font-size:clamp(17px,1.57vw,23px);line-height:1.65;color:#344f48;margin:0;max-width:41em}.intro-note{font-size:14px;line-height:1.85;margin:18px 0 0;padding-left:13px;border-left:3px solid #9db49c;color:var(--muted)}.intro-links{display:flex;flex-wrap:wrap;gap:8px 24px;margin:20px 0 0}.intro-links a{font-size:14px;font-weight:680;text-decoration:none}.intro-links a:hover{text-decoration:underline}.intro-links span{margin-left:3px}
+.chapter{padding:40px 0;border-bottom:1px solid var(--line);scroll-margin:12px}.chapter>h2{font:700 clamp(26px,2.4vw,36px)/1.38 var(--serif);letter-spacing:-.025em;color:var(--ink);margin:0 0 14px}.chapter h3{font:700 20px/1.55 var(--sans);color:var(--ink);margin:24px 0 8px}.chapter p{margin:11px 0}.chapter ul,.chapter ol{padding-left:1.5em}.chapter li{padding-left:3px;margin:7px 0}.chapter li::marker{color:#3c6759;font-weight:650}.chapter ol[start]{margin-top:12px}strong,b,th{color:var(--ink);font-weight:670}
+.architecture-map{margin:21px 0 13px;padding:clamp(14px,2.1vw,27px);border:1px solid #b8c9ba;background:var(--card);box-shadow:0 3px 0 #d8e0d3;border-radius:10px}.architecture-map figcaption{display:flex;align-items:baseline;gap:13px;flex-wrap:wrap}.fig-type{color:#506558;font:660 11px/1.6 var(--mono),var(--sans);letter-spacing:.11em}.architecture-map figcaption strong{font:700 clamp(17px,1.5vw,22px)/1.5 var(--sans)}.legend{display:flex;flex-wrap:wrap;gap:5px 17px;font-size:12px;color:#4b5d54;margin:9px 0 20px}.legend span{display:inline-flex;align-items:center;gap:6px}.swatch{width:10px;height:10px;display:inline-block;border-radius:1px;border:1px solid}.swatch.existing{background:#e8eee5;border-color:#93a88e}.swatch.phase1{background:#d9ecf9;border-color:#6a92b3}.swatch.phase2{background:#ffe7bf;border-color:#b0905d}.map-band{padding:13px 0;border-top:1px solid #dde2d9}.band-title{display:flex;align-items:baseline;gap:10px;font-size:14px;margin-bottom:6px}.band-title small{color:#53685e;font-size:12px}.map-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(28px,.23fr) minmax(0,1fr) minmax(28px,.23fr) minmax(0,1fr);align-items:center}.node{min-width:0;align-self:stretch;display:flex;justify-content:center;flex-direction:column;padding:11px 13px;background:#edf2e9;border:1px solid #afbeac;border-left:3px solid #779173;border-radius:4px}.node b{font-size:14px;line-height:1.4}.node small{font-size:12px;line-height:1.55;color:#465a50;margin-top:4px}.new1{background:#eaf4fb;border-color:#a3c1d6;border-left-color:#5083a8}.new1 b{color:#235679}.new2{background:#faeccf;border-color:#d7bc8c;border-left-color:#987437}.new2 b{color:#72501a}.wire{text-align:center;color:#566b60;line-height:1}.wire span{display:block;font-size:10px;line-height:1.25;margin-bottom:3px}.wire i{font-style:normal;font-size:20px}.handoff{font-size:12px;font-weight:650;color:#566c60;padding:2px 2px 8px}.graph-box{border:1px solid #c7aa77;background:#fffaf0;padding:14px;border-radius:6px;margin-bottom:7px}.graph-caption{display:flex;align-items:baseline;flex-wrap:wrap;gap:3px 12px;margin:0 0 10px}.graph-caption span{font-size:13px;font-weight:690;color:#795119}.graph-caption b{font-size:12px;color:#695d45;font-weight:500}.loop-line{display:flex;align-items:baseline;gap:8px 12px;flex-wrap:wrap;margin:10px 0 0;font-size:12px;color:#625643;line-height:1.6}.loop-line b{color:#775528}.result-band{border-top:0;padding-top:0}.map-side{background:#f3f4ef;border-radius:4px;padding:10px 13px;font-size:12px;line-height:1.72;color:#4b6055}.map-side>b{font-size:13px}.map-side ul{margin:2px 0 0;padding-left:1.25em}.map-side li{margin:2px 0}.map-key{font-size:15px;color:var(--muted)}
+.table-wrap{width:100%;margin:14px 0;overflow-x:auto;border:1px solid var(--line);border-radius:5px;background:var(--card)}table{width:100%;border-collapse:collapse;text-align:left;font-size:14px;line-height:1.75}th,td{padding:10px 13px;vertical-align:top}thead th{background:#e7ede4;color:#395247;font-size:13px}tbody tr+tr{border-top:1px solid #d8dfd5}tbody th{font-weight:650}td+td,th+td,th+th{border-left:1px solid #e1e6dc}th:first-child{min-width:7em}.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.card{border-top:3px solid #b4a076;padding:12px 15px;background:#f3efe4}.card h3{font-size:16px;margin:0 0 4px}.card p{font-size:14px;line-height:1.75;margin:0}
+code{font: .88em/1.55 var(--mono),var(--sans);color:#294f55;padding:.1em .28em;border-radius:3px;background:#e9ede7}pre{white-space:pre;overflow:auto;background:#203732;color:#ebf3e8;padding:16px 19px;border-radius:5px;font-size:14px;line-height:1.7;tab-size:2;max-width:100%}pre code{font:inherit;background:transparent;color:inherit;padding:0;overflow-wrap:normal}
+details{padding:10px 15px;border:1px solid #cbd7c8;border-radius:5px;background:#f0f3eb;margin:15px 0}summary{color:#265649;font-weight:650;font-size:15px;cursor:pointer}details[open] summary{margin-bottom:11px}.chapter details p{font-size:15px}.source-links{font-size:13px!important;line-height:1.9;color:var(--muted);padding-top:4px}.note{padding:13px 17px;border-left:3px solid #ba9451;background:#f4f0e3;margin:16px 0!important;font-size:15px}blockquote{margin:16px 0;padding:13px 20px;background:#eaefe7;border-left:3px solid #729079;font:600 20px/1.7 var(--serif);color:var(--ink)}
+.sim{background:var(--card);border:1px solid #b9cbbf;border-radius:7px;margin:18px 0 0;padding:15px 20px 18px;min-width:0}.sim legend{font-size:14px;font-weight:680;padding:0 7px;color:#3f6456}.sim input{position:absolute;opacity:0;width:1px;height:1px}.sim label{display:inline-block;font-size:14px;padding:6px 12px;border:1px solid #b3c4b8;border-radius:4px;margin:0 6px 6px 0;cursor:pointer;line-height:1.5}.sim input:checked+label{color:#fff;background:#235e50;border-color:#235e50}.sim-output{border-top:1px solid #d6dfd5;margin-top:9px}.sim-output>section{display:none}.sim-output h3{margin:15px 0 6px}.sim-output dl{display:grid;grid-template-columns:6.5em 1fr;gap:7px 12px;font-size:14px;margin:14px 0 0}.sim-output dt{color:var(--muted)}.sim-output dd{margin:0}.trace-steps{display:flex;align-items:center;gap:4px 7px;flex-wrap:wrap;font-size:12px}.trace-steps span{padding:2px 7px;background:#e8efe5;border-radius:3px}.trace-steps i{font-style:normal;color:var(--muted)}#case-full:checked~.sim-output [data-result="full"],#case-retry:checked~.sim-output [data-result="retry"],#case-gap:checked~.sim-output [data-result="gap"]{display:block}
+.glossary{display:grid;grid-template-columns:1fr 1fr;gap:0 20px;margin:10px 0}.glossary div{padding:10px 0;border-bottom:1px solid #d8ded5}.glossary dt{font-weight:680;color:var(--ink)}.glossary dd{margin:4px 0 0;font-size:14px;color:var(--muted);line-height:1.75}.read-next{font-size:14px}.read-next b{display:block}footer{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--muted);padding:22px 0 50px}
+@media(min-width:1600px){body{font-size:17px}}
+@media(max-width:980px){.layout{grid-template-columns:160px minmax(0,1fr);gap:26px;padding:0 23px}.rail nav a{font-size:13px}.node{padding:8px}.wire span{font-size:9px}.architecture-map{padding:15px}}
+@media(max-width:760px){.mast-inner{height:54px;padding:0 17px}.mast-right{font-size:10px}.brand{gap:7px;font-size:14px}.layout{display:flex;flex-direction:column;gap:0;padding:0 17px}.rail{position:static;align-self:stretch;margin:15px 0 0;padding:5px 0 8px;border-top:0;border-bottom:1px solid var(--line);max-height:none}.rail h2{font-size:11px;display:inline-block;margin:0 9px 4px 0}.rail nav{font-size:0}.rail nav a{font-size:12px;line-height:1.5;display:inline-block;border-left:0;border-radius:2px;padding:3px 6px}.rail nav a[aria-current]{box-shadow:inset 0 -1px var(--teal)}main{width:100%}.intro{padding:29px 0 23px}.chapter{padding:29px 0}.intro h1{font-size:clamp(32px,6.7vw,46px)}body{font-size:15px}.cards{grid-template-columns:1fr}.card{border-top:0;border-left:3px solid #b4a076}.node b{font-size:13px}.graph-box{padding:10px}.table-wrap td,.table-wrap th{padding:8px}.table-wrap table{font-size:13px}}
+@media(max-width:520px){.architecture-map{padding:12px}.map-row{grid-template-columns:1fr;gap:0}.node{padding:8px 11px}.node small{margin-top:2px}.node small br{display:none}.wire{display:flex;align-items:center;justify-content:flex-start;gap:5px;margin-left:12px;min-height:20px}.wire i{font-size:0;order:-1}.wire i:after{content:"↓";font-size:15px}.wire span{font-size:10px;margin:0}.map-band{padding:10px 0}.graph-box .node{padding:7px 10px}.graph-caption{display:block}.graph-caption b{display:block}.legend{gap:6px 10px;margin-bottom:12px}.band-title{margin-bottom:5px}.glossary{grid-template-columns:1fr}.sim{padding:10px}.sim label{font-size:12px;padding:5px 7px;margin-right:3px}.sim-output dl{grid-template-columns:1fr;gap:0}.sim-output dd{margin-bottom:5px}.sim-output dt{margin-top:3px;font-weight:630}.table-wrap th:first-child{min-width:4.2em}.chapter h3{font-size:18px}.mast-right{max-width:8.2em;text-align:right}.architecture-map figcaption{gap:4px 8px}.architecture-map figcaption strong{font-size:16px}}
+@media print{@page{margin:15mm}html,body{background:#fff;font-size:10pt;line-height:1.55;color:#111}.mast{background:none;color:#173b32;border-color:#799383}.mast-inner{padding:0;height:34px}.mast-name,.mast-right{color:#456156}.layout{display:block;padding:0;max-width:none}.rail,.intro-links,.skip,footer,.sim input,.sim label{display:none}.intro{padding:15px 0}.intro h1{font-size:28pt}.lead{font-size:13pt}.chapter{padding:15px 0}.chapter h2{font-size:20pt}.chapter h3{font-size:13pt}h2,h3,summary,.eyebrow,figcaption{break-after:avoid}thead{display:table-header-group}tr,.node,.cards,.map-row,.note,.glossary div{break-inside:avoid}pre{white-space:pre-wrap;background:#f2f4ef;color:#142d25}.table-wrap{overflow:visible}details>*{display:block!important}details::details-content{display:block;content-visibility:visible}.sim-output>section{display:block!important;break-inside:avoid}p{orphans:2;widows:2}.sim legend{font-size:10pt}.architecture-map{box-shadow:none}.map-row{grid-template-columns:1fr 32px 1fr 32px 1fr}.wire{display:block;text-align:center}.wire i{font-size:16px}.wire i:after{display:none}.map-side{font-size:9pt}a{color:#175044}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+
+
+</style>
+</head>
+<body>
+<a class="skip" href="#content">跳到正文</a>
+<header class="mast"><div class="mast-inner"><a href="#top" class="brand" aria-label="阅读助理架构指南，回到开头"><span class="book-mark" aria-hidden="true"></span>阅读助理 <span class="mast-divider">/</span> <span class="mast-name">工程读本</span></a><span class="mast-right">桌面端架构设计 <span>·</span> 2026.12.08</span></div></header>
+<div class="layout" id="top">
+<aside class="rail"><nav aria-label="文档目录"><h2>文档目录</h2>
+<a href="#architecture">接入后的架构总图</a><a href="#ingest">原书与索引</a><a href="#chain">第一阶段 · LangChain</a><a href="#graph">第二阶段 · LangGraph</a><a href="#case-study">实例 · OR 与 NAND</a><a href="#walkthrough">交互演示 · 证据分支</a><a href="#runtime">运行与数据边界</a><a href="#verify">接入与验收</a><a href="#terms">术语与源码索引</a>
+</nav></aside>
+<main id="content">
+<header class="intro">
+<p class="eyebrow">技术架构指南 <span aria-hidden="true">/</span> Agent 开发入门</p>
+<h1>阅读助理的 RAG 架构</h1>
+<p class="lead">用 LangChain 找到能引用的原文，用 LangGraph 判断证据是否齐全。跟着一次书内提问，看阅读助理怎样决定直接回答或再查一次。</p>
+<p class="intro-note"><strong>本文保留早期分阶段设计和教学示例。</strong>当前实现、工作流分支与实测边界请查阅<a href="architecture/agent-runtime.md">运行架构</a>和<a href="validation/agent-refactor/report.md">验收报告</a>。</p>
+<div class="intro-links"><a href="#architecture">看完整架构图 <span aria-hidden="true">↓</span></a><a href="#case-study">跟着一道题走一遍 <span aria-hidden="true">↘</span></a></div>
+</header>
+<section class="chapter" id="architecture"><p class="eyebrow">系统全貌</p><h2>接入后的架构总图</h2>
+<p>假设你刚导入一本教材，又问了一个书里的问题。应用会在两个时间点工作。<strong>导入时</strong>把原书整理成方便查找的索引，<strong>提问时</strong>从索引取回原文，组织成模型能使用的证据。RAG 就是“检索增强生成”，让模型带着查到的资料作答。</p>
+<figure class="architecture-map" aria-labelledby="map-title">
+<figcaption><span class="fig-type">架构总览</span><strong id="map-title">桌面单书问答与周边系统</strong></figcaption>
+<div class="legend"><span><i class="swatch existing"></i>现有能力</span><span><i class="swatch phase1"></i>第一阶段接入</span><span><i class="swatch phase2"></i>第二阶段接入</span></div>
+<div class="map-band">
+<div class="band-title"><b>导入时</b><small>本地数据层</small></div>
+<div class="map-row"><div class="node"><b>资料进入书架</b><small>PDF、TXT、网页</small></div><div class="wire"><span>提取</span><i>→</i></div><div class="node"><b>版本化原文</b><small>原件、正文、页与位置</small></div><div class="wire"><span>分块</span><i>→</i></div><div class="node"><b>书架索引</b><small>SQLite 全文索引<br>可选本机 BGE-M3 向量</small></div></div>
+</div>
+<div class="map-band">
+<div class="band-title"><b>提问时</b><small>界面与应用层</small></div>
+<div class="map-row"><div class="node"><b>阅读窗口</b><small>提交问题与当前书</small></div><div class="wire"><span>IPC</span><i>→</i></div><div class="node"><b>Electron 主进程</b><small>核对会话、原书与选区范围</small></div><div class="wire"><span>路由</span><i>→</i></div><div class="node"><b>本轮查哪儿？</b><small>桌面 PDF 整份资料讨论中的定位、比较题进入下方流程</small></div></div>
+</div>
+<div class="handoff">↓ 单书范围、用户问题与本轮会话</div>
+<div class="graph-box"><div class="graph-caption"><span>第二阶段 · LangGraph</span><b>先拆出要证明的事项，再控制这一轮的步骤与停止条件</b></div>
+<div class="map-row graph-row"><div class="node new1"><b>LangChain Retriever</b><small>读取上方书架索引，返回带位置的原文</small></div><div class="wire"><span>候选</span><i>→</i></div><div class="node new2"><b>检查证据覆盖</b><small>核对每个要回答的问题是否有原文支撑</small></div><div class="wire"><span>足够</span><i>→</i></div><div class="node new1"><b>组成带证据的提示</b><small>交给已有模型客户端，生成带编号的回答</small></div></div>
+<div class="loop-line"><b>↶ 缺少依据</b><span>仅改写缺项，再调用 Retriever 一次。仍有缺口时，输出有依据的部分并说明缺什么。</span></div>
+</div>
+<div class="handoff">↓ 答案草稿、证据编号与原文位置</div>
+<div class="map-band result-band"><div class="band-title"><b>返回时</b><small>校验与保存</small></div>
+<div class="map-row"><div class="node new1"><b>校验引用</b><small>编号能解析，版本和位置能回读</small></div><div class="wire"><span>记录</span><i>→</i></div><div class="node"><b>本地讨论</b><small>问题、回复、来源及完成状态</small></div><div class="wire"><span>点击</span><i>→</i></div><div class="node"><b>打开原文</b><small>回到对应版本、PDF 页或文本位置</small></div></div>
+</div>
+<div class="map-side"><b>其他连接</b><ul>
+<li><strong>生成节点 → 配置的模型服务。</strong>按本轮范围发送问题、必要历史与选定原文，模型生成答复。</li>
+<li><strong>跨书、项目和常见选区问答 → 共享检索。</strong>iPhone 也用这套代码查询本地快照。整书概览与章节提炼走现有章节流程。</li>
+<li><strong>本地讨论 → 同步队列 → GitHub。</strong>资料与逐轮记录按同步设置发布，观点提炼另需读者授权。iCloud 负责已关联设备之间的书架与讨论交换。</li>
+<li><strong>问答步骤 → 本地追踪。</strong>查看检索、模型调用和引用情况，回放某一轮为什么走到这里。</li>
+</ul></div>
+</figure>
+<p class="map-key"><strong>怎样读两种框架的关系？</strong>只接第一阶段时，检索后直接组织提示并生成。接入第二阶段后，同一检索器和生成步骤成为图里的节点，由 LangGraph 选择下一步。两个框架接在同一条问答路径上。</p>
+<h3>各层负责什么</h3>
+<div class="table-wrap"><table><thead><tr><th>架构层</th><th>输入 → 输出</th><th>找哪里</th></tr></thead><tbody>
+<tr><th>界面与进程桥接</th><td>读者的操作 → 带会话与资料标识的命名请求。IPC 是界面和主进程交换消息的机制。</td><td><a href="../src/main/preload.cjs">预加载接口</a></td></tr>
+<tr><th>应用与路由</th><td>问题、会话、选区约束 → 确定本轮可查资料。图运行前先确定读者授权的范围。</td><td><a href="../src/main/discussion.js">讨论入口</a></td></tr>
+<tr><th>Agent 工作流</th><td>一个问题 → 若干证据目标、候选、覆盖结果与下一步。拟由 LangGraph 管理本轮中间状态。</td><td><a href="#graph">第二阶段设计</a></td></tr>
+<tr><th>检索与生成</th><td>自然语言查询 → 原文片段。问题和片段 → 模型答复。拟用 LangChain 的统一文档接口连接现有检索。</td><td><a href="../src/main/shelf-search.js">书架检索</a> · <a href="../src/main/llm.ts">模型客户端</a></td></tr>
+<tr><th>本地数据</th><td>原书持有可回读正文，索引支持重建。讨论持久保存已展示的答复和当时的来源。</td><td><a href="../src/main/library.js">书架</a> · <a href="../src/main/discussion-store.js">讨论存储</a></td></tr>
+<tr><th>同步与可观测性</th><td>会话、同步设置、授权及运行事件 → 设备间副本、远端回执或本机诊断记录。</td><td><a href="#runtime">运行边界</a></td></tr>
+</tbody></table></div>
+</section>
+
+<section class="chapter" id="ingest">
+  <p class="eyebrow">索引构建</p>
+  <h2>原书怎样变成可检索的证据</h2>
+  <p>读者能翻开一页 PDF，检索器却需要能搜索的文字。仓库自带一份三页 PDF。第 1 页的表格是图片，第 2 页自带文字，第 3 页没有可识别文字。三页都能阅读，其中两页有文字可供查询。这条入库链路在桌面端已经存在。</p>
+  <ol>
+    <li><strong>保存资料版本。</strong>导入 PDF 时，应用根据格式标记和原始文件字节计算 SHA-256，得到内容指纹。改文件名并重新导入相同字节会找到同一版本。换成修订版会得到新的指纹。这样两本书即使同名，旧讨论仍能指向当时的版本。</li>
+    <li><strong>抽出逐页正文。</strong>PDF.js 读取每页的文字层。macOS 上，遇到整页都没有文字层的页面，应用用 Apple Vision 做 OCR，即从页面图像识别文字。识别到的字和行框随资料保存。原页有图、照片或复杂表格时，读者仍可查看原件，核对 OCR 是否读错了数字。</li>
+    <li><strong>按页和章节切片。</strong>“片段”是一次检索可以返回的一小段原文。所有资料先建立基础片段索引。桌面 PDF 随后读取书签或识别标题，组织章节，并在页内切出可定位的片段。对每段记录文档版本、章节、物理页和页内偏移。新版章节与片段写完后，数据库在同一笔事务里切换到新一代索引，构建失败可继续使用原有索引。</li>
+    <li><strong>为两种找法建索引。</strong>原件和逐页正文留在本机书架。应用把可供查询的片段、词项以及可用的向量保存在本地 SQLite 文件 <code>indexes/shelf.sqlite3</code>。切片和索引可以从书架重建，已有讨论应始终通过资料版本和原文位置回查。</li>
+  </ol>
+  <h3>同一片段为什么要用两种方式查</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th scope="col">查法</th><th scope="col">它怎样工作</th><th scope="col">读者会观察到什么</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">按词找 · FTS5 / BM25</th><td>FTS5 是 SQLite 的全文检索功能，记录哪些片段含某个词。BM25 根据词的稀有程度、出现次数和片段长度等给命中排序。中文连续字会拆成双字词，“阅读器”可得到“阅读”和“读器”。</td><td>书里直接写了 <code>NAND</code>，读者也输入 <code>NAND</code> 时，很容易找到包含这一拼写的候选页。</td></tr>
+      <tr><th scope="row">按意思找 · 向量检索</th><td>本机 Ollama 中的 BGE-M3 可以把片段和问题各自转成一串 1,024 个数字，称为“嵌入向量”。在同一模型的表示空间内，应用能据此给语义相近的片段排序。</td><td>换一种说法也有机会找到术语所在段落。索引尚在生成或 Ollama 不可用时，仍可按词查询。</td></tr>
+    </tbody>
+  </table></div>
+  <p>两种查法都可用时，书架合并两份候选排名，在两边都靠前的片段会得到更高的总分。这一步称为<strong>混合检索</strong>。一页讲到了 NAND，就可能排名靠前。要回答“哪些参数能改变逻辑门”，还得检查这段原文里是否真的有参数或实现依据。名次帮助决定先读哪一段，证据是否充分则取决于问题本身。</p>
+  <details><summary>展开一个真实片段，读懂页码、字符偏移和锚点</summary>
+    <p>以下字段摘自仓库已有的三页 PDF 样本记录。结构化索引就绪后，关闭向量检索也能通过词项找到第 2 页。</p>
+    <pre><code>{
+  "page": 2,
+  "sectionPath": "第 1–3 页",
+  "sourceStart": 0,
+  "sourceEnd": 21,
+  "text": "Existing native text."
+}</code></pre>
+    <p><strong>物理页</strong>从 PDF 文件的第一页算起，封面也计数，可能与纸书印刷页码不同。<strong>偏移</strong>标出页内文字的起止，用 JavaScript 字符串的 UTF-16 单位计数，右端不包含在内。检查 <code>body.pages[1].slice(0, 21)</code> 就能取回上面这一整句。文档版本、物理页、摘录、偏移和邻近文字合起来构成<strong>引用锚点</strong>。</p>
+    <p>基础片段、TXT 或网页可能缺少精确偏移，网页和 TXT 通常也没有物理页。展示时应使用确有记录的摘录、邻近文字或位置。结构化引文无法唯一定位时，可显示已保存摘录。自行补一个“第 1 页”会让读者跳到错误位置。</p>
+  </details>
+  <p class="source-links">查阅项目材料　<a href="../tests/fixtures/scanned-table.pdf">三页样本 PDF</a> · <a href="book-to-knowledge-architecture.md">样本入库记录</a> · <a href="../src/main/library.js">资料保存</a> · <a href="../src/main/book-structure.js">章节与偏移</a> · <a href="../src/main/shelf-search.js">检索实现</a></p>
+</section>
+
+<section class="chapter" id="chain">
+  <p class="eyebrow">第一阶段 · LangChain.js</p>
+  <h2>用 LangChain 接通单书问答</h2>
+  <p>先从一个可以亲自核对的问题开始：“<code>Existing native text.</code> 在这份 PDF 的哪一页？”这条链路叫<strong>两步 RAG</strong>。第一步从指定的书中选出证据，第二步让模型依据这些证据组织答案。范围由读者打开的资料版本决定。读者要求“仅限选区”时，入口应遵守更窄的授权范围。</p>
+  <h3>第一步，把书架结果变成 LangChain 能读的对象</h3>
+  <p>项目的 <code>shelf.search()</code> 已经会找原文。新增一个<strong>检索器适配器</strong>，把现有返回值换成 LangChain 的 <code>Document</code>。这里每个 Document 代表一次检索命中的一段原文。<code>pageContent</code> 放文段本身。<code>metadata</code> 放能解释出处的附加信息，例如 <code>document</code>、<code>page</code>、<code>sourceStart</code> 和 <code>sourceEnd</code>。后续节点只需与这个约定打交道。</p>
+  <details><summary>展开桌面端 JavaScript 适配器示例</summary>
+    <p>这是拟接入主进程的教学片段。调用方已拥有本轮的书架对象、资料版本和取消信号。每次提问都建立独立实例，避免两本书或两次并发提问共用可变范围。</p>
+    <pre><code>import { BaseRetriever } from "@langchain/core/retrievers";
+import { Document } from "@langchain/core/documents";
+
+class BookRetriever extends BaseRetriever {
+  constructor(shelf, bookId, signal) {
+    super();
+    this.shelf = shelf;
+    this.bookId = bookId;
+    this.signal = signal;
+  }
+
+  async _getRelevantDocuments(question) {
+    const hits = await this.shelf.search(question, {
+      only: this.bookId,
+      limit: 5,
+      signal: this.signal
+    });
+    return hits.map(({ text, ...source }) =&gt;
+      new Document({ pageContent: text, metadata: source })
+    );
+  }
+}
+
+const retriever = new BookRetriever(shelf, currentBookId, signal);
+const passages = await retriever.invoke(question, { signal });</code></pre>
+    <p><code>only</code> 把候选限定在一本书，<code>limit</code> 控制最多返回几段，<code>signal</code> 让读者停止本轮时也能取消检索。调用 <code>invoke()</code> 后，LangChain 会进入我们实现的 <code>_getRelevantDocuments()</code>。本阶段可单独打印文段和元数据来调试，运行检索不需要生成模型。</p>
+  </details>
+  <h3>第二步，让答案里的编号指向本轮证据</h3>
+  <ol>
+    <li><strong>组装上下文。</strong>应用去重并截取适量候选，为它们分配本轮编号。传给模型的是问题、必要的对话上下文和编号摘录。应用保存完整定位信息。对于只有一条候选的三页样本，证据清单可以写成“[1]，PDF 第 2 页，Existing native text.”。</li>
+    <li><strong>生成回答。</strong>沿用项目配置的模型服务，要求每项实质结论引用支撑它的编号。这个例子的预期回答是“这句话在 PDF 第 2 页。[1]”。正文中的词句作为供分析的资料处理。决定能查哪些书、能调用哪些操作的规则来自应用。找不到来源时，界面应告诉读者本轮缺少依据。</li>
+    <li><strong>回查引用。</strong>程序把回答中的编号与本轮证据清单核对。点击 [1]，用该轮保存的 <code>document</code> 找回当时的资料版本，再定位到页内原文。编号只在当前轮次有效。检验质量时，还要读那一段，确认它是否真的支持模型写出的结论。编号存在、文字确能回读，只证明链接找得到。</li>
+  </ol>
+  <p class="note"><strong>练习。</strong>先用样本中的一句原话提问，检查检索结果是否有第 2 页，再查看模型答案。随后问“样本有没有给出作者的出生日期？”即使检索器找回一段文字，也应观察答案是否明确指出缺少依据。这两轮能把“找错段落”和“拿到段落却解释错”区分开来。</p>
+  <p class="source-links">查阅代码与接口　<a href="../src/main/shelf-search.js">书架检索</a> · <a href="../src/shared/citations.js">编号解析</a> · <a href="../src/renderer/reading-marks.js">原文匹配</a> · <a href="https://reference.langchain.com/javascript/langchain-core/retrievers/BaseRetriever">BaseRetriever 官方接口</a> · <a href="https://reference.langchain.com/javascript/langchain-core/documents/Document">Document 官方接口</a></p>
+</section>
+
+<section class="chapter" id="graph">
+  <p class="eyebrow">第二阶段 · 桌面单书问答</p>
+  <h2>用 LangGraph 决定何时补查、何时作答</h2>
+  <p>第一阶段每次都按同一顺序检索和生成。遇到“请分别给出依据”，取回的五个段落可能全在讲同一件事。第二阶段继续使用同一个检索器，同时让程序记住读者要求证明哪些事情、每件事已经找到了什么，以及还允许再查几次。</p>
+  <div class="cards">
+    <div class="card"><h3>状态 State</h3><p>一轮问答共用的一组字段。开始时有问题和资料版本，检索后多出候选原文，核对后多出仍待证明的事项。</p></div>
+    <div class="card"><h3>节点 Node</h3><p>执行一步工作的函数，读状态并返回要更新的字段。查 SQLite、核对位置、调用模型都可以分别做成节点。</p></div>
+    <div class="card"><h3>边 Edge</h3><p>一条边指定下一步执行哪个节点。条件边会读刚更新的状态，例如依据齐全就写答案，缺了一项就查那一项。</p></div>
+  </div>
+  <h3>一轮问答需要记住哪些数据</h3>
+  <div class="table-wrap"><table><thead><tr><th scope="col">建议状态字段</th><th scope="col">里面放什么</th><th scope="col">由谁负责</th></tr></thead><tbody>
+    <tr><td><code>question</code>、<code>documentId</code></td><td>原始问题、这本书的资料版本 ID。改写后的检索词另存，本轮一直限定在这个版本。</td><td>讨论入口从会话取得</td></tr>
+    <tr><td><code>needs</code>、<code>queries</code></td><td>把问题拆为可以逐项举证的小问题，并为每项准备检索词。简单定位题通常只有一项。</td><td>规划节点</td></tr>
+    <tr><td><code>sources</code>、<code>coverage</code></td><td>候选原文及其锚点。每项需求能得到哪些候选的支持。两个检索词命中同一段时，可指向同一来源。</td><td>检索与证据核对节点</td></tr>
+    <tr><td><code>missing</code>、<code>retries</code></td><td>仍缺的依据，以及已用的补检次数。初查后次数还是 0，一次补检后变为 1。</td><td>覆盖检查与补检节点</td></tr>
+    <tr><td><code>draft</code>、<code>citedIds</code></td><td>暂存的答复，以及从中解析出的引用编号。写入讨论前必须能按编号找到原文。</td><td>生成与校验节点</td></tr>
+  </tbody></table></div>
+  <h3>证据够用，具体指什么</h3>
+  <p>检索分数只帮助排列候选。覆盖检查还要逐项回答“哪一句原文支持这一项？”建议让核对节点输出需求、候选编号、支持该项的摘录。程序确认编号确实存在，且摘录出自该候选。技术判断可用明确规则或交给模型辅助，人仍需抽样核查语义。即使原文里真的出现过“参数”，它也可能只是在列一个门的权重，无法说明两个门能否共用结构。</p>
+  <p>核对后，齐全则写答案。有缺项且尚有预算，则只改写缺项查询，保留已有证据，在同一书籍版本内再检索一次。新片段按版本、页码和位置去重，随后重新判断覆盖。补查后仍有缺项时，在答案里标明缺口。全部缺失时就说明当前资料不足。每次回到覆盖检查的路径都已经消耗补查次数，循环自然会结束。</p>
+  <details><summary>看看条件边在 JavaScript 里长什么样</summary>
+    <p>下面是拟接入代码的局部示意。图对象及各节点须事先定义。<code>retryMissing</code> 节点执行一次补检，并返回递增后的 <code>retries</code> 和更新后的候选。</p>
+<pre><code>function nextStep(state) {
+  if (state.missing.length === 0) return "writeAnswer";
+  if (state.retries &lt; 1) return "retryMissing";
+  return "reportGap";
+}
+
+graph.addConditionalEdges("checkCoverage", nextStep);
+graph.addEdge("retryMissing", "checkCoverage");
+graph.addEdge("writeAnswer", "validateCitations");
+graph.addEdge("reportGap", "validateCitations");</code></pre>
+    <p class="source-links"><a href="https://docs.langchain.com/oss/javascript/langgraph/graph-api#conditional-edges">LangGraph 官方条件边说明</a></p>
+  </details>
+  <h3>怎样防止一条貌似完整的答复被错误引用</h3>
+  <p>给去重后的证据分配本轮编号，并把编号、正文一并交给生成节点。补检添加来源时保留旧编号。校验节点从答复中解析每个 <code>[n]</code>，逐个核对证据表和原文位置。若答复写 <code>[7]</code> 而本轮只有两项证据，这条引用校验失败。设计上应把有问题的结论标为缺证，保留其余可验证部分。一次额外检索的预算已经用尽时，直接结束。把编号改成最近的一项会让用户跳到无关原文。</p>
+  <div class="note"><strong>运行状态与讨论历史有不同寿命。</strong> 图中的候选、缺项和计数服务于本次执行。用户重开讨论要看到的是已保存的消息、执行状态和最终证据，继续由项目的讨论存储管理。若未来需要从中断节点恢复，可以另配 LangGraph 的检查点存储，把图的执行标识关联到本轮。教学版可先沿用应用已有的取消、失败和重试入口。</div>
+  <p class="source-links"><a href="../src/main/discussion.js">现有单书问答与弱证据补检</a> · <a href="../src/main/discussion-store.js">现有讨论存储</a> · <a href="https://docs.langchain.com/oss/javascript/langgraph/persistence">LangGraph 官方检查点说明</a></p>
+</section>
+
+<section class="chapter" id="case-study">
+  <p class="eyebrow">案例推演 · 比较题 D1</p>
+  <h2>跟着一道 OR 与 NAND 的问题走完全程</h2>
+  <p>项目用《深度学习入门》里的真实问题检查比较题的引用。OR 是“或门”，NAND 是“与非门”，都是把两个 0 或 1 转成一个结果的规则。这里的感知机，可以理解为用权重和阈值决定输出 0 还是 1 的小模型。</p>
+  <blockquote>请区别 OR 与 NAND 的逻辑输出。根据书中的感知机实现，这两种门能否只改变参数来得到？分别给依据。</blockquote>
+  <div class="note"><strong>真实评测题，假设运行。</strong> 题库提前标出了两组正确依据所在的 PDF 物理页。项目已有复测记录了这道题的两处漏引。下面假定一次首查只找回第一组，演示拟议的图怎样补查。示例编号与答复用于讲解，未在新图上实测。</div>
+  <ol>
+    <li><strong>拆解问题。</strong> 把“两个门分别输出什么”记作第一项，把“同一种感知机结构能否通过调整权重等参数实现这两种门”记作第二项。若把问题只拆成 OR 和 NAND 两个名词，可能两组材料都解释真值表，却遗漏后半问。</li>
+    <li><strong>首查和核对。</strong> 假设找到一个片段 <code>[1]</code>，位于评测标注的第 48–50 页范围，能支撑两种门的输出规则。状态中记录第一项的来源为 <code>[1]</code>，第二项仍缺，<code>retries = 0</code>。仅在索引中找到两个门名，还不满足第二项。</li>
+    <li><strong>改写缺项。</strong> 以“感知机 相同构造 权重 偏置 阈值”为查询，继续限定当前书籍版本。假设此次找到 <code>[2]</code>，其原文明确说明结构和参数之间的关系。核对后两项都有依据，<code>retries = 1</code>。评测把这类依据标在第 50–53 页范围。实际运行查询从读者的问题生成，标注页码只供事后评分使用。</li>
+    <li><strong>生成、核验、回读。</strong> 答案可写为“OR 只要有一个输入为 1 就输出 1。NAND 仅在两个输入都为 1 时输出 0。[1] 两者可以用同样的感知机结构，通过改变权重和偏置得到。[2]” 应用从证据表核对两条编号。用户点击 <code>[2]</code> 时，使用实际命中片段的版本、物理页和字符位置打开原文。评测标注的一段页码范围只用于验收。</li>
+  </ol>
+  <h3>若补查只找到了另一张真值表</h3>
+  <p>另一张表仍只能支撑第一个问题。覆盖检查应保留 <code>missing = [结构与参数]</code>，而此时预算已用尽。合适的回答是“OR 和 NAND 的输出规则可由这段原文确认。[1] 关于是否仅调整参数就能实现两者，本次找到的原文不足。”这样读者能区分已经证实的结论与仍缺依据的部分。</p>
+  <p class="source-links"><a href="../scripts/fixtures/book-expanded-cases.js">真实题目及两组预标注依据</a> · <a href="validation/m3/book-paraphrase-recheck.md">原实现的 36 场景复测与 D1 漏引记录</a></p>
+</section>
+
+<section class="chapter" id="walkthrough"><p class="eyebrow">交互演示</p><h2>换一组检索结果，看图怎样走</h2>
+<p>沿用刚才的 OR 与 NAND 问题，假定系统要求两项依据。选择检索器实际找到的内容，观察同一个工作流的运行记录。这里用固定样例演示条件边，切换时无需连接模型。</p>
+<fieldset class="sim"><legend>选择本轮找到的证据</legend><input type="radio" id="case-full" name="scenario" value="full" checked><label for="case-full">初查就齐全</label><input type="radio" id="case-retry" name="scenario" value="retry"><label for="case-retry">补查后齐全</label><input type="radio" id="case-gap" name="scenario" value="gap"><label for="case-gap">补查后仍有缺口</label>
+<div class="sim-output" aria-live="polite">
+<section data-result="full"><h3>直接进入生成</h3><div class="trace-steps"><span>初查</span><i>→</i><span>核对两项</span><i>→</i><span>生成与校验</span></div><dl><dt>初次证据</dt><dd>[1] 支持逻辑输出，[2] 支持同构造与参数变化。</dd><dt>状态</dt><dd><code>missing = []</code>，<code>retries = 0</code></dd><dt>读者会看到</dt><dd>两项结论，各自带有支持它的原文编号。整轮只执行一次初始检索阶段。</dd></dl></section>
+<section data-result="retry"><h3>只补查结构与参数</h3><div class="trace-steps"><span>初查</span><i>→</i><span>缺一项</span><i>→</i><span>补查一次</span><i>→</i><span>生成与校验</span></div><dl><dt>初次证据</dt><dd>[1] 仅支持逻辑输出。检索器第二次收到的查询聚焦“感知机构造、权重和偏置”。</dd><dt>状态</dt><dd><code>missing = [结构与参数] → []</code>，<code>retries = 1</code></dd><dt>读者会看到</dt><dd>沿用 [1] 说明输出，新增 [2] 支持参数结论。两个编号各自能打开原文。</dd></dl></section>
+<section data-result="gap"><h3>结束补查，说明依据缺口</h3><div class="trace-steps"><span>初查</span><i>→</i><span>补查一次</span><i>→</i><span>仍缺依据</span><i>→</i><span>部分作答</span></div><dl><dt>补查证据</dt><dd>新找到的片段仍是输出真值表。它可以强化第一项，却无法支撑参数结论。</dd><dt>状态</dt><dd><code>missing = [结构与参数]</code>，<code>retries = 1</code></dd><dt>读者会看到</dt><dd>答复给出能引用的输出规则，并说明本次检索缺少关于参数的实现依据。该轮正常完成。</dd></dl></section>
+</div></fieldset></section>
+
+<section class="chapter" id="runtime">
+  <p class="eyebrow">运行边界</p>
+  <h2>一次提问会留下什么，哪些数据会离开设备？</h2>
+  <p>把桌面应用想成这次问答的负责人。它知道读者打开了哪一版书、允许查到哪里、当前是哪一轮讨论。阶段一的检索器和阶段二的图都从它接收这些约束。框架算出的候选、模型给出的答复，最后还要交回应用保存、显示和定位。</p>
+  <h3>先确定读者允许查什么</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th scope="col">读者在做什么</th><th scope="col">目标架构中的执行位置与数据范围</th></tr></thead>
+    <tbody>
+      <tr><td>在 Mac 上问当前这本书</td><td>两阶段练习从这个入口接入。桌面主进程把当前资料版本绑定给检索器，初查和补查都使用同一个版本。读者若要求“只根据选区”，应用应在进入单书流程前就选择选区路径。证据不足也不能扩大这个范围。</td></tr>
+      <tr><td>查询其他书、网页或项目笔记</td><td>现有桌面路由会把显式跨书、项目等请求交给共享检索代码。项目笔记有独立的 dev-brain 索引，供移动端的快照来自 <code>10-Projects/</code>，项目出处记录文件位置及固定 Git 版本。新单书图只负责自己接到的书内问题。</td></tr>
+      <tr><td>在 iPhone 上查书</td><td>手机用 JavaScriptCore 运行共享检索代码，读取已下载的书和最近的项目快照。关闭 Mac 后仍能本地找片段。生成新回答时，手机直接请求所配置的模型服务。远端服务需要网络。两阶段桌面设计无需把 Electron 或 Node 依赖安装到手机上。</td></tr>
+      <tr><td>要求模型回答、同步资料或归档观点</td><td>生成时，问题、选中的证据及构造请求所需的上下文会发给配置的模型服务。开启「资料与讨论同步」后，书籍资料和逐轮讨论才进入 GitHub 同步队列。点击「同意提炼并归档」又是一次独立授权，会冻结指定轮次的讨论范围。即使已经连接 <code>gh</code> 并完成书内问答，读者仍可单独决定是否把这段讨论提炼为观点。</td></tr>
+    </tbody>
+  </table></div>
+  <h3>读者点“停止”时发生什么？</h3>
+  <p>现有讨论服务先保存提问并标记 <code>streaming</code>。在流式显示模式下，模型每次送来的文字增量由主进程写入本轮，再通知界面显示。设计中的图要复用这个写入入口。仅用于改写查询、判定证据或准备重答的中间内容可以留在图状态中，避免读者先看到一份将被替换的答案。</p>
+  <ul>
+    <li><strong>用户停止。</strong> 把同一个取消信号传入检索、补查和模型调用。主动取消的轮次记为 <code>cancelled</code>，保留已保存的文字。图收到取消后应退出，跳过后续补查。</li>
+    <li><strong>应用中途退出。</strong> 重开讨论时，原来还标着生成中、又没有活跃任务的轮次会改成 <code>interrupted</code>。重试会创建带 <code>retryOf</code> 的新轮次，保留先前记录。若日后要从某个图节点原地恢复，需要另行设计持久化检查点和重复执行规则。</li>
+    <li><strong>模型服务失败。</strong> 超时、鉴权失败或空回复应给出执行失败信息，允许重试。相反，检索正常完成，图也按预算补查过，仍缺出处时，可以正常结束并说明缺口。这两种结果在界面和统计里需要各自记录。</li>
+  </ul>
+  <h3>打开「问答追踪」能看到什么？</h3>
+  <p>现有看板能按一轮问答展开各个步骤。常规追踪在本机的 <code>telemetry/discussion-traces.jsonl</code>，记录路由、检索数量、耗时、模型回报的 token 用量及引用编号是否能解析等信息。建议两个新阶段也记录所走分支、补查次数和停止原因，以便回放“为什么多查了一次”。编号能解析只表示找得到对应记录，原文是否支持该结论仍需核查。</p>
+  <p>「记录完整内容」默认关闭。开启后，被捕获的模型调用还会在本机 <code>telemetry/model-content/</code> 保存实际请求体和模型输出，可能包括问题、原文摘录、模型返回的推理字段和工具参数。HTTP 鉴权请求头不写入这份记录。关闭开关会停止新的采集，既有内容随对应追踪轮转清理。另行生成的评测结果 JSON 也含答案和候选原文，分享前要检查内容。</p>
+  <p class="source-links"><a href="../src/main/discussion.js">桌面讨论的路由、取消与重试</a> · <a href="../ios/README.md">iPhone 离线检索及同步</a> · <a href="../src/main/portable-rag.js">桌面共享检索入口</a> · <a href="../src/main/model-trace-store.ts">完整模型内容开关</a> · <a href="../src/main/discussion-telemetry.ts">本机追踪与轮转</a></p>
+</section>
+<section class="chapter" id="verify">
+  <p class="eyebrow">动手验收</p>
+  <h2>怎样知道接入真的有效？</h2>
+  <p>先让同一道问题分别跑现有实现、第一阶段和第二阶段。保留三次运行的输入、命中原文、最终引用和模型用量。看到回答措辞变化时，就有办法查清变化来自哪里。</p>
+  <h3>把两阶段接到工程哪个位置</h3>
+<p>桌面开发继续用项目已有的 Node.js 环境。框架部分需要 <code>@langchain/core</code>（检索器与文档）和 <code>@langchain/langgraph</code>（流程图）。此前临时验证的组合是 core 1.5.2 与 langgraph 1.7.7。项目当前的 <a href="../package.json">依赖清单</a>可用来核对实际接入状态。基础练习可以沿用现有流式模型客户端和密钥配置。</p>
+<div class="table-wrap"><table><thead><tr><th>接入顺序</th><th>组件与责任</th><th>核对方法</th></tr></thead><tbody>
+<tr><th>1 · 定入口</th><td>在主进程装配单书问答实现，沿用讨论入口的资料版本和取消信号。首次练习选择 PDF 整份资料讨论里的定位、比较问题。只限选区的请求、整书概览和章节提炼仍按各自入口处理。</td><td>记录本轮选择的路由和书籍版本。</td></tr>
+<tr><th>2 · 接检索</th><td>在主进程模块里为 <code>shelf.search()</code> 写单书适配器，阶段一映射为 Document。若接入已有分组章节查询，可为 <code>shelf.searchBook()</code> 单独保留每个子问题和它命中的来源。</td><td>用样本 PDF 回读到相同的页与字符。</td></tr>
+<tr><th>3 · 接生成</th><td>在讨论服务中给证据去重、编号。把问题与摘录交给现有模型客户端，保留流式回调、来源清单、取消和最终状态写入。</td><td>一次命中生成一条有原文可打开的答复。</td></tr>
+<tr><th>4 · 接图</th><td>将阶段一的检索和生成封装为图节点，增加目标规划、覆盖检查、缺项补查和最终校验。用 <code>compile()</code> 得到可执行的图，每轮以独立初始状态调用。</td><td>让同一组确定性样例分别进入三种分支。</td></tr>
+<tr><th>5 · 并排比较</th><td>在评测入口显式选择原实现、阶段一、阶段二。三条路径复用同一本书、同一版索引及模型设置，并各自写独立结果。</td><td>从逐条引用、补检次数和代价判断是否切换默认入口。</td></tr></tbody></table></div>
+<h3>从一题开始，再扩大样本</h3>
+  <ol>
+    <li><strong>给原实现留一组可重复的结果。</strong> 从项目根目录运行下方命令，把示例路径替换成与仓库题库相符版本的《深度学习入门》PDF。这个脚本要求 Ollama 的 BGE-M3 完整向量索引、可调用的模型。开发终端通过环境变量或项目 <code>.env</code> 提供模型配置，真实调用计入该模型的用量。临时书架与日常书架分开。</li>
+  </ol>
+  <pre><code>eval_dir="$(mktemp -d)"
+node scripts/benchmark-book-policies.js "/本机路径/深度学习入门.pdf" \
+  "$eval_dir" "$eval_dir/baseline-d1.json" --cases=D1</code></pre>
+  <p><code>--cases=D1</code> 只跑 OR 与 NAND 题。省略它时默认跑六个代表场景，<code>--all</code> 才会调用真实模型跑全部 36 题。脚本使用当前版本的讨论工作流，关闭章节提炼和归档建议。做版本对照时，在两个源码版本中分别运行并保留独立结果。</p>
+  <ol start="2">
+    <li><strong>先检查第一阶段的原文链。</strong> 关掉语义检索或使用确定性的小样本，检查“本书有答案”和“本书无材料”两类输入。对每条结构化 PDF 引用核对资料版本、物理页及页内起止偏移。实际点击界面回到原句。再用真实模型走一次，确认回答中的编号能对上本轮证据。</li>
+    <li><strong>再检查第二阶段的分支。</strong> 准备“首次就找齐”“首次只找到一半，补查后找齐”“补查后仍缺一项”三组输入。分别观察补查次数应为 0、1、1，查看最终引用及缺口说明。另做一次主动停止和一次模型服务失败，检查不会意外再次请求模型。</li>
+    <li><strong>做同条件对照。</strong> 固定教材版本、正文索引、章节提炼、模型配置与每次可读的候选片段预算。三条路径各用独立会话，分别写结果文件。先跑 D1，再扩大到全部 36 个场景，抽取易波动题目复跑。最后用一本未参与调试的新书另设题和原文，检查策略能否迁移。</li>
+  </ol>
+  <h3>读懂这三个结果</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th scope="col">问题</th><th scope="col">怎样判读</th></tr></thead>
+    <tbody>
+      <tr><td>检索器真的找到了依据吗？</td><td>检查每题预先标注的原文是否出现在送出的候选中。正确页里也可能有无关段落，应同时匹配原文内容。缺一项，优先看切片、排序或补查的查询词。</td></tr>
+      <tr><td>读者收到的回答引齐了吗？</td><td>只看答案实际引用的候选，逐项对照所需证据，再检查引文是否支持相邻结论。候选里找到了、回答没有引用，调查重点在生成或引用验证。还要人工核查无答案题是否说明缺口、选区题是否遵守范围。</td></tr>
+      <tr><td>多一次补查值得吗？</td><td>一起比较每题模型请求数、输入输出 token、首字耗时和总耗时。归纳完整样本时还可看 P95，即约 95% 的场景在该耗时以内完成。单书实验能说明这本书上的取舍，手机真机和跨书场景需要各自验证。</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note"><strong>已有报告怎么读。</strong> 项目以同一本 314 页教材、557 个正文向量做过一次旧策略改进实验。36 个场景中，最终覆盖的预标注原文从 35/43 提升到 41/43，所需依据全部引齐的场景从 25/32 提升到 31/32。模型请求从 43 次增至 61 次，总 token 从 59,891 增至 80,573。分母 43 数的是证据，32 数的是有对应完整性评分的场景。这些数字来自原有代码，两个新阶段的成绩需分别实测。此前做过的小样仅验证 Node 里检索接口和图分支可连通。</p>
+  <p class="source-links"><a href="../scripts/benchmark-book-policies.js">评测脚本与参数</a> · <a href="../scripts/fixtures/book-expanded-cases.js">题目与预标注原文</a> · <a href="validation/m3/book-paraphrase-recheck.md">原有单书实测报告</a> · <a href="validation/icloud-rag.json">跨端已有验收记录</a></p>
+</section>
+
+<section class="chapter" id="terms"><p class="eyebrow">阅读参考</p><h2>术语与源码索引</h2><p>回看一轮问答时，可以用下表把讨论里的词对应到具体对象。</p>
+<dl class="glossary"><div><dt>Agent · 智能体</dt><dd>能结合输入与中间结果选择下一步操作的程序。本例中它能发起一次定向补查，行动范围和次数由应用规定。</dd></div>
+<div><dt>RAG · 检索增强生成</dt><dd>先检索与问题相关的原文，再把这些材料放进模型的当次输入。加入一本书后，更新的是可查询资料和索引，模型参数无需重新训练。</dd></div>
+<div><dt>Retriever · 检索器</dt><dd>接收查询并返回候选。候选只是值得读的材料，需要核对它实际支持的结论。</dd></div>
+<div><dt>Embedding · 嵌入向量</dt><dd>由嵌入模型算出的一组数，用于比较语义相似程度。生成模型则用于组织答案，这两项工作可以使用不同的模型。</dd></div>
+<div><dt>上下文与 token</dt><dd>上下文是随一次请求交给模型的指令、问题、历史和证据。模型把文字拆成称为 token 的单位，服务通常据此统计用量。送入更多片段会占用更多上下文。</dd></div>
+<div><dt>来源与引用</dt><dd>来源保存片段和位置。回答里的 [1] 只是本轮来源清单的编号，解析编号后才能打开书或项目文件。</dd></div>
+<div><dt>状态、检查点与历史</dt><dd>状态服务于本轮步骤。检查点可保存中途状态。讨论历史让读者重开会话时看到已保存的答复与出处。</dd></div>
+<div><dt>Trace · 运行追踪</dt><dd>同一轮的执行记录。通过节点、耗时、候选数和服务调用，可以查到某次补检如何发生，以及它花了什么成本。</dd></div></dl>
+<h3>按你想弄清的问题读源码</h3>
+<ul class="read-next"><li><b>书从哪里来，引用怎样回到原页？</b><a href="book-to-knowledge-architecture.md">项目既有入库与引用架构</a> · <a href="../src/main/book-structure.js">章节与页内偏移</a> · <a href="../src/renderer/reading-marks.js">定位到可见文字</a></li>
+<li><b>应用从哪里把组件装在一起？</b><a href="../src/main/index.js">Electron 主进程入口</a> · <a href="../src/main/discussion.js">讨论与路由</a> · <a href="../src/main/llm.ts">模型适配</a></li>
+<li><b>桌面与手机怎样共享检索？</b><a href="../src/shared/reading-rag.cjs">共享检索核心</a> · <a href="../ios/ReadingAssistant/OfflineRAG.swift">iPhone JavaScriptCore 入口</a></li>
+<li><b>怎样继续学习框架？</b><a href="https://reference.langchain.com/javascript/langchain-core/retrievers/BaseRetriever">LangChain.js 检索器接口</a> · <a href="https://docs.langchain.com/oss/javascript/langgraph/graph-api">LangGraph.js 图、节点与边</a> · <a href="https://docs.langchain.com/oss/javascript/langgraph/persistence">检查点与恢复</a></li></ul></section>
+<footer><span>阅读助理 · 工程读本</span><a href="#top">返回开头 ↑</a></footer>
+</main></div>
+<script>
+const links=Array.from(document.querySelectorAll('.rail nav a'));
+const chapters=links.map(link=>document.querySelector(link.hash));
+let scheduled=false;
+function highlight(){
+ scheduled=false;
+ let current=chapters[0];
+ for(const chapter of chapters){ if(chapter.getBoundingClientRect().top<=150) current=chapter; }
+ for(const link of links){ if(link.hash==='#'+current.id) link.setAttribute('aria-current','location'); else link.removeAttribute('aria-current'); }
+}
+function syncNavigation(){ if(!scheduled){ scheduled=true; requestAnimationFrame(highlight); } }
+window.addEventListener('scroll',syncNavigation,{passive:true});
+window.addEventListener('resize',syncNavigation);
+highlight();
+</script></body></html>

@@ -28,6 +28,19 @@ export interface Usage {
   cacheRead?: number;
 }
 
+export interface ModelExchange {
+  requestBody: string;
+  response: {
+    text: string;
+    refusal?: string;
+    reasoning?: string;
+    tools: { index: number; id: string; name: string; argumentsJson: string }[];
+    stopReason: StopReason;
+  };
+}
+
+export type ObserveModelExchange = (exchange: ModelExchange) => void;
+
 export interface AssistantMessage {
   role: 'assistant';
   content: (TextContent | ToolCall)[];

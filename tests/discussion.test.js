@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import test from 'node:test';
 import { createDiscussionStore } from '../src/main/discussion-store.js';
 import { createDiscussions } from '../src/main/discussion.js';
+import { createDiscussionTelemetry } from '../src/main/discussion-telemetry.ts';
 import { streamModel } from '../src/main/llm.ts';
 import { citationNumbers } from '../src/shared/citations.js';
 
@@ -366,6 +367,8 @@ test('弱命中的改述题用教材术语补检，已引用原文的短答保�
   });
   const question = '怎么用一张真假表挑出大于 15 的数？';
   const pages = ['将计算步骤表示为计算图。', '使用布尔索引 X[X>15]。'];
+  const capturedRequests = [];
+  const rawArgs = JSON.stringify({ queries: ['布尔索引 X[X>15]'] });
   const library = { text: async id => ({ item: { id, kind: 'pdf', title: '示例' }, body: { pages } }) };
   let mode;
   let requests;
@@ -378,30 +381,45 @@ test('弱命中的改述题用教材术语补检，已引用原文的短答保�
   } };
   t.mock.method(globalThis, 'fetch', async (_url, request) => {
     requests++;
+    if (mode === 'missing') capturedRequests.push(request.body);
     const { messages, tools, tool_choice: choice } = JSON.parse(request.body);
     const input = JSON.parse(messages.at(-1).content);
-    let message;
+    let frames;
     if (requests === 2) {
       assert.equal(choice.function.name, 'rewrite_book_queries');
       assert.equal(tools.length, 1);
-      const args = { queries: ['布尔索引 X[X>15]'] };
-      message = { delta: { tool_calls: [{ index: 0, id: 'rewrite', function: {
-        name: 'rewrite_book_queries', arguments: JSON.stringify(args),
-      } }] }, finish_reason: 'tool_calls' };
+      frames = [
+        { delta: { tool_calls: [{ index: 0, id: 'rewrite', function: {
+          name: 'rewrite_book_queries', arguments: rawArgs.slice(0, 14),
+        } }] } },
+        { delta: { tool_calls: [{ index: 0, function: { arguments: rawArgs.slice(14) } }] }, finish_reason: 'tool_calls' },
+      ];
     } else {
       assert.equal(choice, 'none');
       const found = requests === 3 || mode === 'enough';
       assert.deepEqual(input.evidence.map(item => item.page), [found ? 2 : 1]);
       const content = found ? `使用布尔索引 X[X>15] [${requests === 3 ? 2 : 1}]。` : '片段没有提到这个表达式 [1]。';
-      message = { delta: { content }, finish_reason: 'stop' };
+      frames = [
+        { delta: { content: content.slice(0, 7) } },
+        { delta: { content: content.slice(7) }, finish_reason: 'stop' },
+      ];
     }
-    return new Response('data: ' + JSON.stringify({ choices: [message] }) + '\n\ndata: [DONE]\n\n', {
+    const usage = { prompt_tokens: 120, completion_tokens: 32, prompt_cache_hit_tokens: 8 };
+    return new Response(frames.map(choice => 'data: ' + JSON.stringify({ choices: [choice], usage }) + '\n\n').join('') + 'data: [DONE]\n\n', {
       headers: { 'content-type': 'text/event-stream' },
     });
   });
   const store = createDiscussionStore(root);
-  const discussion = createDiscussions({ library, shelf, store });
-  for (mode of ['missing', 'enough']) {
+  const traceFile = join(root, 'telemetry', 'discussion-traces.jsonl');
+  const telemetry = createDiscussionTelemetry(traceFile);
+  const discussion = createDiscussions({ library, shelf, store, telemetry });
+  assert.equal(await telemetry.isContentEnabled(), false);
+  for (const [index, run] of ['enough', 'missing', 'enough'].entries()) {
+    mode = run;
+    if (index > 0) {
+      await telemetry.setContentEnabled(index === 1);
+      assert.equal(await createDiscussionTelemetry(traceFile).isContentEnabled(), index === 1);
+    }
     requests = 0;
     const session = await store.create('book', { scope: 'document', text: '' });
     const result = await discussion.ask(session.id, question, null, () => {}, new AbortController().signal);
@@ -411,6 +429,46 @@ test('弱命中的改述题用教材术语补检，已引用原文的短答保�
     assert.doesNotMatch(turn.reply, /没有提到/u);
     assert.equal(requests, mode === 'missing' ? 3 : 1);
   }
+  const serialized = await readFile(traceFile, 'utf8');
+  assert.deepEqual(await telemetry.read(), ['', serialized]);
+  const [defaultOff, supplemented, direct] = serialized.trim().split('\n').map(line => JSON.parse(line));
+  assert.notEqual(supplemented.traceId, direct.traceId);
+  const [rootSpan, ...children] = supplemented.spans;
+  assert.equal(rootSpan.name, 'reading.discussion.ask');
+  assert.equal(rootSpan.attributes.outcome, 'complete');
+  assert.ok(children.every(span => span.parentSpanId === rootSpan.spanId));
+  assert.equal(rootSpan.events.find(event => event.name === 'reading.route').attributes.route, 'book_direct');
+  assert.equal(rootSpan.events.find(event => event.name === 'reading.supplement_result').attributes.hadNewEvidence, true);
+  assert.equal(rootSpan.events.find(event => event.name === 'reading.citations').attributes.resolvedCount, 1);
+  assert.equal(children.filter(span => span.name === 'reading.retrieval').length, 2);
+  assert.deepEqual(children.filter(span => span.name === 'reading.model').map(({ attributes }) => [
+    attributes.phase, attributes.inputTokens, attributes.outputTokens, attributes.cacheReadTokens,
+  ]), [['answer', 120, 32, 8], ['query_rewrite', 120, 32, 8], ['after_supplement', 120, 32, 8]]);
+  assert.ok(!direct.spans[0].events.some(event => event.name === 'reading.supplement'));
+  for (const privateValue of [question, ...pages, '布尔索引 X[X>15]', 'offline-test']) {
+    assert.ok(!serialized.includes(privateValue));
+  }
+  for (const record of [defaultOff, direct]) {
+    const model = record.spans.find(span => span.name === 'reading.model');
+    assert.equal(model.hasContent, undefined);
+    assert.equal(await telemetry.readModelContent(record.traceId, model.spanId), null);
+  }
+  const reopened = createDiscussionTelemetry(traceFile);
+  assert.equal(await reopened.isContentEnabled(), false);
+  const models = children.filter(span => span.name === 'reading.model');
+  assert.ok(models.every(span => span.hasContent === true));
+  const exchanges = await Promise.all(models.map(model => reopened.readModelContent(supplemented.traceId, model.spanId)));
+  assert.deepEqual(exchanges.map(exchange => exchange.requestBody), capturedRequests);
+  assert.deepEqual(exchanges.map(exchange => exchange.response.text), [
+    '片段没有提到这个表达式 [1]。', '', '使用布尔索引 X[X>15] [2]。',
+  ]);
+  assert.deepEqual(exchanges[1].response.tools, [
+    { index: 0, id: 'rewrite', name: 'rewrite_book_queries', argumentsJson: rawArgs },
+  ]);
+  const contentPath = join(root, 'telemetry', 'model-content', supplemented.traceId + '.json');
+  assert.equal((await stat(contentPath)).mode & 0o777, 0o600);
+  assert.doesNotMatch(await readFile(contentPath, 'utf8'), /offline-test|Authorization/iu);
+  await assert.rejects(telemetry.readModelContent('../config', models[0].spanId), /编号/u);
 });
 
 test('从实际引用或明确书名切换资料，追问沿用目标并可回到原选区', async t => {

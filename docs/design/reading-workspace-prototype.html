@@ -1,0 +1,1030 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>阅读助理 · 界面交互稿</title>
+<style>
+:root{color-scheme:light;--paper:#f7f6f0;--surface:#fffdf8;--ink:#222c27;--muted:#59665d;--line:#dedfd4;--green:#24493c;--tint:#e7eee6;--header:64px;--serif:"Songti SC","Noto Serif CJK SC",Georgia,serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:14px -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;height:100dvh;overflow:hidden}
+button,input,textarea{font:inherit}
+button{cursor:pointer;color:inherit}
+button:disabled{cursor:default;opacity:.45}
+:focus-visible{outline:2px solid #3c7157;outline-offset:3px}
+[hidden]{display:none!important}
+h1,h2,h3,p{margin:0}
+.bar{height:var(--header);position:relative;z-index:4;background:var(--surface);border-bottom:1px solid var(--line)}
+.bar-inner{max-width:1328px;height:100%;margin:auto;padding:0 36px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.read-bar{max-width:none;padding:0 24px}
+.row{display:flex;align-items:center;gap:8px;min-width:0}
+.brand{font-weight:690;font-size:16px;letter-spacing:.035em;white-space:nowrap}
+.mark{display:inline-grid;place-items:center;width:32px;height:32px;color:white;background:var(--green);border-radius:9px;font-size:20px;vertical-align:middle}
+.btn{display:inline-flex;min-height:36px;align-items:center;justify-content:center;gap:6px;padding:6px 12px;background:transparent;border:1px solid transparent;border-radius:8px;white-space:nowrap;font-weight:570}
+.btn:hover:not(:disabled),.btn[aria-expanded=true]{background:var(--tint);color:var(--green)}
+.btn.outline{background:var(--surface);border-color:var(--line)}
+.btn.primary{color:#fff;background:var(--green);border-color:var(--green)}
+.btn.primary:hover{background:#315c4b;color:white}
+.btn.icon{min-width:36px;padding:4px;font-size:20px}
+.reader-current{max-width:35vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);font-size:13px}
+.stage{height:calc(100dvh - var(--header));position:relative}
+.scroll{height:100%;overflow:auto;scrollbar-gutter:stable}
+.home{max-width:1280px;margin:0 auto;padding:38px 40px 42px}
+.home h1{font-family:var(--serif);font-size:38px;letter-spacing:-.05em;margin-bottom:8px}
+.home-count{color:var(--muted);margin-bottom:24px}
+.hero{min-height:194px;position:relative;display:flex;align-items:center;overflow:hidden;isolation:isolate;border-radius:16px;background:#213f34;color:white;margin-bottom:29px}
+.hero::before,.hero::after{content:"";position:absolute;inset:0;z-index:-1}
+.hero::before{left:32%;background:center 52%/cover no-repeat url("../../src/renderer/assets/reading-hero.jpg");mask-image:linear-gradient(90deg,transparent,#000 24%)}
+.hero::after{background:linear-gradient(90deg,#213f34 32%,rgba(33,63,52,.88) 43%,rgba(33,63,52,.20) 66%,transparent 87%)}
+.hero-copy{padding:22px 29px;min-width:0;width:68%}
+.hero-kicker{font-size:12px;color:#dce8dd;margin-bottom:7px;letter-spacing:.12em}
+.hero h2{font:700 30px/1.24 var(--serif);overflow-wrap:anywhere}
+.hero-detail{color:#e5eee6;font-size:13px;margin:7px 0 14px}
+.hero button{color:#213f34;background:#f9f7ed}
+.shelf-tools{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:17px;flex-wrap:wrap}
+.tabs{display:flex;align-items:center;gap:3px}
+.tab{color:var(--muted)}
+.tab[aria-pressed=true]{background:var(--tint);color:var(--green)}
+input[type=search],input[type=url],textarea{width:100%;border:1px solid #d0d6cb;border-radius:8px;padding:9px 12px;background:var(--surface);color:var(--ink)}
+.search-form{width:min(100%,233px)}
+.grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:19px}
+.book-tile{position:relative;min-width:0}
+.card{display:block;min-width:0;width:100%;text-align:left;border:1px solid var(--line);background:var(--surface);padding:8px;border-radius:13px;transition:border-color .15s,box-shadow .15s}
+.card:hover{border-color:#779987;box-shadow:0 4px 16px #19382813}
+.tile-options,.tile-star{position:absolute;top:15px;display:grid;place-items:center;width:34px;height:34px;border-radius:8px}
+.tile-options{right:15px;border:1px solid #ffffff8f;background:#fffdf8;color:#253a30;font-size:21px;line-height:1;box-shadow:0 2px 5px #15211c22}
+.tile-options:hover,.tile-options[aria-expanded=true]{background:#e7eee6}
+.tile-star{left:15px;background:#fff5d4;color:#81560e;font-size:20px;pointer-events:none}
+.book-menu{position:fixed;z-index:6;width:155px;padding:4px;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:0 7px 22px #1832272a}
+.book-menu .btn{display:flex;justify-content:flex-start;width:100%;text-align:left}
+.btn.danger{color:#a62b2b}
+.btn.danger:hover{background:#faece7;color:#8a2020}
+.btn.danger-solid{color:#fff;background:#9f2b29}
+.btn.danger-solid:hover{color:#fff;background:#852421}
+.cover{display:block;aspect-ratio:5/5.25;border-radius:8px;background-color:#557267;background-image:url("../../src/renderer/assets/reading-covers.jpg");background-size:300% 200%;background-position:var(--pos)}
+.card-info{display:block;padding:9px 4px 5px}
+.card-title{display:block;font-family:var(--serif);font-size:17px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card-meta{margin-top:7px;display:flex;justify-content:space-between;gap:4px;font-size:11px;color:var(--muted)}
+.track{height:3px;margin-top:8px;border-radius:2px;background:#e7e8de;overflow:hidden}
+.track>span{display:block;height:100%;background:#5b806b}
+.empty{padding:44px 16px;text-align:center;color:var(--muted);background:var(--surface);border-radius:12px;border:1px dashed #b9c4b8}
+.reader-scroll{background:#fbfaf5}
+.article{max-width:760px;margin:0 auto;padding:50px 36px 82px;font:18px/1.95 var(--serif);color:#2b342c}
+.article h1{font-size:clamp(34px,5.5vw,52px);line-height:1.24;letter-spacing:-.055em;overflow-wrap:anywhere}
+.article .article-meta{color:var(--muted);font:13px -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;border-bottom:1px solid var(--line);padding:14px 0 21px;margin-bottom:25px}
+.article h2{font-size:25px;line-height:1.45;margin:32px 0 10px}
+.article p{margin-bottom:18px}
+.article ::selection{background:#d5e8cf}
+.discussed{color:inherit;background:#f7e9ac;border-radius:2px;cursor:pointer;text-decoration:underline;text-decoration-color:#9c7227;text-decoration-thickness:1px;text-underline-offset:4px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.discussed:hover,.discussed:focus-visible{background:#efda83}
+.discussed.multiple{text-decoration-style:double}
+.article .lead{font-size:20px;color:#435348}
+.article .end{margin-top:40px;color:var(--muted);font:12px -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}
+.pdf{background:var(--surface);border:1px solid var(--line);min-height:600px;padding:38px;margin:24px 0;box-shadow:0 4px 18px #273d2710}
+.pdf h1{font-size:clamp(26px,5vw,38px)}
+.pdf-page{text-align:center;font-variant-numeric:tabular-nums;color:var(--muted);white-space:nowrap}
+.pdf-page input{width:2.4em;text-align:center;border:1px solid var(--line);border-radius:5px;background:var(--surface);color:var(--ink);padding:4px 0}
+.shade{position:fixed;inset:var(--header) 0 0;background:#16271f40;width:100%;z-index:5;border:0}
+.overlay{position:fixed;inset:var(--header) auto 0 0;width:min(320px,calc(100vw - 22px));z-index:6;overflow:auto;overscroll-behavior:contain;background:var(--surface);border-right:1px solid var(--line);padding:14px 16px;box-shadow:0 12px 38px #16271f29}
+.overlay.discussion{inset:var(--header) 0 0 auto;width:min(385px,calc(100vw - 22px));border-left:1px solid var(--line);border-right:0}
+.overlay.toc{inset:var(--header) 0 auto auto;width:min(320px,calc(100vw - 22px));border-radius:0 0 0 14px;max-height:calc(100dvh - var(--header))}
+.panel-heading{justify-content:space-between;margin:0 0 12px}
+.panel-heading h2{font-size:17px}
+.panel-actions{display:grid;gap:6px}
+.panel-actions .btn{justify-content:flex-start}
+.panel-list{display:grid;gap:4px;margin:12px 0 16px}
+.list-book{border:1px solid transparent;border-radius:8px;padding:9px 10px;background:transparent;text-align:left;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;min-height:39px}
+.list-book:hover,.list-book[aria-current=true]{background:var(--tint);color:var(--green)}
+.list-book span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pill{font-size:11px;color:var(--muted);white-space:nowrap}
+.sync{border-top:1px solid var(--line);padding-top:12px;margin-top:8px}
+.sync summary{cursor:pointer;font-weight:600;padding:5px 0 8px}
+.sync p,.small{font-size:13px;color:var(--muted);line-height:1.6;overflow-wrap:anywhere}
+.sync .btn{font-size:13px;margin:8px 3px 0 0}
+.toc-list{display:grid;gap:4px}
+.toc-list .btn{justify-content:flex-start;white-space:normal;text-align:left}
+.quote{padding:10px 12px;margin:0 0 12px;background:#eef2e9;border-left:3px solid #649273;line-height:1.6;max-height:132px;overflow:auto;white-space:pre-wrap}
+.quote-meta{margin-bottom:5px;color:var(--muted);font-size:12px}
+.topic-list{display:grid;gap:6px;margin:11px 0}
+.topic-button{width:100%;min-width:0;text-align:left;border:1px solid var(--line);border-radius:8px;background:var(--surface);padding:8px 10px;color:var(--ink)}
+.topic-button:hover{background:var(--tint)}
+.topic-button span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.topic-button .small{margin-top:3px}
+.thread{display:grid;gap:8px;margin:12px 0 15px}
+.message{line-height:1.6;padding:9px 10px;background:var(--paper);border-radius:8px;white-space:pre-wrap;overflow-wrap:anywhere}
+.message.user{background:var(--tint)}
+.discussion-form{display:grid;gap:8px;margin-top:10px}
+textarea{resize:vertical;min-height:75px}
+.discussion-form button{justify-self:end}
+.float{position:fixed;z-index:4;width:36px;height:36px;padding:0;background:var(--green);color:#fff;box-shadow:0 3px 12px #213f3430}
+.float:hover:not(:disabled){background:#315c4b;color:#fff}
+.bubble{position:relative;width:16px;height:12px;border:1.6px solid currentColor;border-radius:4px;margin-top:-2px}
+.bubble::before{content:"";position:absolute;left:2px;bottom:-4px;width:4px;height:4px;border-left:1.6px solid currentColor;border-bottom:1.6px solid currentColor;transform:skewY(-35deg);background:var(--green)}
+.bubble::after{content:"···";position:absolute;left:2px;top:-6px;font:700 13px/20px system-ui;letter-spacing:0}
+dialog{width:min(510px,calc(100vw - 32px));max-height:calc(100dvh - 24px);padding:20px 24px 22px;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:14px;box-shadow:0 14px 45px #16271f37}
+dialog::backdrop{background:#16271f5c}
+.dialog-body{display:grid;gap:10px;margin-top:12px}
+.dialog-body label{font-weight:600}
+.dialog-body .error{color:#a22222;line-height:1.5}
+.form-actions{justify-content:flex-end;margin-top:7px}
+.drop{border:1px dashed #92a497;border-radius:10px;padding:22px 12px;text-align:center}
+.drop[data-drag=true]{background:var(--tint)}
+.drop p{margin-bottom:10px}
+.selection-files{font-size:13px;padding:0;margin:0;list-style:none;max-height:115px;overflow:auto}
+.toast{position:fixed;z-index:9;bottom:24px;left:50%;transform:translateX(-50%);max-width:calc(100% - 32px);padding:10px 15px;border-radius:8px;background:#213f34;color:white;box-shadow:0 4px 16px #13241d30;pointer-events:none}
+@media(max-width:1080px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:750px){.grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.home{padding:24px 22px 32px}.bar-inner{padding:0 16px}.hero-copy{width:75%;padding:20px}.reader-current{display:none}.article{padding:37px 25px 68px}}
+@media(max-width:490px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.shelf-tools{gap:8px}.search-form{width:100%}.home h1{font-size:32px}.hero h2{font-size:24px}.hero{min-height:174px}.hero-copy{width:87%;padding:18px}.read-bar{padding:0 7px;gap:3px}.read-bar .row{gap:1px}.read-bar .btn{padding:4px 5px;min-height:34px;font-size:12px}.article{padding:31px 18px 60px}.pdf{padding:21px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="bar">
+  <div class="bar-inner" id="home-bar">
+    <div class="row brand"><span class="mark" aria-hidden="true">阅</span>阅读助理</div>
+    <div class="row"><button class="btn" type="button" data-settings>设置</button><button class="btn primary" type="button" data-import>＋ 导入资料</button></div>
+  </div>
+  <div class="bar-inner read-bar" id="read-bar" hidden>
+    <div class="row">
+      <button class="btn" id="back" type="button">← 书架</button>
+      <button class="btn outline" id="shelf-toggle" type="button" aria-controls="shelf-panel" aria-expanded="false">☰ 侧栏</button>
+    </div>
+    <span class="reader-current" id="current-title"></span>
+    <div class="row">
+      <button class="btn" id="toc-toggle" type="button" aria-controls="toc-panel" aria-expanded="false">目录</button>
+      <div class="row" id="pdf-controls" hidden>
+        <button class="btn icon" id="prev-page" type="button" aria-label="上一页">‹</button>
+        <form class="pdf-page" id="page-jump"><input id="page-number" inputmode="numeric" aria-label="跳转到 PDF 页码"> <span id="page-total"></span></form>
+        <button class="btn icon" id="next-page" type="button" aria-label="下一页">›</button>
+      </div>
+      <button class="btn outline" id="discussion-toggle" type="button" aria-controls="discussion-panel" aria-expanded="false">讨论</button>
+    </div>
+  </div>
+</header>
+<main class="stage">
+  <section class="scroll" id="home-view" aria-labelledby="home-title">
+    <div class="home">
+      <h1 id="home-title" tabindex="-1">我的书架</h1>
+      <p class="home-count" id="library-count"></p>
+      <section class="hero" id="continue-hero" aria-labelledby="continue-title">
+        <div class="hero-copy">
+          <p class="hero-kicker">上次阅读</p>
+          <h2 id="continue-title"></h2>
+          <p class="hero-detail" id="continue-detail"></p>
+          <button class="btn" type="button" id="resume">继续阅读 <span aria-hidden="true">→</span></button>
+        </div>
+      </section>
+      <div class="shelf-tools">
+        <div class="tabs" role="group" aria-label="资料类型" id="shelf-filters">
+          <button class="btn tab" type="button" data-filter="全部" aria-pressed="true">全部</button>
+          <button class="btn tab" type="button" data-filter="网页" aria-pressed="false">网页</button>
+          <button class="btn tab" type="button" data-filter="TXT" aria-pressed="false">TXT</button>
+          <button class="btn tab" type="button" data-filter="PDF" aria-pressed="false">PDF</button>
+          <button class="btn tab" type="button" data-filter="已标星" aria-pressed="false">☆ 已标星</button>
+        </div>
+        <div class="search-form"><input type="search" id="search" aria-label="搜索书架" placeholder="搜索书名或作者"></div>
+      </div>
+      <div class="grid" id="grid" aria-label="已导入的资料"></div>
+      <div class="empty" id="no-results" role="status" hidden>没有找到匹配的资料</div>
+      <div class="empty" id="empty-library" hidden>
+        <p style="margin-bottom:12px">书架还没有资料。</p>
+        <button class="btn primary" type="button" data-import>＋ 导入资料</button>
+      </div>
+    </div>
+  </section>
+  <section class="scroll reader-scroll" id="reader-view" aria-label="阅读视图" tabindex="0" hidden>
+    <article class="article" id="article"></article>
+  </section>
+</main>
+
+<button class="shade" id="shade" type="button" aria-label="关闭当前侧栏" tabindex="-1" hidden></button>
+<aside class="overlay" id="shelf-panel" aria-labelledby="shelf-title" hidden>
+  <div class="row panel-heading"><h2 id="shelf-title">书架侧栏</h2><button class="btn icon" type="button" data-close-panel aria-label="关闭书架侧栏">×</button></div>
+  <div class="panel-actions"><button class="btn outline" type="button" data-import>＋ 导入资料</button></div>
+  <div class="panel-list" id="shelf-list"></div>
+  <details class="sync">
+    <summary>知识库同步</summary>
+    <p>LionelHao/dev-brain</p>
+    <p>20-Areas/阅读/书籍/</p>
+    <p>20-Areas/观点/</p>
+    <button class="btn outline" type="button" id="read-projects">检查连接</button>
+    <button class="btn outline" type="button" id="configure-sync">启用文本同步</button>
+    <p id="sync-status" aria-live="polite" style="margin-top:8px">演示同步开关和连接状态。</p>
+  </details>
+  <button class="btn" style="margin-top:8px" type="button" data-settings>设置</button>
+</aside>
+<aside class="overlay toc" id="toc-panel" aria-labelledby="toc-title" hidden>
+  <div class="row panel-heading"><h2 id="toc-title">目录</h2><button class="btn icon" type="button" data-close-panel aria-label="关闭目录">×</button></div>
+  <div class="toc-list" id="toc-list"></div>
+</aside>
+<aside class="overlay discussion" id="discussion-panel" aria-labelledby="discussion-title" hidden>
+  <div class="row panel-heading"><h2 id="discussion-title">讨论 · 演示</h2><button class="btn icon" type="button" data-close-panel aria-label="关闭讨论">×</button></div>
+  <button class="btn outline" id="show-history" type="button" style="margin-bottom:12px" hidden>本书讨论</button>
+  <div id="discussion-history" hidden>
+    <p class="small" id="history-hint"></p>
+    <div class="topic-list" id="topic-list"></div>
+    <button class="btn outline" id="whole-book-topic" type="button">讨论整份资料</button>
+  </div>
+  <p class="quote-meta" id="quote-meta" hidden></p>
+  <blockquote class="quote" id="quote" hidden></blockquote>
+  <button class="btn outline" id="return-to-text" type="button" hidden>回到原文</button>
+  <p class="small" id="discussion-hint" hidden></p>
+  <div class="thread" id="thread" aria-live="polite"></div>
+  <form class="discussion-form" id="discussion-form">
+    <textarea required id="question" aria-label="输入讨论问题" placeholder="输入你想讨论的问题"></textarea>
+    <button class="btn primary" type="submit">发送</button>
+  </form>
+</aside>
+<button class="btn float" type="button" id="selection-action" aria-label="和 AI 讨论选区" title="和 AI 讨论选区" hidden><span class="bubble" aria-hidden="true"></span></button>
+
+<div class="book-menu" id="book-menu" role="group" aria-label="资料操作" hidden>
+  <button class="btn" id="toggle-star" type="button"></button>
+  <button class="btn danger" id="delete-book" type="button">删除资料…</button>
+</div>
+<dialog id="delete-dialog" aria-labelledby="delete-title" aria-describedby="delete-details">
+  <div class="row panel-heading"><h2 id="delete-title">删除这份资料？</h2></div>
+  <p id="delete-name" style="font-weight:650;margin-bottom:6px"></p>
+  <p class="small" id="delete-details">将从本机书架移除这份资料和阅读位置。</p>
+  <div class="row form-actions">
+    <button class="btn outline" id="cancel-delete" type="button" data-close-dialog autofocus>取消</button>
+    <button class="btn danger-solid" id="confirm-delete" type="button">删除资料</button>
+  </div>
+</dialog>
+
+<dialog id="import-dialog" aria-labelledby="import-title">
+  <div class="row panel-heading"><h2 id="import-title">导入资料</h2><button class="btn icon" type="button" data-close-dialog aria-label="关闭导入">×</button></div>
+  <div class="tabs" role="group" aria-label="导入方式">
+    <button class="btn tab" type="button" data-mode="web" aria-pressed="true">网页链接</button>
+    <button class="btn tab" type="button" data-mode="file" aria-pressed="false">本地文件</button>
+  </div>
+  <form id="import-form" novalidate>
+    <div class="dialog-body" id="web-fields">
+      <label for="url">文章链接</label><input id="url" type="url" placeholder="https://">
+      <div><button class="btn outline" type="button" id="example-link">填入示例链接</button></div>
+    </div>
+    <div class="dialog-body" id="file-fields" hidden>
+      <div class="drop" id="drop">
+        <p>拖入 TXT、PDF，可同时导入多个文件</p>
+        <button class="btn outline" type="button" id="choose-files">选择文件</button>
+        <input id="files" type="file" accept=".txt,.pdf" multiple hidden>
+      </div>
+      <ul class="selection-files" id="file-list"></ul>
+    </div>
+    <p class="small" style="margin:8px 0">演示导入使用样例正文。</p>
+    <p class="error" id="import-error" role="alert" hidden></p>
+    <div class="row form-actions"><button class="btn" type="button" data-close-dialog>取消</button><button class="btn primary" id="import-submit" type="submit">导入</button></div>
+  </form>
+</dialog>
+<dialog id="settings-dialog" aria-labelledby="settings-title">
+  <div class="row panel-heading"><h2 id="settings-title">设置 · 演示</h2><button class="btn icon" type="button" data-close-dialog aria-label="关闭设置">×</button></div>
+  <p class="small">知识库目标</p>
+  <p style="margin-bottom:12px">LionelHao/dev-brain</p>
+  <p class="small">资料归档路径</p>
+  <p>20-Areas/阅读/书籍/</p>
+    <p>20-Areas/观点/</p>
+  <div class="row form-actions"><button class="btn outline" type="button" data-close-dialog>完成</button></div>
+</dialog>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script>
+const $ = (id) => document.getElementById(id)
+const all = (selector) => Array.from(document.querySelectorAll(selector))
+const example = [
+  {id:'quiet',title:'把注意力还给阅读',author:'阅读手记',type:'网页',cover:0,sections:[
+    ['把注意力还给阅读','我曾习惯让所有工具都留在屏幕上。书单、进度、笔记和对话整齐地围在文字四周，仿佛看见得越多，读到的也越多。读到第三页才发现，我花了将近一半的时间在决定下一步做什么。','后来我给阅读留下一段不需要做决定的时间。把书摊开，桌上只留灯和纸。读完一段再停下来，问自己哪一句想回去看。问题在阅读里长出来，也就有了可以回去找的地方。'],
+    ['给一段文字多留一点时间','一段话读得慢，有时是因为它和自己的经验接上了。想立刻写下结论，反而会错过这种连接。与其马上划线，可以先把原句再读一遍，然后说说它让自己想起了哪件具体的事。','比如读到「留白」这个词，我想到的是白天主动空出的二十分钟。那二十分钟没有安排输入，也没有产出要求。我在窗边看一棵树摇晃，回去时知道接下来想先做什么。','一些问题只需要当前段落就可以回答。另一些要翻回前文，或者打开别的书看看作者有没有从另一个角度讲过同一件事。这个区别在问题的措辞里，也在你如何验证答案里。'],
+    ['读到哪里，回来就从哪里开始','给阅读安排一个清楚的停顿，和安排开始一样重要。可以在章节末尾停下，也可以留下还没有回答的问题。下次打开书时，看见原来的段落就知道思路走到了哪里。','不同的资料有不同的定位方式。文本常常靠标题和前后句恢复，PDF 更适合回到页码。无论是哪一种，重读前一小段通常就够了。'],
+    ['什么时候去查另一份资料','当问题变成「还有谁这么说」或者「有没有反例」，单篇文章就只能提供出发点。看一眼另一份资料的论证，试着把原文和自己的推断分别记下来。','有时找不到足够的证据，这也能说明下一步读什么。可以留下一条暂时的问题，等材料齐了再回来。']
+  ]},
+  {id:'mountain',title:'山间札记',author:'林渡',type:'TXT',cover:1,sections:[
+    ['第一章　出发','早上五点，山脚的石板还是湿的。沿河的路大多平坦，偶尔绕过一棵伸向水面的大树。远处一线亮色告诉我们，最陡的路就要到了。','我们把水放在容易拿到的地方，再开始向上。每走一段就停一步，听一听风从哪边来。'],
+    ['第二章　过岭','在山脊上，树开始变矮，视线可以越过脚下的坡面。出发时停靠的小村子只剩一条浅灰色的线。','路标后的岔道回到河谷。我们走了靠西的一条，打算在光线变浅前下山。'],
+    ['第三章　归途','回到山脚时，河里的石头已经被太阳晒热了。我们对照早晨的笔记，给地图补上最后一个标记。']
+  ]},
+  {id:'method',title:'纸上的研究方法',author:'研读工作坊',type:'PDF',cover:2,sections:[
+    ['研究问题','把观察和解释分别写在纸上。前者记下看到的事情，后者记录你目前如何理解它。','在第一页写出要回答的问题，再列两条可能改变自己判断的证据。'],
+    ['材料与证据','把每一条判断连到一个可以回查的出处。检索时，先看当时的上下文和版本，再使用摘录。','同类材料放在一起后，可以留一列专门记录彼此不一致的地方。'],
+    ['回读与修订','把读到的反例和旁证放回原来的问题旁边。标清每一处新证据来自哪一页，回查时就能看见推断的由来。','结论改变后，把修改时间和理由写在末尾。']
+  ]},
+  {id:'tide',title:'潮汐笔记',author:'海边观察室',type:'网页',cover:3,sections:[['海岸线的变化','潮位刚刚退到步道以下，昨天没看见的石阶露出来了。记时间时，我把风向和云层也一起写进了本子。'],['再次观察','一周之后对照同一处岩石，照片里才看得出潮线变化的幅度。多次观察也让记录慢慢有了价值。']]},
+  {id:'walk',title:'在城市里散步',author:'林渡',type:'TXT',cover:4,sections:[['沿街的树','午后，风沿着街口拐进来，路两侧的梧桐叶子擦着车顶。走到下一个街口时，时间似乎比原来也慢了一些。'],['给地图留一个空白','每次选一条平时不经过的路。把想再来的地址记下来，到下个季节再看它。']]},
+  {id:'light',title:'光线观察指南',author:'研读工作坊',type:'PDF',cover:5,sections:[['方向','辨认窗户朝向之后，在同一天的三个固定时间观察光线落到地面的位置。'],['记录','用同一机位拍三张照片，再在纸上记下光影边界的形状。'],['对照','把晴天和阴天的记录排在一起，比较有哪些细节在两组里都看得见。']]}
+]
+const storageKey = 'reading-workspace-prototype-v1'
+function restoreState() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(storageKey))
+    if (saved?.positions && Array.isArray(saved.imported) && saved.discussions) return saved
+  } catch {}
+  return { last:'quiet',positions:{},imported:[],discussions:{} }
+}
+const state = restoreState()
+state.starred ??= []
+state.deleted ??= []
+if (!state.topics) {
+  state.topics = Object.fromEntries(Object.entries(state.discussions).map(([book,messages]) =>
+    [book,[{id:'whole',anchor:null,messages}]]))
+  const text = '读完一段再停下来，问自己哪一句想回去看。'
+  const start = example[0].sections[0][1].length + example[0].sections[0][2].indexOf(text)
+  state.topics.quiet ??= []
+  state.topics.quiet.push({id:'sample',anchor:{page:0,start,end:start + text.length,text},messages:[
+    {role:'user',text:'为什么读完一段要停一下？'},
+    {role:'assistant',text:'这一小段停顿给了你机会回看自己最在意的那句话。把它和前后段落对照，可以分清作者的意思，以及它让你联想到的经历。'},
+  ]})
+}
+const coverPositions = ['0% 0%','50% 0%','100% 0%','0% 100%','50% 100%','100% 100%']
+let current = null
+let filter = '全部'
+let panel = null
+let panelTrigger = null
+let mode = 'web'
+let pickedFiles = []
+let homeScroll = 0
+let selection = null
+let activeTopic = null
+let menuTrigger = null
+let deletingBook = null
+let toastTimer
+let importRun = 0
+
+function persist() {
+  try { localStorage.setItem(storageKey, JSON.stringify(state)) } catch {}
+}
+function books() { return [...state.imported, ...example].filter((book) => !state.deleted.includes(book.id)) }
+function findBook(id) { return books().find((book) => book.id === id) }
+function element(tag, className, value) {
+  const node = document.createElement(tag)
+  if (className) node.className = className
+  if (value !== undefined) node.textContent = value
+  return node
+}
+function showToast(message) {
+  clearTimeout(toastTimer)
+  $('toast').textContent = message
+  $('toast').hidden = false
+  toastTimer = setTimeout(() => { $('toast').hidden = true }, 3300)
+}
+function readingStatus(book) {
+  const position = state.positions[book.id]
+  if (!position) return book.id === 'quiet' ? '读至 30%' : '待读'
+  if (book.type === 'PDF') return '第 ' + (position.page + 1) + ' 页'
+  return position.percent >= 100 ? '已读完' : '读至 ' + position.percent + '%'
+}
+function renderHome() {
+  closeBookMenu()
+  const library = books()
+  $('library-count').textContent = '共 ' + library.length + ' 份资料'
+  const last = findBook(state.last)
+  $('continue-hero').hidden = !last
+  if (last) {
+    const position = state.positions[last.id]
+    const chapter = last.sections[last.type === 'PDF' ? position?.page || 0 : position?.section ?? (last.id === 'quiet' ? 1 : 0)]
+    $('continue-title').textContent = last.title
+    $('continue-detail').textContent = [chapter?.[0], readingStatus(last)].filter(Boolean).join(' · ')
+  }
+  const search = $('search').value.trim().toLowerCase()
+  const visible = library.filter((book) => {
+    const matchesFilter = filter === '全部' || book.type === filter || (filter === '已标星' && state.starred.includes(book.id))
+    return matchesFilter && (book.title + ' ' + book.author).toLowerCase().includes(search)
+  })
+  $('grid').replaceChildren()
+  $('empty-library').hidden = library.length > 0
+  $('no-results').hidden = visible.length > 0 || !library.length
+  $('no-results').textContent = filter === '已标星' && !search ? '还没有标星的资料' : '没有找到匹配的资料'
+  for (const book of visible) {
+    const tile = element('div','book-tile')
+    const button = element('button','card')
+    button.type = 'button'
+    button.dataset.book = book.id
+    const cover = element('span','cover')
+    cover.style.setProperty('--pos', coverPositions[book.cover])
+    cover.setAttribute('aria-hidden','true')
+    const info = element('span','card-info')
+    const meta = element('span','card-meta')
+    meta.append(element('span','',book.type), element('span','',readingStatus(book)))
+    const track = element('span','track')
+    const fill = element('span')
+    let progress = state.positions[book.id]?.percent ?? (book.id === 'quiet' ? 30 : 0)
+    if (book.type === 'PDF' && state.positions[book.id]) progress = ((state.positions[book.id].page + 1) / book.sections.length) * 100
+    fill.style.width = progress + '%'
+    track.setAttribute('aria-hidden','true')
+    track.append(fill)
+    info.append(element('span','card-title',book.title),meta,track)
+    button.append(cover,info)
+    const options = element('button','tile-options','⋯')
+    options.type = 'button'
+    options.dataset.options = book.id
+    options.setAttribute('aria-label',book.title + '的资料操作')
+    options.setAttribute('aria-expanded','false')
+    options.setAttribute('aria-controls','book-menu')
+    tile.append(button,options)
+    if (state.starred.includes(book.id)) {
+      const star = element('span','tile-star','★')
+      star.setAttribute('role','img')
+      star.setAttribute('aria-label','已标星')
+      tile.append(star)
+    }
+    $('grid').append(tile)
+  }
+}
+function closeBookMenu(restoreFocus = false) {
+  if (!menuTrigger) return
+  menuTrigger.setAttribute('aria-expanded','false')
+  $('book-menu').hidden = true
+  if (restoreFocus) menuTrigger.focus()
+  menuTrigger = null
+}
+function showBookMenu(trigger) {
+  if (trigger === menuTrigger) {
+    closeBookMenu(true)
+    return
+  }
+  closeBookMenu()
+  menuTrigger = trigger
+  trigger.setAttribute('aria-expanded','true')
+  $('toggle-star').textContent = state.starred.includes(trigger.dataset.options) ? '★ 取消标星' : '☆ 标星'
+  const menu = $('book-menu')
+  const bounds = trigger.getBoundingClientRect()
+  menu.hidden = false
+  menu.style.left = Math.max(8,bounds.right - menu.offsetWidth) + 'px'
+  menu.style.top = (bounds.bottom + menu.offsetHeight + 8 < innerHeight ? bounds.bottom + 5 : bounds.top - menu.offsetHeight - 5) + 'px'
+  $('toggle-star').focus({preventScroll:true})
+}
+function focusBookOptions(id) {
+  const trigger = all('[data-options]').find((button) => button.dataset.options === id)
+    || document.querySelector('[data-filter][aria-pressed=true]')
+  trigger.focus({preventScroll:true})
+}
+function renderShelfPanel() {
+  $('shelf-list').replaceChildren()
+  for (const book of books()) {
+    const button = element('button','list-book')
+    button.type = 'button'
+    button.dataset.book = book.id
+    if (book.id === current?.id) button.setAttribute('aria-current','true')
+    button.append(element('span','',book.title),element('span','pill',book.id === current?.id ? '阅读中' : book.type))
+    $('shelf-list').append(button)
+  }
+}
+function setPanel(next, trigger = null, restoreFocus = true) {
+  const previousTrigger = panelTrigger
+  panel = next
+  panelTrigger = trigger
+  for (const name of ['shelf','toc','discussion']) {
+    $(name + '-panel').hidden = name !== panel
+    $(name + '-toggle').setAttribute('aria-expanded', String(name === panel))
+  }
+  $('shade').hidden = !panel
+  $('reader-view').inert = Boolean(panel)
+  $('selection-action').hidden = true
+  if (panel) $(panel + '-panel').querySelector('[data-close-panel]').focus()
+  else if (restoreFocus && previousTrigger?.isConnected && !previousTrigger.hidden) previousTrigger.focus()
+  else if (restoreFocus && previousTrigger) $('discussion-toggle').focus()
+}
+function savePosition() {
+  if (!current) return
+  const reader = $('reader-view')
+  const maxScroll = reader.scrollHeight - reader.clientHeight
+  const percent = maxScroll > 0 ? Math.round(reader.scrollTop * 100 / maxScroll) : 100
+  const edge = reader.getBoundingClientRect().top + 120
+  const headings = [...$('article').querySelectorAll('[data-chapter]')]
+  const section = headings.findLastIndex((node) => node.getBoundingClientRect().top <= edge)
+  state.positions[current.id] = {
+    top:reader.scrollTop,
+    page:state.positions[current.id]?.page || 0,
+    percent,
+    section:Math.max(0,section),
+    opened:Date.now(),
+  }
+  state.last = current.id
+  persist()
+}
+function renderArticle() {
+  const page = state.positions[current.id]?.page || 0
+  const pdf = current.type === 'PDF'
+  $('pdf-controls').hidden = !pdf
+  $('toc-toggle').hidden = pdf || current.sections.length < 2
+  $('article').replaceChildren()
+  $('toc-list').replaceChildren()
+  if (pdf) {
+    $('page-number').value = page + 1
+    $('page-total').textContent = '/ ' + current.sections.length
+    $('prev-page').disabled = page === 0
+    $('next-page').disabled = page === current.sections.length - 1
+    const pageContent = element('div','pdf')
+    const heading = element('h1','',current.title)
+    heading.tabIndex = -1
+    pageContent.append(heading,element('p','article-meta',current.author + '　·　PDF 样页 ' + (page + 1)))
+    const [title,...paragraphs] = current.sections[page]
+    pageContent.append(element('h2','anchor-text',title),...paragraphs.map((p) => element('p','anchor-text',p)))
+    $('article').append(pageContent)
+    paintHighlights()
+    return
+  }
+  const mainTitle = element('h1','',current.title)
+  mainTitle.tabIndex = -1
+  $('article').append(mainTitle,element('p','article-meta',current.author + '　·　' + current.type))
+  current.sections.forEach(([title,...paragraphs],index) => {
+    const section = element('section')
+    const sameTitle = index === 0 && title === current.title
+    const heading = element(sameTitle ? 'div' : 'h2',sameTitle ? '' : 'anchor-text',sameTitle ? '' : title)
+    heading.dataset.chapter = index
+    heading.tabIndex = -1
+    section.append(heading,...paragraphs.map((p,i) => element('p',index === 0 && i === 0 ? 'anchor-text lead' : 'anchor-text',p)))
+    $('article').append(section)
+    const link = element('button','btn',title)
+    link.type = 'button'
+    link.addEventListener('click', () => {
+      setPanel(null,null,false)
+      heading.focus({preventScroll:true})
+      heading.scrollIntoView({block:'start'})
+      savePosition()
+    })
+    $('toc-list').append(link)
+  })
+  $('article').append(element('p','end','全文完'))
+  paintHighlights()
+}
+function openBook(id, resume = false) {
+  const book = findBook(id)
+  if (!book) return
+  if (current) savePosition()
+  else {
+    homeScroll = $('home-view').scrollTop
+    clearTimeout(toastTimer)
+    $('toast').hidden = true
+  }
+  if (current?.id !== book.id) selection = null
+  setPanel(null,null,false)
+  window.getSelection()?.removeAllRanges()
+  current = book
+  const position = state.positions[id]
+  state.last = id
+  $('home-view').hidden = true
+  $('home-bar').hidden = true
+  $('reader-view').hidden = false
+  $('read-bar').hidden = false
+  $('current-title').textContent = book.title
+  renderArticle()
+  renderShelfPanel()
+  $('article').querySelector('h1').focus({preventScroll:true})
+  $('reader-view').scrollTop = position?.top || 0
+  if (!position && resume && id === 'quiet') $('article').querySelector('[data-chapter="1"]').scrollIntoView()
+  savePosition()
+}
+function goHome() {
+  savePosition()
+  setPanel(null,null,false)
+  selection = null
+  $('reader-view').hidden = true
+  $('read-bar').hidden = true
+  current = null
+  $('home-view').hidden = false
+  $('home-bar').hidden = false
+  renderHome()
+  $('home-view').scrollTop = homeScroll
+  $('home-title').focus({preventScroll:true})
+}
+function changePage(delta) {
+  if (current?.type !== 'PDF') return
+  const next = state.positions[current.id].page + delta
+  if (next < 0 || next >= current.sections.length) return
+  selection = null
+  window.getSelection()?.removeAllRanges()
+  state.positions[current.id].page = next
+  $('selection-action').hidden = true
+  renderArticle()
+  $('reader-view').scrollTop = 0
+  if ($('prev-page').disabled && delta < 0) $('next-page').focus()
+  if ($('next-page').disabled && delta > 0) $('prev-page').focus()
+  savePosition()
+}
+function topics() {
+  return state.topics[current.id] || []
+}
+function textBlocks() {
+  let offset = 0
+  return Array.from($('article').querySelectorAll('.anchor-text'), (node) => {
+    const text = node.textContent
+    const block = {node,text,start:offset,end:offset + text.length}
+    offset = block.end
+    return block
+  })
+}
+function paintHighlights() {
+  const page = state.positions[current.id]?.page || 0
+  const anchored = topics().filter(({anchor}) => anchor?.page === page)
+  const seen = new Set()
+  for (const block of textBlocks()) {
+    const hits = anchored.filter(({anchor}) => anchor.start < block.end && anchor.end > block.start)
+    if (!hits.length) continue
+    const cuts = new Set([block.start,block.end])
+    for (const {anchor} of hits) {
+      cuts.add(Math.max(anchor.start,block.start))
+      cuts.add(Math.min(anchor.end,block.end))
+    }
+    const edges = [...cuts].sort((a,b) => a - b)
+    const fragments = edges.slice(0,-1).map((start,index) => {
+      const end = edges[index + 1]
+      const text = block.text.slice(start - block.start,end - block.start)
+      const ids = hits.filter(({anchor}) => anchor.start <= start && anchor.end >= end).map(({id}) => id)
+      if (!ids.length) return text
+      const mark = element('mark',ids.length === 1 ? 'discussed' : 'discussed multiple',text)
+      mark.dataset.topics = ids.join(' ')
+      mark.setAttribute('role','button')
+      mark.setAttribute('aria-label',(ids.length === 1 ? '查看这段原文的讨论' : '查看这段原文的 ' + ids.length + ' 条讨论') + '，' + text)
+      if (!seen.has(mark.dataset.topics)) {
+        mark.tabIndex = 0
+        seen.add(mark.dataset.topics)
+      }
+      return mark
+    })
+    block.node.replaceChildren(...fragments)
+  }
+}
+function offsetInBody(container, offset, blocks) {
+  const block = blocks.find(({node}) => node.contains(container))
+  if (!block) return null
+  const prefix = document.createRange()
+  prefix.selectNodeContents(block.node)
+  prefix.setEnd(container,offset)
+  return block.start + prefix.toString().length
+}
+function captureSelection() {
+  if (!current || panel) return
+  const action = $('selection-action')
+  action.hidden = true
+  selection = null
+  const selected = window.getSelection()
+  if (!selected?.rangeCount || selected.isCollapsed) return
+  const range = selected.getRangeAt(0)
+  const text = selected.toString().trim()
+  if (!text || !$('article').contains(range.startContainer) || !$('article').contains(range.endContainer)) return
+  const blocks = textBlocks()
+  const start = offsetInBody(range.startContainer,range.startOffset,blocks)
+  const end = offsetInBody(range.endContainer,range.endOffset,blocks)
+  if (start === null || end === null || start >= end) return
+  selection = {text,start,end,page:state.positions[current.id].page}
+  const edge = $('reader-view').getBoundingClientRect()
+  const line = [...range.getClientRects()].findLast((rect) => rect.width && rect.bottom > edge.top && rect.top < edge.bottom)
+  if (!line) return
+  const fitsOnRight = line.right + 42 <= innerWidth - 8
+  const x = fitsOnRight ? line.right + 6 : line.right - 36
+  const y = fitsOnRight ? line.top + (line.height - 36) / 2 : line.top - 40
+  action.style.left = Math.max(8,Math.min(innerWidth - 44,x)) + 'px'
+  action.style.top = Math.max(edge.top + 4,Math.min(innerHeight - 40,y)) + 'px'
+  action.hidden = false
+}
+function renderDiscussion(choices = null) {
+  const quote = activeTopic?.anchor?.text || ''
+  $('discussion-title').textContent = activeTopic ? (quote ? '选区讨论 · 演示' : '全文讨论 · 演示') : '讨论历史 · 演示'
+  $('show-history').hidden = !activeTopic && !choices
+  $('discussion-history').hidden = Boolean(activeTopic)
+  if (!activeTopic) {
+    const history = choices || [...topics()].reverse()
+    $('history-hint').textContent = choices ? '此处有 ' + history.length + ' 段重叠的讨论' : history.length ? '本书讨论' : '这份资料还没有讨论。'
+    $('whole-book-topic').hidden = Boolean(choices)
+    $('topic-list').replaceChildren(...history.map((topic) => {
+      const button = element('button','topic-button')
+      button.type = 'button'
+      button.append(element('span','',topic.anchor?.text || '全文讨论'),
+        element('span','small',topic.messages.find(({role}) => role === 'user')?.text || '查看历史'))
+      button.addEventListener('click',() => openTopic(topic))
+      return button
+    }))
+  }
+  $('quote-meta').hidden = !quote
+  $('quote-meta').textContent = quote ? (current.type === 'PDF' ? '原文选区 · 第 ' + (activeTopic.anchor.page + 1) + ' 页' : '原文选区') : ''
+  $('quote').textContent = quote
+  $('quote').hidden = !quote
+  $('return-to-text').hidden = !quote
+  $('discussion-form').hidden = !activeTopic
+  const messages = activeTopic?.messages || []
+  $('discussion-hint').hidden = !activeTopic || Boolean(messages.length)
+  $('discussion-hint').textContent = quote ? '发出第一条问题后，这段原文会留下讨论标记。' : '可以围绕整份资料提问。'
+  $('thread').replaceChildren(...messages.map(({role,text}) => {
+    const message = element('div','message ' + role)
+    message.append(element('p','quote-meta',role === 'user' ? '你' : 'AI 阅读助理'),element('p','',text))
+    return message
+  }))
+}
+function openTopic(topic, trigger) {
+  activeTopic = topic
+  $('question').value = ''
+  renderDiscussion()
+  if (panel !== 'discussion') setPanel('discussion',trigger)
+  const nextFocus = topic.messages.length && topic.anchor ? $('return-to-text') : $('question')
+  nextFocus.focus()
+}
+function openSelection(trigger) {
+  const anchor = selection
+  if (!anchor) return
+  const existing = topics().find(({anchor:saved}) => saved?.page === anchor.page && saved.start === anchor.start && saved.end === anchor.end)
+  selection = null
+  window.getSelection().removeAllRanges()
+  openTopic(existing || {id:crypto.randomUUID(),anchor,messages:[]},trigger)
+}
+function openMarkedText(mark) {
+  const ids = mark.dataset.topics.split(' ')
+  const matches = topics().filter(({id}) => ids.includes(id))
+  if (matches.length === 1) openTopic(matches[0],mark)
+  else {
+    activeTopic = null
+    renderDiscussion(matches)
+    setPanel('discussion',mark)
+    $('topic-list').querySelector('button')?.focus()
+  }
+}
+function changeMode(next) {
+  mode = next
+  $('web-fields').hidden = mode !== 'web'
+  $('file-fields').hidden = mode !== 'file'
+  for (const button of all('[data-mode]')) button.setAttribute('aria-pressed', String(button.dataset.mode === mode))
+  $('import-error').hidden = true
+}
+function setFiles(fileList) {
+  pickedFiles = [...fileList]
+  $('file-list').replaceChildren(...pickedFiles.map((file) => element('li','',file.name)))
+  $('import-error').hidden = true
+}
+function importError(message) {
+  $('import-error').textContent = message
+  $('import-error').hidden = false
+}
+function prepareImports() {
+  if (mode === 'web') {
+    let url
+    try {
+      url = new URL($('url').value.trim())
+    } catch {
+      throw new Error('请输入完整的文章链接。')
+    }
+    if (!['http:', 'https:'].includes(url.protocol)) throw new Error('请输入 HTTP 或 HTTPS 链接。')
+    if (url.hostname.endsWith('.invalid')) throw new Error('模拟提取失败。检查链接后可在此重试。')
+    url.hash = ''
+    return [{
+      key:url.href,title:url.hostname === 'example.com' ? '一则新的阅读手记' : '网页资料 · ' + url.hostname,
+      type:'网页',author:url.hostname
+    }]
+  }
+  if (!pickedFiles.length) throw new Error('请选择要导入的 TXT 或 PDF 文件。')
+  if (pickedFiles.some((file) => !/\.(txt|pdf)$/i.test(file.name))) throw new Error('请选择 TXT 或 PDF 文件。')
+  return pickedFiles.map((file) => ({key:[file.name,file.size,file.lastModified].join('|'),title:file.name.replace(/\.[^.]+$/,''),type:file.name.toLowerCase().endsWith('.pdf') ? 'PDF' : 'TXT',author:'本地文件'}))
+}
+function commitImports(entries) {
+  let added = 0
+  for (const entry of entries) {
+    if (state.imported.some((book) => book.key === entry.key)) continue
+    const source = example.find((book) => book.type === entry.type)
+    const sections = source.sections.map(([title,...body],index) =>
+      [index === 0 && entry.type === '网页' ? entry.title : title,...body])
+    state.imported.unshift({...entry,sections,id:'demo-' + crypto.randomUUID(),cover:state.imported.length % coverPositions.length})
+    added++
+  }
+  persist()
+  if (!added) {
+    importError('这些资料已在书架内。')
+    return
+  }
+  $('import-dialog').close()
+  if (!current) {
+    filter = '全部'
+    $('search').value = ''
+    for (const button of all('[data-filter]')) button.setAttribute('aria-pressed', String(button.dataset.filter === filter))
+    renderHome()
+  } else renderShelfPanel()
+  showToast('已导入 ' + added + ' 份示例资料')
+}
+
+$('grid').addEventListener('click',(event) => {
+  const options = event.target.closest('[data-options]')
+  if (options) {
+    showBookMenu(options)
+    return
+  }
+  const button = event.target.closest('[data-book]')
+  if (button) {
+    closeBookMenu()
+    openBook(button.dataset.book)
+  }
+})
+document.addEventListener('click',(event) => {
+  if (menuTrigger && !event.target.closest('#book-menu, [data-options]')) closeBookMenu()
+})
+document.addEventListener('focusin',(event) => {
+  if (menuTrigger && event.target !== menuTrigger && !$('book-menu').contains(event.target)) closeBookMenu()
+})
+$('home-view').addEventListener('scroll',() => closeBookMenu())
+window.addEventListener('resize',() => {
+  closeBookMenu()
+  captureSelection()
+})
+$('toggle-star').addEventListener('click',() => {
+  const id = menuTrigger.dataset.options
+  const starred = state.starred.includes(id)
+  state.starred = starred ? state.starred.filter((item) => item !== id) : [...state.starred,id]
+  persist()
+  renderHome()
+  focusBookOptions(id)
+  showToast(starred ? '已取消标星' : '已标星')
+})
+$('delete-book').addEventListener('click',() => {
+  deletingBook = findBook(menuTrigger.dataset.options)
+  $('delete-name').textContent = deletingBook.title
+  closeBookMenu()
+  $('delete-dialog').showModal()
+})
+$('delete-dialog').addEventListener('close',() => {
+  if ($('delete-dialog').open) return
+  if (deletingBook) focusBookOptions(deletingBook.id)
+  deletingBook = null
+})
+$('confirm-delete').addEventListener('click',() => {
+  const {id,title} = deletingBook
+  if (state.imported.some((book) => book.id === id)) state.imported = state.imported.filter((book) => book.id !== id)
+  else state.deleted.push(id)
+  state.starred = state.starred.filter((item) => item !== id)
+  delete state.positions[id]
+  if (state.last === id) {
+    state.last = books().filter((book) => state.positions[book.id])
+      .sort((a,b) => (state.positions[b.id].opened || 0) - (state.positions[a.id].opened || 0))[0]?.id || null
+  }
+  deletingBook = null
+  persist()
+  $('delete-dialog').close()
+  renderHome()
+  focusBookOptions(id)
+  showToast('已从书架删除「' + title + '」')
+})
+$('shelf-list').addEventListener('click',(event) => {
+  const button = event.target.closest('[data-book]')
+  if (button?.dataset.book === current?.id) setPanel(null)
+  else if (button) openBook(button.dataset.book)
+})
+$('search').addEventListener('input',renderHome)
+for (const button of all('[data-filter]')) button.addEventListener('click',() => {
+  filter = button.dataset.filter
+  for (const tab of all('[data-filter]')) tab.setAttribute('aria-pressed', String(tab === button))
+  renderHome()
+})
+$('resume').addEventListener('click',() => openBook(state.last,true))
+$('back').addEventListener('click',goHome)
+for (const name of ['shelf','toc','discussion']) $(name + '-toggle').addEventListener('click',(event) => {
+  if (panel === name) setPanel(null)
+  else {
+    if (name === 'discussion') {
+      if (selection) {
+        openSelection(event.currentTarget)
+        return
+      }
+      activeTopic = null
+      renderDiscussion()
+    }
+    setPanel(name,event.currentTarget)
+  }
+})
+for (const button of all('[data-close-panel]')) button.addEventListener('click',() => setPanel(null))
+$('shade').addEventListener('click',() => setPanel(null))
+document.addEventListener('keydown',(event) => {
+  if (event.key !== 'Escape' || document.querySelector('dialog[open]')) return
+  if (menuTrigger) closeBookMenu(true)
+  else if (panel) setPanel(null)
+  else return
+  event.preventDefault()
+})
+$('reader-view').addEventListener('scroll',() => {
+  savePosition()
+  if (selection) captureSelection()
+})
+window.addEventListener('pagehide',savePosition)
+$('prev-page').addEventListener('click',() => changePage(-1))
+$('next-page').addEventListener('click',() => changePage(1))
+$('page-jump').addEventListener('submit',(event) => {
+  event.preventDefault()
+  const page = Number($('page-number').value)
+  if (!Number.isInteger(page) || page < 1 || page > current.sections.length) {
+    $('page-number').value = state.positions[current.id].page + 1
+    showToast('请输入 1 至 ' + current.sections.length + ' 之间的页码')
+    return
+  }
+  changePage(page - 1 - state.positions[current.id].page)
+})
+document.addEventListener('selectionchange',captureSelection)
+$('selection-action').addEventListener('pointerdown',(event) => event.preventDefault())
+$('discussion-toggle').addEventListener('pointerdown',(event) => {
+  if (selection) event.preventDefault()
+})
+$('selection-action').addEventListener('click',() => openSelection($('discussion-toggle')))
+$('article').addEventListener('click',(event) => {
+  const mark = event.target.closest('[data-topics]')
+  if (mark && window.getSelection().isCollapsed) openMarkedText(mark)
+})
+$('article').addEventListener('keydown',(event) => {
+  const mark = event.target.closest('[data-topics]')
+  if (mark && (event.key === 'Enter' || event.key === ' ')) {
+    event.preventDefault()
+    openMarkedText(mark)
+  }
+})
+$('whole-book-topic').addEventListener('click',() => {
+  openTopic(topics().find(({id}) => id === 'whole') || {id:'whole',anchor:null,messages:[]})
+})
+$('show-history').addEventListener('click',() => {
+  activeTopic = null
+  renderDiscussion()
+  const entry = $('topic-list').querySelector('button') || $('whole-book-topic')
+  entry.focus()
+})
+$('return-to-text').addEventListener('click',() => {
+  const target = activeTopic?.anchor
+  if (!target) return
+  setPanel(null,null,false)
+  if (current.type === 'PDF' && target.page !== state.positions[current.id].page) {
+    state.positions[current.id].page = target.page
+    renderArticle()
+  }
+  const mark = all('[data-topics]').find((node) => node.dataset.topics.split(' ').includes(activeTopic.id))
+  const block = textBlocks().find(({end}) => end > target.start)
+  const origin = mark || block?.node
+  if (origin) origin.scrollIntoView({block:'center'})
+  if (mark) mark.focus({preventScroll:true})
+  else $('reader-view').focus({preventScroll:true})
+  savePosition()
+})
+$('discussion-form').addEventListener('submit',(event) => {
+  event.preventDefault()
+  const input = $('question')
+  const question = input.value.trim()
+  if (!question || !activeTopic) return
+  const threads = state.topics[current.id] ||= []
+  const isNew = !threads.includes(activeTopic)
+  const response = activeTopic.anchor
+    ? '已将当前选区带入讨论。正式应用会结合选区前后文回答，并按问题判断是否查找其他资料。'
+    : '已将这份资料带入讨论。正式应用会在需要时检索书架或项目笔记，并提供可回读的引用。'
+  activeTopic.messages.push({role:'user',text:question},{role:'assistant',text:response})
+  if (isNew) {
+    threads.push(activeTopic)
+    if (activeTopic.anchor) paintHighlights()
+  }
+  input.value = ''
+  persist()
+  renderDiscussion()
+})
+for (const button of all('[data-import]')) button.addEventListener('click',() => {
+  $('import-form').reset()
+  setFiles([])
+  changeMode('web')
+  $('import-dialog').showModal()
+  $('url').focus()
+})
+for (const button of all('[data-settings]')) button.addEventListener('click',() => $('settings-dialog').showModal())
+for (const button of all('[data-close-dialog]')) button.addEventListener('click',() => button.closest('dialog').close())
+for (const button of all('[data-mode]')) button.addEventListener('click',() => changeMode(button.dataset.mode))
+$('example-link').addEventListener('click',() => { $('url').value = 'https://example.com/reading-notes' })
+$('choose-files').addEventListener('click',() => $('files').click())
+$('files').addEventListener('change',() => setFiles($('files').files))
+for (const type of ['dragenter','dragover']) $('drop').addEventListener(type,(event) => { event.preventDefault(); $('drop').dataset.drag = 'true' })
+$('drop').addEventListener('dragleave',() => { $('drop').dataset.drag = 'false' })
+$('drop').addEventListener('drop',(event) => {
+  event.preventDefault()
+  $('drop').dataset.drag = 'false'
+  setFiles(event.dataTransfer.files)
+})
+$('import-form').addEventListener('submit',(event) => {
+  event.preventDefault()
+  $('import-error').hidden = true
+  try {
+    const entries = prepareImports()
+    const attempt = ++importRun
+    $('import-submit').disabled = true
+    $('import-submit').textContent = '导入中…'
+    setTimeout(() => {
+      if (attempt === importRun && $('import-dialog').open) {
+        $('import-submit').disabled = false
+        $('import-submit').textContent = '导入'
+        commitImports(entries)
+      }
+    },420)
+  } catch (error) {
+    importError(error.message)
+  }
+})
+$('import-dialog').addEventListener('close',() => {
+  importRun++
+  $('import-submit').disabled = false
+  $('import-submit').textContent = '导入'
+})
+$('read-projects').addEventListener('click',() => {
+  $('sync-status').textContent = '演示已连接个人知识库。'
+})
+$('configure-sync').addEventListener('click',() => {
+  state.syncEnabled = !state.syncEnabled
+  $('configure-sync').textContent = state.syncEnabled ? '暂停文本同步' : '启用文本同步'
+  $('sync-status').textContent = state.syncEnabled ? '演示已启用，资料写入上方路径。' : '演示已暂停文本同步。'
+  persist()
+})
+if (state.syncEnabled) $('configure-sync').textContent = '暂停文本同步'
+renderHome()
+</script>
+</body>
+</html>

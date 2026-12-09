@@ -4,25 +4,58 @@ import { Readability } from '@mozilla/readability';
 import createDOMPurify from 'dompurify';
 import ipaddr from 'ipaddr.js';
 import { JSDOM } from 'jsdom';
-import { Type } from 'typebox';
+import { parseToolArguments, extractTool } from './tools.ts';
+import { prompt } from './ai/prompts/index.ts';
 import { Agent, fetch } from 'undici';
 import { streamModel } from './llm.ts';
 import { modelConfiguration } from './model-settings.ts';
+import { traceData, traceStep } from './ai/observability/runtime.ts';
 
 const redirects = new Set([301, 302, 303, 307, 308]);
 const articleTags = [
-  'article', 'section', 'div', 'span', 'p', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
-  'ul', 'ol', 'li', 'dl', 'dt', 'dd', 'blockquote', 'pre', 'code', 'strong',
-  'b', 'em', 'i', 'sup', 'sub', 'br', 'hr', 'a', 'figure', 'figcaption', 'img',
-  'table', 'caption', 'thead', 'tbody', 'tfoot', 'tr', 'td', 'th',
+  'article',
+  'section',
+  'div',
+  'span',
+  'p',
+  'h1',
+  'h2',
+  'h3',
+  'h4',
+  'h5',
+  'h6',
+  'ul',
+  'ol',
+  'li',
+  'dl',
+  'dt',
+  'dd',
+  'blockquote',
+  'pre',
+  'code',
+  'strong',
+  'b',
+  'em',
+  'i',
+  'sup',
+  'sub',
+  'br',
+  'hr',
+  'a',
+  'figure',
+  'figcaption',
+  'img',
+  'table',
+  'caption',
+  'thead',
+  'tbody',
+  'tfoot',
+  'tr',
+  'td',
+  'th',
 ];
 const imageTypes = new Set(['image/png', 'image/jpeg', 'image/gif', 'image/webp', 'image/avif']);
 const syntheticRange = ipaddr.parseCIDR('198.18.0.0/15');
-const extractTool = {
-  name: 'extract_web_article',
-  description: '获取用户刚确认的公开网页并提取正文。地址已经由应用限定。',
-  parameters: Type.Object({}, { additionalProperties: false }),
-};
 
 /** 检查 IP 是否属于公网单播范围，同时识别 IPv4 映射的 IPv6 地址。 */
 function isPublicIp(ip) {
@@ -32,20 +65,23 @@ function isPublicIp(ip) {
 /** 某些本机代理返回保留网段的虚拟地址。通过 HTTPS DNS 取得可验证的公网地址后再拨号。 */
 async function resolveSyntheticHost(host, family) {
   const recordTypes = family === 4 ? ['A'] : family === 6 ? ['AAAA'] : ['A', 'AAAA'];
-  const responses = await Promise.allSettled(recordTypes.map(async type => {
-    const url = new URL('https://cloudflare-dns.com/dns-query');
-    url.search = new URLSearchParams({ name: host, type });
-    const response = await globalThis.fetch(url, {
-      headers: { accept: 'application/dns-json' },
-      signal: AbortSignal.timeout(2500),
-    });
-    if (!response.ok) return [];
-    const result = await response.json();
-    return (result.Answer || []).filter(record => record.type === (type === 'A' ? 1 : 28))
-      .map(record => ({ address: record.data, family: isIP(record.data) }))
-      .filter(record => record.family !== 0 && isPublicIp(record.address));
-  }));
-  return responses.flatMap(response => response.status === 'fulfilled' ? response.value : []);
+  const responses = await Promise.allSettled(
+    recordTypes.map(async (type) => {
+      const url = new URL('https://cloudflare-dns.com/dns-query');
+      url.search = new URLSearchParams({ name: host, type });
+      const response = await globalThis.fetch(url, {
+        headers: { accept: 'application/dns-json' },
+        signal: AbortSignal.timeout(2500),
+      });
+      if (!response.ok) return [];
+      const result = await response.json();
+      return (result.Answer || [])
+        .filter((record) => record.type === (type === 'A' ? 1 : 28))
+        .map((record) => ({ address: record.data, family: isIP(record.data) }))
+        .filter((record) => record.family !== 0 && isPublicIp(record.address));
+    }),
+  );
+  return responses.flatMap((response) => (response.status === 'fulfilled' ? response.value : []));
 }
 
 const dispatcher = new Agent({
@@ -55,12 +91,16 @@ const dispatcher = new Agent({
       lookup(host, { ...options, all: true }, (error, addresses) => {
         if (error) return callback(error);
         const publicAddresses = addresses.filter(({ address }) => isPublicIp(address));
-        const synthetic = addresses.length && addresses.every(({ address, family }) =>
-          family === 4 && ipaddr.parse(address).match(syntheticRange));
-        const allowed = publicAddresses.length || !synthetic
-          ? Promise.resolve(publicAddresses)
-          : resolveSyntheticHost(host, options.family);
-        void allowed.then(addresses => {
+        const synthetic =
+          addresses.length &&
+          addresses.every(
+            ({ address, family }) => family === 4 && ipaddr.parse(address).match(syntheticRange),
+          );
+        const allowed =
+          publicAddresses.length || !synthetic
+            ? Promise.resolve(publicAddresses)
+            : resolveSyntheticHost(host, options.family);
+        void allowed.then((addresses) => {
           if (!addresses.length) return callback(new Error('只能读取公开网页。'));
           if (options.all) return callback(null, addresses);
           const { address, family } = addresses[0];
@@ -81,9 +121,13 @@ export function publicWebUrl(value) {
     throw new Error('请输入以 https:// 或 http:// 开头的网页链接。');
   }
   const hostname = url.hostname.replace(/^\[|\]$/g, '').replace(/\.$/, '');
-  if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password ||
-      (!isIP(hostname) && (!hostname.includes('.') || /\.(?:localhost|local|internal)$/.test(hostname))) ||
-      (isIP(hostname) && !isPublicIp(hostname))) {
+  if (
+    !['http:', 'https:'].includes(url.protocol) ||
+    url.username ||
+    url.password ||
+    (!isIP(hostname) && (!hostname.includes('.') || /\.(?:localhost|local|internal)$/.test(hostname))) ||
+    (isIP(hostname) && !isPublicIp(hostname))
+  ) {
     throw new Error('只能读取公开的 HTTP 或 HTTPS 网页。');
   }
   url.hash = '';
@@ -155,7 +199,7 @@ async function preserveImage(image, index, pageUrl, signal) {
   if (index < 12) {
     try {
       const url = publicWebUrl(new URL(image.getAttribute('src'), pageUrl).href);
-      const result = await download(url, signal, 1024 * 1024, 'image/*', mime => imageTypes.has(mime));
+      const result = await download(url, signal, 1024 * 1024, 'image/*', (mime) => imageTypes.has(mime));
       image.setAttribute('src', `data:${result.mime};base64,${result.bytes.toString('base64')}`);
       return;
     } catch {
@@ -176,7 +220,9 @@ function readWeChatArticle(document, metadata) {
   return {
     content: content.innerHTML,
     textContent: content.textContent,
-    title: metadata?.title || document.querySelector('#activity-name')?.textContent ||
+    title:
+      metadata?.title ||
+      document.querySelector('#activity-name')?.textContent ||
       document.querySelector('meta[property="og:title"]')?.content,
     byline: metadata?.byline || document.querySelector('#js_name')?.textContent,
   };
@@ -188,7 +234,8 @@ function readXArticle(document) {
   if (!body) return null;
   return {
     content: body.innerHTML,
-    title: document.querySelector('meta[property="og:title"]')?.content ||
+    title:
+      document.querySelector('meta[property="og:title"]')?.content ||
       document.querySelector('h1.font-article')?.textContent,
     byline: document.querySelector('meta[name="author"]')?.content,
   };
@@ -209,7 +256,8 @@ export async function extractArticleHtml(originalUrl, pageUrl, html, options = {
   try {
     const { document } = dom.window;
     const isWeChat = pageUrl.hostname === 'mp.weixin.qq.com';
-    const isXArticle = /^(?:www\.)?(?:x|twitter)\.com$/i.test(pageUrl.hostname) &&
+    const isXArticle =
+      /^(?:www\.)?(?:x|twitter)\.com$/i.test(pageUrl.hostname) &&
       /^\/[a-z0-9_]+\/article\/\d+\/?$/i.test(pageUrl.pathname);
     let article;
     if (isWeChat) article = readWeChatArticle(document, options.metadata);
@@ -245,7 +293,9 @@ export async function extractArticleHtml(originalUrl, pageUrl, html, options = {
     const images = [...body.querySelectorAll('img[src]')];
     const imageSignal = options.signal || AbortSignal.timeout(12_000);
     await Promise.all(images.map((image, index) => preserveImage(image, index, pageUrl, imageSignal)));
-    const text = (isXArticle ? articleBodyText(body) : isWeChat ? body.textContent : article.textContent).trim();
+    const text = (
+      isXArticle ? articleBodyText(body) : isWeChat ? body.textContent : article.textContent
+    ).trim();
     if ((!isWeChat && text.length < 20) || (isWeChat && !text && !body.querySelector('img[src]'))) {
       throw new Error(missingBody);
     }
@@ -265,31 +315,68 @@ export async function extractArticleHtml(originalUrl, pageUrl, html, options = {
 /** 通过公开网络下载网页快照，再沿共用路径提取正文。 */
 async function extractArticle(originalUrl) {
   const signal = AbortSignal.timeout(15_000);
-  const page = await download(originalUrl, signal, 8 * 1024 * 1024, 'text/html,application/xhtml+xml',
-    mime => mime === 'text/html' || mime === 'application/xhtml+xml');
+  const page = await download(
+    originalUrl,
+    signal,
+    8 * 1024 * 1024,
+    'text/html,application/xhtml+xml',
+    (mime) => mime === 'text/html' || mime === 'application/xhtml+xml',
+  );
   return extractArticleHtml(originalUrl, page.url, page.bytes, { contentType: page.contentType, signal });
 }
 
 /** 只向模型暴露本次导入工具。模型不可用时，应用仍可直接提取同一个链接。 */
-export async function importArticle(value) {
+export async function importArticle(value, readArticle = extractArticle) {
   const url = publicWebUrl(value);
-  let viaAgent = false;
+  // The caller supplies the URL out of band. Neither the model nor the trace needs the link or HTML.
+  return traceStep(
+    'reading.web_import',
+    'chain',
+    () => ({ modelConfigured: Boolean(modelConfiguration().apiKey) }),
+    () => importPublicArticle(url, readArticle),
+    ({ importMethod, text }) => ({ importMethod, characters: text?.length ?? 0 }),
+  );
+}
+
+async function importPublicArticle(url, readArticle) {
+  let calls = [];
   if (modelConfiguration().apiKey) {
     const stream = streamModel({
-      messages: [{ role: 'user', content: '请用 extract_web_article 工具导入用户刚确认的网页。' }],
+      phase: 'web_import',
+      promptId: 'web.import',
+      messages: [{ role: 'user', content: prompt('web.import') }],
       tools: [extractTool],
       toolChoice: { type: 'function', function: { name: extractTool.name } },
       signal: AbortSignal.timeout(4000),
     });
     const result = await stream.result();
-    viaAgent = result.stopReason === 'toolUse' && result.content.some(block =>
-      block.type === 'toolCall' && block.name === extractTool.name);
+    if (result.stopReason === 'toolUse') {
+      calls = result.content.filter((block) => block.type === 'toolCall');
+    }
   }
   try {
-    return { ...await extractArticle(url), importMethod: viaAgent ? 'agent' : 'local' };
+    for (const call of calls) {
+      const article = await traceStep(
+        call.name === extractTool.name ? extractTool.name : 'reading.tool.rejected',
+        'tool',
+        () => ({ tool_call_id: call.id }),
+        async () => {
+          const args = parseToolArguments(call, extractTool);
+          traceData(() => ({ inputs: { arguments: args } }));
+          if (!args) return null;
+          return { ...(await readArticle(url)), importMethod: 'agent' };
+        },
+        (result) =>
+          result
+            ? { importMethod: result.importMethod, characters: result.text?.length ?? 0, isError: false }
+            : { rejected: true, isError: true },
+      );
+      if (article) return article;
+    }
+    return { ...(await readArticle(url)), importMethod: 'local' };
   } catch (error) {
     if (error.name === 'TimeoutError' || error.name === 'AbortError') {
-      throw new Error('网页读取超时，可以稍后重试。');
+      throw new Error('网页读取超时，可以稍后重试。', { cause: error });
     }
     if (error instanceof TypeError && error.message === 'fetch failed') {
       throw new Error('无法连接公开网页。请检查网络或换一个链接。', { cause: error });
