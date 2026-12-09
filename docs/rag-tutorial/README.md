@@ -10,3 +10,4 @@
 | [05](05.md) | `npm run rag -- split` | 行号与重叠范围 |
 | [06](06.md) | `npm run rag -- embed` | 本机模型版本和向量维度 |
 | [07](07.md) | `npm run rag -- index` | SQLite 索引与复用数量 |
+| [08](08.md) | `npm run rag -- search '修改提示词后，怎样更新清单？'` | 比较关键词、向量与混合结果 |

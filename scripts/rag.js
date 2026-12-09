@@ -4,6 +4,7 @@ import { projectDocuments } from '../src/main/ai/rag/documents.ts';
 import { splitDocuments } from '../src/main/ai/rag/split.ts';
 import { localEmbeddings } from '../src/main/ai/rag/embeddings.ts';
 
+import { parseArgs } from 'node:util';
 process.env.READING_LANGSMITH_MODE = 'off';
 const [command, ...args] = process.argv.slice(2);
 async function main() {
@@ -45,6 +46,43 @@ async function main() {
     const db = openProjectIndex();
     try {
       console.log(await buildIndex(db, splitDocuments(projectDocuments()), model));
+    } finally {
+      db.close();
+    }
+    return;
+  }
+  if (command === 'search') {
+    const { values, positionals } = parseArgs({
+      args,
+      allowPositionals: true,
+      options: {
+        keyword: { type: 'boolean' },
+        vector: { type: 'boolean' },
+        source: { type: 'string' },
+      },
+    });
+    if (positionals.length !== 1 || (values.keyword && values.vector) || values.source === '')
+      throw new Error('请给出一个问题，检索模式只能选一种。');
+    const [question] = positionals;
+    const { openProjectIndex } = await import('../src/main/ai/rag/store.ts');
+    const { ProjectRetriever } = await import('../src/main/ai/rag/retriever.ts');
+    const db = openProjectIndex(true);
+    const controller = new AbortController();
+    process.once('SIGINT', () => controller.abort());
+    const { signal } = controller;
+    try {
+      const retriever = new ProjectRetriever(db, splitDocuments(projectDocuments()), {
+        mode: values.keyword ? 'keyword' : values.vector ? 'vector' : 'hybrid',
+        source: values.source,
+        signal,
+        onFallback: console.warn,
+      });
+      const retrieve = (query, signal) => retriever.invoke(query, { signal });
+      const hits = await retrieve(question, signal);
+      if (!hits.length) console.log('没有匹配的证据。');
+      hits.forEach(({ metadata: m, pageContent }, i) =>
+        console.log('[' + (i + 1) + ']', m.source, m.lineStart + '-' + m.lineEnd, '\n' + pageContent),
+      );
     } finally {
       db.close();
     }

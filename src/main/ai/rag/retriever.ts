@@ -1,0 +1,100 @@
+import '../observability/bootstrap.ts';
+import type { DatabaseSync } from 'node:sqlite';
+import { BaseRetriever } from '@langchain/core/retrievers';
+import { z } from 'zod';
+import { localEmbeddings } from './embeddings.ts';
+import type { ChunkMetadata, RagChunk } from './split.ts';
+import { readVector, tokens, type VectorModel } from './store.ts';
+
+type Options = {
+  mode?: 'keyword' | 'vector' | 'hybrid';
+  source?: string;
+  signal?: AbortSignal;
+  embeddings?: (signal?: AbortSignal) => Promise<VectorModel>;
+  onFallback?: (reason: string) => void;
+};
+const rowSchema = z.object({ id: z.string(), model: z.string().nullable(), vector: z.string().nullable() });
+
+// 各路只比较名次。FTS5 的 BM25 与余弦分数没有共同量纲。
+function fuse(lists: string[][]) {
+  const scores = new Map<string, number>();
+  for (const list of lists)
+    list.slice(0, 15).forEach((id, index) => scores.set(id, (scores.get(id) ?? 0) + 1 / (60 + index + 1)));
+  return [...scores]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 5)
+    .map(([id]) => id);
+}
+
+export class ProjectRetriever extends BaseRetriever<ChunkMetadata> {
+  lc_namespace = ['reading', 'rag', 'retriever'];
+  private readonly db: DatabaseSync;
+  private readonly chunks: RagChunk[];
+  private readonly options: Options;
+  constructor(db: DatabaseSync, chunks: RagChunk[], options: Options = {}) {
+    super();
+    this.db = db;
+    this.chunks = chunks;
+    this.options = options;
+  }
+  override async _getRelevantDocuments(question: string): Promise<RagChunk[]> {
+    const { mode = 'hybrid', source, signal, embeddings = localEmbeddings, onFallback } = this.options;
+    signal?.throwIfAborted();
+    if (!question.trim() || question.length > 1000) throw new Error('请输入 1 到 1000 个字符的问题。');
+    const scoped = this.chunks.filter((c) => source === undefined || c.metadata.source === source);
+    if (!scoped.length) return [];
+    const docs = new Map(scoped.map((c) => [c.id, c]));
+    const rows = this.db
+      .prepare('SELECT id,model,vector FROM chunks WHERE (? IS NULL OR source=?)')
+      .all(source ?? null, source ?? null)
+      .map((row) => rowSchema.parse(row));
+    if (rows.length !== docs.size || rows.some((r) => !docs.has(r.id)))
+      throw new Error('资料已变动，请先重新运行 index。');
+
+    const ranks: string[][] = [];
+    const words = [...new Set(tokens(question))].slice(0, 64);
+    if (mode !== 'vector' && words.length) {
+      // 连续汉字只索引相邻字对，纯单字查询在已授权的原文中匹配。
+      if (words.every((word) => /^\p{Script=Han}$/u.test(word))) {
+        ranks.push(
+          scoped.flatMap(({ id, pageContent }) =>
+            id && words.some((word) => pageContent.includes(word)) ? [id] : [],
+          ),
+        );
+      } else {
+        const query = words.map((word) => '"' + word + '"').join(' OR ');
+        const matches = this.db
+          .prepare(
+            'SELECT id FROM terms WHERE terms MATCH ? AND (? IS NULL OR source=?) ORDER BY rank,rowid LIMIT 15',
+          )
+          .all(query, source ?? null, source ?? null);
+        ranks.push(matches.map((row) => z.string().parse(row.id)));
+      }
+    }
+    if (mode !== 'keyword') {
+      try {
+        if (!rows[0].model) throw new Error('索引没有向量。');
+        const model = await embeddings(signal);
+        if (rows.some((row) => row.model !== model.fingerprint)) throw new Error('模型版本改变。');
+        const query = await model.embedQuery(question);
+        signal?.throwIfAborted();
+        const hits = rows.map((row) => {
+          const vector = readVector(row.vector);
+          const score = vector.reduce((sum, x, i) => sum + x * query[i], 0);
+          return { id: row.id, score };
+        });
+        ranks.push(
+          hits
+            .filter((hit) => hit.score >= 0.45)
+            .sort((a, b) => b.score - a.score)
+            .map((hit) => hit.id),
+        );
+      } catch {
+        signal?.throwIfAborted();
+        if (mode === 'vector') throw new Error('向量检索不可用，请检查本机模型并重新建库。');
+        onFallback?.('向量不可用或模型版本不一致，本次仅用关键词检索。');
+      }
+    }
+    return fuse(ranks).flatMap((id) => docs.get(id) ?? []);
+  }
+}
