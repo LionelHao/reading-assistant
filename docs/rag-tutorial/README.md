@@ -11,3 +11,4 @@
 | [06](06.md) | `npm run rag -- embed` | 本机模型版本和向量维度 |
 | [07](07.md) | `npm run rag -- index` | SQLite 索引与复用数量 |
 | [08](08.md) | `npm run rag -- search '修改提示词后，怎样更新清单？'` | 比较关键词、向量与混合结果 |
+| [09](09.md) | `npm run rag -- ask '怎么管理提示词？'` | 预览消息与检查引用 |

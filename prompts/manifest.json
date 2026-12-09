@@ -693,6 +693,22 @@
       "platforms": [
         "ios"
       ]
+    },
+    {
+      "id": "rag.answer",
+      "file": "rag/answer.md",
+      "version": 1,
+      "role": "system",
+      "variables": [],
+      "sha256": "103f539374327c09870a445e2257caa1494fe907dc9d61f9eb089c5f9629ee72",
+      "contract": "只根据本轮编号证据回答，信息不足时明确说明。",
+      "evaluations": [
+        "tests/rag-answer.test.js"
+      ],
+      "purpose": "项目文档 RAG 引用问答",
+      "platforms": [
+        "desktop"
+      ]
     }
   ]
 }
