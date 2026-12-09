@@ -54,7 +54,7 @@ async function main() {
     }
     return;
   }
-  if (command === 'search' || command === 'ask') {
+  if (['search', 'ask', 'graph'].includes(command)) {
     const { values, positionals } = parseArgs({
       args,
       allowPositionals: true,
@@ -62,7 +62,7 @@ async function main() {
         keyword: { type: 'boolean' },
         vector: { type: 'boolean' },
         source: { type: 'string' },
-        ...(command === 'ask' ? { generate: { type: 'boolean' } } : {}),
+        ...(command !== 'search' ? { generate: { type: 'boolean' } } : {}),
       },
     });
     if (positionals.length !== 1 || (values.keyword && values.vector) || values.source === '')
@@ -84,6 +84,17 @@ async function main() {
         onFallback: console.warn,
       });
       const retrieve = (query, signal) => retriever.invoke(query, { signal });
+      if (command === 'graph') {
+        const { runRagGraph } = await import('../src/main/ai/rag/graph.ts');
+        const { generateAnswer } = await import('../src/main/ai/rag/answer.ts');
+        const result = await runRagGraph(
+          question,
+          { retrieve, generate: values.generate ? generateAnswer : undefined },
+          signal,
+        );
+        console.log(JSON.stringify(result, null, 2));
+        return;
+      }
       const hits = await retrieve(question, signal);
       if (command === 'ask') {
         const { prepareEvidence, answerMessages, generateAnswer, verifyAnswer } =
