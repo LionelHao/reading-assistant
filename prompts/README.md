@@ -7,7 +7,7 @@
 | [discussion](discussion/) | 普通讨论、教材定位、检索改写、比较、补答和整书概览 |
 | [chapter](chapter/) | 章节提取、合并、配额和纠错 |
 | [archive](archive/) | 归档建议、已授权讨论的压缩和观点提炼 |
-| [web](web/) 与 [model](model/) | 网页导入、模型连接测试和字符统计示例 |
+| [web](web/) 与 [model](model/) | 网页导入、模型连接测试、字符统计示例和试用系统消息 |
 | [tools](tools/) | 六个工具及字符统计参数的模型可见说明 |
 | [portable](portable/) | 桌面与 iPhone 共享的回答模板、手机回退消息和连接测试 |
 

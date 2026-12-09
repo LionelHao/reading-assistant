@@ -9,7 +9,7 @@ import { importArticle } from '../src/main/web-import.js';
 import { distillViewpoint, suggestArchive } from '../src/main/archive-agent.js';
 import { runChapter } from '../src/main/ai/graphs/chapter.ts';
 import { streamModel } from '../src/main/llm.ts';
-import { prompt } from '../src/main/ai/prompts/index.ts';
+import { prompt, promptMetadata } from '../src/main/ai/prompts/index.ts';
 import { flushMetrics } from '../src/main/ai/observability/metrics.ts';
 import { createDiscussionTelemetry, recordModelResult } from '../src/main/discussion-telemetry.ts';
 
@@ -86,7 +86,7 @@ function checkParents(runs, name) {
 
 test('并发试算与连接测试分别成树，工具回填仅在所属试算中出现', async (t) => {
   const { requests, collect } = offline(t, async (request) => {
-    const text = request.messages[0].content;
+    const text = request.messages.find((message) => message.role === 'user').content;
     if (text === prompt('model.test')) return 'OK';
     if (request.messages.at(-1).role === 'tool') return text + '完成';
     return tool('call-' + text, 'count_text', { text });
@@ -104,6 +104,8 @@ test('并发试算与连接测试分别成树，工具回填仅在所属试算�
   assert.equal(traces.length, 3);
   const [connectionRun] = traces.find((batch) => batch[0].run_type === 'llm');
   assert.equal(connectionRun.extra.metadata.phase, 'model_test');
+  assert.deepEqual(connectionRun.inputs.messages, [{ role: 'user', content: prompt('model.test') }]);
+  const system = promptMetadata('model.trial_system');
   for (const text of ['试算甲', '试算乙']) {
     const runs = traces.find((batch) => batch[0].inputs.prompt === text);
     checkParents(runs, 'reading.trial');
@@ -112,6 +114,12 @@ test('并发试算与连接测试分别成树，工具回填仅在所属试算�
       ['chain', 'llm', 'tool', 'llm'],
     );
     const [root, first, count, last] = runs;
+    for (const model of [first, last]) {
+      assert.equal(model.extra.metadata.promptId, system.id);
+      assert.equal(model.extra.metadata.promptVersion, system.version);
+      assert.equal(model.extra.metadata.promptHash, system.sha256);
+      assert.deepEqual(model.inputs.messages[0], { role: 'system', content: prompt(system.id) });
+    }
     assert.equal(root.outputs.text, text + '完成');
     assert.equal(count.name, 'count_text');
     assert.deepEqual(count.inputs, { tool_call_id: 'call-' + text, arguments: { text } });

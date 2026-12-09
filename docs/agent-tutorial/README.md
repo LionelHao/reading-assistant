@@ -39,3 +39,28 @@ node --import ./scripts/offline-env.js --test tests/prompts.test.js
 ```
 
 [测试中的“教学 1”](../../tests/prompts.test.js) 固定了默认问题。改变约定后需要同步更新该断言和 [Electron 窗口验收](../../scripts/check-electron-main.js)。只想学习后续步骤时，保留仓库提供的默认文案即可。
+
+## 2 · 让系统规则和用户问题各占一条消息
+
+打开 [trial_system.md](../../prompts/model/trial_system.md)。其中的“保留空格、标点和换行”约束模型如何准备参数。“统计哪句话”则由读者决定。之前试用只发用户消息，这次给试用增加了独立的系统模板。正式讨论仍使用自己的模板。
+
+**阅读顺序**
+
+1. 在[清单](../../prompts/manifest.json)里找到 `model.trial_system`。登记的角色为 `system`。编辑提示正文后，沿用第一课的更新命令。
+2. 在 [executeTrial](../../src/main/reading-request.ts) 看 `messages`。代码在请求开始前组装一次消息，还把同一个 `promptId` 交给模型适配器。每次调用都可以通过版本和哈希定位到当时的规则。
+3. [消息转换器](../../src/main/ai/models/messages.ts) 把两种角色分别转换成 LangChain 的 `SystemMessage` 和 `HumanMessage`。即使读者输入以 `system:` 开头，其角色仍是 user。消息分离便于检查输入，工具权限还要靠执行代码控制。
+
+| 请求 | 消息顺序 | 模型可做的事 |
+| --- | --- | --- |
+| 第一次 | system → user | 直接回答，或请求工具 |
+| 工具返回后 | system → user → assistant → tool | 根据工具结果作答，工具选择为 none |
+
+**动手试一遍**
+
+```bash
+node --import ./scripts/offline-env.js --test --test-name-pattern='教学 2|试用面板只回填|并发试算' tests/model-runtime.test.js tests/trace-workflows.test.js
+```
+
+在[请求测试](../../tests/model-runtime.test.js)里对比两次请求开头的消息，确认系统提示只出现一次。在[追踪测试](../../tests/trace-workflows.test.js)里查看两个模型节点的 `promptId`、`promptVersion` 和 `promptHash`。测试用模拟回复检查代码发送了什么，无法证明模型在每个问题上都会遵守提示。
+
+练习时可以把系统模板的第一句改为“用读者提问的语言回答，先给出结果，再用一句话解释依据。”更新清单并重跑上面的测试。若已启用 LangSmith full，用合成文字发起新试算，打开 `reading.trial → reading.model → Input → System` 查看变化。旧追踪保留修改前的消息。full 会上传当次问答与工具内容，详见[观测指南](../../src/main/ai/observability/README.md)。

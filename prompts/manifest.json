@@ -408,6 +408,23 @@
       ]
     },
     {
+      "id": "model.trial_system",
+      "file": "model/trial_system.md",
+      "version": 1,
+      "role": "system",
+      "variables": [],
+      "sha256": "dcfe98673492471c01e6b039cb2248fc53100adb397f5c75531b5755c36e6f32",
+      "contract": "精确计数时保留原文，按工具结果作答，失败时不编造数字。",
+      "evaluations": [
+        "tests/model-runtime.test.js",
+        "tests/trace-workflows.test.js"
+      ],
+      "purpose": "约束模型试用中的工具选择与回答",
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
       "id": "tools.search_reading_library",
       "file": "tools/search_reading_library.md",
       "version": 1,

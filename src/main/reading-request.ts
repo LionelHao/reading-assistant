@@ -1,3 +1,4 @@
+import { prompt } from './ai/prompts/index.ts';
 import { streamModel } from './llm.ts';
 import { countTool, parseToolArguments, runTool, toolLabel, toolSpecs } from './tools.ts';
 import { traceStep } from './ai/observability/runtime.ts';
@@ -35,7 +36,12 @@ export async function runReadingRequest(
 }
 
 async function executeTrial(input: string, onUpdate: (update: ReadingUpdate) => void, signal: AbortSignal) {
-  const messages: Message[] = [{ role: 'user', content: input }];
+  // 只在本轮开始时加入一次。后续工具消息追加到同一段对话。
+  const promptId = 'model.trial_system';
+  const messages: Message[] = [
+    { role: 'system', content: prompt(promptId) },
+    { role: 'user', content: input },
+  ];
   let text = '';
 
   /**
@@ -47,7 +53,14 @@ async function executeTrial(input: string, onUpdate: (update: ReadingUpdate) => 
    * // 如果 first 请求了工具，先把助手消息和工具结果加进 messages，再 await complete('none')。
    */
   async function complete(toolChoice: 'auto' | 'none') {
-    const stream = streamModel({ messages, tools: toolSpecs, toolChoice, signal, phase: 'model_trial' });
+    const stream = streamModel({
+      messages,
+      tools: toolSpecs,
+      toolChoice,
+      signal,
+      phase: 'model_trial',
+      promptId,
+    });
     let firstDelta = true;
     for await (const event of stream) {
       if (event.type !== 'text_delta') continue;
