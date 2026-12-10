@@ -7,7 +7,9 @@ import {
   scores,
   strategies,
   pairedStrategies,
+  queryStrategies,
   summarize,
+  type ExperimentMode,
   type Measurement,
 } from '../rag/compare.ts';
 import { traceSettings } from './transport.ts';
@@ -44,10 +46,11 @@ function feedback(values: Record<string, number>) {
   }));
 }
 
-function batches(rows: Measurement[], paired: boolean) {
-  checkMatrix(rows, paired);
+function batches(rows: Measurement[], mode: ExperimentMode) {
+  checkMatrix(rows, mode);
   const batch = randomUUID().slice(0, 8);
-  return (paired ? pairedStrategies : strategies).map((strategy) => {
+  const expected = mode === 'queries' ? queryStrategies : mode ? pairedStrategies : strategies;
+  return expected.map((strategy) => {
     const group = rows.filter((row) => row.strategy === strategy);
     const label = {
       keyword: 'bm25',
@@ -55,6 +58,11 @@ function batches(rows: Measurement[], paired: boolean) {
       hybrid: 'hybrid-rrf',
       rrf30: 'rrf30',
       reranked: 'rrf30-bge-reranker-v2-m3',
+      original: 'q14-original',
+      rewrite: 'q14-mock-rewrite',
+      multi: 'q14-mock-multi',
+      hyde: 'q14-mock-hyde',
+      auto: 'q14-mock-auto',
     }[strategy];
     const results = group.map((row) => {
       const example = ragDataset.find((item) => item.id === row.id);
@@ -67,7 +75,8 @@ function batches(rows: Measurement[], paired: boolean) {
         actual_outputs: {
           rank: row.rank,
           phrase_rank: row.phraseRank,
-          ...(paired && row.pool ? { candidate_count: row.pool.size, candidate_rank: row.pool.rank } : {}),
+          ...(mode && row.pool ? { candidate_count: row.pool.size, candidate_rank: row.pool.rank } : {}),
+          ...(mode === 'queries' ? { query_count: row.queries } : {}),
         },
         evaluation_scores: feedback(scores(row)),
         start_time: new Date(row.start).toISOString(),
@@ -87,7 +96,7 @@ function batches(rows: Measurement[], paired: boolean) {
 }
 
 // 只在显式 --publish 分支获取发布能力。常规 Trace 仍关闭，避免额外上传题目之外的内容。
-export function experimentPublisher(mode: string | undefined, paired = false) {
+export function experimentPublisher(mode: string | undefined, experimentMode: ExperimentMode = false) {
   const settings = traceSettings({ ...process.env, READING_LANGSMITH_MODE: mode });
   if (settings?.mode !== 'full') throw new Error('发布实验需要显式 full 模式、LangSmith 密钥及有效配置。');
   const secrets = [
@@ -104,7 +113,7 @@ export function experimentPublisher(mode: string | undefined, paired = false) {
     onPublished: (name: string, id: string, datasetId: string) => void,
   ) => {
     signal.throwIfAborted();
-    const requests = batches(rows, paired).map((body) => {
+    const requests = batches(rows, experimentMode).map((body) => {
       // 外部实验协议用 key 表示固定评分名。逐个检查文本值，保留协议字段名。
       const values: string[] = [];
       const payload = JSON.stringify(body, (_field, value: unknown) => {

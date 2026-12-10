@@ -17,3 +17,4 @@
 | [010 · 项目文档 RAG 实践](010-rag-tutorial/spec.md) | 002、004、008、009 |
 | [011 · 第十二课 RAG 对照评测](011-rag-experiments/spec.md) | 002、007、008、010 |
 | [012 · 第十三课 BGE 重排序](012-rag-reranker/spec.md) | 008、010、011 |
+| [013 · 第十四课 查询改写与条件召回](013-rag-query-rewrite/spec.md) | 002、008、010、011、012 |

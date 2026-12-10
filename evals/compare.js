@@ -9,6 +9,8 @@ import { localEmbeddings } from '../src/main/ai/rag/embeddings.ts';
 import { openProjectIndex } from '../src/main/ai/rag/store.ts';
 import {
   compareRetrieval,
+  compareQueries,
+  queryStrategies,
   assessTrials,
   strategies,
   pairedStrategies,
@@ -22,11 +24,14 @@ export async function compare(args, configuredMode) {
     args,
     options: {
       rerank: { type: 'boolean' },
+      queries: { type: 'boolean' },
       publish: { type: 'boolean' },
       judge: { type: 'boolean' },
       'max-calls': { type: 'string' },
     },
   });
+  if (values.queries && (values.rerank || values.judge || values['max-calls'] !== undefined))
+    throw new Error('--queries 对照仅测检索，不能启用重排、生成或评审。');
   if (values.rerank && (values.judge || values['max-calls'] !== undefined))
     throw new Error('--rerank 对照只允许检索，不执行生成和评审。');
   if (values.judge ? values['max-calls'] !== String(callBudget) : values['max-calls'] !== undefined)
@@ -37,7 +42,9 @@ export async function compare(args, configuredMode) {
     if (existsSync(path)) process.loadEnvFile(path);
   }
   // 只使用本次 shell 显式传入的模式授权发布，关闭常规追踪。
-  const publish = values.publish ? experimentPublisher(configuredMode, values.rerank) : undefined;
+  const publish = values.publish
+    ? experimentPublisher(configuredMode, values.queries ? 'queries' : values.rerank)
+    : undefined;
   if (values.judge && !process.env.DEEPSEEK_API_KEY?.trim()) throw new Error('评审需要配置生成模型密钥。');
   const controller = new AbortController();
   const cancel = () => controller.abort();
@@ -55,7 +62,9 @@ export async function compare(args, configuredMode) {
         console.log('本机重排', question, passages.length, '个候选');
         return localReranker(question, passages, signal);
       };
-      trials = await compareRetrieval(db, chunks, model, signal, values.rerank ? score : undefined);
+      trials = values.queries
+        ? await compareQueries(db, chunks, model, signal)
+        : await compareRetrieval(db, chunks, model, signal, values.rerank ? score : undefined);
     } finally {
       db.close();
     }
@@ -68,6 +77,17 @@ export async function compare(args, configuredMode) {
         ),
       })),
     );
+    if (values.queries) {
+      console.log('前 30 名中的指定证据排名（模拟扩展，本机真实检索）');
+      console.table(
+        ragDataset.map(({ id }) => ({
+          id,
+          ...Object.fromEntries(
+            trials.filter((row) => row.id === id).map((row) => [row.strategy, row.pool.rank ?? '未召回']),
+          ),
+        })),
+      );
+    }
     for (const row of trials) {
       if (row.rank !== row.phraseRank)
         console.log(
@@ -95,9 +115,14 @@ export async function compare(args, configuredMode) {
       );
     }
     console.table(
-      (values.rerank ? pairedStrategies : strategies).map((strategy) => {
+      (values.queries ? queryStrategies : values.rerank ? pairedStrategies : strategies).map((strategy) => {
         const rows = results.filter((r) => r.strategy === strategy);
-        return { strategy, ...summarize(rows), judged: rows.filter((r) => r.assessment?.verdict).length };
+        return {
+          strategy,
+          ...summarize(rows),
+          ...(values.queries ? { queries: rows.reduce((total, row) => total + row.queries, 0) } : {}),
+          judged: rows.filter((r) => r.assessment?.verdict).length,
+        };
       }),
     );
     if (publish)

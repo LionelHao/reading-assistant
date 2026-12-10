@@ -16,6 +16,7 @@
 | [11](11.md) | `npm run rag -- eval` | 核对检索命中与引用，选做 LangSmith 追踪 |
 | [12](12.md) | `npm run rag -- compare` | 三路检索、LangSmith 实验对比和模拟 Judge |
 | [13](13.md) | `npm run rag -- compare --rerank` | 本机 BGE 重排与同一批 30 条候选的前五对照，先按课文安装模型 |
+| [14](14.md) | `npm run rag -- compare --queries` | 模拟改写、多问、HyDE 和 LangGraph 条件路由的真实检索对照 |
 
 ## 选一条练习路径
 

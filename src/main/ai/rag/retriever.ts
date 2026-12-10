@@ -9,12 +9,14 @@ import { readVector, tokens, type VectorModel } from './store.ts';
 type Options = {
   mode?: 'keyword' | 'vector' | 'hybrid';
   candidates?: boolean;
+  denseText?: string;
   source?: string;
   signal?: AbortSignal;
   embeddings?: (signal?: AbortSignal) => Promise<VectorModel>;
   onFallback?: (reason: string) => void;
 };
 const rowSchema = z.object({ id: z.string(), model: z.string().nullable(), vector: z.string().nullable() });
+const querySchema = z.string().max(1000).trim().min(1);
 
 // 各路只比较名次。FTS5 的 BM25 与余弦分数没有共同量纲。
 function fuse(lists: string[][], depth: number, limit: number) {
@@ -25,6 +27,48 @@ function fuse(lists: string[][], depth: number, limit: number) {
     .sort((a, b) => b[1] - a[1])
     .slice(0, limit)
     .map(([id]) => id);
+}
+
+// 每个问法共享同一受限检索端口。跨问法按片段 ID 融合，保留第一次出现的原始 Document。
+export class MultiQueryRetriever extends BaseRetriever<ChunkMetadata> {
+  lc_namespace = ['reading', 'rag', 'multi_query'];
+  private readonly retrieve: (query: string) => Promise<RagChunk[]>;
+  private readonly variants: string[];
+  private readonly signal: AbortSignal;
+
+  constructor(retrieve: (query: string) => Promise<RagChunk[]>, variants: string[], signal: AbortSignal) {
+    super();
+    this.retrieve = retrieve;
+    this.variants = variants;
+    this.signal = signal;
+  }
+
+  override async _getRelevantDocuments(question: string): Promise<RagChunk[]> {
+    this.signal.throwIfAborted();
+    const parsed = z.array(querySchema).max(2).safeParse(this.variants);
+    if (!parsed.success || !querySchema.safeParse(question).success)
+      throw new Error('多问检索仅允许原问及最多两个变体，每条需要 1 到 1000 个字符。');
+    const seen = new Set<string>();
+    const docs = new Map<string, RagChunk>();
+    const ranks: string[][] = [];
+    for (const query of [question, ...parsed.data]) {
+      const key = query.normalize('NFKC').trim().replace(/\s+/gu, ' ').toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      this.signal.throwIfAborted();
+      const hits = await this.retrieve(query);
+      this.signal.throwIfAborted();
+      const ids = new Set<string>();
+      for (const hit of hits.slice(0, 30)) {
+        const { id } = hit;
+        if (typeof id !== 'string' || !id.trim()) throw new Error('多问检索结果缺少片段 ID。');
+        if (!docs.has(id)) docs.set(id, hit);
+        ids.add(id);
+      }
+      ranks.push([...ids]);
+    }
+    return fuse(ranks, 30, 30).flatMap((id) => docs.get(id) ?? []);
+  }
 }
 
 export class ProjectRetriever extends BaseRetriever<ChunkMetadata> {
@@ -42,12 +86,15 @@ export class ProjectRetriever extends BaseRetriever<ChunkMetadata> {
     const {
       mode = 'hybrid',
       candidates,
+      denseText,
       source,
       signal,
       embeddings = localEmbeddings,
       onFallback,
     } = this.options;
     signal?.throwIfAborted();
+    if (denseText !== undefined && (mode === 'keyword' || !querySchema.safeParse(denseText).success))
+      throw new Error('HyDE 需要向量检索和 1 到 1000 个字符的假设文档。');
     if (candidates && mode !== 'hybrid') throw new Error('重排候选仅支持混合检索。');
     // 先扩大每路的深度。仅扩大融合结果上限时，两路的重复项会挤占候选名额。
     const depth = candidates ? 30 : 15;
@@ -87,7 +134,8 @@ export class ProjectRetriever extends BaseRetriever<ChunkMetadata> {
         if (!rows[0].model) throw new Error('索引没有向量。');
         const model = await embeddings(signal);
         if (rows.some((row) => row.model !== model.fingerprint)) throw new Error('模型版本改变。');
-        const query = await model.embedQuery(question);
+        // HyDE 的假设文档仅作向量输入。词项来自原问，所有返回值仍取自限定范围内的切片。
+        const query = await model.embedQuery(denseText ?? question);
         signal?.throwIfAborted();
         const hits = rows.map((row) => {
           const vector = readVector(row.vector);
@@ -102,7 +150,8 @@ export class ProjectRetriever extends BaseRetriever<ChunkMetadata> {
         );
       } catch {
         signal?.throwIfAborted();
-        if (mode === 'vector' || candidates) throw new Error('向量检索不可用，请检查本机模型并重新建库。');
+        if (mode === 'vector' || candidates || denseText !== undefined)
+          throw new Error('向量检索不可用，请检查本机模型并重新建库。');
         onFallback?.('向量不可用或模型版本不一致，本次仅用关键词检索。');
       }
     }

@@ -4,7 +4,7 @@ import { spawnSync } from 'node:child_process';
 import test from 'node:test';
 import { datasetName, experimentPublisher } from '../src/main/ai/observability/rag-experiments.ts';
 import { ragDataset } from '../src/main/ai/rag/dataset.ts';
-import { strategies } from '../src/main/ai/rag/compare.ts';
+import { queryStrategies, strategies } from '../src/main/ai/rag/compare.ts';
 
 const signal = new AbortController().signal;
 function fixture(t) {
@@ -207,4 +207,59 @@ test('第 13 课 · 同一数据集按题配对，仅上传候选数、名次和
   }
   assert.equal(bodies[0].results[0].actual_outputs.rank, null);
   assert.equal(bodies[1].results[0].actual_outputs.rank, 1);
+});
+
+test('第 14 课 · 五组实验沿用原题与行 ID，只发布检索次数和排名等数值，拒绝混入评审', async (t) => {
+  const { rows, bodies, request } = fixture(t);
+  const matrix = queryStrategies.flatMap((strategy) =>
+    rows.slice(0, ragDataset.length).map((row, i) => ({
+      ...row,
+      strategy,
+      queries: strategy === 'multi' || (strategy === 'auto' && !ragDataset[i].question.includes('_')) ? 3 : 1,
+      pool: { size: 30, rank: row.rank ?? 6, texts: ['私人文档'] },
+      rewrite: '私人改写',
+      variants: ['私人查询'],
+      hypothetical: '私人假设段落',
+    })),
+  );
+  for (const mode of ['metrics', 'off', undefined]) {
+    assert.throws(() => experimentPublisher(mode, 'queries'), /full/);
+  }
+  const publish = experimentPublisher('full', 'queries');
+  const last = matrix.at(-1);
+  for (const invalid of [
+    matrix.slice(1),
+    [...matrix.slice(0, -1), matrix[0]],
+    matrix.map((row) => ({ ...row, assessment: { status: 'invalid' } })),
+    ...[0, 4, 2.5, undefined, '私人改写'].map((queries) => [...matrix.slice(0, -1), { ...last, queries }]),
+  ])
+    await assert.rejects(publish(invalid, signal, () => {}));
+  assert.equal(request.mock.callCount(), 0);
+  await publish(matrix, signal, () => {});
+  assert.equal(bodies.length, 5);
+  await experimentPublisher('full')(rows, signal, () => {});
+  const originalIds = bodies[5].results.map((row) => row.row_id);
+  const batch = bodies[0].experiment_name.split('-').at(-1);
+  for (const [index, strategy] of queryStrategies.entries()) {
+    const body = bodies[index];
+    const label = strategy === 'original' ? 'q14-original' : 'q14-mock-' + strategy;
+    assert.equal(body.experiment_name, label + '-retrieval-' + batch);
+    assert.equal(body.dataset_name, bodies[5].dataset_name);
+    assert.deepEqual(
+      body.results.map((row) => row.row_id),
+      originalIds,
+    );
+    for (const [i, row] of body.results.entries()) {
+      const source = matrix.find((r) => r.strategy === strategy && r.id === ragDataset[i].id);
+      assert.deepEqual(row.inputs, { question: ragDataset[i].question });
+      assert.deepEqual(row.expected_outputs, { answer: ragDataset[i].reference });
+      assert.deepEqual(row.actual_outputs, {
+        rank: source.rank,
+        phrase_rank: source.phraseRank,
+        candidate_count: source.pool.size,
+        candidate_rank: source.pool.rank,
+        query_count: source.queries,
+      });
+    }
+  }
 });

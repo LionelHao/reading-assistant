@@ -84,6 +84,7 @@ async function main() {
         keyword: { type: 'boolean' },
         vector: { type: 'boolean' },
         rerank: { type: 'boolean' },
+        query: { type: 'string' },
         source: { type: 'string' },
         ...(command === 'graph' ? { trace: { type: 'boolean' } } : {}),
         ...(command !== 'search' ? { generate: { type: 'boolean' } } : {}),
@@ -96,6 +97,8 @@ async function main() {
     )
       throw new Error('请给出一个问题，检索模式只能选一种。');
     const [question] = positionals;
+    if (values.query !== undefined && (values.keyword || values.vector || values.trace || values.generate))
+      throw new Error('--query 为本机混合检索预览，不支持单路、追踪或真实生成。');
     const envFile = join(projectRoot, '.env');
     if (values.trace) {
       if (configuredMode === undefined) delete process.env.READING_LANGSMITH_MODE;
@@ -113,16 +116,37 @@ async function main() {
     process.once('SIGINT', () => controller.abort());
     const { signal } = controller;
     try {
-      const retriever = new ProjectRetriever(db, splitDocuments(projectDocuments()), {
+      const chunks = splitDocuments(projectDocuments());
+      const retriever = new ProjectRetriever(db, chunks, {
         mode: values.keyword ? 'keyword' : values.vector ? 'vector' : 'hybrid',
         source: values.source,
         candidates: values.rerank,
         signal,
         onFallback: console.warn,
       });
+      const recall = async (question, signal) => {
+        if (values.query === undefined) return retriever.invoke(question, { signal });
+        const { queryMode } = await import('../src/main/ai/rag/query-graph.ts');
+        const mode = queryMode.safeParse(values.query);
+        if (!mode.success) throw new Error('--query 可选 original、rewrite、multi、hyde 或 auto。');
+        const { queryRetrieval } = await import('../src/main/ai/rag/query-retrieval.ts');
+        const model = await localEmbeddings(signal);
+        db.exec('BEGIN');
+        const run = queryRetrieval(db, chunks, model, signal, values.source);
+        const result = await run(question, mode.data);
+        console.warn(
+          '查询图',
+          result.steps.join(' → '),
+          '检索次数',
+          result.queries,
+          '候选数',
+          result.hits.length,
+        );
+        return result.hits;
+      };
       const retrieve = async (query, signal) => {
-        const candidates = await retriever.invoke(query, { signal });
-        if (!values.rerank) return candidates;
+        const candidates = await recall(query, signal);
+        if (!values.rerank) return candidates.slice(0, 5);
         const { rerank } = await import('../src/main/ai/rag/rerank.ts');
         const top = await rerank(query, candidates, signal);
         if (command === 'search') {

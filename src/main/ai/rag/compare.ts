@@ -5,13 +5,17 @@ import { ragDataset, type Example } from './dataset.ts';
 import { runRagGraph } from './graph.ts';
 import { judgeAnswer, type Verdict } from './judge.ts';
 import { rerank, type PairScorer } from './rerank.ts';
+import { queryStrategies, type QueryMode } from './query-graph.ts';
+import { queryRetrieval } from './query-retrieval.ts';
 import { ProjectRetriever } from './retriever.ts';
 import type { RagChunk } from './split.ts';
 import type { VectorModel } from './store.ts';
 
 export const strategies = ['keyword', 'vector', 'hybrid'] as const;
 export const pairedStrategies = ['rrf30', 'reranked'] as const;
-export type Strategy = (typeof strategies)[number] | (typeof pairedStrategies)[number];
+export { queryStrategies };
+export type ExperimentMode = boolean | 'queries';
+export type Strategy = (typeof strategies)[number] | (typeof pairedStrategies)[number] | QueryMode;
 export const callBudget = ragDataset.length * strategies.length * 2;
 
 export interface Measurement {
@@ -19,6 +23,7 @@ export interface Measurement {
   strategy: Strategy;
   rank: number | null;
   phraseRank: number | null;
+  queries?: number;
   pool?: { size: number; rank: number | null };
   start: number;
   end: number;
@@ -53,8 +58,8 @@ export function scores({ rank, phraseRank, assessment, pool }: Measurement) {
   return result;
 }
 
-export function checkMatrix(rows: Measurement[], paired = false) {
-  const expected = paired ? pairedStrategies : strategies;
+export function checkMatrix(rows: Measurement[], mode: ExperimentMode = false) {
+  const expected = mode === 'queries' ? queryStrategies : mode ? pairedStrategies : strategies;
   if (
     rows.length !== ragDataset.length * expected.length ||
     rows.some((row) => Boolean(row.assessment) !== Boolean(rows[0].assessment)) ||
@@ -66,7 +71,27 @@ export function checkMatrix(rows: Measurement[], paired = false) {
   ) {
     throw new Error('评测不完整或重复，请核对题目、策略与评分状态。');
   }
-  if (!paired) return;
+  if (!mode) return;
+  if (mode === 'queries') {
+    for (const { strategy, assessment, queries, pool, rank } of rows) {
+      const limit = strategy === 'multi' || strategy === 'auto' ? 3 : 1;
+      if (
+        assessment ||
+        queries === undefined ||
+        !Number.isInteger(queries) ||
+        queries < 1 ||
+        queries > limit ||
+        !pool ||
+        !Number.isInteger(pool.size) ||
+        pool.size < 0 ||
+        pool.size > 30 ||
+        (pool.rank !== null && (!Number.isInteger(pool.rank) || pool.rank < 1 || pool.rank > pool.size)) ||
+        rank !== (pool.rank !== null && pool.rank <= 5 ? pool.rank : null)
+      )
+        throw new Error('查询实验需要完整的候选名次和检索次数，禁止混入评审。');
+    }
+    return;
+  }
   for (const { id } of ragDataset) {
     const [before, after] = pairedStrategies.map((strategy) =>
       rows.find((r) => r.id === id && r.strategy === strategy),
@@ -126,6 +151,47 @@ function measure(example: Example, strategy: Strategy, hits: RagChunk[], start: 
   };
 }
 
+function checkLabels(chunks: RagChunk[]) {
+  for (const example of ragDataset) {
+    if (!chunks.some((c) => c.metadata.source === example.source && c.pageContent.includes(example.phrase))) {
+      throw new Error('评测依据已失效，请核对题目和切片：' + example.id);
+    }
+  }
+}
+
+// 每种策略独立跑查询图，计时含编码及融合，不调用重排、生成和 Judge。
+export async function compareQueries(
+  db: DatabaseSync,
+  chunks: RagChunk[],
+  model: VectorModel,
+  signal: AbortSignal,
+) {
+  signal.throwIfAborted();
+  checkLabels(chunks);
+  const retrieve = queryRetrieval(db, chunks, model, signal);
+  const trials: Measurement[] = [];
+  for (const example of ragDataset) {
+    for (const strategy of queryStrategies) {
+      const start = Date.now();
+      const { hits, queries } = await retrieve(example.question, strategy);
+      const end = Date.now();
+      const rank = firstRank(hits, example);
+      trials.push({
+        id: example.id,
+        strategy,
+        start,
+        end,
+        queries,
+        pool: { size: hits.length, rank },
+        rank: rank !== null && rank <= 5 ? rank : null,
+        phraseRank: firstRank(hits.slice(0, 5), example, false),
+      });
+    }
+  }
+  checkMatrix(trials, 'queries');
+  return trials;
+}
+
 // 先完成全部检索。相同问题只编码一次，单行耗时仅覆盖检索器，不含共享编码或后续生成。
 export async function compareRetrieval(
   db: DatabaseSync,
@@ -135,11 +201,7 @@ export async function compareRetrieval(
   scorer?: PairScorer,
 ) {
   signal.throwIfAborted();
-  for (const example of ragDataset) {
-    if (!chunks.some((c) => c.metadata.source === example.source && c.pageContent.includes(example.phrase))) {
-      throw new Error('评测依据已失效，请核对题目和切片：' + example.id);
-    }
-  }
+  checkLabels(chunks);
   const trials: Trial[] = [];
   for (const example of ragDataset) {
     const { question } = example;

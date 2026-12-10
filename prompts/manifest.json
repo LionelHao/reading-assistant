@@ -725,6 +725,22 @@
       "platforms": [
         "desktop"
       ]
+    },
+    {
+      "id": "rag.expand",
+      "file": "rag/expand.md",
+      "version": 1,
+      "role": "system",
+      "variables": [],
+      "sha256": "91c71ae0c30764b1cb97461a80eeb5a850470a10a3f1dfd4ddfe72e3da715215",
+      "contract": "仅凭原问产生两个同义查询和一个向量检索用的假设段落，限定为三个字符串字段。",
+      "evaluations": [
+        "tests/rag-query.test.js"
+      ],
+      "purpose": "第十四课查询扩展模拟契约",
+      "platforms": [
+        "desktop"
+      ]
     }
   ]
 }
