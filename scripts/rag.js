@@ -83,12 +83,17 @@ async function main() {
       options: {
         keyword: { type: 'boolean' },
         vector: { type: 'boolean' },
+        rerank: { type: 'boolean' },
         source: { type: 'string' },
         ...(command === 'graph' ? { trace: { type: 'boolean' } } : {}),
         ...(command !== 'search' ? { generate: { type: 'boolean' } } : {}),
       },
     });
-    if (positionals.length !== 1 || (values.keyword && values.vector) || values.source === '')
+    if (
+      positionals.length !== 1 ||
+      [values.keyword, values.vector, values.rerank].filter(Boolean).length > 1 ||
+      values.source === ''
+    )
       throw new Error('请给出一个问题，检索模式只能选一种。');
     const [question] = positionals;
     const envFile = join(projectRoot, '.env');
@@ -111,10 +116,21 @@ async function main() {
       const retriever = new ProjectRetriever(db, splitDocuments(projectDocuments()), {
         mode: values.keyword ? 'keyword' : values.vector ? 'vector' : 'hybrid',
         source: values.source,
+        candidates: values.rerank,
         signal,
         onFallback: console.warn,
       });
-      const retrieve = (query, signal) => retriever.invoke(query, { signal });
+      const retrieve = async (query, signal) => {
+        const candidates = await retriever.invoke(query, { signal });
+        if (!values.rerank) return candidates;
+        const { rerank } = await import('../src/main/ai/rag/rerank.ts');
+        const top = await rerank(query, candidates, signal);
+        if (command === 'search') {
+          console.log('RRF 候选数', candidates.length);
+          console.table(top.map(({ rank, score }, i) => ({ RRF: rank, BGE: i + 1, logit: score })));
+        }
+        return top.map(({ doc }) => doc);
+      };
       if (command === 'graph') {
         const { runRagGraph } = await import('../src/main/ai/rag/graph.ts');
         const { generateAnswer } = await import('../src/main/ai/rag/answer.ts');

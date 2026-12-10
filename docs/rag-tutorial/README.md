@@ -15,6 +15,7 @@
 | [10](10.md) | `npm run rag -- graph '修改提示词后，怎样更新清单？'` | 检查 LangGraph 分支 |
 | [11](11.md) | `npm run rag -- eval` | 核对检索命中与引用，选做 LangSmith 追踪 |
 | [12](12.md) | `npm run rag -- compare` | 三路检索、LangSmith 实验对比和模拟 Judge |
+| [13](13.md) | `npm run rag -- compare --rerank` | 本机 BGE 重排与同一批 30 条候选的前五对照，先按课文安装模型 |
 
 ## 选一条练习路径
 

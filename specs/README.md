@@ -16,3 +16,4 @@
 | [009 · 模型试用教学](009-agent-tutorial/spec.md) | 001、002、008 |
 | [010 · 项目文档 RAG 实践](010-rag-tutorial/spec.md) | 002、004、008、009 |
 | [011 · 第十二课 RAG 对照评测](011-rag-experiments/spec.md) | 002、007、008、010 |
+| [012 · 第十三课 BGE 重排序](012-rag-reranker/spec.md) | 008、010、011 |

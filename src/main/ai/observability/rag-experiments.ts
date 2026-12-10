@@ -2,7 +2,14 @@ import './bootstrap.ts';
 import { createHash, randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { ragDataset } from '../rag/dataset.ts';
-import { checkMatrix, scores, strategies, summarize, type Measurement } from '../rag/compare.ts';
+import {
+  checkMatrix,
+  scores,
+  strategies,
+  pairedStrategies,
+  summarize,
+  type Measurement,
+} from '../rag/compare.ts';
 import { traceSettings } from './transport.ts';
 import { redactPayload } from './redaction.ts';
 
@@ -37,12 +44,18 @@ function feedback(values: Record<string, number>) {
   }));
 }
 
-function batches(rows: Measurement[]) {
-  checkMatrix(rows);
+function batches(rows: Measurement[], paired: boolean) {
+  checkMatrix(rows, paired);
   const batch = randomUUID().slice(0, 8);
-  return strategies.map((strategy) => {
+  return (paired ? pairedStrategies : strategies).map((strategy) => {
     const group = rows.filter((row) => row.strategy === strategy);
-    const label = { keyword: 'bm25', vector: 'bge-m3', hybrid: 'hybrid-rrf' }[strategy];
+    const label = {
+      keyword: 'bm25',
+      vector: 'bge-m3',
+      hybrid: 'hybrid-rrf',
+      rrf30: 'rrf30',
+      reranked: 'rrf30-bge-reranker-v2-m3',
+    }[strategy];
     const results = group.map((row) => {
       const example = ragDataset.find((item) => item.id === row.id);
       if (!example || row.end < row.start) throw new Error('实验行无效。');
@@ -51,7 +64,11 @@ function batches(rows: Measurement[]) {
         inputs: { question: example.question },
         expected_outputs: { answer: example.reference },
         // 不展开原始行。命中文档、候选回答和评审理由始终留在发布载荷之外。
-        actual_outputs: { rank: row.rank, phrase_rank: row.phraseRank },
+        actual_outputs: {
+          rank: row.rank,
+          phrase_rank: row.phraseRank,
+          ...(paired && row.pool ? { candidate_count: row.pool.size, candidate_rank: row.pool.rank } : {}),
+        },
         evaluation_scores: feedback(scores(row)),
         start_time: new Date(row.start).toISOString(),
         end_time: new Date(row.end).toISOString(),
@@ -70,7 +87,7 @@ function batches(rows: Measurement[]) {
 }
 
 // 只在显式 --publish 分支获取发布能力。常规 Trace 仍关闭，避免额外上传题目之外的内容。
-export function experimentPublisher(mode: string | undefined) {
+export function experimentPublisher(mode: string | undefined, paired = false) {
   const settings = traceSettings({ ...process.env, READING_LANGSMITH_MODE: mode });
   if (settings?.mode !== 'full') throw new Error('发布实验需要显式 full 模式、LangSmith 密钥及有效配置。');
   const secrets = [
@@ -87,7 +104,7 @@ export function experimentPublisher(mode: string | undefined) {
     onPublished: (name: string, id: string, datasetId: string) => void,
   ) => {
     signal.throwIfAborted();
-    const requests = batches(rows).map((body) => {
+    const requests = batches(rows, paired).map((body) => {
       // 外部实验协议用 key 表示固定评分名。逐个检查文本值，保留协议字段名。
       const values: string[] = [];
       const payload = JSON.stringify(body, (_field, value: unknown) => {

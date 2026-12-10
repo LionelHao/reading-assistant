@@ -167,3 +167,44 @@ test('第 12 课 · CLI 在读取任何凭据前拒绝无预算评审与未知�
     assert.match(result.stderr, /--max-calls|Unknown option/);
   }
 });
+
+test('第 13 课 · 同一数据集按题配对，仅上传候选数、名次和检索指标，不发原文或原始分数', async (t) => {
+  const { rows, bodies, request } = fixture(t);
+  const paired = rows.slice(0, 5).flatMap((row) => {
+    const pool = { size: 30, rank: row.rank ?? 7, raw: '私人分数' };
+    return [
+      { ...row, pool, strategy: 'rrf30' },
+      { ...row, pool, strategy: 'reranked', rank: 1, phraseRank: 1 },
+    ];
+  });
+  const publish = experimentPublisher('full', true);
+  for (const invalid of [
+    paired.slice(1),
+    paired.map((r) => ({ ...r, assessment: { status: 'invalid' } })),
+    paired.map((r, i) => (i ? r : { ...r, pool: { size: 29, rank: 7 } })),
+    paired.map((r) => ({ ...r, pool: { size: 31, rank: 7 } })),
+  ])
+    await assert.rejects(publish(invalid, signal, () => {}));
+  assert.equal(request.mock.callCount(), 0);
+  await publish(paired, signal, () => {});
+  assert.equal(bodies.length, 2);
+  assert.match(bodies[0].experiment_name, /^rrf30-retrieval-/);
+  assert.match(bodies[1].experiment_name, /^rrf30-bge-reranker-v2-m3-retrieval-/);
+  await experimentPublisher('full')(rows, signal, () => {});
+  for (const body of bodies.slice(0, 2)) {
+    assert.equal(body.dataset_name, bodies[2].dataset_name);
+    assert.deepEqual(
+      body.results.map((r) => r.row_id),
+      bodies[2].results.map((r) => r.row_id),
+    );
+    assert.equal(body.summary_experiment_scores.find((f) => f.key === 'hit_at_30').score, 1);
+    assert.deepEqual(Object.keys(body.results[0].actual_outputs).sort(), [
+      'candidate_count',
+      'candidate_rank',
+      'phrase_rank',
+      'rank',
+    ]);
+  }
+  assert.equal(bodies[0].results[0].actual_outputs.rank, null);
+  assert.equal(bodies[1].results[0].actual_outputs.rank, 1);
+});

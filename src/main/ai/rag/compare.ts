@@ -4,12 +4,14 @@ import { generateAnswer } from './answer.ts';
 import { ragDataset, type Example } from './dataset.ts';
 import { runRagGraph } from './graph.ts';
 import { judgeAnswer, type Verdict } from './judge.ts';
+import { rerank, type PairScorer } from './rerank.ts';
 import { ProjectRetriever } from './retriever.ts';
 import type { RagChunk } from './split.ts';
 import type { VectorModel } from './store.ts';
 
 export const strategies = ['keyword', 'vector', 'hybrid'] as const;
-export type Strategy = (typeof strategies)[number];
+export const pairedStrategies = ['rrf30', 'reranked'] as const;
+export type Strategy = (typeof strategies)[number] | (typeof pairedStrategies)[number];
 export const callBudget = ragDataset.length * strategies.length * 2;
 
 export interface Measurement {
@@ -17,6 +19,7 @@ export interface Measurement {
   strategy: Strategy;
   rank: number | null;
   phraseRank: number | null;
+  pool?: { size: number; rank: number | null };
   start: number;
   end: number;
   assessment?:
@@ -36,9 +39,10 @@ export function retrievalScores(rank: number | null) {
   };
 }
 
-export function scores({ rank, phraseRank, assessment }: Measurement) {
+export function scores({ rank, phraseRank, assessment, pool }: Measurement) {
   const result: Record<string, number> = retrievalScores(rank);
   result.phrase_at_5 = retrievalScores(phraseRank).hit_at_5;
+  if (pool) result.hit_at_30 = Number(pool.rank !== null);
   if (assessment) result.answered = Number(assessment.status === 'answered');
   if (assessment?.status === 'answered') {
     const { correctness, groundedness, citationSupport } = assessment.verdict;
@@ -49,17 +53,41 @@ export function scores({ rank, phraseRank, assessment }: Measurement) {
   return result;
 }
 
-export function checkMatrix(rows: Measurement[]) {
+export function checkMatrix(rows: Measurement[], paired = false) {
+  const expected = paired ? pairedStrategies : strategies;
   if (
-    rows.length !== ragDataset.length * strategies.length ||
+    rows.length !== ragDataset.length * expected.length ||
     rows.some((row) => Boolean(row.assessment) !== Boolean(rows[0].assessment)) ||
-    strategies.some((strategy) =>
+    expected.some((strategy) =>
       ragDataset.some(
         (example) => rows.filter((row) => row.strategy === strategy && row.id === example.id).length !== 1,
       ),
     )
   ) {
     throw new Error('评测不完整或重复，请核对题目、策略与评分状态。');
+  }
+  if (!paired) return;
+  for (const { id } of ragDataset) {
+    const [before, after] = pairedStrategies.map((strategy) =>
+      rows.find((r) => r.id === id && r.strategy === strategy),
+    );
+    const pool = before?.pool;
+    if (
+      !pool ||
+      !after?.pool ||
+      before.assessment ||
+      after.assessment ||
+      !Number.isInteger(pool.size) ||
+      pool.size < 0 ||
+      pool.size > 30 ||
+      (pool.rank !== null && (!Number.isInteger(pool.rank) || pool.rank < 1 || pool.rank > pool.size)) ||
+      after.pool.size !== pool.size ||
+      after.pool.rank !== pool.rank ||
+      before.rank !== (pool.rank !== null && pool.rank <= 5 ? pool.rank : null) ||
+      (after.rank !== null && (pool.rank === null || after.rank > pool.size))
+    ) {
+      throw new Error('重排对照需要相同的候选池和纯检索结果。');
+    }
   }
 }
 
@@ -78,12 +106,33 @@ export function summarize(rows: Measurement[]) {
   );
 }
 
+function firstRank(hits: RagChunk[], example: Example, requireSource = true) {
+  const index = hits.findIndex(
+    (hit) =>
+      (!requireSource || hit.metadata.source === example.source) && hit.pageContent.includes(example.phrase),
+  );
+  return index < 0 ? null : index + 1;
+}
+
+function measure(example: Example, strategy: Strategy, hits: RagChunk[], start: number, end: number): Trial {
+  return {
+    id: example.id,
+    strategy,
+    start,
+    end,
+    hits,
+    rank: firstRank(hits, example),
+    phraseRank: firstRank(hits, example, false),
+  };
+}
+
 // 先完成全部检索。相同问题只编码一次，单行耗时仅覆盖检索器，不含共享编码或后续生成。
 export async function compareRetrieval(
   db: DatabaseSync,
   chunks: RagChunk[],
   model: VectorModel,
   signal: AbortSignal,
+  scorer?: PairScorer,
 ) {
   signal.throwIfAborted();
   for (const example of ragDataset) {
@@ -92,7 +141,8 @@ export async function compareRetrieval(
     }
   }
   const trials: Trial[] = [];
-  for (const { question, id, source, phrase } of ragDataset) {
+  for (const example of ragDataset) {
+    const { question } = example;
     signal.throwIfAborted();
     const vector = await model.embedQuery(question);
     const embeddings = async () => ({
@@ -100,6 +150,30 @@ export async function compareRetrieval(
       embedDocuments: model.embedDocuments.bind(model),
       embedQuery: async () => vector,
     });
+    if (scorer) {
+      // 共享一次召回。两行计时从同一时刻开始，差值包含本机重排进程启动与推理。
+      const retriever = new ProjectRetriever(db, chunks, { candidates: true, embeddings, signal });
+      const start = Date.now();
+      const candidates = await retriever.invoke(question, { signal });
+      const recalled = Date.now();
+      const top = await rerank(question, candidates, signal, scorer);
+      const end = Date.now();
+      const pool = { size: candidates.length, rank: firstRank(candidates, example) };
+      trials.push(
+        { ...measure(example, 'rrf30', candidates.slice(0, 5), start, recalled), pool },
+        {
+          ...measure(
+            example,
+            'reranked',
+            top.map(({ doc }) => doc),
+            start,
+            end,
+          ),
+          pool,
+        },
+      );
+      continue;
+    }
     for (const strategy of strategies) {
       signal.throwIfAborted();
       const retriever = new ProjectRetriever(db, chunks, {
@@ -113,19 +187,7 @@ export async function compareRetrieval(
       const start = Date.now();
       const hits = await retriever.invoke(question, { signal });
       const end = Date.now();
-      const index = hits.findIndex(
-        (hit) => hit.metadata.source === source && hit.pageContent.includes(phrase),
-      );
-      const phraseIndex = hits.findIndex((hit) => hit.pageContent.includes(phrase));
-      trials.push({
-        id,
-        strategy,
-        start,
-        end,
-        rank: index < 0 ? null : index + 1,
-        phraseRank: phraseIndex < 0 ? null : phraseIndex + 1,
-        hits,
-      });
+      trials.push(measure(example, strategy, hits, start, end));
     }
   }
   signal.throwIfAborted();

@@ -226,3 +226,35 @@ test('第 12 课 · 缺预算、残缺对照、取消或评审失败时不越过
   assert.equal(ports.generate.mock.callCount(), 1);
   assert.equal(ports.judge.mock.callCount(), 1);
 });
+
+test('第 13 课 · 五题各编码一次、共用一次召回，重排只改顺序，禁止混入生成', async (t) => {
+  const { db, chunks, model } = await fixture(t);
+  const abort = signal();
+  const score = t.mock.fn(async (_question, texts) => texts.map((_, i) => i));
+  const trials = await compareRetrieval(db, chunks, model, abort, score);
+  assert.equal(trials.length, 10);
+  assert.equal(model.embedQuery.mock.callCount(), 5);
+  assert.equal(score.mock.callCount(), 5);
+  for (const [index, example] of ragDataset.entries()) {
+    const [before, after] = trials.filter((row) => row.id === example.id);
+    assert.equal(before.strategy, 'rrf30');
+    assert.equal(after.strategy, 'reranked');
+    assert.equal(before.start, after.start);
+    assert.ok(after.end >= before.end);
+    assert.deepEqual(before.pool, after.pool);
+    const [question, texts] = score.mock.calls[index].arguments;
+    assert.equal(question, example.question);
+    assert.equal(texts.length, before.pool.size);
+    assert.deepEqual(
+      before.hits.map((hit) => hit.pageContent),
+      texts.slice(0, 5),
+    );
+    assert.deepEqual(
+      after.hits.map((hit) => hit.pageContent),
+      [...texts].reverse().slice(0, 5),
+    );
+  }
+  const generate = t.mock.fn();
+  await assert.rejects(assessTrials(trials, callBudget, abort, { generate, judge: generate }), /不完整/);
+  assert.equal(generate.mock.callCount(), 0);
+});

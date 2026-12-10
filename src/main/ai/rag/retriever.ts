@@ -8,6 +8,7 @@ import { readVector, tokens, type VectorModel } from './store.ts';
 
 type Options = {
   mode?: 'keyword' | 'vector' | 'hybrid';
+  candidates?: boolean;
   source?: string;
   signal?: AbortSignal;
   embeddings?: (signal?: AbortSignal) => Promise<VectorModel>;
@@ -16,13 +17,13 @@ type Options = {
 const rowSchema = z.object({ id: z.string(), model: z.string().nullable(), vector: z.string().nullable() });
 
 // 各路只比较名次。FTS5 的 BM25 与余弦分数没有共同量纲。
-function fuse(lists: string[][]) {
+function fuse(lists: string[][], depth: number, limit: number) {
   const scores = new Map<string, number>();
   for (const list of lists)
-    list.slice(0, 15).forEach((id, index) => scores.set(id, (scores.get(id) ?? 0) + 1 / (60 + index + 1)));
+    list.slice(0, depth).forEach((id, index) => scores.set(id, (scores.get(id) ?? 0) + 1 / (60 + index + 1)));
   return [...scores]
     .sort((a, b) => b[1] - a[1])
-    .slice(0, 5)
+    .slice(0, limit)
     .map(([id]) => id);
 }
 
@@ -38,8 +39,18 @@ export class ProjectRetriever extends BaseRetriever<ChunkMetadata> {
     this.options = options;
   }
   override async _getRelevantDocuments(question: string): Promise<RagChunk[]> {
-    const { mode = 'hybrid', source, signal, embeddings = localEmbeddings, onFallback } = this.options;
+    const {
+      mode = 'hybrid',
+      candidates,
+      source,
+      signal,
+      embeddings = localEmbeddings,
+      onFallback,
+    } = this.options;
     signal?.throwIfAborted();
+    if (candidates && mode !== 'hybrid') throw new Error('重排候选仅支持混合检索。');
+    // 先扩大每路的深度。仅扩大融合结果上限时，两路的重复项会挤占候选名额。
+    const depth = candidates ? 30 : 15;
     if (!question.trim() || question.length > 1000) throw new Error('请输入 1 到 1000 个字符的问题。');
     const scoped = this.chunks.filter((c) => source === undefined || c.metadata.source === source);
     if (!scoped.length) return [];
@@ -65,9 +76,9 @@ export class ProjectRetriever extends BaseRetriever<ChunkMetadata> {
         const query = words.map((word) => '"' + word + '"').join(' OR ');
         const matches = this.db
           .prepare(
-            'SELECT id FROM terms WHERE terms MATCH ? AND (? IS NULL OR source=?) ORDER BY rank,rowid LIMIT 15',
+            'SELECT id FROM terms WHERE terms MATCH ? AND (? IS NULL OR source=?) ORDER BY rank,rowid LIMIT ?',
           )
-          .all(query, source ?? null, source ?? null);
+          .all(query, source ?? null, source ?? null, depth);
         ranks.push(matches.map((row) => z.string().parse(row.id)));
       }
     }
@@ -91,10 +102,10 @@ export class ProjectRetriever extends BaseRetriever<ChunkMetadata> {
         );
       } catch {
         signal?.throwIfAborted();
-        if (mode === 'vector') throw new Error('向量检索不可用，请检查本机模型并重新建库。');
+        if (mode === 'vector' || candidates) throw new Error('向量检索不可用，请检查本机模型并重新建库。');
         onFallback?.('向量不可用或模型版本不一致，本次仅用关键词检索。');
       }
     }
-    return fuse(ranks).flatMap((id) => docs.get(id) ?? []);
+    return fuse(ranks, depth, candidates ? 30 : 5).flatMap((id) => docs.get(id) ?? []);
   }
 }
