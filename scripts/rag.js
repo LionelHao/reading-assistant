@@ -13,6 +13,11 @@ const configuredMode = process.env.READING_LANGSMITH_MODE;
 process.env.READING_LANGSMITH_MODE = 'off';
 const [command, ...args] = process.argv.slice(2);
 async function main() {
+  if (command === 'corrective') {
+    const { corrective } = await import('../evals/corrective.js');
+    await corrective(args);
+    return;
+  }
   if (command === 'compare') {
     const { compare } = await import('../evals/compare.js');
     await compare(args, configuredMode);

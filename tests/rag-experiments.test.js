@@ -263,3 +263,76 @@ test('第 14 课 · 五组实验沿用原题与行 ID，只发布检索次数和
     }
   }
 });
+
+test('第 15 课 · 原问和纠错复用行 ID，拒答保留在分母中，不上传模拟自检、用量或草稿', async (t) => {
+  const { rows, bodies, request } = fixture(t);
+  const matrix = rows.slice(0, ragDataset.length).flatMap((row, i) => {
+    const empty = i === 1;
+    const common = {
+      ...row,
+      rank: empty ? null : row.rank,
+      phraseRank: empty ? null : row.phraseRank,
+      pool: { size: empty ? 0 : 30, rank: empty ? null : (row.rank ?? 6) },
+      rewrite: '私人改写',
+      draft: '私人草稿',
+      reflection: { relevant: true, grounded: false, citationSupport: false },
+      tokenUsage: 987654,
+    };
+    return [
+      { ...common, strategy: 'baseline', queries: 1 },
+      {
+        ...common,
+        strategy: 'corrected',
+        queries: empty ? 3 : i ? 1 : 2,
+        ...(i === 0 ? { rank: 2, pool: { size: 30, rank: 2 } } : {}),
+      },
+    ];
+  });
+  const publish = experimentPublisher('full', 'corrective');
+  for (const invalid of [
+    matrix.slice(1),
+    [matrix[1], ...matrix.slice(1)],
+    matrix.map((row) => ({ ...row, assessment: { status: 'insufficient' } })),
+    [{ ...matrix[0], queries: 2 }, ...matrix.slice(1)],
+    [{ ...matrix[0], rank: 1 }, ...matrix.slice(1)],
+    ...[0, 4, 1.5, undefined, '私人草稿'].map((queries) => [
+      matrix[0],
+      { ...matrix[1], queries },
+      ...matrix.slice(2),
+    ]),
+  ])
+    await assert.rejects(publish(invalid, signal, () => {}));
+  assert.equal(request.mock.callCount(), 0);
+  await publish(matrix, signal, () => {});
+  assert.equal(bodies.length, 2);
+  await experimentPublisher('full')(rows, signal, () => {});
+  const ids = bodies[2].results.map((r) => r.row_id);
+  const batch = bodies[0].experiment_name.split('-').at(-1);
+  for (const [i, label] of ['q15-original', 'q15-corrective-mock-rewrite'].entries()) {
+    const body = bodies[i];
+    assert.equal(body.dataset_name, datasetName);
+    assert.equal(body.experiment_name, label + '-retrieval-' + batch);
+    assert.deepEqual(
+      body.results.map((r) => r.row_id),
+      ids,
+    );
+    assert.doesNotMatch(JSON.stringify(body), /tokenUsage|reflection|draft|citationSupport/);
+    assert.equal(body.summary_experiment_scores.find((s) => s.key === 'hit_at_5').score, i ? 0.8 : 0.6);
+    for (const [j, result] of body.results.entries()) {
+      const expected = matrix[2 * j + i];
+      assert.deepEqual(result.inputs, { question: ragDataset[j].question });
+      assert.deepEqual(result.expected_outputs, { answer: ragDataset[j].reference });
+      assert.deepEqual(result.actual_outputs, {
+        rank: expected.rank,
+        phrase_rank: expected.phraseRank,
+        candidate_count: expected.pool.size,
+        candidate_rank: expected.pool.rank,
+        query_count: expected.queries,
+      });
+      assert.deepEqual(
+        result.evaluation_scores.map((s) => s.key),
+        ['hit_at_1', 'hit_at_5', 'rr_at_5', 'phrase_at_5', 'hit_at_30'],
+      );
+    }
+  }
+});

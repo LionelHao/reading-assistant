@@ -11,7 +11,7 @@ export const queryMode = z.enum(queryStrategies);
 export type QueryMode = z.infer<typeof queryMode>;
 type Route = Exclude<QueryMode, 'auto'>;
 const text = z.string().trim().min(1).max(1000);
-const expansion = z.strictObject({ rewrite: text, alternative: text, hypothetical: text });
+export const expansion = z.strictObject({ rewrite: text, alternative: text, hypothetical: text });
 type Expansion = z.infer<typeof expansion>;
 
 export function expansionMessages(question: string) {

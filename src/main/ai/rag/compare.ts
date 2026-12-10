@@ -1,5 +1,6 @@
 import '../observability/bootstrap.ts';
 import type { DatabaseSync } from 'node:sqlite';
+import { runCorrective } from './corrective.ts';
 import { generateAnswer } from './answer.ts';
 import { ragDataset, type Example } from './dataset.ts';
 import { runRagGraph } from './graph.ts';
@@ -14,8 +15,18 @@ import type { VectorModel } from './store.ts';
 export const strategies = ['keyword', 'vector', 'hybrid'] as const;
 export const pairedStrategies = ['rrf30', 'reranked'] as const;
 export { queryStrategies };
-export type ExperimentMode = boolean | 'queries';
-export type Strategy = (typeof strategies)[number] | (typeof pairedStrategies)[number] | QueryMode;
+export const correctiveStrategies = ['baseline', 'corrected'] as const;
+export type ExperimentMode = boolean | 'queries' | 'corrective';
+export function experimentStrategies(mode: ExperimentMode) {
+  if (mode === 'corrective') return correctiveStrategies;
+  if (mode === 'queries') return queryStrategies;
+  return mode ? pairedStrategies : strategies;
+}
+export type Strategy =
+  | (typeof strategies)[number]
+  | (typeof pairedStrategies)[number]
+  | QueryMode
+  | (typeof correctiveStrategies)[number];
 export const callBudget = ragDataset.length * strategies.length * 2;
 
 export interface Measurement {
@@ -59,7 +70,7 @@ export function scores({ rank, phraseRank, assessment, pool }: Measurement) {
 }
 
 export function checkMatrix(rows: Measurement[], mode: ExperimentMode = false) {
-  const expected = mode === 'queries' ? queryStrategies : mode ? pairedStrategies : strategies;
+  const expected = experimentStrategies(mode);
   if (
     rows.length !== ragDataset.length * expected.length ||
     rows.some((row) => Boolean(row.assessment) !== Boolean(rows[0].assessment)) ||
@@ -72,9 +83,9 @@ export function checkMatrix(rows: Measurement[], mode: ExperimentMode = false) {
     throw new Error('评测不完整或重复，请核对题目、策略与评分状态。');
   }
   if (!mode) return;
-  if (mode === 'queries') {
+  if (mode === 'queries' || mode === 'corrective') {
     for (const { strategy, assessment, queries, pool, rank } of rows) {
-      const limit = strategy === 'multi' || strategy === 'auto' ? 3 : 1;
+      const limit = strategy === 'multi' || strategy === 'auto' || strategy === 'corrected' ? 3 : 1;
       if (
         assessment ||
         queries === undefined ||
@@ -157,6 +168,59 @@ function checkLabels(chunks: RagChunk[]) {
       throw new Error('评测依据已失效，请核对题目和切片：' + example.id);
     }
   }
+}
+
+// 基线就是同一请求的第一次真实召回。自检和题集评分不能参与选择最佳轮次。
+export async function compareCorrective(
+  db: DatabaseSync,
+  chunks: RagChunk[],
+  model: VectorModel,
+  signal: AbortSignal,
+) {
+  signal.throwIfAborted();
+  checkLabels(chunks);
+  const search = queryRetrieval(db, chunks, model, signal);
+  const trials: Measurement[] = [];
+  const diagnostics = [];
+  for (const example of ragDataset) {
+    const start = Date.now();
+    const result = await runCorrective(
+      example.question,
+      {
+        retrieve: async (query) => (await search(query, 'original')).hits,
+      },
+      signal,
+      {},
+      true,
+    );
+    const end = Date.now();
+    const first = result.rounds[0];
+    diagnostics.push({
+      id: example.id,
+      status: result.status,
+      queries: result.rounds.length,
+      coverage: result.rounds.map((r) => r.grade.first.toFixed(2)).join(' → '),
+      ranks: result.rounds.map((r) => firstRank(r.hits, example) ?? '未召回').join(' → '),
+      selected: result.rounds.indexOf(result.best) + 1,
+    });
+    for (const strategy of correctiveStrategies) {
+      const baseline = strategy === 'baseline';
+      const { hits } = baseline ? first : result.best;
+      const rank = firstRank(hits, example);
+      trials.push({
+        id: example.id,
+        strategy,
+        start,
+        end: baseline ? first.end : end,
+        queries: baseline ? 1 : result.rounds.length,
+        pool: { size: hits.length, rank },
+        rank: rank !== null && rank <= 5 ? rank : null,
+        phraseRank: firstRank(hits.slice(0, 5), example, false),
+      });
+    }
+  }
+  checkMatrix(trials, 'corrective');
+  return { trials, diagnostics };
 }
 
 // 每种策略独立跑查询图，计时含编码及融合，不调用重排、生成和 Judge。

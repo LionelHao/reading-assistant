@@ -17,6 +17,7 @@
 | [12](12.md) | `npm run rag -- compare` | 三路检索、LangSmith 实验对比和模拟 Judge |
 | [13](13.md) | `npm run rag -- compare --rerank` | 本机 BGE 重排与同一批 30 条候选的前五对照，先按课文安装模型 |
 | [14](14.md) | `npm run rag -- compare --queries` | 模拟改写、多问、HyDE 和 LangGraph 条件路由的真实检索对照 |
+| [15](15.md) | `npm run rag -- compare --corrective` | 证据检查、改写重检、模拟回答自检与共享重试和 Token 预算 |
 
 ## 选一条练习路径
 

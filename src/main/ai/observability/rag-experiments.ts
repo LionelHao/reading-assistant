@@ -5,9 +5,7 @@ import { ragDataset } from '../rag/dataset.ts';
 import {
   checkMatrix,
   scores,
-  strategies,
-  pairedStrategies,
-  queryStrategies,
+  experimentStrategies,
   summarize,
   type ExperimentMode,
   type Measurement,
@@ -49,7 +47,7 @@ function feedback(values: Record<string, number>) {
 function batches(rows: Measurement[], mode: ExperimentMode) {
   checkMatrix(rows, mode);
   const batch = randomUUID().slice(0, 8);
-  const expected = mode === 'queries' ? queryStrategies : mode ? pairedStrategies : strategies;
+  const expected = experimentStrategies(mode);
   return expected.map((strategy) => {
     const group = rows.filter((row) => row.strategy === strategy);
     const label = {
@@ -63,6 +61,8 @@ function batches(rows: Measurement[], mode: ExperimentMode) {
       multi: 'q14-mock-multi',
       hyde: 'q14-mock-hyde',
       auto: 'q14-mock-auto',
+      baseline: 'q15-original',
+      corrected: 'q15-corrective-mock-rewrite',
     }[strategy];
     const results = group.map((row) => {
       const example = ragDataset.find((item) => item.id === row.id);
@@ -76,7 +76,7 @@ function batches(rows: Measurement[], mode: ExperimentMode) {
           rank: row.rank,
           phrase_rank: row.phraseRank,
           ...(mode && row.pool ? { candidate_count: row.pool.size, candidate_rank: row.pool.rank } : {}),
-          ...(mode === 'queries' ? { query_count: row.queries } : {}),
+          ...(mode === 'queries' || mode === 'corrective' ? { query_count: row.queries } : {}),
         },
         evaluation_scores: feedback(scores(row)),
         start_time: new Date(row.start).toISOString(),

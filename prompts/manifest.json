@@ -741,6 +741,22 @@
       "platforms": [
         "desktop"
       ]
+    },
+    {
+      "id": "rag.reflect",
+      "file": "rag/reflect.md",
+      "version": 1,
+      "role": "system",
+      "variables": [],
+      "sha256": "d0f9a81db3291cfc8ab7c92f1aeff655e64af798132b7975fc62d34985110801",
+      "contract": "只根据原问、草稿和编号证据返回相关性、原文依据和引用支持三项布尔值。",
+      "evaluations": [
+        "tests/rag-corrective.test.js"
+      ],
+      "purpose": "第十五课模拟回答自检",
+      "platforms": [
+        "desktop"
+      ]
     }
   ]
 }
