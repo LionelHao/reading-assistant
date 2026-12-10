@@ -709,6 +709,22 @@
       "platforms": [
         "desktop"
       ]
+    },
+    {
+      "id": "rag.judge",
+      "file": "rag/judge.md",
+      "version": 1,
+      "role": "system",
+      "variables": [],
+      "sha256": "df0a31a378d56299aadef4c0e7273289a5cb7fe381959e90625f0f64464a5947",
+      "contract": "仅返回正确性、原文依据、引用支持三个布尔判断及简短理由的 JSON 对象。",
+      "evaluations": [
+        "tests/rag-judge.test.js"
+      ],
+      "purpose": "第十二课 RAG 回答独立评审",
+      "platforms": [
+        "desktop"
+      ]
     }
   ]
 }

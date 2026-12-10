@@ -1,0 +1,169 @@
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import { spawnSync } from 'node:child_process';
+import test from 'node:test';
+import { datasetName, experimentPublisher } from '../src/main/ai/observability/rag-experiments.ts';
+import { ragDataset } from '../src/main/ai/rag/dataset.ts';
+import { strategies } from '../src/main/ai/rag/compare.ts';
+
+const signal = new AbortController().signal;
+function fixture(t) {
+  const previous = process.env;
+  process.env = { ...previous, LANGSMITH_API_KEY: 'synthetic-credential', READING_LANGSMITH_MODE: 'off' };
+  t.after(() => {
+    process.env = previous;
+  });
+  const datasetId = randomUUID();
+  const bodies = [];
+  const request = t.mock.method(globalThis, 'fetch', async (url, options) => {
+    assert.equal(url, 'https://api.smith.langchain.com/api/v1/datasets/upload-experiment');
+    assert.equal(options.redirect, 'error');
+    assert.equal(options.headers['x-api-key'], 'synthetic-credential');
+    assert.equal(options.method, 'POST');
+    assert.doesNotMatch(
+      options.body,
+      /synthetic-credential|私人|README\.md|page_content|\.env|verdict|authorization/i,
+    );
+    const body = JSON.parse(options.body);
+    bodies.push(body);
+    return Response.json({
+      dataset: { name: datasetName, id: datasetId },
+      experiment: { name: body.experiment_name, id: randomUUID(), reference_dataset_id: datasetId },
+    });
+  });
+  const rows = strategies.flatMap((strategy) =>
+    ragDataset.map(({ id }, i) => ({
+      id,
+      strategy,
+      rank: i ? i : null,
+      phraseRank: i || 2,
+      start: 1700000000000 + i * 100,
+      end: 1700000000001 + i * 100,
+      hits: [{ page_content: '私人正文' }],
+      answer: '私人候选',
+      extra: 'synthetic-credential',
+    })),
+  );
+  return { rows, request, bodies };
+}
+
+test('第 12 课 · 真实发布序列化只有固定五题与参考答案、排名、评分和实验标识', async (t) => {
+  const { rows, bodies } = fixture(t);
+  const onPublished = t.mock.fn();
+  const publish = experimentPublisher('full');
+  await publish(rows, signal, onPublished);
+  assert.equal(onPublished.mock.callCount(), 3);
+  assert.equal(bodies.length, 3);
+  const ids = bodies[0].results.map((row) => row.row_id);
+  assert.equal(new Set(ids).size, 5);
+  assert.equal(new Set(bodies.map((b) => b.experiment_name)).size, 3);
+  for (const body of bodies) {
+    assert.equal(body.dataset_name, datasetName);
+    assert.match(body.experiment_name, /^(bm25|bge-m3|hybrid-rrf)-retrieval-/);
+    assert.deepEqual(
+      body.results.map((row) => row.row_id),
+      ids,
+    );
+    for (const [i, row] of body.results.entries()) {
+      assert.deepEqual(row.inputs, { question: ragDataset[i].question });
+      assert.deepEqual(row.expected_outputs, { answer: ragDataset[i].reference });
+      assert.deepEqual(row.actual_outputs, { rank: i ? i : null, phrase_rank: i || 2 });
+      assert.deepEqual(
+        row.evaluation_scores.map((f) => f.key),
+        ['hit_at_1', 'hit_at_5', 'rr_at_5', 'phrase_at_5'],
+      );
+    }
+    assert.equal(body.summary_experiment_scores.find((s) => s.key === 'hit_at_5').score, 0.8);
+    assert.equal(body.results[3].evaluation_scores.find((s) => s.key === 'rr_at_5').score, 0.3333);
+    assert.equal(body.summary_experiment_scores.find((s) => s.key === 'mrr_at_5').score, 0.4167);
+  }
+  await publish(rows, signal, onPublished);
+  assert.deepEqual(
+    bodies[3].results.map((row) => row.row_id),
+    ids,
+  );
+  assert.notEqual(bodies[0].experiment_name, bodies[3].experiment_name);
+});
+
+test('第 12 课 · 评分只发送数值，拒答不虚构 Judge 结果', async (t) => {
+  const { rows, bodies } = fixture(t);
+  for (const row of rows)
+    row.assessment = row.rank
+      ? {
+          status: 'answered',
+          answer: '私人候选',
+          verdict: { correctness: true, groundedness: true, citationSupport: false, reason: '私人评语' },
+        }
+      : { status: 'invalid' };
+  await experimentPublisher('full')(rows, signal, () => {});
+  const scores = bodies[0].results.map((row) =>
+    Object.fromEntries(row.evaluation_scores.map((s) => [s.key, s.score])),
+  );
+  assert.equal(scores[0].answered, 0);
+  assert.equal(scores[0].correctness, undefined);
+  assert.equal(scores[1].citation_support, 0);
+  assert.equal(scores[1].groundedness, 1);
+});
+
+test('第 12 课 · 关闭模式、无密钥、缺题、重复、越界、取消和凭据冲突均阻止上传', async (t) => {
+  const { rows, request } = fixture(t);
+  for (const mode of ['metrics', 'off', 'FULL', undefined])
+    assert.throws(() => experimentPublisher(mode), /full/);
+  const publish = experimentPublisher('full');
+  for (const invalid of [
+    rows.slice(1),
+    [rows[1], ...rows.slice(1)],
+    [...rows.slice(0, -1), { ...rows.at(-1), rank: 6 }],
+  ]) {
+    await assert.rejects(
+      publish(invalid, signal, () => {}),
+      /名次|不完整/,
+    );
+  }
+  await assert.rejects(
+    publish(rows, AbortSignal.abort(), () => {}),
+    { name: 'AbortError' },
+  );
+  process.env.LANGSMITH_API_KEY = '512 MiB';
+  await assert.rejects(
+    experimentPublisher('full')(rows, signal, () => {}),
+    /凭据检查/,
+  );
+  delete process.env.LANGSMITH_API_KEY;
+  assert.throws(() => experimentPublisher('full'), /密钥/);
+  assert.equal(request.mock.callCount(), 0);
+});
+
+test('第 12 课 · 部分提交后遇到拒绝或未知回执即停止，不泄露响应内容，不重发', async (t) => {
+  const { rows, request } = fixture(t);
+  const onPublished = t.mock.fn();
+  const publish = experimentPublisher('full');
+  request.mock.mockImplementationOnce(async () => new Response('私人报错', { status: 403 }), 1);
+  await assert.rejects(
+    publish(rows, signal, onPublished),
+    (error) => /HTTP 403/.test(error.message) && !error.message.includes('私人'),
+  );
+  assert.equal(request.mock.callCount(), 2);
+  assert.equal(onPublished.mock.callCount(), 1);
+  request.mock.mockImplementationOnce(async () => Response.json({ experiment: { name: '私人' } }));
+  await assert.rejects(publish(rows, signal, onPublished), /未能确认实验/);
+  assert.equal(request.mock.callCount(), 3);
+});
+
+test('第 12 课 · CLI 在读取任何凭据前拒绝无预算评审与未知参数', () => {
+  for (const args of [
+    ['--judge'],
+    ['--max-calls', '30'],
+    ['--judge', '--max-calls', '31'],
+    ['--generate'],
+    ['--trace'],
+  ]) {
+    const result = spawnSync(
+      process.execPath,
+      ['--import', './scripts/offline-env.js', 'scripts/rag.js', 'compare', ...args],
+      { encoding: 'utf8' },
+    );
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /--max-calls|Unknown option/);
+  }
+});

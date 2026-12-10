@@ -5,18 +5,7 @@ import { splitDocuments } from '../src/main/ai/rag/split.ts';
 import { buildIndex } from '../src/main/ai/rag/store.ts';
 import { ProjectRetriever } from '../src/main/ai/rag/retriever.ts';
 import { prepareEvidence, verifyAnswer } from '../src/main/ai/rag/answer.ts';
-
-const cases = [
-  ['修改提示词后，怎样更新清单？', 'prompts/README.md', 'node scripts/check-prompts.js --update'],
-  [
-    'LangSmith 完整追踪 READING_LANGSMITH_MODE 怎么开启？',
-    'src/main/ai/observability/README.md',
-    'READING_LANGSMITH_MODE=full',
-  ],
-  ['PDF 单文件上限是多少？', 'README.md', '512 MiB'],
-  ['模型试用 count_occurrences 怎样统计词语？', 'docs/agent-tutorial/README.md', 'count_occurrences'],
-  ['iCloud 怎样同步书架？', 'ios/README.md', 'Mac 书架自动发布'],
-];
+import { ragDataset } from '../src/main/ai/rag/dataset.ts';
 
 export async function evaluateRag() {
   const db = new DatabaseSync(':memory:');
@@ -26,7 +15,7 @@ export async function evaluateRag() {
     await buildIndex(db, chunks);
     const retriever = new ProjectRetriever(db, chunks, { mode: 'keyword' });
     const results = [];
-    for (const [question, source, phrase] of cases) {
+    for (const { question, source, phrase } of ragDataset) {
       const input = prepareEvidence(question, await retriever.invoke(question));
       const found = input.sources.find((hit) => hit.source === source && hit.text.includes(phrase));
       const original = pages.find((page) => page.metadata.source === source);
@@ -45,7 +34,7 @@ export async function evaluateRag() {
     return {
       results,
       hits,
-      total: cases.length,
+      total: ragDataset.length,
       empty: empty.length === 0,
       passed: empty.length === 0 && results.every((row) => row.citation),
     };

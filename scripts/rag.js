@@ -8,11 +8,16 @@ import { parseArgs } from 'node:util';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 
-// 只有 graph --trace 可以读取用户的追踪模式，其他命令一律关闭远程观测。
+// 只有 graph --trace 可以读取用户的追踪模式，compare 的实验发布另行显式开启。
 const configuredMode = process.env.READING_LANGSMITH_MODE;
 process.env.READING_LANGSMITH_MODE = 'off';
 const [command, ...args] = process.argv.slice(2);
 async function main() {
+  if (command === 'compare') {
+    const { compare } = await import('../evals/compare.js');
+    await compare(args, configuredMode);
+    return;
+  }
   if (command === 'eval' && !args.length) {
     const { evaluateRag } = await import('../evals/rag.js');
     const report = await evaluateRag();
