@@ -1,7 +1,7 @@
 import './bootstrap.ts';
 import { AgentAddress, Client } from 'langsmith';
 import type { RunCreate } from 'langsmith/schemas';
-import { modelConfiguration } from '../../model-settings.ts';
+import { modelConfiguration, webSearchConfiguration } from '../../model-settings.ts';
 import { redactPayload } from './redaction.ts';
 
 export interface TraceSettings {
@@ -71,6 +71,8 @@ export function sendRuns(settings: TraceSettings, runs: RunCreate[], secrets: Se
       settings.key,
       modelConfiguration().apiKey,
       process.env.DEEPSEEK_API_KEY,
+      webSearchConfiguration().apiKey,
+      process.env.DEEPSEEK_SEARCH_API_KEY,
       process.env.LANGCHAIN_API_KEY,
       process.env.OPENAI_API_KEY,
       process.env.GITHUB_TOKEN,

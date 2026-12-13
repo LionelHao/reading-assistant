@@ -1,9 +1,11 @@
 import { childEnvironment } from './infrastructure/child-environment.ts';
+import { preferencesSchema } from './application/companion-input.ts';
 import { execFile } from 'node:child_process';
-import { stat } from 'node:fs/promises';
+import { mkdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
+import { randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { join } from 'node:path';
+import { delimiter, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 
@@ -11,23 +13,29 @@ const run = promisify(execFile);
 const script = fileURLToPath(new URL('./dev-brain-search.py', import.meta.url));
 
 /** 连接现有的只读 dev-brain 检索，应用使用独立索引。 */
-export function createProjectSearch(database) {
+export function createProjectSearch(database, { queryEmbedding = true } = {}) {
   const configured = process.env.DEVBRAIN_RAG_PATH?.trim();
   const root = configured || join(homedir(), 'vaults', 'dev-brain-rag');
   const python = join(root, '.venv', 'bin', 'python');
   const available = () => process.env.DEVBRAIN_RAG_ENABLED !== '0' && existsSync(python);
   const shutdown = new AbortController();
+  const preferencesFile = join(dirname(database), 'dev-brain-preferences.json');
+  const emptyPreferences = { daily: false, inbox: false };
+  const paths = [...(process.env.PATH || '').split(delimiter), '/opt/homebrew/bin', '/usr/local/bin', '/usr/bin', '/bin'].filter(Boolean);
   const runtime = {
     cwd: root,
     env: {
       ...childEnvironment(),
       PYTHONPATH: root,
-      PATH: `/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:${process.env.PATH || ''}`,
+      PATH: [...new Set(paths)].join(delimiter),
     },
   };
   let refreshTask;
   let followUp;
   let state = available() ? 'checking' : 'unavailable';
+  let refreshError = '';
+  let timer;
+
 
   /** 用显式参数调用已有实现，查询或资料内容不会作为 shell 命令执行。 */
   async function execute(operation, args, options) {
@@ -41,7 +49,7 @@ export function createProjectSearch(database) {
   }
 
   /** 合并重复刷新。刷新失败时现有候选索引由 dev-brain 服务保留。 */
-  function refresh(afterCurrent = false) {
+  function refresh(afterCurrent = false, operation = 'refresh') {
     if (shutdown.signal.aborted || !available()) return Promise.resolve(undefined);
     if (refreshTask) {
       if (!afterCurrent) return refreshTask;
@@ -52,28 +60,120 @@ export function createProjectSearch(database) {
       return followUp;
     }
     state = 'checking';
-    refreshTask = execute('refresh', [], { timeout: 480_000 })
-      .then(result => { state = 'ready'; return result; })
-      .catch(() => { state = 'unavailable'; return undefined; })
+    refreshTask = execute(operation, [], { timeout: 900_000 })
+      .then(result => { state = 'ready'; refreshError = ''; return result; })
+      .catch(() => {
+        state = 'unavailable';
+        refreshError = '知识库更新未完成，请检查镜像、GitHub 连接与本机检索环境。';
+        return undefined;
+      })
       .finally(() => { refreshTask = undefined; });
     return refreshTask;
   }
 
+  function start() {
+    if (timer || shutdown.signal.aborted || !available()) return;
+    void refresh();
+    const interval = Number(process.env.DEVBRAIN_REFRESH_INTERVAL_MS);
+    timer = setInterval(() => void refresh(false, 'poll'), Number.isSafeInteger(interval) && interval >= 250 ? interval : 60_000);
+    timer.unref();
+  }
+
+  function validatePreferences(input) {
+    if (!input || typeof input !== 'object' || Array.isArray(input) ||
+        typeof input.daily !== 'boolean' || typeof input.inbox !== 'boolean' ||
+        Object.keys(input).length !== 2)
+      throw new Error('日记和收件箱范围必须分别选择。');
+    return { daily: input.daily, inbox: input.inbox };
+  }
+
+  async function readPreferences() {
+    try {
+      return validatePreferences(JSON.parse(await readFile(preferencesFile, 'utf8')));
+    } catch (error) {
+      if (error.code === 'ENOENT') return { ...emptyPreferences };
+      throw new Error('无法读取知识库范围。请重新选择范围并保存。');
+    }
+  }
+
+  async function vaultStatus() {
+    let preferences;
+    try {
+      preferences = await readPreferences();
+    } catch (error) {
+      return { preferences: { ...emptyPreferences }, error: error.message };
+    }
+    if (!available())
+      return { preferences, error: '本机知识库检索环境未连接。' };
+    try {
+      const details = await execute('status', [], { timeout: 10_000 });
+      return { ...details, preferences, error: details.error || refreshError || null };
+    } catch {
+      return { preferences, error: '无法读取知识库索引状态。' };
+    }
+  }
+
+  async function savePreferences(input) {
+    const preferences = validatePreferences(input);
+    await mkdir(dirname(preferencesFile), { recursive: true, mode: 0o700 });
+    const draft = preferencesFile + '.' + randomUUID();
+    try {
+      await writeFile(draft, JSON.stringify(preferences), { mode: 0o600, flag: 'wx' });
+      await rename(draft, preferencesFile);
+    } finally {
+      await rm(draft, { force: true });
+    }
+    void refresh(true);
+    return vaultStatus();
+  }
+
+  /** 发现时只返回本机定位信息，二次核验仅允许指定的原件。 */
+  async function recall(query, session, explicit, approvedPaths, signal, options) {
+    if (!available() || !existsSync(database)) throw new Error('个人知识库索引尚未就绪。');
+    try {
+      const paths = approvedPaths ?? [];
+      const args = [query, session, String(explicit), JSON.stringify(paths)];
+      if (options !== undefined)
+        args.push(JSON.stringify(queryEmbedding === true ? options : { ...options, queryEmbedding: false }));
+      const rows = await execute('recall', args, {
+        timeout: paths.length ? 20_000 : 2_500, signal,
+      });
+      return paths.length ? rows.filter(row => paths.includes(row.path)) : rows;
+    } catch {
+      signal?.throwIfAborted();
+      // Child process exceptions can include the query. Never forward the raw diagnostic.
+      throw new Error('暂时无法核对个人知识库的讨论记录。');
+    }
+  }
+
+  /** 发布前只比较当前本机索引中的路径与对象版本，不读取原话。 */
+  async function verifyReview(sources) {
+    if (!available() || !existsSync(database) || !Array.isArray(sources) || !sources.length || sources.length > 9)
+      return false;
+    try {
+      const keys = sources.map(({ path, oid }) => ({ path, oid }));
+      return (await execute('verify-review', [JSON.stringify(keys)], { timeout: 2_500 })) === true;
+    } catch {
+      return false;
+    }
+  }
+
   /** 查询项目或全库，证据以实际 GitHub 提交与行位置返回。 */
-  async function search(query, project, overview, signal, hint = '') {
-    if (!available()) return { hits: [], note: '项目知识库尚未连接。' };
+  async function search(query, project, overview, signal, hint = '', sources) {
+    if (!available()) return { hits: [], note: '个人知识库尚未连接。' };
     const scope = typeof project === 'string' && /^[\w-]{1,70}$/.test(project) ? project : '';
     if (!existsSync(database)) {
       void refresh();
-      return { hits: [], note: '项目知识库正在检查版本或重建索引，稍后可重新查找。' };
+      return { hits: [], note: '个人知识库正在更新索引，稍后可重新查找。' };
     }
+    const args = [query.slice(0, 500), scope, String(overview === true), hint.slice(0, 500)];
+    if (sources !== undefined) args.push(JSON.stringify(preferencesSchema.shape.sources.parse(sources)));
     try {
-      return { hits: await execute('search', [query.slice(0, 500), scope, String(overview === true), hint.slice(0, 500)],
-        { timeout: 20_000, signal }) };
+      return { hits: await execute('search', args, { timeout: 20_000, signal }) };
     } catch {
       signal?.throwIfAborted();
       void refresh();
-      return { hits: [], note: '暂时无法核对 GitHub 的最新项目资料，正在刷新索引。' };
+      return { hits: [], note: '本轮未取得最新的知识库证据，正在检查索引。' };
     }
   }
 
@@ -101,5 +201,8 @@ export function createProjectSearch(database) {
     }
   }
   const exportSnapshot = () => execute('export-projects', [], {timeout:30000, maxBuffer:64 * 1024 * 1024});
-  return { refresh, search, snapshotVersion, exportSnapshot, status: () => state, checkDependency, close: () => shutdown.abort() };
+  return {
+    start, refresh, search, recall, verifyReview, snapshotVersion, exportSnapshot, vaultStatus, readPreferences, savePreferences, status: () => state,
+    checkDependency, close() { clearInterval(timer); shutdown.abort(); },
+  };
 }

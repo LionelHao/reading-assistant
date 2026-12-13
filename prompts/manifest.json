@@ -5,10 +5,10 @@
     {
       "id": "discussion.system",
       "file": "discussion/system.md",
-      "version": 1,
+      "version": 2,
       "role": "system",
       "variables": [],
-      "sha256": "2d1589f799225f72242160a2e74662778ef2e70702ffdeba7e8441ae961d2ed1",
+      "sha256": "4e1caf44756f04c6032405853984b80dcdea10e0088a9a0676d47f0668f410cd",
       "contract": "依据当轮证据回答或请求受允许的检索工具。",
       "evaluations": [
         "tests/prompts.test.js",
@@ -127,11 +127,11 @@
     {
       "id": "discussion.chapter_comparison",
       "file": "discussion/chapter_comparison.md",
-      "version": 1,
+      "version": 2,
       "role": "system",
       "variables": [],
       "extends": "discussion.system",
-      "sha256": "9f4aca50009b782e475e5096300e14e90e57e867aed3629565a6492a7cd93b0e",
+      "sha256": "b702b9f4f580e63250b99ae7b2577da92abd7ffac566abd716d3f23fff5bc821",
       "contract": "按章节拆分检索请求并区分各自证据。",
       "evaluations": [
         "tests/prompts.test.js",
@@ -145,11 +145,11 @@
     {
       "id": "discussion.named_books",
       "file": "discussion/named_books.md",
-      "version": 1,
+      "version": 2,
       "role": "system",
       "variables": [],
       "extends": "discussion.system",
-      "sha256": "d77e851067ed4a804acba608fa5d403a09f45812ca41d11db8d8054d9c11450a",
+      "sha256": "7127d4cbc8ba1240dd2b35bbad0cbdd89942a609414cbf6eb3a04f902c3a1e13",
       "contract": "根据当轮证据作答并标引编号，证据不足时说明缺口。",
       "evaluations": [
         "tests/prompts.test.js",
@@ -321,10 +321,10 @@
     {
       "id": "archive.segment",
       "file": "archive/segment.md",
-      "version": 1,
+      "version": 2,
       "role": "system",
       "variables": [],
-      "sha256": "88774a6e54885a422ac089823b900cfd7b843a4b8ea1caf852de3e9ebbb0499e",
+      "sha256": "10d2f09c7dbe1dec672964462ed18d500c1db484bb530d317d957ef5d94bf776",
       "contract": "将已授权的长讨论片段压缩为观点提炼的中间文本。",
       "evaluations": [
         "tests/prompts.test.js",
@@ -338,10 +338,10 @@
     {
       "id": "archive.distill",
       "file": "archive/distill.md",
-      "version": 1,
+      "version": 2,
       "role": "system",
       "variables": [],
-      "sha256": "f97b5171af0c4e1e1a3eb9835c38dda403959b874ad3a6dda04684ed54fa5768",
+      "sha256": "b1d4f998b66b88fd7c31733a7a443170de9229af510e686baaeca45c8d2adf89",
       "contract": "返回仅包含非空 title 和 markdown 的 JSON 对象。",
       "evaluations": [
         "tests/prompts.test.js",
@@ -754,6 +754,271 @@
         "tests/rag-corrective.test.js"
       ],
       "purpose": "第十五课模拟回答自检",
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "id": "discussion.web_answer",
+      "file": "discussion/web_answer.md",
+      "version": 3,
+      "role": "system",
+      "variables": [],
+      "sha256": "330284a4e0dbbec37de53452b241c91b77536f990be0b53a601ffa3e2bbdc998",
+      "contract": "只依据本轮相关原文作答。定义题有直接依据时首句解释并引用，省略无关候选，仅指出所问要点的证据缺口。",
+      "evaluations": [
+        "tests/discussion-web.test.js"
+      ],
+      "purpose": "桌面显式联网讨论",
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "id": "tools.search_public_web",
+      "file": "tools/search_public_web.md",
+      "version": 1,
+      "role": "tool",
+      "variables": [],
+      "sha256": "2665cc35a0cb98cf544d58ad5ddf556bbc9d54eda26c06541bc5a7cf67d8a71b",
+      "contract": "只使用当轮授权的公开关键词；返回有来源的正文摘录。",
+      "evaluations": [
+        "tests/discussion-web.test.js"
+      ],
+      "purpose": "桌面宿主执行公开网页搜索及受限正文读取",
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "id": "discussion.retrieval_intent",
+      "file": "discussion/retrieval_intent.md",
+      "version": 9,
+      "role": "system",
+      "variables": [],
+      "sha256": "a82587c3a7a5e2dc630bce7f1b95d764958f33257f1bc8e95775df93052461cd",
+      "contract": "输出本轮受限的结构化检索计划或澄清，包含至多三个子问题和经核验的公开查询词。按独立问题分项，同一问题混合检索只列一项。选段提炼主体和属性，来源冲突时优先执行已授权的本地部分。选段只读本段，非澄清计划应提供检索词，纯联网计划沿用公开词。",
+      "evaluations": [
+        "tests/retrieval-intent.test.js",
+        "tests/evaluation-intent-target.test.js"
+      ],
+      "purpose": "桌面检索前意图规划",
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "id": "discussion.local_synthesis",
+      "file": "discussion/local_synthesis.md",
+      "version": 4,
+      "role": "system",
+      "variables": [],
+      "sha256": "479e32d2ebe3aeb487b327b8941fa552dca29dea2a0b4b980373a008497a03f9",
+      "contract": "按读者所问要点关联本地证据编号，说明缺口。 面试题保留原题、材料中的答案及对应出处。",
+      "evaluations": [
+        "tests/retrieval-local-context.test.js",
+        "tests/agent-workflow.test.js"
+      ],
+      "purpose": "桌面本地规划证据汇总",
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "id": "companions.boyuan",
+      "file": "companions/boyuan.md",
+      "version": 2,
+      "role": "fragment",
+      "variables": [],
+      "sha256": "30c9a96d184949ca19037afbda28bcab22d5abbb7f950e40ef41d627f58d9587",
+      "contract": "受本轮资料范围约束。用熟悉的场景辨认共同之处，关键代价不同就修正类比。",
+      "evaluations": [
+        "tests/companion-session.test.js",
+        "tests/companion-graph.test.js",
+        "tests/companion-personas.test.js"
+      ],
+      "purpose": "通用阅读，连接不同领域的想法",
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "id": "companions.yanqiu",
+      "file": "companions/yanqiu.md",
+      "version": 2,
+      "role": "fragment",
+      "variables": [],
+      "sha256": "6c11820d3becbe53604422184e00b75a2deaadcd9d3124460382cdb14bddbc50",
+      "contract": "受本轮资料范围约束。从字义和说话者的处境理解原文，允许上下文推翻初读。",
+      "evaluations": [
+        "tests/companion-session.test.js",
+        "tests/companion-graph.test.js",
+        "tests/companion-personas.test.js"
+      ],
+      "purpose": "国学与历史，辨析古今语境",
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "id": "companions.wenchuan",
+      "file": "companions/wenchuan.md",
+      "version": 2,
+      "role": "fragment",
+      "variables": [],
+      "sha256": "ca9066d6892dd725d6595ebc68b375d8fd3ed48f28575b7b09f018159d8dcddf",
+      "contract": "受本轮资料范围约束。留意愿望和措辞，愿意撤回问题中的错误预设，受询时直接表态。",
+      "evaluations": [
+        "tests/companion-session.test.js",
+        "tests/companion-graph.test.js",
+        "tests/companion-personas.test.js"
+      ],
+      "purpose": "苏格拉底式追问，澄清隐含假设",
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "id": "companions.mingbian",
+      "file": "companions/mingbian.md",
+      "version": 2,
+      "role": "fragment",
+      "variables": [],
+      "sha256": "5f51caf0047af35e5e60edda473021cf611cb92360e09351271ff2ded3ae5ad9",
+      "contract": "受本轮资料范围约束。分清担心与断言，以反例检验结论边界，保留站得住的部分。",
+      "evaluations": [
+        "tests/companion-session.test.js",
+        "tests/companion-graph.test.js",
+        "tests/companion-personas.test.js"
+      ],
+      "purpose": "独立质疑，用反例检验论点",
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "id": "companions.zhixing",
+      "file": "companions/zhixing.md",
+      "version": 2,
+      "role": "fragment",
+      "variables": [],
+      "sha256": "dd8a357ecace3ea7d2efda0d910bad7937d50a4d107206c7783cb392eb603d78",
+      "contract": "受本轮资料范围约束。衡量行动的后果和承担者，条件变化时愿意撤回建议。",
+      "evaluations": [
+        "tests/companion-session.test.js",
+        "tests/companion-graph.test.js",
+        "tests/companion-personas.test.js"
+      ],
+      "purpose": "实践与决策，设计可观察的小实验",
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "id": "companions.qiuzhen",
+      "file": "companions/qiuzhen.md",
+      "version": 2,
+      "role": "fragment",
+      "variables": [],
+      "sha256": "4b4ba623c869172d43218ad9165b2b9213e03b8a6c6a28a23792f69f3a01df0b",
+      "contract": "受本轮资料范围约束。尊重亲历，比较不同解释并说明哪种观察能改变判断。",
+      "evaluations": [
+        "tests/companion-session.test.js",
+        "tests/companion-graph.test.js",
+        "tests/companion-personas.test.js"
+      ],
+      "purpose": "实证研究，区分事实、相关和因果",
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "id": "companions.speak",
+      "file": "companions/speak.md",
+      "version": 3,
+      "role": "system",
+      "variables": [
+        "participant",
+        "persona",
+        "contract"
+      ],
+      "sha256": "bba32435bf7f6b729fa0e5103e469e6259fd900c81a68d668aacd16bbea8a457",
+      "contract": "受本轮资料范围约束。按本轮指定身份和阶段发言。区分署名、修正依据和个人倾向，遵守引用规则，不虚构经历。获准回看时区分读者和历史发言人，并用本轮编号标明出处。",
+      "evaluations": [
+        "tests/companion-session.test.js",
+        "tests/companion-graph.test.js",
+        "tests/companion-personas.test.js",
+        "tests/recall-render.test.js"
+      ],
+      "purpose": "阅读伙伴署名发言与交叉回应",
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "id": "companions.explore",
+      "file": "companions/explore.md",
+      "version": 1,
+      "role": "fragment",
+      "variables": [],
+      "sha256": "decad31b5fcf37dd60583bc544b5a54cb9ede57a293c87aee2a7f180e4aeaf69",
+      "contract": "受本轮资料范围约束。区分讨论中的观点和事实段落。",
+      "evaluations": [
+        "tests/companion-session.test.js",
+        "tests/companion-graph.test.js"
+      ],
+      "purpose": "区分讨论中的观点和事实段落",
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "id": "companions.suggest",
+      "file": "companions/suggest.md",
+      "version": 1,
+      "role": "fragment",
+      "variables": [],
+      "sha256": "137a5c71383993146c3c844056f0ad768f6aa49ac5b1b869213a38d5566b3273",
+      "contract": "受本轮资料范围约束。可选邀请与公开检索建议。",
+      "evaluations": [
+        "tests/companion-session.test.js",
+        "tests/companion-graph.test.js"
+      ],
+      "purpose": "可选邀请与公开检索建议",
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "id": "companions.memory",
+      "file": "companions/memory.md",
+      "version": 1,
+      "role": "fragment",
+      "variables": [],
+      "sha256": "74f0cddae08c35dfda9e0ccfa156170184681d4a5f43c42a9f66c1b4cbfdc3ee",
+      "contract": "明确区分获准的历史讨论和书证，对照变化、假设和更正",
+      "evaluations": [
+        "tests/recall-render.test.js",
+        "tests/reflection-flow.test.js"
+      ],
+      "purpose": "明确区分获准的历史讨论和书证，对照变化、假设和更正",
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "id": "companions.reflection",
+      "file": "companions/reflection.md",
+      "version": 1,
+      "role": "fragment",
+      "variables": [],
+      "sha256": "4705e98ec783e2bb0e59828ce6ec62a164ae1a20dab98ef5731e7da37af8c3d1",
+      "contract": "只根据获准材料提出可反驳的问题，独立分析，允许没有发现",
+      "evaluations": [
+        "tests/recall-render.test.js",
+        "tests/reflection-flow.test.js"
+      ],
+      "purpose": "只根据获准材料提出可反驳的问题，独立分析，允许没有发现",
       "platforms": [
         "desktop"
       ]

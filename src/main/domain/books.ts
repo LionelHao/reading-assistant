@@ -28,6 +28,7 @@ export function resolveDiscussionBooks(
   origin: string,
   items: Book[],
   turns: PastTurn[],
+  strictShelf = false,
 ): Target {
   const quoted = [...question.matchAll(/《([^《》]+)》/gu)].map((match) => match[1]);
   const unquoted = titleKey(question.replace(/《[^《》]+》/gu, ' '));
@@ -45,7 +46,7 @@ export function resolveDiscussionBooks(
           '书架上有多份资料匹配《' + title + '》。请指定完整书名；若版本同名，请打开需要的版本发起讨论。',
       };
     if (matches.length) named.add(matches[0]);
-    else if (question.includes('《' + title + '》这本书')) {
+    else if (strictShelf || question.includes('《' + title + '》这本书')) {
       return {
         books: [],
         clarification:
@@ -62,7 +63,7 @@ export function resolveDiscussionBooks(
     if (new Set(books.map((item) => titleKey(item.title))).size !== books.length) {
       return { books: [], clarification: '书架里有同名资料。请打开要查阅的版本，再从该版本发起讨论。' };
     }
-    return { books: books.some((item) => item.id !== origin) ? books : [] };
+    return { books: strictShelf || books.some((item) => item.id !== origin) ? books : [] };
   }
 
   if (

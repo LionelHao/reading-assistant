@@ -4,6 +4,7 @@ import { createReadingMarks } from './reading-marks.js';
 import { createChapterStudyPanel } from './chapter-study-panel.js';
 
 const library = window.readingAssistant.library;
+const inbox = window.readingAssistant.inbox;
 const $ = selector => document.querySelector(selector);
 const shelf = $('#shelf-drawer');
 const workspace = $('#reader-view');
@@ -41,7 +42,7 @@ const zoomSteps = [...zoomMenu.options].map(option => Number(option.value)).filt
 const previous = $('#previous-page');
 const next = $('#next-page');
 
-const labels = { web: '网页文章', txt: 'TXT', pdf: 'PDF' };
+const labels = { web: '网页文章', txt: 'TXT', epub: 'EPUB', pdf: 'PDF' };
 let items = [];
 let current;
 let pdf;
@@ -117,6 +118,50 @@ function showLibrary(state) {
   home.setState(state);
 }
 
+function showInbox(entries) {
+  const list = $('#shelf-inbox');
+  const rows = entries.map(({ mid, position, host, createdMs, state }) => {
+    const row = document.createElement('li');
+    const time = new Date(createdMs).toLocaleString('zh-CN', { dateStyle: 'short', timeStyle: 'short' });
+    const label = document.createElement('span');
+    const status = { verification: '需要微信验证', failed: '导入失败', retry: '稍后自动重试' };
+    label.textContent = `飞书 · ${time} · 第 ${position + 1} 篇 · ${host} · ${status[state]}`;
+    row.append(label);
+    if (state === 'retry') return row;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = state === 'verification' ? '打开微信验证' : '重新导入';
+    button.addEventListener('click', async () => {
+      button.disabled = true;
+      try {
+        await inbox.resume(mid, position);
+      } catch (error) {
+        feedback(error.message, true);
+      } finally {
+        button.disabled = false;
+        void refreshIncoming();
+      }
+    });
+    row.append(button);
+    return row;
+  });
+  list.replaceChildren(...rows);
+  list.hidden = !rows.length;
+}
+
+// An import can finish while the initial list or a previous notification is still loading.
+let incomingRevision = 0;
+async function refreshIncoming() {
+  const revision = ++incomingRevision;
+  const [shelfResult, pending] = await Promise.allSettled([library.list(), inbox.list()]);
+  if (revision !== incomingRevision) return;
+  if (shelfResult.status === 'fulfilled') showLibrary(shelfResult.value);
+  else feedback(shelfResult.reason.message, true);
+  if (pending.status === 'fulfilled') showInbox(pending.value);
+  else feedback('暂时无法读取飞书导入任务。', true);
+  return shelfResult.value;
+}
+
 function setDrawer(visible, restoreFocus = false) {
   if (visible) discussion.close(false);
   shelf.hidden = shelfShade.hidden = !visible;
@@ -171,9 +216,9 @@ function openImport(mode) {
   else chooseFiles.focus();
 }
 
-/** 打开讨论中的书架引文或已固定到 GitHub 提交的项目笔记。 */
+/** 书架引文返回阅读位置，用户点击外部来源时交由系统浏览器打开。 */
 async function jumpToSource(citation) {
-  if (citation.kind === 'project') {
+  if (citation.kind === 'project' || citation.kind === 'web') {
     await library.openLink(citation.url);
     return;
   }
@@ -259,7 +304,7 @@ function showChapters(headings) {
   chapterSelect.replaceChildren(new Option('目录', ''), ...headings.map((heading, index) => {
     const anchor = `reading-heading-${index}`;
     heading.dataset.readerAnchor = anchor;
-    return new Option(heading.textContent.trim().slice(0, 90), anchor);
+    return new Option((heading.dataset.chapterLabel || heading.textContent.trim()).slice(0, 90), anchor);
   }));
   chapterControl.hidden = headings.length === 0;
 }
@@ -290,6 +335,36 @@ function showText(text) {
   paragraph(text.slice(offset));
   body.replaceChildren(...parts);
   showChapters(headings);
+}
+
+// Keep the exact indexed text, including paragraph separators, for highlights and citations.
+async function showEpub({ text, blocks, images }) {
+  const fragment = document.createDocumentFragment();
+  const headings = [];
+  const decoding = [];
+  let offset = 0;
+  for (const block of blocks) {
+    let node;
+    if (block.image !== undefined) {
+      node = document.createElement('img');
+      node.alt = block.alt;
+      node.src = images[block.image];
+      decoding.push(node.decode().catch(() => { node.hidden = true; }));
+    } else {
+      node = document.createElement(block.heading ? 'h3' : 'p');
+      node.textContent = text.slice(offset, block.end);
+      offset = block.end;
+    }
+    if (block.label) {
+      node.dataset.chapterLabel = block.label;
+      headings.push(node);
+    }
+    fragment.append(node);
+  }
+  body.replaceChildren(fragment);
+  showChapters(headings);
+  // Restore the last scroll position only once local illustrations have their final height.
+  await Promise.all(decoding);
 }
 
 /** 更换 PDF 页码并在页面可阅读后持久化位置。 */
@@ -404,6 +479,9 @@ async function openDocument(id, { keepDiscussion = false } = {}) {
       const firstTitle = body.querySelector('h1, h2');
       if (firstTitle?.textContent.trim() === item.title) firstTitle.remove();
       showChapters([...body.querySelectorAll('h1,h2,h3,h4')]);
+    } else if (item.kind === 'epub') {
+      source.textContent = [item.byline, 'EPUB · 仅本机'].filter(Boolean).join(' · ');
+      await showEpub(contents.body);
     } else if (item.kind === 'txt') {
       source.textContent = `${item.filename} · ${item.encoding.toUpperCase()}`;
       showText(contents.body.text);
@@ -661,10 +739,10 @@ new ResizeObserver(() => {
   clearTimeout(resizeTimer);
   if (pdf) resizeTimer = setTimeout(redrawPdf, 80);
 }).observe(pane);
+inbox.onChange(() => { void refreshIncoming(); });
 try {
-  const state = await library.list();
-  showLibrary(state);
-  if (state.weChatRetryUrl) {
+  const state = await refreshIncoming();
+  if (state?.weChatRetryUrl) {
     importUrl.value = state.weChatRetryUrl;
     pendingWeChatUrl = state.weChatRetryUrl;
     verifyWeChat.hidden = false;

@@ -5,11 +5,17 @@ import type {
   Chapter,
   Evidence,
   PastTurn,
+  RetrievalBounds,
+  RetrievalPlan,
   Shelf,
   Source,
   Turn,
 } from '../../domain/reading.ts';
+import type { Message } from '../../types.ts';
+import type { RecallMaterial } from '../../domain/discussion-recall.ts';
+import type { webSearchIntent } from '../../domain/web-intent.ts';
 import type { noDiscussionTrace } from '../../discussion-telemetry.ts';
+import type { CompanionRun, CompanionSources } from '../../domain/companions.ts';
 
 export type PortableRequest = {
   question: string;
@@ -17,12 +23,27 @@ export type PortableRequest = {
   title: string;
   anchor: Anchor;
   history: PastTurn[];
+  retrieval?: Pick<RetrievalPlan, 'scope' | 'queries'>;
 };
 export interface PortableContext {
+  aspectEvidence?: { aspect: string; sources: number[] }[];
   messages: { role: 'assistant' | 'system' | 'user'; content: string }[];
   sources: Evidence[];
 }
+export interface PublicWebPort {
+  enabled(): Promise<boolean>;
+  search(query: string, signal: AbortSignal): Promise<{ sources: Source[]; note?: string }>;
+}
 export interface DiscussionRun {
+  observeParagraph?(event: { index: number; reason: string; numbers: number[] }): void;
+  authorizeModelInput?(phase: string, messages: readonly Message[]): Promise<void>;
+  companions?: CompanionRun;
+  recall?: { explicit: boolean; material: RecallMaterial[]; validate(): Promise<void> };
+  planIntent?(run: DiscussionRun, bounds: RetrievalBounds, localQuestion?: string): Promise<RetrievalPlan>;
+  retrievalPlan?: RetrievalPlan;
+  loadBody?(): Promise<Body>;
+  publicWeb?: PublicWebPort;
+  webIntent?: ReturnType<typeof webSearchIntent>;
   item: Book;
   body: Body;
   anchor: Anchor;
@@ -43,11 +64,15 @@ export interface DiscussionRun {
       overview: boolean | undefined,
       signal: AbortSignal,
       hint: string,
+      sources?: CompanionSources,
     ): Promise<{ hits: Source[]; note?: string }>;
   };
   chapterStudy?: {
     ready(id: string): unknown[];
     overview(id: string, pages: string[], enabled: boolean): Chapter[];
   };
-  portable?: { prepare(input: PortableRequest, signal: AbortSignal): Promise<PortableContext> };
+  portable?: {
+    prepare(input: PortableRequest, signal: AbortSignal): Promise<PortableContext>;
+    allowsDocument?(origin: string, document: string): boolean;
+  };
 }

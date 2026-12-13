@@ -102,6 +102,7 @@ export function experimentPublisher(mode: string | undefined, experimentMode: Ex
   const secrets = [
     settings.key,
     process.env.DEEPSEEK_API_KEY,
+    process.env.DEEPSEEK_SEARCH_API_KEY,
     process.env.LANGCHAIN_API_KEY,
     process.env.OPENAI_API_KEY,
     process.env.GH_TOKEN,

@@ -149,7 +149,13 @@ export function createReadingMarks({ body, pane, layer, onOpen, onSelection }) {
       const match = globalThis.ReadingArticle.locate(body, anchor);
       if (match) return match;
     }
-    if (Number.isSafeInteger(anchor.sourceStart)) return citationRange(index, anchor);
+    if (Number.isSafeInteger(anchor.sourceStart)) {
+      if (body.classList.contains('source-epub') && Number.isSafeInteger(anchor.sourceEnd)) {
+        const exact = index.range(anchor.sourceStart, anchor.sourceEnd);
+        if (exact?.toString() === anchor.text) return exact;
+      }
+      return citationRange(index, anchor);
+    }
     if (Number.isSafeInteger(anchor.start) && Number.isSafeInteger(anchor.end)) {
       const range = index.range(anchor.start, anchor.end);
       if (range && compact(range.toString()) === compact(anchor.text)) return range;

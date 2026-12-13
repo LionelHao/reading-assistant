@@ -239,5 +239,34 @@ export function createGitHubPublisher({ api = githubApi, repository = defaultRep
     }
   }
 
-  return { repository, snapshot, publish, removeDiscussion };
+  /** 独立资料只允许更新既有回执对应的版本，不能借普通归档的授权发布。 */
+  async function publishReflection({ path, content, expected, allowed }) {
+    const match = /^20-Areas\/阅读\/(长期问题|思想回顾)\/([a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})\.json$/u.exec(path);
+    if (typeof path !== 'string' || !match || typeof content !== 'string' || typeof allowed !== 'function' ||
+        (expected !== null && (typeof expected !== 'string' || !shaPattern.test(expected)))) {
+      throw new Error('回顾同步参数无效。');
+    }
+    const record = JSON.parse(content, (_, value) => {
+      if (typeof value === 'string') assertNoCredentials(value);
+      return value;
+    });
+    if (record?.id !== match[2] || record.schema !== 1) throw new Error('回顾同步路径与内容不一致。');
+    const bytes = Buffer.from(content);
+    const file = { path, bytes, sha: blobSha(bytes) };
+    if (await allowed() !== true) throw new Error('回顾同步范围已变化。');
+    const base = await snapshot();
+    const existing = base.files.get(path) ?? null;
+    if (existing !== file.sha && existing !== expected) throw new Error('远端版本已变化，保留两边的记录，请核对。');
+    if (existing !== file.sha && base.protected) throw new Error('主分支受保护，本次记录未提交。');
+    // The private-repository check can take time. Revalidate the exact approved
+    // scope immediately before the only write. Never retry a changed branch.
+    if (await allowed() !== true) throw new Error('回顾同步范围已变化。');
+    const sha = existing === file.sha ? base.sha :
+      await graphCommit(branch, base.sha, [file], '阅读助理：同步' + match[1]);
+    if (!shaPattern.test(sha)) throw new Error('未取得有效的回顾同步提交。');
+    await verify([file], [], sha, base);
+    return file.sha;
+  }
+
+  return { repository, snapshot, publish, removeDiscussion, publishReflection };
 }

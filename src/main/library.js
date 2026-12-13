@@ -1,13 +1,14 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { createWriteStream } from 'node:fs';
+import { createWriteStream, existsSync } from 'node:fs';
 import { pipeline } from 'node:stream/promises';
 import { mkdir, mkdtemp, open, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
 import { basename, extname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { recognizePage } from './pdf-ocr.js';
 import { importArticle, isWeChatVerificationUrl } from './web-import.js';
+import { readEpub } from './infrastructure/epub.ts';
 
-const fileLimitMiB = { pdf: 512, txt: 64 };
+const fileLimitMiB = { pdf: 512, txt: 64, epub: 128 };
 const documentId = /^[a-f0-9]{64}$/;
 const contentId = (kind, bytes) => createHash('sha256').update(kind).update('\0').update(bytes).digest('hex');
 const missing = error => error.code === 'ENOENT';
@@ -83,10 +84,14 @@ export function createLibrary(root) {
   const preferencesPath = join(root, 'reading-state.json');
   let pendingSave = Promise.resolve();
 
+  // Older versions enumerate only bare hashes and would try to publish unknown formats on startup.
+  const epubDirectory = id => join(documents, 'epub-' + id);
+  const isLocalOnly = id => documentId.test(id) && existsSync(epubDirectory(id));
+
   /** 读取单个资料目录，阻止调用方通过 ID 指定其他路径。 */
   function directory(id) {
     if (typeof id !== 'string' || !documentId.test(id)) throw new Error('资料标识无效。');
-    return join(documents, id);
+    return isLocalOnly(id) ? epubDirectory(id) : join(documents, id);
   }
 
   /** 读取已经保存的书架状态，首次运行时返回空状态。 */
@@ -102,7 +107,7 @@ export function createLibrary(root) {
   /** 返回书架列表和阅读进度，不加载正文和原件。 */
   async function list() {
     await mkdir(documents, { recursive: true, mode: 0o700 });
-    const ids = (await readdir(documents)).filter(id => documentId.test(id));
+    const ids = (await readdir(documents)).map(name => name.replace(/^epub-/, '')).filter(id => documentId.test(id));
     const stored = (await Promise.all(ids.map(id => readJson(join(directory(id), 'info.json')).catch(error => {
       if (!missing(error)) throw error;
       return null;
@@ -127,7 +132,7 @@ export function createLibrary(root) {
 
   /** 原件、正文和元数据就绪后，原子发布整个资料目录。 */
   async function publish(draft, id, kind, meta, content) {
-    const target = directory(id);
+    const target = kind === 'epub' ? epubDirectory(id) : directory(id);
     const metadata = { id, kind, ...meta, importedAt: new Date().toISOString() };
     await writeFile(join(draft, 'info.json'), JSON.stringify(metadata), { mode: 0o600 });
     await writeFile(join(draft, 'body.json'), JSON.stringify(content), { mode: 0o600 });
@@ -154,12 +159,12 @@ export function createLibrary(root) {
     return addArticle(await importArticle(url));
   }
 
-  /** 导入一份本地 TXT 或 PDF，保留原始字节。 */
+  /** 导入一份本地 TXT、PDF 或 EPUB，保留原始字节。 */
   async function addFile(path, onProgress, expectedId) {
     if (typeof path !== 'string') throw new Error('请选择要导入的文件。');
     const extension = extname(path).toLowerCase();
-    if (extension !== '.txt' && extension !== '.pdf') throw new Error('请选择 TXT 或 PDF 文件。');
     const kind = extension.slice(1);
+    if (!Object.hasOwn(fileLimitMiB, kind)) throw new Error('请选择 TXT、PDF 或 EPUB 文件。');
     const limit = fileLimitMiB[kind];
     function checkSize(bytes) {
       if (bytes > limit * 1024 * 1024) throw new Error(`${kind.toUpperCase()} 文件超过 ${limit} MiB，无法导入。`);
@@ -191,8 +196,12 @@ export function createLibrary(root) {
       } catch (error) {
         if (!missing(error)) throw error;
       }
-      const body = kind === 'pdf' ? await readPdfText(originalPath, onProgress) : decodeText(await readFile(originalPath));
       const filename = basename(path);
+      if (kind === 'epub') {
+        const { title, byline, body } = await readEpub(originalPath);
+        return publish(draft, id, kind, { title: title || filename.slice(0, -extension.length), filename, byline }, body);
+      }
+      const body = kind === 'pdf' ? await readPdfText(originalPath, onProgress) : decodeText(await readFile(originalPath));
       return publish(draft, id, kind, { title: filename.slice(0, -extension.length), filename,
         encoding: body.encoding, pageCount: body.pages?.length }, body);
     });
@@ -256,7 +265,7 @@ export function createLibrary(root) {
     return { item, body, bytes, location: state.locations[id] };
   }
 
-  /** 返回磁盘上保存的 TXT 原始字节，供全文同步校验。 */
+  /** 返回磁盘上保存的原始字节，供全文同步校验。 */
   async function original(id) {
     return readFile(join(directory(id), 'original'));
   }
@@ -343,7 +352,8 @@ export function createLibrary(root) {
     });
   }
 
-  return { list, addWeb, addArticle, addFile, get, text, original, originalPath: id => join(directory(id), 'original'),
+  const info = id => readJson(join(directory(id), 'info.json'));
+  return { list, info, isLocalOnly, addWeb, addArticle, addFile, get, text, original, originalPath: id => join(directory(id), 'original'),
     bodyPath: id => join(directory(id), 'body.json'),
     saveLocation, setStarred, remove };
 }

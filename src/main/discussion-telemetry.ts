@@ -12,6 +12,7 @@ const maxFileBytes = 5 * 1024 * 1024;
 const toMilliseconds = ([seconds, nanoseconds]: [number, number]) => seconds * 1000 + nanoseconds / 1e6;
 const stages = new Set(['reading.model', 'reading.retrieval', 'reading.graph', 'reading.tool']);
 const events = new Set([
+  'reading.intent',
   'reading.route',
   'reading.chapter_coverage',
   'reading.retrieval_result',

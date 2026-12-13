@@ -6,6 +6,7 @@
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self'; img-src 'self' data: blob:; font-src 'self' data: blob:; form-action 'none'; base-uri 'none'">
     <title>阅读助理</title>
     <link rel="stylesheet" href="./styles.css">
+    <link rel="stylesheet" href="./reflection.css">
     <link rel="stylesheet" href="./trace-dashboard.css">
     <script src="./index.js" defer></script>
     <script type="module" src="./shelf.js"></script>
@@ -18,6 +19,7 @@
       <header class="home-toolbar">
         <div class="app-title"><span class="app-mark" aria-hidden="true">阅</span>阅读助理</div>
         <div class="reader-actions">
+          <button id="open-reflection" type="button" aria-haspopup="dialog" hidden>思想回顾</button>
           <button type="button" data-open-traces aria-haspopup="dialog">问答追踪</button>
           <button id="open-settings" type="button" data-open-settings>设置</button>
           <button class="primary" type="button" data-import>＋ 导入资料</button>
@@ -26,7 +28,14 @@
       <main class="home-content" id="home-scroll" aria-labelledby="shelf-title">
         <div class="home-inner">
           <h1 id="shelf-title" tabindex="-1">我的书架</h1>
-          <p id="library-count" role="status"></p>
+          <div class="shelf-overview">
+            <span id="library-count" role="status"></span>
+            <div id="shelf-index" hidden>
+              <span id="shelf-index-status" role="status"></span>
+              <button type="button" id="retry-index" aria-describedby="shelf-index-status">重试索引</button>
+            </div>
+          </div>
+          <ul id="shelf-inbox" aria-label="飞书文章导入" aria-live="polite" hidden></ul>
           <section class="continue-card" id="continue-card" aria-labelledby="continue-title" hidden>
             <p>上次阅读</p>
             <h2 id="continue-title"></h2>
@@ -38,6 +47,7 @@
               <button type="button" data-filter="all" aria-pressed="true">全部</button>
               <button type="button" data-filter="web" aria-pressed="false">网页</button>
               <button type="button" data-filter="txt" aria-pressed="false">TXT</button>
+              <button type="button" data-filter="epub" aria-pressed="false">EPUB</button>
               <button type="button" data-filter="pdf" aria-pressed="false">PDF</button>
               <button type="button" data-filter="starred" aria-pressed="false">☆ 已标星</button>
             </div>
@@ -136,7 +146,7 @@
       <div id="reading-pane" class="reading-pane" tabindex="0" aria-label="资料正文">
         <section id="empty-reader" class="empty-reader">
           <h2>打开一份资料</h2>
-          <p>从书架选择，或导入网页文章、TXT、PDF。</p>
+          <p>从书架选择，或导入网页文章、TXT、EPUB、PDF。</p>
         </section>
         <section id="document-reader" hidden>
           <header class="document-header">
@@ -152,17 +162,19 @@
       <aside id="discussion-panel" class="discussion-panel" aria-label="选区讨论" hidden>
         <header class="discussion-header">
           <h2>选区讨论</h2>
+          <label id="discussion-history-control" class="discussion-history" hidden>
+            <span>历史</span>
+            <select id="discussion-history" aria-label="历史讨论"></select>
+          </label>
           <button id="close-discussion" class="reader-icon-button" type="button" aria-label="收起讨论" title="收起讨论">
             <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg>
           </button>
         </header>
-        <label id="discussion-history-control" class="discussion-history" hidden>
-          <span>历史讨论</span>
-          <select id="discussion-history" aria-label="历史讨论"></select>
-        </label>
         <button id="discuss-document" type="button" hidden>讨论整份资料</button>
-        <blockquote id="discussion-anchor" hidden></blockquote>
-        <button id="discussion-origin" type="button" hidden>回到原文选区</button>
+        <div id="discussion-context">
+          <blockquote id="discussion-anchor" hidden></blockquote>
+          <button id="discussion-origin" type="button" hidden>回到原文选区</button>
+        </div>
         <div id="discussion-messages" class="discussion-messages" aria-live="polite"></div>
         <p id="discussion-status" role="status"></p>
         <div id="discussion-deletion-status" hidden>
@@ -173,9 +185,25 @@
           </div>
         </div>
         <form id="discussion-form" hidden>
+          <div id="companion-picker" hidden>
+            <div class="companion-bar">
+              <button type="button" id="companion-switch" aria-haspopup="listbox" aria-controls="companion-options" aria-expanded="false"></button>
+              <div id="companion-chips"></div>
+              <button type="button" id="companion-add" aria-haspopup="listbox" aria-controls="companion-options" aria-expanded="false">＋ 加一位</button>
+            </div>
+            <div id="companion-menu" hidden>
+              <p id="companion-menu-title"></p>
+              <div id="companion-options" role="listbox" aria-labelledby="companion-menu-title" tabindex="-1"></div>
+            </div>
+            <label id="companion-exchange-row" hidden>
+              <input type="checkbox" id="companion-exchange"> 各自回答后，再互相回应一次
+            </label>
+            <p id="companion-notice" role="status" hidden></p>
+          </div>
           <label for="discussion-question" class="sr-only">输入问题</label>
-          <textarea id="discussion-question" rows="2" maxlength="12000" placeholder="围绕这段原文提问" required></textarea>
+          <textarea id="discussion-question" rows="2" maxlength="12000" placeholder="围绕这段原文提问" aria-controls="companion-options" aria-autocomplete="list" required></textarea>
           <div class="discussion-actions">
+            <span id="companion-budget" role="status"></span>
             <button id="ask-discussion" type="submit" class="primary">发送</button>
             <button id="stop-discussion" type="button" hidden>停止生成</button>
           </div>
@@ -188,6 +216,10 @@
             <button id="archive-link" type="button" hidden>查看 GitHub</button>
           </div>
         </section>
+        <div class="discussion-actions" id="discussion-reflection-tools" hidden>
+          <button id="discussion-reflection" type="button" aria-haspopup="dialog">思想回顾</button>
+          <button id="discussion-mark-later" type="button" aria-pressed="false" hidden>以后再想</button>
+        </div>
         <div class="discussion-actions discussion-management">
           <button id="offer-archive" type="button" hidden>保存为观点…</button>
           <button id="delete-discussion" class="danger" type="button" hidden>删除讨论…</button>
@@ -246,6 +278,27 @@
       <button type="button" id="star-book"></button>
       <button type="button" id="delete-book" class="danger">删除资料…</button>
     </div>
+    <dialog id="reflection-dialog" aria-labelledby="reflection-title">
+      <header class="reflection-header">
+        <h2 id="reflection-title">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 7a9 9 0 1 1-1.7 7M5 3v5H0m12-1v5l3 2"/></svg>
+          思想回顾
+        </h2>
+        <button id="reflection-close" type="button" class="reader-icon-button" aria-label="关闭思想回顾">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg>
+        </button>
+      </header>
+      <nav aria-label="思想回顾导航" id="reflection-nav">
+        <button type="button" data-view="new">发起回顾</button>
+        <button type="button" data-view="reviews">往期回顾</button>
+        <button type="button" data-view="questions">长期问题</button>
+        <button type="button" data-view="sync">同步设置</button>
+      </nav>
+      <div class="reflection-main">
+        <p role="status" id="reflection-status" aria-live="polite"></p>
+        <section id="reflection-content"></section>
+      </div>
+    </dialog>
     <dialog id="delete-dialog" class="action-dialog" aria-labelledby="delete-title" aria-describedby="delete-description">
       <header class="settings-header"><h2 id="delete-title">删除这份资料？</h2></header>
       <p id="delete-name"></p>
@@ -260,6 +313,7 @@
       <header class="settings-header"><h2 id="delete-discussion-title">删除这条讨论？</h2></header>
       <p id="delete-discussion-name"></p>
       <p id="delete-discussion-description">将删除本机的整条讨论及原文标记，并同步删除个人知识库中对应的讨论记录和提炼观点。</p>
+      <section id="reflection-impact" hidden></section>
       <p id="delete-discussion-error" class="danger" role="alert" hidden></p>
       <div class="dialog-actions">
         <button id="cancel-delete-discussion" type="button" autofocus>取消</button>
@@ -281,8 +335,8 @@
         <button id="import-web" type="submit" class="primary">导入网页</button>
       </form>
       <button id="choose-files" class="file-import" type="button" hidden>
-        <span>选择 TXT 或 PDF</span>
-        <small>可以多选，也可拖入文件</small>
+        <span>选择 TXT、EPUB 或 PDF</span>
+        <small>可以多选，也可拖入文件。未加密的 EPUB 仅在本机保存。</small>
       </button>
       <p id="shelf-status" role="status" aria-live="polite"></p>
       <button id="verify-wechat" type="button" hidden>打开微信验证窗口</button>
@@ -378,6 +432,56 @@
           <button id="settings-test-model" type="button" disabled>测试已保存的连接</button>
         </div>
         <p id="settings-model-status" class="settings-note" role="status" aria-live="polite"></p>
+      </form>
+      <form id="settings-companions-form" class="settings-dependencies">
+        <h3>阅读伙伴</h3>
+        <fieldset id="settings-companion-fields" disabled>
+          <label for="settings-default-companion">新讨论默认邀请</label>
+          <select id="settings-default-companion" required></select>
+          <p id="settings-companion-description" class="settings-note"></p>
+          <fieldset class="companion-sources">
+            <legend>普通讨论时，伙伴可以主动查阅</legend>
+            <label><input type="checkbox" name="current"> 当前书</label>
+            <label><input type="checkbox" name="shelf"> 其他书架资料</label>
+            <label><input type="checkbox" name="work"> 工作笔记</label>
+            <label><input type="checkbox" name="viewpoints"> 已归档观点</label>
+            <label><input type="checkbox" name="daily"> 日记</label>
+            <label><input type="checkbox" name="inbox"> 收件箱</label>
+          </fieldset>
+          <p class="settings-note">命中片段会发给所选模型。选中的原文始终可读。明确要求查找时，按本机已授权的范围检索。</p>
+          <p class="settings-note">日记和收件箱还需在下方加入知识库索引。这里的选择不会扩大索引范围。</p>
+          <button id="settings-save-companions" type="submit">保存伙伴设置</button>
+        </fieldset>
+        <p id="settings-companions-status" class="settings-note" role="status"></p>
+      </form>
+      <form id="settings-vault-form" class="settings-dependencies">
+        <h3>个人知识库 · dev-brain</h3>
+        <p class="settings-note">查我的资料会一起检索书架和知识库。工作笔记默认可查，以下范围仅用于 Mac 检索。</p>
+        <label><input id="settings-vault-daily" type="checkbox" disabled> 包含日记（Daily）</label>
+        <label><input id="settings-vault-inbox" type="checkbox" disabled> 包含收件箱（00-Inbox）</label>
+        <div class="form-actions">
+          <button id="settings-save-vault" type="submit" disabled>保存检索范围</button>
+          <button id="settings-check-vault" type="button">查看索引状态</button>
+        </div>
+        <p id="settings-vault-status" class="settings-note" role="status" aria-live="polite"></p>
+      </form>
+      <form id="settings-web-search-form" class="settings-dependencies">
+        <h3>桌面联网搜索</h3>
+        <label><input id="settings-web-search-enabled" type="checkbox"> 允许阅读助理按本轮要求联网搜索</label>
+        <p class="settings-note">只有你明确要求联网或确认伙伴建议的搜索词，才会向 DeepSeek 提交公开检索词。每轮最多三个查询，每个查询最多读取两个网页。普通提问只查本地资料。</p>
+        <label><input id="settings-web-proxy-compatibility" type="checkbox" aria-describedby="settings-web-proxy-note"> 代理兼容模式</label>
+        <p id="settings-web-proxy-note" class="settings-note">开启后，仅当系统为搜索结果网页返回的全部地址都是代理虚拟 IP（198.18.0.0/15）时，阅读助理才会向 Cloudflare 公共 DNS 发送该网页域名，查询公网地址。</p>
+        <label for="settings-web-search-key">独立的 DeepSeek 官方搜索密钥</label>
+        <input id="settings-web-search-key" type="password" autocomplete="off" spellcheck="false">
+        <p id="settings-web-key-status" class="settings-note"></p>
+        <p id="settings-web-remove-row" hidden>
+          <label><input id="settings-web-remove-key" type="checkbox"> 保存时移除已存的独立搜索密钥</label>
+        </p>
+        <p id="settings-web-reset-row" hidden>
+          <label><input id="settings-web-reset" type="checkbox"> 保存时重置无法读取的联网设置，并替换原有独立密钥</label>
+        </p>
+        <button id="settings-save-web-search" type="submit">保存联网设置</button>
+        <p id="settings-web-search-status" class="settings-note" role="status" aria-live="polite"></p>
       </form>
       <section class="settings-dependencies">
         <h3>iCloud 云盘 · 书架同步</h3>

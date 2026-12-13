@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { posix } from 'node:path';
+import { sourcesForTransfer } from './web-citation.js';
 
 const chunkSize = 1024 * 1024;
 const splitAbove = 3 * chunkSize;
@@ -84,7 +85,18 @@ export async function documentArchive(library, id, { layout = 'areas', project =
 }
 
 function renderTurn(turn, index, path, document, documentId) {
-  const sources = turn.sources.map(source => {
+  const sources = sourcesForTransfer(turn).map(source => {
+    if (source.kind === 'web') {
+      // Keep third-party titles and excerpts as literal Markdown text, including embedded links and HTML.
+      const literal = value => value.replace(/[&<>\\\[\]`*_~!|]/gu, character => `&#${character.codePointAt(0)};`);
+      const url = source.url.replace(/[<>]/gu, encodeURIComponent);
+      const location = [`[原网页](<${url}>)`, source.retrievedAt && '查阅于 ' + source.retrievedAt,
+        source.publishedAt && '发布于 ' + source.publishedAt,
+        source.sourceStart !== undefined && (source.sourceEnd === undefined ? `起始位置 ${source.sourceStart}` :
+          `字符 [${source.sourceStart}, ${source.sourceEnd})`), source.contentHash && 'SHA-256 ' + source.contentHash]
+        .filter(Boolean).join(' · ');
+      return `[${source.number}] 公开网页 · ${literal(source.title.replace(/\s+/gu, ' '))}（${location}）\n\n> ${literal(source.text).replace(/\n/g, '\n> ')}`;
+    }
     const label = `[${source.number}] ${source.title}${source.page ? ` · 第 ${source.page} 页` : ''}`;
     const origin = source.document === documentId ? `[全文](${relativeLink(path, document.text)})`
       : source.url?.startsWith('https://github.com/') ? `[原文](${source.url})` : '';

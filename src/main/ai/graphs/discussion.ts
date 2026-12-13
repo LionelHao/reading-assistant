@@ -1,24 +1,36 @@
 import '../observability/bootstrap.ts';
 import { Annotation, END, START, StateGraph } from '@langchain/langgraph';
 import { z } from 'zod';
-import type { Query } from '../../domain/reading.ts';
+import { interviewAnswer } from '../../domain/interview.ts';
+import type { Evidence, Query, RetrievalPlan } from '../../domain/reading.ts';
 import type { AssistantMessage } from '../../types.ts';
+import { answerWithCitations, missingEvidenceNotice } from '../chains/cited-answer.ts';
 import { complete, type AnswerRequest } from '../chains/answer.ts';
 import { traceData } from '../observability/runtime.ts';
 import { prepareDesktop, preparePortable, type Prepared } from './context.ts';
 import type { DiscussionRun } from './ports.ts';
 import { routeQuestion, type Route } from './routing.ts';
 import { citationRepair, insufficient, missingGroups, rewrite, supplement } from './supplement.ts';
+import { prepareWebAnswer, answerWithWebEvidence } from './public-web.ts';
+import { forLocalAnswer, prepareRecall } from './discussion-recall.ts';
+import { interpretQuestion } from './intent-policy.ts';
 import { executeTools } from './tools.ts';
+import { answerWithCompanions, fixedReply } from './companions.ts';
 
 const state = Annotation.Root({
   question: Annotation<string>(),
+  planning: Annotation<boolean>(),
+  reviewing: Annotation<boolean>(),
+  recallOnly: Annotation<boolean>(),
+  retrievalPlan: Annotation<RetrievalPlan>(),
+  webIntent: Annotation<DiscussionRun['webIntent']>(),
   policy: Annotation<Route>(),
   prepared: Annotation<Prepared>(),
+  webEvidence: Annotation<Evidence[]>(),
   response: Annotation<AssistantMessage>(),
   draft: Annotation<string>(),
   queries: Annotation<Query[]>(),
-  followup: Annotation<AnswerRequest | null>(),
+  followup: Annotation<(AnswerRequest & { missingNotice?: string }) | null>(),
   phase: Annotation<'after_retrieval' | 'citation_gap' | 'after_supplement'>(),
   decision: Annotation<'tools' | 'rewrite' | 'repair' | 'finalize'>(),
 });
@@ -33,7 +45,9 @@ function node<Name extends string>(
     name,
     async (input: State, config: { context?: z.infer<typeof context> }) => {
       if (!config.context) throw new Error('缺少本轮讨论上下文。');
-      const { run } = config.context;
+      const run = input.retrievalPlan
+        ? { ...config.context.run, retrievalPlan: input.retrievalPlan, webIntent: input.webIntent }
+        : config.context.run;
       run.signal.throwIfAborted();
       return run.tracing.stage('reading.graph', { node: name }, async () => {
         const update = await work(input, run);
@@ -54,9 +68,20 @@ function node<Name extends string>(
   ] as const;
 }
 
+function afterLocalContext({ policy }: State) {
+  return policy.kind !== 'clarification' && policy.webQuery ? 'web_search' : 'answer';
+}
+
 // Compile once. Acyclic edges cap each tool pass, rewrite and repair at one.
 // Runtime ports never enter the graph's serializable channels or the renderer.
 const graph = new StateGraph(state, { context })
+  .addNode(...node('interpret', (_, run) => interpretQuestion(run)))
+  .addNode(
+    ...node('recall', async (_, run) => ({
+      prepared: prepareRecall(run),
+      retrievalPlan: { scope: 'projects' as const, discussion: 'explore' as const, queries: [] },
+    })),
+  )
   .addNode(
     ...node('route', async ({ question }, run) => {
       if (!question.trim() || question !== run.turn.question) throw new Error('讨论问题无效。');
@@ -66,7 +91,7 @@ const graph = new StateGraph(state, { context })
   .addNode(
     ...node('clarification', ({ policy }, run) => {
       if (policy.kind !== 'clarification') throw new Error('澄清路径无效。');
-      run.turn.reply = policy.reply;
+      fixedReply(run, policy.reply);
       return {};
     }),
   )
@@ -78,7 +103,66 @@ const graph = new StateGraph(state, { context })
     }),
   )
   .addNode(
+    ...node('web_search', async ({ policy, prepared }, run) => {
+      const { request, evidence } = await prepareWebAnswer(run, policy, prepared);
+      if (run.companions && !request) fixedReply(run, run.turn.reply);
+      return { webEvidence: evidence, followup: request ?? null };
+    }),
+  )
+  .addNode(
+    ...node('web_answer', async ({ followup, webEvidence }, run) => {
+      if (!followup) throw new Error('缺少联网回答上下文。');
+      if (run.companions)
+        return {
+          response: await answerWithCompanions(run, {
+            request: followup,
+            evidence: webEvidence,
+            web: true,
+            missingNotice: followup.missingNotice,
+          }),
+        };
+      return { response: await answerWithWebEvidence(run, followup, webEvidence) };
+    }),
+  )
+  .addNode(
     ...node('answer', async ({ prepared }, run) => {
+      if (prepared.aspectEvidence || run.companions) {
+        // One local request for existing questions can quote the ranked originals directly.
+        // Never regenerate them or present the reader's selection as a retrieved question.
+        if (prepared.aspectEvidence?.length === 1 && run.retrievalPlan) {
+          const [aspect] = prepared.aspectEvidence;
+          const originals = interviewAnswer(
+            run.retrievalPlan.localQuestion ?? run.turn.question,
+            run.turn.sources.filter((source) => aspect.sources.includes(source.number)),
+          );
+          if (originals) {
+            run.signal.throwIfAborted();
+            fixedReply(run, originals);
+            await run.publish();
+            return { draft: '' };
+          }
+        }
+        const missingNotice = missingEvidenceNotice(prepared.aspectEvidence ?? [], run.turn.question);
+        if (run.companions) {
+          const { local, evidence } = forLocalAnswer(run);
+          return {
+            response: await answerWithCompanions(local, {
+              request: prepared.request,
+              evidence,
+              missingNotice,
+            }),
+            draft: '',
+          };
+        }
+        const response = await answerWithCitations(
+          run,
+          prepared.request,
+          run.turn.sources,
+          'answer',
+          missingNotice,
+        );
+        return { response, draft: '' };
+      }
       const response = await complete(run, 'answer', prepared.request);
       const draft =
         prepared.request.mode === 'buffer'
@@ -134,12 +218,28 @@ const graph = new StateGraph(state, { context })
       return {};
     }),
   )
-  .addEdge(START, 'route')
-  .addConditionalEdges('route', (s) => s.policy.kind, ['clarification', 'portable', 'desktop'])
+  .addConditionalEdges(START, (s) => (s.reviewing ? 'recall' : s.planning ? 'interpret' : 'route'), [
+    'recall',
+    'interpret',
+    'route',
+  ])
+  .addConditionalEdges('interpret', (s) => (s.recallOnly ? 'recall' : 'route'), ['recall', 'route'])
+  .addEdge('recall', 'answer')
+  .addConditionalEdges('route', (s) => s.policy.kind, {
+    clarification: 'clarification',
+    portable: 'portable',
+    desktop: 'desktop',
+    web_only: 'web_search',
+  })
   .addEdge('clarification', END)
-  .addEdge('portable', 'answer')
-  .addEdge('desktop', 'answer')
-  .addEdge('answer', 'assess')
+  .addConditionalEdges('portable', afterLocalContext, ['web_search', 'answer'])
+  .addConditionalEdges('desktop', afterLocalContext, ['web_search', 'answer'])
+  .addConditionalEdges('web_search', (s) => (s.followup ? 'web_answer' : 'finalize'), [
+    'web_answer',
+    'finalize',
+  ])
+  .addEdge('web_answer', 'finalize')
+  .addConditionalEdges('answer', (s) => (s.retrievalPlan ? 'finalize' : 'assess'), ['finalize', 'assess'])
   .addConditionalEdges('assess', (s) => s.decision, ['tools', 'rewrite', 'repair', 'finalize'])
   .addEdge('tools', 'grounded_answer')
   .addEdge('repair', 'grounded_answer')
@@ -156,9 +256,14 @@ export async function runDiscussion(run: DiscussionRun) {
   // Cancellation is checked at every transition and propagated to IO. Let a pending
   // atomic publish settle before the application writes the terminal state.
   const result = await graph.invoke(
-    { question: run.turn.question },
+    {
+      question: run.turn.question,
+      planning: Boolean(run.planIntent),
+      reviewing: Boolean(run.companions?.reflection && run.recall?.explicit),
+      recallOnly: Boolean(run.recall?.explicit),
+    },
     { context: { run }, recursionLimit: 12 },
   );
   run.signal.throwIfAborted();
-  return result.policy.kind === 'clarification' ? null : result.response;
+  return result.response ?? null;
 }

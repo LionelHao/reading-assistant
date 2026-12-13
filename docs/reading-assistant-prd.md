@@ -1,5 +1,7 @@
 # 阅读助理首版 PRD
 
+> 本文保留首版需求和验收基线。当前产品方向与后续讨论统一维护在[产品思考](../PRODUCT.md)。
+
 产品负责人及首位用户为 Lionel。首版在 Lionel 的 Mac 上按单用户桌面应用验收。需求基线为 2026-12-06。
 
 [首版宏伟蓝图](./reading-assistant-blueprint.html)

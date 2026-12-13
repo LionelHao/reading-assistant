@@ -66,15 +66,30 @@ export function factCheckScope(question: string): Verification {
 
 /** 将当前资料和有来源的片段提供给模型，原文始终作为有界的数据字段。 */
 export function serializeEvidence(sources: Evidence[], limit = 850) {
-  return sources.map(({ number, title, text, page, path, locator, sectionPath }) => ({
-    number,
-    title,
-    text: text.slice(0, limit),
-    page,
-    path,
-    locator,
-    sectionPath,
-  }));
+  return sources.map(
+    ({
+      number,
+      title,
+      text,
+      page,
+      path,
+      locator,
+      sectionPath,
+      kind,
+      interviewQuestion,
+      publishedAt,
+      retrievedAt,
+    }) => ({
+      ...(kind === 'web' && { kind, publishedAt, retrievedAt }),
+      number,
+      title,
+      text: text.slice(0, kind === 'project' && interviewQuestion ? 4000 : limit),
+      page,
+      path,
+      locator,
+      sectionPath,
+    }),
+  );
 }
 
 /** 匹配 PDF 的兼容字符及段落中的排版空白。 */
@@ -105,6 +120,7 @@ export function addSources(turn: Turn, results: Source[]) {
         source.page === result.page &&
         source.text === result.text &&
         source.url === result.url &&
+        source.contentHash === result.contentHash &&
         source.sourceStart === result.sourceStart &&
         source.path === result.path &&
         source.locator === result.locator,

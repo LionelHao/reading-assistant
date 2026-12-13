@@ -2,8 +2,10 @@ import '../observability/bootstrap.ts';
 import { BaseRetriever } from '@langchain/core/retrievers';
 import { Document, type DocumentInterface } from '@langchain/core/documents';
 import { RunnableLambda } from '@langchain/core/runnables';
-import type { Group, Query, Shelf, Source } from '../../domain/reading.ts';
+import type { Group, Query, Scope, Shelf, Source } from '../../domain/reading.ts';
 import { searchDiscussionBook } from '../../domain/books.ts';
+import { allowedNote, hasNotes } from '../../domain/companion-context.ts';
+import { automaticSources } from '../graphs/intent-policy.ts';
 import type { DiscussionRun, PortableRequest } from '../graphs/ports.ts';
 import { traceData } from '../observability/runtime.ts';
 
@@ -68,26 +70,36 @@ async function retrieve(
   scope: string,
   query: string,
   search: (question: string) => Promise<Source[]>,
+  hybrid = false,
 ) {
   const { signal, tracing } = run;
   signal.throwIfAborted();
-  return tracing.stage('reading.retrieval', { scope }, async (span) => {
-    traceData(() => ({ inputs: { query } }));
-    const docs = await new ReadingRetriever(search).invoke(query, { signal, runName: scope });
-    signal.throwIfAborted();
-    span?.setAttribute('candidateCount', docs.length);
-    const hits = docs.map(fromDocument);
-    traceDocuments(hits);
-    return hits;
-  });
-}
-
-export function currentDocument(run: DiscussionRun) {
-  return retrieve(run, 'current_document', run.turn.question, (query) =>
-    run.shelf.search(query, { only: run.item.id, limit: 2, signal: run.signal, semantic: false }),
+  return tracing.stage(
+    'reading.retrieval',
+    { scope, ...(hybrid && { engine: 'hybrid', phase: 'initial' }) },
+    async (span) => {
+      traceData(() => ({ inputs: { query } }));
+      const docs = await new ReadingRetriever(search).invoke(query, { signal, runName: scope });
+      signal.throwIfAborted();
+      span?.setAttribute('candidateCount', docs.length);
+      const hits = docs.map(fromDocument);
+      traceDocuments(hits);
+      return hits;
+    },
   );
 }
-export function namedBook(run: DiscussionRun, book: DiscussionRun['item'], previous?: string) {
+
+export function currentDocument(run: DiscussionRun, question = run.turn.question) {
+  return retrieve(run, 'current_document', question, (query) =>
+    run.shelf.search(query, { only: run.item.id, limit: 2, signal: run.signal }),
+  );
+}
+export function namedBook(
+  run: DiscussionRun,
+  book: DiscussionRun['item'],
+  previous?: string,
+  question = run.turn.question,
+) {
   // The domain resolves follow-ups and may issue a second, distinct table-of-contents query.
   const shelf: Shelf = {
     search: (query, options) => retrieve(run, 'named_book', query, (q) => run.shelf.search(q, options)),
@@ -97,8 +109,47 @@ export function namedBook(run: DiscussionRun, book: DiscussionRun['item'], previ
       ),
     bookHeadings: (id, query) => run.shelf.bookHeadings(id, query),
   };
-  return searchDiscussionBook(shelf, book, run.turn.question, previous, run.signal);
+  return searchDiscussionBook(shelf, book, question, previous, run.signal);
 }
+export function shelfEvidence(
+  run: DiscussionRun,
+  documents: string[] | undefined,
+  excludeOrigin: boolean,
+  question = run.turn.question,
+) {
+  const sources = automaticSources(run);
+  if (sources?.shelf === false)
+    documents = sources.current && (!documents || documents.includes(run.item.id)) ? [run.item.id] : [];
+  if (sources?.current === false) excludeOrigin = true;
+  const allowed = documents ? new Set(documents) : undefined;
+  if (excludeOrigin) allowed?.delete(run.item.id);
+  return retrieve(
+    run,
+    excludeOrigin ? 'other' : 'shelf',
+    question,
+    async (query) => {
+      if ((allowed && !allowed.size) || (!allowed && run.portable?.allowsDocument)) return [];
+      const hits = await run.shelf.search(query, {
+        ...(allowed && { allowedDocuments: [...allowed] }),
+        ...(excludeOrigin && { exclude: run.item.id }),
+        perDocumentLimit: 3,
+        distinctPages: true,
+        limit: 7,
+        signal: run.signal,
+      });
+      // Apply the same guard at the projection boundary, even for a misbehaving adapter.
+      return hits.filter(
+        (hit) =>
+          hit.kind === 'library' &&
+          hit.document !== undefined &&
+          (!allowed || allowed.has(hit.document)) &&
+          (!excludeOrigin || hit.document !== run.item.id),
+      );
+    },
+    true,
+  );
+}
+
 export function otherBooks(run: DiscussionRun, query: string) {
   return retrieve(run, 'shelf', query, (q) =>
     run.shelf.search(q, { exclude: run.item.id, limit: 4, signal: run.signal }),
@@ -108,11 +159,27 @@ export function otherBooks(run: DiscussionRun, query: string) {
 export function projectNotes(run: DiscussionRun, query: string, project?: string, overview?: boolean) {
   const { signal, tracing, projects, turn } = run;
   signal.throwIfAborted();
+  const sources = automaticSources(run);
+  if (sources && !hasNotes(sources)) return Promise.resolve({ hits: [], note: undefined });
   return tracing.stage('reading.retrieval', { scope: 'projects', phase: 'tool' }, async (span) => {
     traceData(() => ({ inputs: { query, project, overview } }));
     const retrieve = RunnableLambda.from(async (q: string) => {
-      const result = await projects.search(q, project, overview, signal, turn.question);
-      return { hits: result.hits.map(toDocument), note: result.note };
+      const result = await projects.search(
+        q,
+        project,
+        overview,
+        signal,
+        run.retrievalPlan?.localQuestion ?? turn.question,
+        sources,
+      );
+      // An explicit vault search may span work folders. Neither a per-turn transcript
+      // nor a second copy of an approved discussion grants cross-session consent.
+      const hits = result.hits.filter((hit) => {
+        if (sources && !allowedNote(hit, sources)) return false;
+        if (!run.companions) return true;
+        return !/^(?:20-Areas\/阅读\/书籍\/[^/]+|10-Projects\/[^/]+)\/讨论\//u.test(hit.path ?? '');
+      });
+      return { hits: hits.map(toDocument), note: result.note };
     });
     const result = await retrieve.invoke(query, { signal, runName: 'project_notes' });
     signal.throwIfAborted();
@@ -179,10 +246,12 @@ function groupedRetrieval(
 }
 
 export function bookOverview(run: DiscussionRun) {
-  const { chapterStudy, item, body, useChapterNotes, tracing, turn } = run;
+  const { chapterStudy, item, useChapterNotes, tracing, turn } = run;
   if (!chapterStudy) return undefined;
   return tracing.stage('reading.retrieval', { scope: 'current_book', phase: 'initial' }, async (span) => {
     traceData(() => ({ inputs: { query: turn.question, overview: true } }));
+    const body = (await run.loadBody?.()) ?? run.body;
+    run.signal.throwIfAborted();
     const chapters = chapterStudy.overview(item.id, body.pages ?? [], useChapterNotes);
     span?.setAttributes({
       chapterCount: chapters.length,
@@ -227,32 +296,67 @@ export function bookHeadings(run: DiscussionRun) {
   });
 }
 
-export function portableContext(run: DiscussionRun, scope: string, includeHistory: boolean) {
+export function portableContext(run: DiscussionRun, scope: Scope, includeHistory: boolean) {
   const { portable, signal, tracing, turn, item, anchor, history } = run;
   if (!portable) throw new Error('缺少跨端检索组件。');
   signal.throwIfAborted();
   return tracing.stage('reading.retrieval', { scope, engine: 'portable' }, async (span) => {
-    traceData(() => ({ inputs: { query: turn.question } }));
+    const queries = run.retrievalPlan?.queries.map(({ aspect, localQuery }) => ({ aspect, localQuery }));
+    traceData(() => ({ inputs: { query: queries?.map((q) => q.localQuery).join('\n') ?? turn.question } }));
     const retrieve = RunnableLambda.from((input: PortableRequest) => portable.prepare(input, signal));
     const context = await retrieve.invoke(
       {
         question: turn.question,
         document: item.id,
-        title: item.title,
-        anchor,
+        title: queries && scope === 'projects' ? '' : item.title,
+        anchor:
+          queries && scope === 'projects'
+            ? { text: '', page: null }
+            : scope === 'selection'
+              ? {
+                  scope: anchor.scope,
+                  text: anchor.text,
+                  page: anchor.page,
+                  start: anchor.start,
+                  end: anchor.end,
+                  sourceStart: anchor.sourceStart,
+                  pilotCitation: anchor.pilotCitation,
+                }
+              : anchor,
+        ...(queries && { retrieval: { scope, queries } }),
         history: includeHistory ? history.filter((t) => t.state === 'complete') : [],
       },
       { signal, runName: 'portable' },
     );
     signal.throwIfAborted();
-    const counts = {
-      shelfMatches: context.sources.filter((s) => s.kind === 'library').length,
-      projectMatches: context.sources.filter((s) => s.kind === 'project').length,
-    };
-    span?.setAttributes({ ...counts, candidateCount: context.sources.length });
+    const countSources = (matches: Source[]) => ({
+      shelfMatches:
+        scope === 'selection' || scope === 'projects'
+          ? null
+          : matches.filter((s) => s.kind === 'library').length,
+      projectMatches:
+        scope === 'projects' || scope === 'all' ? matches.filter((s) => s.kind === 'project').length : null,
+      ...(scope === 'current' && { shelfScope: 'current' as const }),
+    });
+    const counts = countSources(context.sources);
+    span?.setAttributes({
+      candidateCount: context.sources.length,
+      ...(counts.shelfMatches !== null && { shelfMatches: counts.shelfMatches }),
+      ...(counts.projectMatches !== null && { projectMatches: counts.projectMatches }),
+    });
     traceDocuments(context.sources);
     turn.sources = context.sources;
-    turn.lookups = [{ query: turn.question, ...counts }];
-    return context.messages;
+    turn.lookups =
+      context.aspectEvidence && queries
+        ? context.aspectEvidence.map((group, i) => {
+            const numbers = new Set(group.sources);
+            const matches = context.sources.filter((s) => numbers.has(s.number));
+            return {
+              query: queries[i].localQuery,
+              ...countSources(matches),
+            };
+          })
+        : [{ query: turn.question, ...counts }];
+    return context;
   });
 }

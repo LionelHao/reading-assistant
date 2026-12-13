@@ -9,7 +9,10 @@ os.environ["HF_HUB_OFFLINE"] = "1"
 os.environ["HF_HUB_DISABLE_TELEMETRY"] = "1"
 os.environ["TOKENIZERS_PARALLELISM"] = "false"
 
-MODEL = Path(__file__).resolve().parents[1] / ".reading-rag" / "reranker" / "model"
+# The installed app and development checkout share the same local model beside its venv.
+MODEL = Path(sys.prefix).parent / "model" if Path(sys.prefix).name == ".venv" else (
+    Path(__file__).resolve().parents[1] / ".reading-rag" / "reranker" / "model"
+)
 BATCH_SIZE = 4
 
 

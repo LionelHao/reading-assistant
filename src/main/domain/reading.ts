@@ -1,7 +1,24 @@
+import type { CompanionSpeech, CompanionSuggestion } from './companions.ts';
+
 /** Stable, serializable reading data. Neither provider messages nor native handles belong here. */
 export type Scope = 'selection' | 'current' | 'other' | 'shelf' | 'projects' | 'all';
 export type Limit = Exclude<Scope, 'other' | 'all'> | null;
 export type Verification = 'document' | 'shelf' | 'projects' | 'all' | null;
+export interface RetrievalPlan {
+  discussion?: 'reflect' | 'explore';
+  /** Host-derived local instruction. The persisted turn keeps the original question. */
+  localQuestion?: string;
+  scope: Scope;
+  queries: { aspect: string; localQuery: string; webQuery?: string }[];
+  clarification?: string;
+}
+export interface RetrievalBounds {
+  scope: Scope;
+  locked: boolean;
+  allowWeb: boolean;
+  onlyWeb: boolean;
+  omitHistory: boolean;
+}
 export interface Book {
   id: string;
   title: string;
@@ -21,7 +38,7 @@ export interface Anchor {
   pilotCitation?: boolean;
 }
 export interface Source {
-  kind: 'library' | 'project';
+  kind: 'library' | 'project' | 'web';
   document?: string;
   title: string;
   text: string;
@@ -32,11 +49,15 @@ export interface Source {
   sourceEnd?: number;
   path?: string;
   url?: string;
+  retrievedAt?: string;
+  publishedAt?: string;
+  contentHash?: string;
   locator?: string;
   sectionPath?: string;
   pilotCitation?: boolean;
   sourcePrefix?: string;
   sourceSuffix?: string;
+  interviewQuestion?: boolean;
 }
 export type Evidence = Source & { number: number };
 export interface Query {
@@ -62,6 +83,8 @@ export interface Chapter {
   sources: Source[];
 }
 export interface PastTurn {
+  speeches?: CompanionSpeech[];
+  action?: 'invite' | 'web' | 'recall';
   state: string;
   question: string;
   reply: string;
@@ -69,11 +92,15 @@ export interface PastTurn {
   focusDocuments?: string[];
 }
 export interface Turn extends PastTurn {
+  suggestion?: CompanionSuggestion;
   bookLookups?: Lookup[];
+  lookupVersion?: 2;
   lookups?: {
     query: string;
     shelfMatches: number | null;
     projectMatches: number | null;
+    projectUnavailable?: boolean;
+    shelfScope?: 'current';
     subjectMatches?: number;
   }[];
   searchNote?: string;
@@ -87,7 +114,16 @@ export interface Turn extends PastTurn {
 export interface Shelf {
   search(
     query: string,
-    options: { only?: string; exclude?: string; limit: number; signal: AbortSignal; semantic?: boolean },
+    options: {
+      only?: string;
+      exclude?: string;
+      allowedDocuments?: string[];
+      perDocumentLimit?: number;
+      distinctPages?: boolean;
+      limit: number;
+      signal: AbortSignal;
+      semantic?: boolean;
+    },
   ): Promise<Source[]>;
   searchBook(
     document: string,

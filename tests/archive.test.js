@@ -308,6 +308,8 @@ test('删除会话撤销旧任务，暂停上传时仍能重试知识库删除',
 
   // A new worker sees the saved deletion even though the local discussion is gone and uploads are paused.
   sync = createArchiveSync(options);
+  assert.equal(sync.isDiscussionDeleted(session.id), true);
+  assert.equal(sync.isDiscussionDeleted(neighbor.id), false);
   offline = false;
   sync.retry(jobId);
   await sync.run();

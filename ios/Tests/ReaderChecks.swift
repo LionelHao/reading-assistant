@@ -233,7 +233,12 @@ import JavaScriptCore
             precondition(context.sources.count == 1 && context.sources[0].text == passage.quote)
         }
         let article = first.downloads.first { $0.book.kind == "web" }!
-        let source = first.events.first { $0.document == article.book.id }!.turn.sources[0]
+        let articleReferences = first.events.first { $0.document == article.book.id }!.turn.sources
+        let source = articleReferences[0]
+        let online = articleReferences.first { $0.kind == "web" }!
+        precondition(online.number == 4 && online.document == nil && online.sourceStart == 5 &&
+            online.title == "示例观测站" && online.url == "https://example.org/observation" &&
+            online.text == "公开观测站示例摘录。")
         let webPassage = ShelfFiles.locate(source,local:article.id,pdf:false)!
         let body = try ArticleSnapshot.read(article.id)
         let meta = try ArticleSnapshot.metadata(article.id)
@@ -247,8 +252,8 @@ import JavaScriptCore
         let event = CloudEvent(version:1,document:text.book.id,session:key,author:"iphone",anchor:ref,turn:data,passage:nil)
         let locals = [own] + first.downloads.map { ShelfFiles.Local(id:$0.id,pdf:$0.book.pdf) }
         let webKey = UUID().uuidString.lowercased()
-        let webTurn = CloudTurn(id:webKey,question:"来自手机的文章讨论",reply:"文章回答 [1]",state:"complete",
-            createdAt:data.createdAt,sources:[source])
+        let webTurn = CloudTurn(id:webKey,question:"来自手机的文章讨论",reply:"文章回答 [1]，公开观测来源 [4]。",state:"complete",
+            createdAt:data.createdAt,sources:[source,online])
         let webEvent = CloudEvent(version:1,document:article.book.id,session:webKey,author:"iphone",anchor:source,turn:webTurn,passage:webPassage)
         let second = try ShelfFiles.exchange(folder:folder,locals:locals,outgoing:[text.id:[event],onlyPhone:[event],article.id:[webEvent]],
             known:Set(first.events.map { $0.turn.id } + [key,webKey]),excluded:[],projectFile:projects)

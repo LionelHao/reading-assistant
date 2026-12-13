@@ -2,6 +2,7 @@ import { addSources, normalized, recordBookLookups, serializeEvidence } from '..
 import { bookSearchTool, parseToolArguments, searchTool } from '../../tools.ts';
 import type { AssistantMessage, Message, ToolCall } from '../../types.ts';
 import { traceData, traceStep } from '../observability/runtime.ts';
+import { rankCollection } from '../rag/collection-ranking.ts';
 import { otherBooks, projectNotes, searchBook, traceLocation } from '../retrievers/reading.ts';
 import { withEvidence, type AnswerRequest } from '../chains/answer.ts';
 import type { Prepared } from './context.ts';
@@ -33,7 +34,7 @@ async function externalEvidence(run: DiscussionRun, route: DesktopRoute, call: T
       : projectNotes(run, args.query, args.project, args.overview),
     scope === 'projects' ? [] : otherBooks(run, args.query),
   ]);
-  const candidates = [...shelf, ...projects.hits];
+  const candidates = rankCollection(shelf, projects.hits);
   const subjects = (args.subjects || []).map((subject) => normalized(subject).toLowerCase()).filter(Boolean);
   const attributes = (args.claimTerms || [])
     .map((term) => normalized(term).toLowerCase())
@@ -52,6 +53,7 @@ async function externalEvidence(run: DiscussionRun, route: DesktopRoute, call: T
     query: args.query,
     shelfMatches: scope === 'projects' ? null : shelf.length,
     projectMatches: scope === 'shelf' || projects.note ? null : projects.hits.length,
+    ...(projects.note && { projectUnavailable: true }),
     ...(verification && { subjectMatches: results.length }),
   });
   const notes = [];

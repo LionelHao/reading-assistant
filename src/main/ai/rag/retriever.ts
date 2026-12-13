@@ -3,6 +3,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import { BaseRetriever } from '@langchain/core/retrievers';
 import { z } from 'zod';
 import { localEmbeddings } from './embeddings.ts';
+import { cosine, fuseLists, fuseRanks, rankVectors, type Scored } from './hybrid.ts';
 import type { ChunkMetadata, RagChunk } from './split.ts';
 import { readVector, tokens, type VectorModel } from './store.ts';
 
@@ -17,17 +18,6 @@ type Options = {
 };
 const rowSchema = z.object({ id: z.string(), model: z.string().nullable(), vector: z.string().nullable() });
 const querySchema = z.string().max(1000).trim().min(1);
-
-// 各路只比较名次。FTS5 的 BM25 与余弦分数没有共同量纲。
-function fuse(lists: string[][], depth: number, limit: number) {
-  const scores = new Map<string, number>();
-  for (const list of lists)
-    list.slice(0, depth).forEach((id, index) => scores.set(id, (scores.get(id) ?? 0) + 1 / (60 + index + 1)));
-  return [...scores]
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, limit)
-    .map(([id]) => id);
-}
 
 // 每个问法共享同一受限检索端口。跨问法按片段 ID 融合，保留第一次出现的原始 Document。
 export class MultiQueryRetriever extends BaseRetriever<ChunkMetadata> {
@@ -58,16 +48,18 @@ export class MultiQueryRetriever extends BaseRetriever<ChunkMetadata> {
       this.signal.throwIfAborted();
       const hits = await this.retrieve(query);
       this.signal.throwIfAborted();
-      const ids = new Set<string>();
+      const ids: string[] = [];
       for (const hit of hits.slice(0, 30)) {
         const { id } = hit;
         if (typeof id !== 'string' || !id.trim()) throw new Error('多问检索结果缺少片段 ID。');
         if (!docs.has(id)) docs.set(id, hit);
-        ids.add(id);
+        ids.push(id);
       }
-      ranks.push([...ids]);
+      ranks.push(ids);
     }
-    return fuse(ranks, 30, 30).flatMap((id) => docs.get(id) ?? []);
+    return fuseLists(ranks, 60)
+      .slice(0, 30)
+      .flatMap(({ id }) => docs.get(id) ?? []);
   }
 }
 
@@ -109,24 +101,25 @@ export class ProjectRetriever extends BaseRetriever<ChunkMetadata> {
     if (rows.length !== docs.size || rows.some((r) => !docs.has(r.id)))
       throw new Error('资料已变动，请先重新运行 index。');
 
-    const ranks: string[][] = [];
+    let lexical: Scored<string>[] = [];
+    let dense: Scored<string>[] = [];
     const words = [...new Set(tokens(question))].slice(0, 64);
     if (mode !== 'vector' && words.length) {
       // 连续汉字只索引相邻字对，纯单字查询在已授权的原文中匹配。
       if (words.every((word) => /^\p{Script=Han}$/u.test(word))) {
-        ranks.push(
-          scoped.flatMap(({ id, pageContent }) =>
-            id && words.some((word) => pageContent.includes(word)) ? [id] : [],
-          ),
-        );
+        lexical = scoped
+          .flatMap(({ id, pageContent }) =>
+            id && words.some((word) => pageContent.includes(word)) ? [{ id, score: 1 }] : [],
+          )
+          .slice(0, depth);
       } else {
         const query = words.map((word) => '"' + word + '"').join(' OR ');
         const matches = this.db
           .prepare(
-            'SELECT id FROM terms WHERE terms MATCH ? AND (? IS NULL OR source=?) ORDER BY rank,rowid LIMIT ?',
+            'SELECT id,rank FROM terms WHERE terms MATCH ? AND (? IS NULL OR source=?) ORDER BY rank,rowid LIMIT ?',
           )
           .all(query, source ?? null, source ?? null, depth);
-        ranks.push(matches.map((row) => z.string().parse(row.id)));
+        lexical = matches.map((row) => ({ id: z.string().parse(row.id), score: z.number().parse(row.rank) }));
       }
     }
     if (mode !== 'keyword') {
@@ -137,17 +130,8 @@ export class ProjectRetriever extends BaseRetriever<ChunkMetadata> {
         // HyDE 的假设文档仅作向量输入。词项来自原问，所有返回值仍取自限定范围内的切片。
         const query = await model.embedQuery(denseText ?? question);
         signal?.throwIfAborted();
-        const hits = rows.map((row) => {
-          const vector = readVector(row.vector);
-          const score = vector.reduce((sum, x, i) => sum + x * query[i], 0);
-          return { id: row.id, score };
-        });
-        ranks.push(
-          hits
-            .filter((hit) => hit.score >= 0.45)
-            .sort((a, b) => b.score - a.score)
-            .map((hit) => hit.id),
-        );
+        const hits = rows.map((row) => ({ id: row.id, score: cosine(readVector(row.vector), query) }));
+        dense = rankVectors(hits, 0.45, depth);
       } catch {
         signal?.throwIfAborted();
         if (mode === 'vector' || candidates || denseText !== undefined)
@@ -155,6 +139,8 @@ export class ProjectRetriever extends BaseRetriever<ChunkMetadata> {
         onFallback?.('向量不可用或模型版本不一致，本次仅用关键词检索。');
       }
     }
-    return fuse(ranks, depth, candidates ? 30 : 5).flatMap((id) => docs.get(id) ?? []);
+    return fuseRanks(lexical, dense, 60)
+      .slice(0, candidates ? 30 : 5)
+      .flatMap(({ id }) => docs.get(id) ?? []);
   }
 }

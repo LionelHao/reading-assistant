@@ -28,6 +28,7 @@ const approval = z.object({
     .array(
       z.object({
         id: identifier,
+        action: z.enum(['invite', 'web', 'recall']).optional(),
         question: z.string(),
         reply: z.string(),
         sources: z.array(
@@ -53,7 +54,12 @@ function authorizedInput(snapshot: unknown) {
   }
   return JSON.stringify({
     anchor,
-    turns: turns.map(({ question, reply, sources }) => ({ question, reply, evidence: sources })),
+    turns: turns.map(({ question, reply, sources, action }) => ({
+      question,
+      reply,
+      evidence: sources,
+      action,
+    })),
   });
 }
 

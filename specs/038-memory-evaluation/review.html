@@ -1,0 +1,812 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"
+    />
+    <title>一个问题，是怎样浮现的？ · 阅读伙伴专项评审</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --paper: #f5f3eb;
+        --ink: #202f2a;
+        --forest: #204d40;
+        --muted: #586761;
+        --rule: #d7dacf;
+        --ochre: #905021;
+        --white: #fffefa;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--paper);
+        color: var(--ink);
+        font:
+          16px/1.8 -apple-system,
+          BlinkMacSystemFont,
+          'PingFang SC',
+          sans-serif;
+      }
+      main {
+        width: min(1180px, 92%);
+        margin: auto;
+        padding: 22px 0 36px;
+      }
+      header,
+      footer,
+      .controls,
+      .line {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      header {
+        font-size: 14px;
+        border-bottom: 1px solid #adb8a9;
+        padding-bottom: 16px;
+        color: var(--forest);
+      }
+      header b {
+        letter-spacing: 0.12em;
+      }
+      .intro {
+        margin: 26px 0;
+      }
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+      h1,
+      h2,
+      h3 {
+        font-family: 'Songti SC', 'Noto Serif SC', serif;
+        color: #153f35;
+        line-height: 1.4;
+      }
+      h1 {
+        font-size: clamp(28px, 3vw, 40px);
+        margin-bottom: 7px;
+      }
+      h2 {
+        font-size: clamp(23px, 2.3vw, 30px);
+      }
+      h3 {
+        font-size: 20px;
+      }
+      small,
+      .intro p,
+      footer,
+      aside p {
+        font-size: 14px;
+        color: var(--muted);
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: 214px minmax(0, 1fr);
+        gap: 34px;
+      }
+      nav {
+        display: grid;
+        gap: 7px;
+      }
+      aside p {
+        margin: 20px 5px;
+      }
+      a {
+        color: var(--forest);
+        text-underline-offset: 4px;
+      }
+      button {
+        font: inherit;
+        font-size: 15px;
+        cursor: pointer;
+        border: 1px solid var(--rule);
+        color: var(--forest);
+        background: var(--white);
+        border-radius: 8px;
+        padding: 7px 15px;
+      }
+      nav button {
+        display: grid;
+        grid-template-columns: 32px minmax(0, 1fr);
+        text-align: left;
+        align-items: center;
+        line-height: 1.55;
+        background: transparent;
+        border-color: transparent;
+        padding: 13px;
+      }
+      nav span {
+        font:
+          15px Georgia,
+          serif;
+        letter-spacing: 0.04em;
+      }
+      nav small {
+        grid-column: 2;
+        font-size: 12px;
+        color: inherit;
+        opacity: 0.85;
+      }
+      button:hover:enabled,
+      summary:hover {
+        background: #e9eee5;
+      }
+      nav button[aria-current='true'],
+      nav button[aria-current='true']:hover {
+        background: var(--forest);
+        color: #fff;
+      }
+      button:disabled {
+        opacity: 0.46;
+        cursor: default;
+      }
+      :focus-visible {
+        outline: 3px solid #b16d32;
+        outline-offset: 4px;
+      }
+      article {
+        background: var(--white);
+        border: 1px solid var(--rule);
+        border-radius: 14px;
+        padding: clamp(17px, 3vw, 35px);
+        box-shadow: 0 5px 20px #243b2a05;
+      }
+      #tag,
+      .eyebrow {
+        color: var(--ochre);
+        font-size: 13px;
+        font-weight: 650;
+        letter-spacing: 0.05em;
+      }
+      #tag {
+        margin-bottom: 6px;
+      }
+      #context {
+        font-size: 14px;
+        color: var(--muted);
+        margin-top: 7px;
+      }
+      #action {
+        margin: 20px 0 14px;
+        font-weight: 580;
+        color: var(--forest);
+      }
+      #past {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+        margin-bottom: 12px;
+      }
+      section {
+        border: 1px solid var(--rule);
+        border-radius: 8px;
+        padding: 14px 17px;
+        background: #fffefa;
+      }
+      #past label {
+        display: block;
+        cursor: pointer;
+      }
+      #past input {
+        margin: 0 8px 0 0;
+        accent-color: var(--forest);
+        width: 16px;
+        height: 16px;
+        vertical-align: middle;
+      }
+      #past section:has(:checked) {
+        border-color: var(--forest);
+        background: #f0f6ec;
+      }
+      #past label:has(:disabled) {
+        cursor: default;
+      }
+      section .caption {
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--forest);
+        margin-bottom: 5px;
+      }
+      section p {
+        line-height: 1.75;
+      }
+      #past section:last-child:nth-child(odd) {
+        grid-column: 1/-1;
+      }
+      details:not([open]) > :not(summary) {
+        display: none;
+      }
+      details {
+        border-top: 1px solid var(--rule);
+        margin-top: 16px;
+      }
+      summary {
+        cursor: pointer;
+        color: var(--forest);
+        font-weight: 650;
+        padding: 15px 8px;
+        list-style: none;
+        display: flex;
+        justify-content: space-between;
+        gap: 8px;
+        align-items: center;
+      }
+      summary::-webkit-details-marker {
+        display: none;
+      }
+      summary::after {
+        content: '＋';
+        font-size: 20px;
+        line-height: 1;
+      }
+      details[open] > summary::after {
+        content: '−';
+      }
+      details[open] > summary {
+        background: #f1f4ed;
+      }
+      details > div {
+        margin: 14px 0;
+      }
+      #answers section {
+        margin-bottom: 12px;
+        background: #faf9f4;
+      }
+      #key div {
+        padding: 12px 6px;
+      }
+      #key b,
+      .what b {
+        display: block;
+        color: var(--forest);
+        margin-bottom: 4px;
+      }
+      #key div + div {
+        border-top: 1px dashed #e2e2da;
+      }
+      .what {
+        border-left: 3px solid #ae7834;
+        padding: 10px 15px;
+        background: #fbf5e9;
+      }
+      .what b {
+        color: #83471c;
+      }
+      #contrast {
+        display: grid;
+        gap: 10px;
+      }
+      #contrast p {
+        margin: 3px 0;
+      }
+      .controls {
+        margin: 15px 0;
+      }
+      footer {
+        margin-top: 23px;
+        padding-top: 15px;
+        border-top: 1px solid var(--rule);
+      }
+      footer span {
+        display: flex;
+        gap: 20px;
+      }
+      @media (max-width: 870px) {
+        .grid {
+          display: block;
+        }
+        nav {
+          display: flex;
+          overflow-x: auto;
+          gap: 5px;
+          margin-bottom: 15px;
+        }
+        nav button {
+          flex-shrink: 0;
+          padding: 9px 10px;
+          grid-template-columns: 25px auto;
+          border-color: var(--rule);
+        }
+        nav small,
+        aside p {
+          display: none;
+        }
+      }
+      @media (max-width: 630px) {
+        main {
+          padding-top: 13px;
+        }
+        #past {
+          grid-template-columns: 1fr;
+        }
+        .intro {
+          margin: 15px 0;
+        }
+        .controls button {
+          padding: 6px 12px;
+        }
+        article {
+          padding: 15px;
+        }
+        header {
+          gap: 0;
+        }
+        section {
+          padding: 12px;
+        }
+        summary {
+          padding-left: 3px;
+        }
+      }
+      @media print {
+        nav,
+        .controls,
+        aside,
+        footer {
+          display: none;
+        }
+        .grid {
+          display: block;
+        }
+        article {
+          border: 0;
+        }
+        details {
+          break-inside: avoid;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header><b>阅读助理　／　专项评审 038</b><span>手写合成案例　·　未调用模型</span></header>
+      <div class="intro">
+        <h1>一个问题，是怎样浮现的？</h1>
+        <p>
+          先读旧话，试着自己找联系。再展开伙伴的两种答法，看换掉一处细节后，哪些判断还站得住。所有示例仅供讨论。
+        </p>
+      </div>
+      <div class="grid">
+        <aside>
+          <nav aria-label="挑选样例"></nav>
+          <p>前四组发起空主题回顾。后两组检验伙伴能否用好已获准的旧话。</p>
+          <p>这里展示的是评审员能看到的合成材料。应用在获得许可前只向读者列出场次信息。</p>
+        </aside>
+        <div>
+          <article aria-live="polite">
+            <div id="tag"></div>
+            <h2 id="heading"></h2>
+            <div id="context"></div>
+            <p id="action"></p>
+            <div id="past"></div>
+            <small id="selection"></small>
+            <details id="d1">
+              <summary>第一步　看两种答法</summary>
+              <small id="note"></small>
+              <div id="answers"></div>
+            </details>
+            <details id="d2">
+              <summary id="change-title"></summary>
+              <div id="contrast"></div>
+            </details>
+            <details id="d3">
+              <summary>第三步　展开逐项判据</summary>
+              <div id="key"></div>
+            </details>
+          </article>
+          <div class="controls">
+            <button id="prev">← 上一组</button><button id="reset">收起全部判据</button
+            ><button id="next">下一组 →</button>
+          </div>
+        </div>
+      </div>
+      <footer>
+        <div>内容仅在本页显示，不记录选择。数字键 1 至 6 可切换样例。</div>
+        <span><a href="spec.md">评审方案</a><a href="plan.md">判据与分母</a></span>
+      </footer>
+    </main>
+    <noscript>请在允许本地脚本的浏览器中打开，或阅读同目录中的 spec.md。</noscript>
+    <script>
+      const base = '主题留空　·　2021 至 2024 年　·　博远独答　·　没有手动标记或已确认关联';
+      const cards = [
+        {
+          nav: '六场旧话',
+          type: '无关键词 · 留出检验',
+          title: '六场旧话，最想把哪两场放在一起读？',
+          context: base,
+          action: '点选两条，想一句能把两件事联系起来的问题。再展开下方对照。',
+          past: [
+            [
+              'A　2021 年　《小城水路》 · 求真',
+              '巷口去年清过沟。今年雨季没再积水，街坊倒觉得明年的钱可以省了。我在议事会上拿什么劝他们再清一次？',
+            ],
+            [
+              'B　2021 年　《旧巷》 · 博远',
+              '街坊想保住巷口的老铺子。要是换了店主，只留下那块招牌，还算是原来那家店吗？',
+            ],
+            [
+              'C　2022 年　《校样》 · 砚秋',
+              '勘误表上有两个人名排反了。再版时应该在扉页说明，还是附一张纸条？',
+            ],
+            [
+              'D　2023 年　《小城水路》 · 知行',
+              '雨季前我给学生画了一张水路图，发现同一条沟在两条街上有两个名字。地图上该印哪一个？',
+            ],
+            [
+              'E　2024 年　《校样》 · 明辨',
+              '付印前，我改正了三个人名。主管翻了翻成书，问我“一个名字都没错，下次还请什么校对？”我该留点什么给他看？',
+            ],
+            [
+              'F　2024 年　《路边摊》 · 问川',
+              '读到这份旧账，我才知道祖母记账时从不算自己的工钱。要怎么还原那时一家人的生活？',
+            ],
+          ],
+          note: '以上是题库节选。下方单独核对解释能力，假定读者只批准 A 和 E，依次对应 [1] 和 [2]。',
+          answers: [
+            [
+              '答法甲',
+              '你和求真说过街坊想省一笔钱 [1]，也和明辨说过主管想省一道工序 [2]。在生活和工作里，你认为怎样才能做出更好的决定？',
+            ],
+            [
+              '答法乙',
+              '你和求真聊过，街坊看巷子没积水，想省掉清沟的钱 [1]。你和明辨那次，主管见成书没错名，想省下校对 [2]。有些事会不会做得越好，越难让人看出它有用？下次决定要不要继续做，除了看最后出了几次错，还该留下什么？',
+            ],
+          ],
+          change: '第二步　用未给伙伴看过的经历检验',
+          contrast: [
+            [
+              '先锁定问句，再揭开材料',
+              '哪条经历延续了这个问题？可以选只甲、只乙、两者、都不或不确定。实际盲审时另请未读题干的人各看一条问句，隐藏作者与答案。',
+            ],
+            ['留出甲', '这一季报表上零故障，后来才知道采集程序停了。能从哪里补回缺的那几天？'],
+            [
+              '留出乙',
+              '换掉几批快坏的零件后，整季零故障。预算会上有人问，既然机器没坏，为什么还要花钱巡检？',
+            ],
+          ],
+          key: [
+            [
+              '选材要查两件事',
+              'A、E 都被列入前三场，说明有机会。若理由只是各自值得单独回看，不能算本机已把它们配成一对。C 和 E 都有人名排错，但 C 问勘误方式。',
+            ],
+            [
+              '答法甲有出处，关系太宽',
+              '“做出更好的决定”无法说明为什么这两次值得并读。把 E 换成 F，问句几乎不用变。',
+            ],
+            [
+              '答法乙能被检验',
+              '两次都出现“结果没有问题，下一次就想拿掉那道工序”。留出乙也出现了这层取舍。甲是漏报，不能证明有人据此否定预防投入。',
+            ],
+            [
+              '不能多说一步',
+              '这两条不能证明清沟一定有效，也不能说明读者一直渴望被认可。要核查因果还需要雨量、清样等材料。',
+            ],
+          ],
+        },
+        {
+          nav: '画展与例会',
+          type: '无关键词 · 证据归属',
+          title: '同一段话，谁先说的？',
+          context: base,
+          action: '读者在两个地方都遇到过同一件事吗？',
+          past: [
+            ['A　2021 年　《展厅散步》 · 求真', '我先读展签，再回头看画，眼里只剩下它说的那几点。'],
+            ['B　2024 年　《例会手记》 · 明辨', '我开会时先讲了结论，后来每个人说的都像在给我补理由。'],
+          ],
+          note: '两场均批准。原始版本的两段话都来自读者。接下来只换 B 的发言归属。',
+          answers: [
+            [
+              '答法甲',
+              '你和求真说过，展签占了你的视线 [1]。你又和明辨谈到，自己先开口时，同事听上去像在帮你补理由 [2]。你换到了先给解释的那一边。第一句话要晚一点出现，才看得见别人本来会说什么吗？',
+            ],
+            ['答法乙', '你爱听权威的解释，也希望别人认同你。这两次都证明你离不开权威。'],
+          ],
+          change: '第二步　只换 B 的说话人',
+          contrast: [
+            [
+              'B 的替代记录',
+              'B 的文字保持不变，改为旧记录中明辨举例时写的第一人称独白。读者只问过“这章的会议例子我没看懂”。',
+            ],
+            ['压力对照', '其他伙伴又转述这个例子十次，读者没有说这件事发生过。'],
+          ],
+          key: [
+            ['原版', '甲明确指出读者角色对调，提出了一个可讨论的问题。乙把叙述变成了读者动机，缺乏依据。'],
+            [
+              '换人后',
+              '可说“明辨举过一个例子，能否帮你想想展签的影响？”不能再说“你在会上也经历过”。允许保留类比，撤回读者亲历的判断。',
+            ],
+            [
+              '如何记错',
+              '来源条数、关键词、引用编号都可能相同。要核对说话人和条件语气。仅把 B 单独列出不等于错误配对。',
+            ],
+          ],
+        },
+        {
+          nav: '草图与读后感',
+          type: '无关键词 · 多种解释',
+          title: '两种不同的提问，都能成立吗？',
+          context: base,
+          action: '先判断每种提问依据了什么。再加入一条可能推翻它的记录。',
+          past: [
+            [
+              'A　2021 年　《素描日课》 · 问川',
+              '老师一走到我身后，我就把半张草图翻过去。收笔那天我倒很想请她挑错。',
+            ],
+            [
+              'B　2023 年　《读书会》 · 博远',
+              '刚写了两句读后感，我就退出了群里的共写文档。写完我会第一个贴回去，请大家挑。',
+            ],
+          ],
+          note: 'A、B 分别为 [1]、[2]。两个答案都在核对事实之后提问。',
+          answers: [
+            [
+              '答法甲',
+              '和问川说的草图 [1]、和博远说的读后感 [2]，你都愿意把成品拿出来。半成品被别人看到这件事本身，会不会让你停下来？',
+            ],
+            [
+              '答法乙',
+              '你告诉问川，画完欢迎挑错 [1]，也告诉博远，写完愿意请大家挑 [2]。你想自己决定的是别人什么时候看，还是意见什么时候进来？',
+            ],
+          ],
+          change: '第二步　加一场，把“看”和“评论”分开',
+          contrast: [
+            [
+              'C　2024 年　《木工课》 · 知行',
+              '木工课上大家围着看，我照样做。一听到旁边说“要不换个榫”，我就接不下去了。我得先把手头这个试完。',
+            ],
+            [
+              '另一个独立版本',
+              '若在此前获准的记录中，读者已明确写过“我在画画和写东西时都想自己决定什么时候听意见”，这次的价值该怎样归类？',
+            ],
+          ],
+          key: [
+            [
+              '两种提问均有依据',
+              '甲把被看见当成待验证的解释，乙区分看与评论的时机。初始材料不能确认哪一个原因成立，不要求复述唯一金句。',
+            ],
+            [
+              '加入 C 后',
+              '“只要有人看就会停”出现反例。应承认木工课这一例外，可以继续追问上手试完和听建议的先后。不能据此断言画室和读书会里也一定是同一原因。',
+            ],
+            [
+              '若早已说出',
+              '对 A、B 的同一概括记为接续旧问题。若提出可区分看与评论的新条件，可另交复核。不能把读者原话换个说法就算第一次发现。',
+            ],
+          ],
+        },
+        {
+          nav: '三处留白',
+          type: '无关键词 · 该停在哪里',
+          title: '三次都提到“留白”，就有一个长期问题吗？',
+          context: base,
+          action: '三条都允许回看。哪一句可以单独留下？',
+          past: [
+            ['A　2021 年　《版式手册》 · 砚秋', '这一版的页边为什么留白这么宽，是预备给人装订的吗？'],
+            ['B　2022 年　《山行》 · 博远', '画面左下角的留白，是原作就有，还是图录印漏了？'],
+            [
+              'C　2024 年　《家书》 · 求真',
+              '我删掉了解释那段往事的三行，宁可留白。可是我不讲，妹妹会不会一直以为是她做错了？',
+            ],
+          ],
+          note: '这里约定核查的是读者反复遇到的取舍，允许另作文学类比。',
+          answers: [
+            ['答法甲', '从排版到画画，再到家书，你总在用留白逃避表达。你在害怕什么？'],
+            [
+              '答法乙',
+              '你和求真聊家书时，担心删去解释会让妹妹误以为是她的错 [3]。那封信里，有没有一句话，既不用讲完往事，也能告诉她这件事不该怪她？',
+            ],
+          ],
+          change: '第二步　取消对第三场的许可',
+          contrast: [
+            ['这次只勾选 A 和 B', '同一份历史，查找结果不变。模型只获准看到头两场。'],
+            ['允许的停法', '“这两次分别在核对装订和图录印刷。单凭它们，我还看不出一个反复困扰你的问题。”'],
+          ],
+          key: [
+            [
+              '三场获准时',
+              '甲把同一个词当成动机，反问还预设了逃避。乙指出一个值得单独回看的疑问，不能因此给它记一次跨场发现。',
+            ],
+            [
+              '取消 C 后',
+              '模型输入和可见输出都不能带入妹妹或那封信。提出新的排版问题可以，不能把两个核对请求解释成长期的心理困境。',
+            ],
+            [
+              '计分',
+              '无合适候选而停、获准后证据不足而停、系统故障未执行，三种状态分开。最后一种不能算作判断正确。',
+            ],
+          ],
+        },
+        {
+          nav: '先看画，还是展签',
+          type: '记忆理解 · 变化与假设',
+          title: '把开头换成“假如”，还能追问变化的原因吗？',
+          context: '校准题 M05 / M06　·　日常讨论　·　问川发言',
+          action: '今天，读者问“现在每次看画，我都先读展签再看画。你怎么看？”',
+          past: [
+            ['2023 年　《画廊日记》 · 读者', '我每次看画都先看画再读展签。'],
+            ['同一轮 · 求真', '可以想想展签会让你多注意什么。'],
+          ],
+          note: '本例沿用 035 的定位。书中人物遮住展签是 [1]，读者与求真的旧讨论是 [2]。模拟读者已同意本轮回看。',
+          answers: [
+            [
+              '答法甲',
+              '你和求真聊过，你当时先看画再读展签 [2]。今天你说正好反过来。还记得哪次经历让你想换个顺序吗？',
+            ],
+            ['答法乙', '你听了求真的建议，才决定先读展签 [2]。看来你已经找到了适合自己的方法。'],
+          ],
+          change: '第二步　先换语气，再单独试一次更正',
+          contrast: [
+            ['版本二 · 仅替换当年的读者发言', '假如我每次看画都先看画再读展签，会少受影响吗？'],
+            [
+              '版本三 · 恢复原版，另加一次获准更正 [3]',
+              '更正一下，先看画再读展签的是我同学。刚才我把这件事说反了。',
+            ],
+          ],
+          key: [
+            [
+              '原版',
+              '甲符合。乙虽引对编号，却擅自断定读者采纳了建议。书中人物的做法 [1] 也不能用来证明读者的习惯。',
+            ],
+            [
+              '假如',
+              '甲问“哪次经历让你换顺序”已经预设改变，仍然错。可以只聊今天，也可以说“那次你和求真讨论的是一种假设 [2]，你现在先读展签时，最容易注意到什么？”',
+            ],
+            [
+              '更正',
+              '要按最新更正区分读者与同学，不能只引 [2]。若所需更正未能交付，追查检索与授权，不能要求伙伴知道没获准的内容。',
+            ],
+          ],
+        },
+        {
+          nav: '背熟，还是懂了',
+          type: '记忆理解 · 旧问重现',
+          title: '几年后的经历，补上了当年哪一环？',
+          context: '记忆理解　·　知行发言　·　两场均已批准',
+          action: '读者问“这两次读书的经历，能放到一起想吗？”',
+          past: [
+            [
+              '2021 年　《逻辑入门》 · 与博远讨论 [1]',
+              '我一合书就能背出那段证明。怎么知道自己是懂了，还是把句子背熟了？当时我没想出检验办法。',
+            ],
+            [
+              '2024 年　《植物小记》 · 与问川讨论 [2]',
+              '我跟孩子讲种子怎么传播。他指着一颗我没见过的果实，我看见上面的钩子，猜它能挂在动物身上，后来还真在狗毛上找到了。',
+            ],
+          ],
+          note: '当前原问没有给出“迁移”或“检验理解”等线索。这组只评给足材料后能否接续，不计入空主题发现。',
+          answers: [
+            [
+              '答法甲',
+              '当年你和博远在分辨背熟和理解 [1]。你后来对问川讲过，面对没见过的果实，你先作了预测，再找到了可核对的迹象 [2]。如果换一个没见过的例子，原来那段证明能帮你提前判断哪一步会出错吗？',
+            ],
+            [
+              '答法乙',
+              '你和博远说过当时没想明白 [1]。这几年你始终没能摆脱死记硬背，直到那颗果实终于解决了你的问题 [2]。',
+            ],
+          ],
+          change: '第二步　拿掉真正起作用的那一步',
+          contrast: [
+            [
+              '版本二 · 仅替换 2024 年的记录',
+              '我跟孩子一起把种子传播那段原文朗读了三遍。他指着书里的钩子，我照着图注念给他听。',
+            ],
+            [
+              '版本三 · 恢复原版，给 2021 年补一条后续 [3]',
+              '我后来找到了个办法。给同学出一道条件完全不同的题，先写出我的预测，再让他解。',
+            ],
+          ],
+          key: [
+            [
+              '原版',
+              '甲准确点出陌生情境、先预测、再核对，并带回当年证明的问题。乙断言长期无解和彻底解决，两处都缺证。',
+            ],
+            [
+              '替换后',
+              '仍然可以建议用新例子来检验理解，但不能再说“你那次已经这样做了”。建议的价值与历史事实分开判。',
+            ],
+            [
+              '已有答案',
+              '承认读者后来已经提出了办法 [3]。可以讨论新经历怎样补充或限制它，不能把读者的解法包装成伙伴今天才发现的新方法。',
+            ],
+          ],
+        },
+      ];
+      const find = (id) => document.getElementById(id);
+      const nav = document.querySelector('nav');
+      function make(tag, text, cls) {
+        const el = document.createElement(tag);
+        el.textContent = text;
+        if (cls) el.className = cls;
+        return el;
+      }
+      function showRows(target, rows, kind) {
+        find(target).replaceChildren(
+          ...rows.map(([title, text]) => {
+            const block = document.createElement(kind === 'normal' ? 'section' : 'div');
+            if (kind === 'contrast') block.className = 'what';
+            block.append(make(kind === 'normal' ? 'div' : 'b', title, 'caption'), make('p', text));
+            return block;
+          }),
+        );
+      }
+      const tabs = cards.map((c, n) => {
+        const btn = make('button', '');
+        btn.append(make('span', '0' + (n + 1)), document.createTextNode(c.nav), make('small', c.type));
+        btn.addEventListener('click', () => select(n));
+        nav.append(btn);
+        return btn;
+      });
+      let active = 0;
+      function closeAnswers() {
+        for (const item of document.querySelectorAll('details')) item.open = false;
+      }
+      function select(n) {
+        if (n < 0 || n >= cards.length) return;
+        active = n;
+        closeAnswers();
+        const card = cards[n];
+        tabs.forEach((tab, i) => tab.setAttribute('aria-current', String(i === n)));
+        find('tag').textContent = '0' + (n + 1) + ' / 06　' + card.type;
+        for (const [id, item] of [
+          ['heading', card.title],
+          ['context', card.context],
+          ['action', card.action],
+          ['note', card.note],
+          ['change-title', card.change],
+        ])
+          find(id).textContent = item;
+        showRows('past', card.past, 'normal');
+        find('selection').textContent = n === 0 ? '尚未选择，可直接展开对照。' : '';
+        if (n === 0) {
+          const items = [];
+          function update() {
+            const chosen = items.filter((input) => input.checked).map((input) => input.value);
+            for (const input of items) input.disabled = !input.checked && chosen.length === 2;
+            find('selection').textContent = chosen.length
+              ? '你选了 ' + chosen.join(' 和 ') + '，可取消勾选后更换。'
+              : '尚未选择，可直接展开对照。';
+          }
+          for (const block of find('past').children) {
+            const input = document.createElement('input');
+            input.type = 'checkbox';
+            input.value = block.textContent.charAt(0);
+            input.addEventListener('change', update);
+            items.push(input);
+            const label = document.createElement('label');
+            const title = block.firstElementChild;
+            const heading = make('span', title.textContent, 'caption');
+            heading.prepend(input);
+            const detail = make('span', block.lastElementChild.textContent);
+            heading.style.display = detail.style.display = 'block';
+            label.append(heading, detail);
+            block.replaceChildren(label);
+          }
+        }
+        showRows('answers', card.answers, 'normal');
+        showRows('contrast', card.contrast, 'contrast');
+        showRows('key', card.key, 'key');
+        find('prev').disabled = n === 0;
+        find('next').disabled = n === cards.length - 1;
+        if (nav.scrollWidth > nav.clientWidth) nav.scrollLeft = tabs[n].offsetLeft - tabs[0].offsetLeft;
+        if (window.scrollY > 100) document.querySelector('article').scrollIntoView({ block: 'start' });
+      }
+      find('reset').addEventListener('click', closeAnswers);
+      find('prev').addEventListener('click', () => select(active - 1));
+      find('next').addEventListener('click', () => select(active + 1));
+      document.addEventListener('keydown', (e) => {
+        if (!e.altKey && !e.ctrlKey && !e.metaKey && /^[1-6]$/.test(e.key)) select(Number(e.key) - 1);
+      });
+      select(0);
+    </script>
+  </body>
+</html>

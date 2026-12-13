@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import electron from 'electron';
+import { writeEpub } from './fixtures/epub.js';
 
 const project = fileURLToPath(new URL('../', import.meta.url));
 const temporary = tmpdir();
@@ -44,6 +45,9 @@ try {
     JSON.stringify({ ...pkg, main: 'scripts/check-electron-main.js' }),
   );
   await writeFile(join(root, 'fixture.txt'), '晨光透过树叶。\n\n不可传给模型的相邻段落。');
+  await writeEpub(join(root, 'fixture.epub'), {
+    'OPS/b.xhtml': `<html><body>${'<p>风吹过树梢。</p>'.repeat(40)}<h2>黄昏</h2><p>云雀归巢。</p></body></html>`,
+  });
   const child = spawn(
     electron,
     [
@@ -79,6 +83,7 @@ try {
         READING_CHECK_TRACE: fullTrace ? 'full' : 'off',
         DEEPSEEK_BASE_URL: 'https://model.invalid/v1',
         DEEPSEEK_API_KEY: 'local-fixture-only',
+        DEEPSEEK_SEARCH_API_KEY: 'fixture-search-only',
         DEEPSEEK_MODEL: 'offline-test',
       },
     },

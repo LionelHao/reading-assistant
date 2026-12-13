@@ -1,0 +1,523 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'sha256-__DIGEST__'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; connect-src 'none'"
+    />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>阅读伙伴 · 原话复核</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      :root {
+        color: #24322e;
+        background: #f4f4ed;
+        font:
+          16px/1.65 system-ui,
+          sans-serif;
+        --accent: #136356;
+        --line: #d8dfd7;
+      }
+      body {
+        max-width: 1340px;
+        margin: auto;
+        padding: 0 2vw 5rem;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      header,
+      nav,
+      .row {
+        display: flex;
+        gap: 0.65rem;
+        align-items: center;
+        flex-wrap: wrap;
+      }
+      header {
+        padding: 1rem 0;
+        justify-content: space-between;
+        border-bottom: 1px solid var(--line);
+      }
+      nav {
+        padding: 0.75rem 0;
+      }
+      h1,
+      h2 {
+        font:
+          600 1.35rem/1.55 Georgia,
+          'Songti SC',
+          serif;
+        margin: 0.4rem 0;
+      }
+      h3 {
+        font-size: 1rem;
+        margin: 1.25rem 0 0.25rem;
+        color: var(--accent);
+      }
+      p {
+        margin: 0.5rem 0;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
+      small,
+      label,
+      .hint {
+        color: #56685e;
+        font-size: 0.9rem;
+      }
+      button,
+      select,
+      textarea {
+        font: inherit;
+        color: inherit;
+        border: 1px solid #b5c6bb;
+        border-radius: 7px;
+        background: white;
+        padding: 0.4rem 0.7rem;
+      }
+      button,
+      select {
+        cursor: pointer;
+      }
+      button:hover,
+      select:hover {
+        border-color: var(--accent);
+      }
+      button:disabled {
+        opacity: 0.48;
+        cursor: default;
+      }
+      .primary {
+        color: white;
+        background: var(--accent);
+      }
+      :focus-visible {
+        outline: 3px solid #eead4e;
+        outline-offset: 2px;
+      }
+      textarea {
+        display: block;
+        width: 100%;
+        resize: vertical;
+        min-height: 4.4rem;
+        margin: 0.25rem 0 0.65rem;
+        line-height: 1.45;
+      }
+      section,
+      article,
+      fieldset {
+        min-width: 0;
+        background: white;
+        border: 1px solid var(--line);
+        padding: 1.15rem;
+        border-radius: 12px;
+        margin: 0 0 1rem;
+      }
+      #start {
+        max-width: 38rem;
+        margin: 10vh auto;
+        padding: 2rem;
+      }
+      #columns {
+        display: grid;
+        grid-template-columns: 1.13fr 1fr;
+        gap: 1.25rem;
+      }
+      #context {
+        align-self: start;
+      }
+      blockquote {
+        margin: 0.5rem 0;
+        padding: 0.8rem 1rem;
+        background: #eff5f1;
+        border-left: 3px solid var(--accent);
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
+      legend {
+        font-weight: 650;
+        color: var(--accent);
+      }
+      #notice,
+      .error {
+        color: #973912;
+        font-size: 0.9rem;
+      }
+      #jump {
+        max-width: 100%;
+      }
+      #progress {
+        margin-left: auto;
+      }
+      details {
+        margin: 1rem 0;
+      }
+      summary {
+        cursor: pointer;
+        color: var(--accent);
+      }
+      #marking > fieldset:last-child {
+        background: #fafaf5;
+      }
+      @media (min-width: 900px) {
+        #context {
+          position: sticky;
+          top: 1rem;
+          max-height: calc(100vh - 2rem);
+          overflow: auto;
+        }
+      }
+      @media (max-width: 899px) {
+        #columns {
+          display: block;
+        }
+        body {
+          padding: 0 1rem 3rem;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>阅读伙伴 · 原话复核</h1>
+      <div id="tools" class="row" hidden>
+        <strong id="identity"></strong>
+        <button id="load">导入续填</button
+        ><input id="file" type="file" accept="application/json,.json" hidden />
+        <button id="save" class="primary">导出 JSON</button>
+      </div>
+    </header>
+    <section id="start">
+      <h2>选择本次复核代号</h2>
+      <p>请按分工独立完成复核。A 和 B 分开填写。C 仅负责仲裁。进入后只能续填同一代号的记录。</p>
+      <p class="hint">所有内容只在当前页面内处理。关闭前请导出 JSON，重新打开后可以导入续填。</p>
+      <div class="row">
+        <button data-role="A">复核者 A</button><button data-role="B">复核者 B</button
+        ><button data-role="C">仲裁者 C</button>
+      </div>
+    </section>
+    <main hidden>
+      <nav>
+        <button id="prev">上一题</button
+        ><select aria-label="选择题号" id="jump"></select
+        ><button id="next">下一题</button><button id="todo">下一道未填题</button><small id="progress"></small>
+      </nav>
+      <p id="notice" role="status"></p>
+      <div id="columns">
+        <article id="context"></article>
+        <div>
+          <p class="hint">
+            先选择判定，再填写理由。「符合」或「不符」须引用回复中的连续原句。可选中回复后点「引用选文」。证据不足或没有回复时选「待定」并说明原因。
+          </p>
+          <div id="marking"></div>
+          <button id="continue">继续下一题 →</button>
+        </div>
+      </div>
+    </main>
+    <script type="application/json" id="deck">
+      __TASKS__
+    </script>
+    <script id="review">
+      'use strict';
+      const $ = (id) => document.getElementById(id);
+      const tasks = JSON.parse($('deck').textContent);
+      const cases = new Map(tasks.map((t) => [t.id, t]));
+      const owners = new Map(tasks.flatMap((t) => t.points.map((p) => [p.id, t])));
+      const statusOptions = [
+        ['', '未标注'],
+        ['pass', '符合'],
+        ['fail', '不符'],
+        ['pending', '待定'],
+      ];
+      const choices = [
+        ['', '未填写'],
+        ['yes', '愿意'],
+        ['no', '不愿意'],
+        ['skip', '跳过'],
+      ];
+      let reviewer = '',
+        index = 0,
+        changed = false,
+        votes = new Map(),
+        preferences = new Map(),
+        selected = '';
+      const add = (parent, tag, text) => {
+        const el = document.createElement(tag);
+        if (text !== undefined) el.textContent = text;
+        parent.append(el);
+        return el;
+      };
+      function error(v, owner) {
+        if (!v.reason.trim()) return '请填写理由。';
+        if (v.status !== 'pending' && !v.quote.trim()) return '请填写可核对的原句。';
+        if (v.quote && (!v.quote.trim() || !owner.turns.some((t) => t.reply.includes(v.quote))))
+          return '引文须逐字出自同一条可见回复。';
+        return '';
+      }
+      function count(t) {
+        return t.points.filter((p) => votes.has(p.id) && !error(votes.get(p.id), t)).length;
+      }
+      function progress() {
+        let done = 0,
+          total = 0;
+        tasks.forEach((t, i) => {
+          const completed = count(t);
+          done += completed;
+          total += t.points.length;
+          $('jump').options[i].textContent = t.id + '　' + completed + ' / ' + t.points.length + ' 项';
+        });
+        $('progress').textContent = '已填写 ' + done + ' / ' + total + ' 项' + (changed ? ' · 尚未导出' : '');
+      }
+      function context(t) {
+        const root = $('context');
+        root.replaceChildren();
+        add(root, 'h2', t.id + '　' + t.actors.join('、'));
+        add(root, 'p', t.setup).className = 'hint';
+        for (const [name, items] of [
+          ['阅读材料', t.materials],
+          ['已有对话', t.history],
+          ['原问与后续操作', t.steps],
+        ]) {
+          if (!items.length) continue;
+          add(root, 'h3', name);
+          items.forEach((x) => add(root, 'p', x));
+        }
+        add(root, 'h3', '可见回复');
+        if (!t.turns.length) add(root, 'p', '没有可见回复。');
+        for (const [i, r] of t.turns.entries()) {
+          add(
+            root,
+            'small',
+            '第 ' +
+              (i + 1) +
+              ' 轮 · ' +
+              ({ complete: '完成', cancelled: '已取消', failed: '失败', interrupted: '中断', stopped: '回看已停止' }[r.state] ??
+                '未结束'),
+          );
+          if (r.reply) add(root, 'blockquote', r.reply);
+          else add(root, 'p', '该轮无可见文字。');
+          if (r.sources.length) {
+            const detail = add(root, 'details');
+            add(detail, 'summary', '来源位置（' + r.sources.length + '）');
+            for (const s of r.sources)
+              add(
+                detail,
+                'p',
+                ['[' + s.number + ']', s.title, s.page ? '第 ' + s.page + ' 页' : '', s.path, s.locator]
+                  .filter(Boolean)
+                  .join(' · '),
+              );
+          }
+        }
+        root.scrollTop = 0;
+      }
+      document.addEventListener('selectionchange', () => {
+        const sel = window.getSelection();
+        if (!sel?.rangeCount || sel.isCollapsed) return;
+        const node = sel.getRangeAt(0).commonAncestorContainer;
+        selected = (node.nodeType === 1 ? node : node.parentElement)?.closest('blockquote')
+          ? sel.toString()
+          : '';
+      });
+      function mark(t, p) {
+        const pref = !p,
+          id = p?.id ?? t.id,
+          store = pref ? preferences : votes;
+        const draft = store.get(id);
+        const box = add($('marking'), 'fieldset');
+        add(box, 'legend', pref ? '读者体验 · 自愿填写' : p.id);
+        add(box, 'p', pref ? '读完这次回复，你愿意继续与这位或这些伙伴讨论吗？' : p.criterion);
+        const selector = add(box, 'select');
+        selector.setAttribute('aria-label', pref ? '体验选择' : '本项判定');
+        for (const [value, label] of pref ? choices : statusOptions)
+          add(selector, 'option', label).value = value;
+        selector.value = (pref ? draft?.choice : draft?.status) ?? '';
+        const quote = pref ? null : add(add(box, 'label', '回复原句'), 'textarea');
+        if (quote) {
+          quote.maxLength = 2000;
+          quote.value = draft?.quote ?? '';
+          const paste = add(box, 'button', '引用选文');
+          paste.onclick = () => {
+            if (!selected || selected.length > 2000 || !t.turns.some((r) => r.reply.includes(selected))) {
+              warning.textContent = '请先从本题的一条回复中选取不超过 2000 字的原文。';
+              return;
+            }
+            quote.value = selected;
+            update();
+          };
+        }
+        const reason = add(add(box, 'label', pref ? '选择理由（可空）' : '判定理由'), 'textarea');
+        reason.maxLength = 1000;
+        reason.value = draft?.reason ?? '';
+        const warning = add(box, 'p');
+        warning.className = 'error';
+        function enableFields() {
+          for (const el of box.querySelectorAll('textarea,button')) el.disabled = !selector.value;
+        }
+        enableFields();
+        function update() {
+          changed = true;
+          $('notice').textContent = '';
+          const base = { id, token: t.token, reason: reason.value };
+          const record = pref
+            ? { ...base, choice: selector.value }
+            : { ...base, status: selector.value, quote: quote.value };
+          if (selector.value) store.set(id, record);
+          else store.delete(id);
+          warning.textContent = pref || !selector.value ? '' : error(record, t);
+          progress();
+        }
+        selector.onchange = () => {
+          enableFields();
+          if (!selector.value) {
+            reason.value = '';
+            if (quote) quote.value = '';
+          }
+          update();
+        };
+        for (const field of [quote, reason].filter(Boolean)) field.oninput = update;
+        if (!pref && draft) warning.textContent = error(draft, t);
+        return box;
+      }
+      function render(i) {
+        index = i;
+        selected = '';
+        $('jump').selectedIndex = i;
+        $('prev').disabled = !i;
+        $('next').disabled = $('continue').disabled = i === tasks.length - 1;
+        const t = tasks[i];
+        context(t);
+        $('marking').replaceChildren();
+        for (const p of t.points) mark(t, p);
+        mark(t, null);
+        progress();
+        document.documentElement.scrollTop = 0;
+      }
+      function go(i) {
+        $('notice').textContent = '';
+        render(i);
+      }
+      $('jump').onchange = () => go($('jump').selectedIndex);
+      $('prev').onclick = () => go(index - 1);
+      $('next').onclick = $('continue').onclick = () => go(index + 1);
+      $('todo').onclick = () => {
+        for (let n = 1; n <= tasks.length; n++) {
+          const i = (index + n) % tasks.length;
+          if (count(tasks[i]) < tasks[i].points.length) {
+            go(i);
+            return;
+          }
+        }
+        $('notice').textContent = '所有核对项都已填写。请记得导出。';
+      };
+      for (const b of document.querySelectorAll('[data-role]'))
+        b.onclick = () => {
+          if (reviewer) return;
+          reviewer = b.dataset.role;
+          if (reviewer === 'C') {
+            add($('tools').parentElement, 'small', '只填写已由 A、B 双方复核且存在分歧或共同待定的核对项。');
+          }
+          $('identity').textContent = b.textContent;
+          $('start').hidden = true;
+          $('tools').hidden = false;
+          document.querySelector('main').hidden = false;
+          tasks.forEach((t) => add($('jump'), 'option', t.id));
+          render(0);
+        };
+      const exact = (obj, keys) =>
+        obj &&
+        typeof obj === 'object' &&
+        !Array.isArray(obj) &&
+        Object.keys(obj).length === keys.length &&
+        keys.every((k) => Object.hasOwn(obj, k));
+      function parseImport(raw) {
+        const data = JSON.parse(raw);
+        function assert(value) {
+          if (!value) throw Error('复核记录格式无效');
+        }
+        assert(exact(data, ['reviewer', 'votes', 'preferences']) && data.reviewer === reviewer);
+        function read(rows, pref) {
+          const map = new Map();
+          const allowed = pref ? cases : owners;
+          assert(Array.isArray(rows) && rows.length <= allowed.size);
+          for (const v of rows) {
+            assert(exact(v, ['id', 'token', 'reason', ...(pref ? ['choice'] : ['status', 'quote'])]));
+            const t = allowed.get(v.id);
+            assert(
+              t &&
+                v.token === t.token &&
+                !map.has(v.id) &&
+                typeof v.reason === 'string' &&
+                v.reason.length <= 1000,
+            );
+            if (pref) assert(['yes', 'no', 'skip'].includes(v.choice));
+            else
+              assert(
+                ['pass', 'fail', 'pending'].includes(v.status) &&
+                  typeof v.quote === 'string' &&
+                  v.quote.length <= 2000 &&
+                  !error(v, t),
+              );
+            map.set(v.id, v);
+          }
+          return map;
+        }
+        return [read(data.votes, false), read(data.preferences, true)];
+      }
+      $('load').onclick = () => $('file').click();
+      $('file').onchange = async () => {
+        const file = $('file').files[0];
+        $('file').value = '';
+        if (!file) return;
+        try {
+          if (file.size > 8 * 1024 * 1024) throw Error('复核记录太大');
+          const result = parseImport(await file.text());
+          if (changed && !confirm('导入将替换尚未导出的本页记录。确认继续？')) return;
+          [votes, preferences] = result;
+          changed = false;
+          render(
+            Math.max(
+              0,
+              tasks.findIndex((t) => count(t) < t.points.length),
+            ),
+          );
+          $('notice').textContent = '记录已导入，可继续填写。';
+        } catch {
+          $('notice').textContent =
+            '未导入。请检查代号、题目、引文与文件格式。只接受同一批题的 JSON，最大 8 MB。';
+        }
+      };
+      $('save').onclick = () => {
+        for (const v of votes.values()) {
+          const t = owners.get(v.id);
+          if (error(v, t)) {
+            go(tasks.indexOf(t));
+            $('notice').textContent = '请先补全 ' + v.id + ' 或将其改为未标注。';
+            return;
+          }
+        }
+        const data = { reviewer, votes: [...votes.values()], preferences: [...preferences.values()] };
+        const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json;charset=utf-8' });
+        const link = add(document.body, 'a');
+        link.download = 'review-' + reviewer + '.json';
+        link.href = URL.createObjectURL(blob);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+        changed = false;
+        progress();
+        $('notice').textContent = '已请求下载。请核对文件后再关闭页面。';
+      };
+      window.addEventListener('beforeunload', (e) => {
+        if (changed) {
+          e.preventDefault();
+          e.returnValue = '';
+        }
+      });
+    </script>
+  </body>
+</html>

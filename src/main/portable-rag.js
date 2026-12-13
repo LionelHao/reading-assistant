@@ -34,16 +34,22 @@ export function createPortableRag(library, projects) {
     cachedProjects = { key, data };
     return data;
   }
+  // The shared catalogue bounds cross-document access before either ranker sees a passage.
+  function allowsDocument(origin, document) {
+    // A synced discussion must not carry a local EPUB excerpt, even before iCloud mounts.
+    if (library.isLocalOnly?.(document) && !library.isLocalOnly(origin)) return false;
+    return !catalog?.has(origin) || catalog.has(document);
+  }
   async function prepare(request, signal) {
     signal?.throwIfAborted();
-    const mode = ReadingRAG.scope(request.question);
+    const mode = request.retrieval?.scope ?? ReadingRAG.scope(request.question);
     const items = ['projects', 'selection'].includes(mode) ? [] : (await library.list()).items;
     const books = await Promise.all(
       items
         .filter(
           (item) =>
-            ['pdf', 'txt', 'web'].includes(item.kind) &&
-            (!catalog?.has(request.document) || catalog.has(item.id)) &&
+            ['pdf', 'txt', 'epub', 'web'].includes(item.kind) &&
+            allowsDocument(request.document, item.id) &&
             (mode !== 'current' || item.id === request.document) &&
             (mode !== 'other' || item.id !== request.document),
         )
@@ -60,6 +66,15 @@ export function createPortableRag(library, projects) {
   return {
     book,
     projectData,
+    allowsDocument,
+    archiveVersions(origin) {
+      return catalog?.has(origin) ? [...catalog].map((id) => id.slice(0, 12)) : undefined;
+    },
+    // Archives carry a short version. A restricted catalogue must resolve it
+    // to exactly one visible book before an archive-only exchange is eligible.
+    allowsArchivedVersion(origin, version) {
+      return !catalog?.has(origin) || [...catalog].filter((id) => id.startsWith(version)).length === 1;
+    },
     prepare,
     setCatalog(books) {
       catalog = new Set(books.map((book) => book.id));

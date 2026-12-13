@@ -2,6 +2,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { constants } from 'node:fs';
 import { copyFile, lstat, mkdir, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
+import { sourcesForTransfer } from './web-citation.js';
 
 const digest = /^[a-f0-9]{64}$/;
 const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
@@ -56,22 +57,30 @@ async function publishOriginal(dir, item, library, previous) {
 function phoneSources(turn, anchor, item) {
   if (!Array.isArray(turn.sources)) return [{ ...anchor, kind:'library', document:item.id, title:item.title, number:1 }];
   const seen = new Set();
-  for (const source of turn.sources) {
+  const sources = sourcesForTransfer(turn);
+  for (const source of sources) {
     const validTarget = source?.kind === 'library' ? digest.test(source.document) :
-      source?.kind === 'project' && typeof source.url === 'string' && source.url.startsWith('https://github.com/');
+      source?.kind === 'web' || (source?.kind === 'project' && typeof source.url === 'string' && source.url.startsWith('https://github.com/'));
     if (!validTarget || !Number.isSafeInteger(source.number) || source.number < 1 || seen.has(source.number) ||
         typeof source.text !== 'string' || !source.text || typeof source.title !== 'string') {
       throw new Error('讨论引用不完整。');
     }
     seen.add(source.number);
   }
-  return turn.sources;
+  return sources;
+}
+
+// v1 phones consume these fields. Diagnostics, search queries and candidates stay on the originating host.
+function cloudTurn(turn, sources) {
+  const { id, question, reply, state, createdAt, retryOf, truncated } = turn;
+  return { id, question, reply, state, createdAt, sources, ...(retryOf && { retryOf }), ...(truncated && { truncated }) };
 }
 
 // Only the Mac publishes the catalog. Phones publish turns for catalogued books.
 // A missing mount or incomplete download must never turn into an empty catalog.
 export function createCloudShelf(folder, library, store, onChange = () => {}, portable) {
   let pending;
+  let publishedArticles;
   const root = join(folder, 'books-v1');
   const excluded = join(root, 'excluded');
   const receipts = new Set();
@@ -110,7 +119,8 @@ export function createCloudShelf(folder, library, store, onChange = () => {}, po
             const name = turn.id + '.json';
             if (files.has(name) || files.has('.' + name + '.icloud')) continue;
             await writeJSON(join(dir, name), { version: 1, document: item.id, session: session.id,
-              author: turn.pilotAuthor === 'iphone' ? 'iphone' : 'mac', anchor: session.anchor, turn });
+              author: turn.pilotAuthor === 'iphone' ? 'iphone' : 'mac', anchor: session.anchor,
+              turn: cloudTurn(turn, Array.isArray(turn.sources) ? sourcesForTransfer(turn) : phoneSources(turn, session.anchor, item)) });
           }
         }
         for (const name of files) {
@@ -131,7 +141,7 @@ export function createCloudShelf(folder, library, store, onChange = () => {}, po
             if (!local.get(event.session)?.turns.some(t => t.id === id)) {
               // A deleted desktop discussion has a durable local receipt; cloud history is append-only.
               if (await store.wasRemoved(event.session)) continue;
-              const imported = { ...turn, pilotAuthor: 'iphone', sources: phoneSources(turn, anchor, item) };
+              const imported = { ...cloudTurn(turn, phoneSources(turn, anchor, item)), pilotAuthor: 'iphone' };
               if (await store.mergeCloudTurn(item.id, event.session, anchor, imported)) received++;
             }
             receipts.add(item.id + id);
@@ -154,8 +164,12 @@ export function createCloudShelf(folder, library, store, onChange = () => {}, po
     }
     const manifest = {version:1, books:catalog, ...(projects && {projects})};
     if (!sameJSON(manifest, previous)) await writeJSON(join(root, 'catalog.json'), manifest);
+    publishedArticles = new Set(catalog.filter(book => book.article?.digest).map(book => book.id));
     if (received) onChange();
     return { changed: received > 0, message: '已纳入 ' + catalog.length + ' 份资料。' + (notes.length ? '待重试：' + notes[0] : '资料和讨论自动同步。') };
   }
-  return { refresh: () => pending ??= run().finally(() => { pending = undefined; }) };
+  return {
+    hasArticle: id => publishedArticles?.has(id) ?? false,
+    refresh: () => pending ??= run().finally(() => { pending = undefined; }),
+  };
 }

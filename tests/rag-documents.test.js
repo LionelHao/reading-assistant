@@ -38,8 +38,8 @@ test('空页不改变 PDF 原页码，同一版共用哈希，正文变动更新
   assert.throws(() => toDocuments({ ...pdf, pages: [null] }));
 });
 
-test('网页和 TXT 保留原文空白，空正文没有证据', () => {
-  for (const kind of ['web', 'txt']) {
+test('网页、TXT 和 EPUB 保留原文空白，空正文没有证据', () => {
+  for (const kind of ['web', 'txt', 'epub']) {
     const item = { source: 'item-2', title: '示例', kind, text: '  甲\n' };
     const [doc] = toDocuments(item);
     assert.equal(doc.metadata.page, null);

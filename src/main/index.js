@@ -18,6 +18,13 @@ const bundledAssets = new Set([
   'shelf.js',
   'pdf-reader.js',
   'discussion-panel.js',
+  'reflection-fields.js',
+  'reflection-panel.js',
+  'reflection-records.js',
+  'reflection.css',
+  'companion-picker.js',
+  'companion-messages.js',
+  'lookup-status.js',
   'sync-panel.js',
   'settings-panel.js',
   'shelf-home.js',
@@ -110,7 +117,7 @@ async function createWindow() {
  * 最后创建初始窗口。缺少 .env 时仍进入初始化，其他读取错误会记录并退出。
  * @example 在项目目录运行 npm start，Electron 发出就绪通知后会自动运行此回调。
  */
-app.whenReady().then(() => {
+app.whenReady().then(async () => {
   if (!app.isPackaged) {
     try {
       loadEnvFile(new URL('../../.env', import.meta.url));
@@ -132,7 +139,13 @@ app.whenReady().then(() => {
     cloudChanged() {
       for (const window of BrowserWindow.getAllWindows()) window.webContents.send('cloud:changed');
     },
+    inboxChanged() {
+      for (const window of BrowserWindow.getAllWindows()) {
+        if (window.webContents.getURL() === rendererUrl.href) window.webContents.send('inbox:changed');
+      }
+    },
   });
+  await services.reflectionReady;
   registerReaderIpc(services, rendererUrl);
   app.once('will-quit', (event) => {
     event.preventDefault();

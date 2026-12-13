@@ -17,6 +17,13 @@ const schemas = {
     subjects: z.array(term).max(5).optional(),
     claimTerms: z.array(term).max(6).optional(),
   }),
+  search_public_web: z.strictObject({
+    query: z
+      .string()
+      .trim()
+      .min(1)
+      .refine((value) => Array.from(value).length <= 128),
+  }),
   search_current_book: z.strictObject({
     queries: z
       .array(
@@ -55,6 +62,13 @@ function define<Name extends ToolName>(name: Name): ToolSpec<Name> {
 }
 
 export const searchTool = define('search_reading_library');
+// Host-directed capability. It is never advertised to the generation model or the model trial.
+export const publicWebTool = {
+  ...define('search_public_web'),
+  parse(input: unknown) {
+    return schemas.search_public_web.safeParse(input);
+  },
+};
 export const bookSearchTool = define('search_current_book');
 export const paraphraseTool = define('rewrite_book_queries');
 export const proposalTool = define('offer_archive');

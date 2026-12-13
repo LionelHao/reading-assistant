@@ -24,6 +24,7 @@ export function createArchiveSync({ database, library, publisher, projects, disc
   `);
   let worker;
   const removing = new Set();
+  const localOnly = id => library?.isLocalOnly?.(id) === true;
   const deletion = db.prepare("SELECT id FROM jobs WHERE id=? AND kind='discussion-delete'");
 
   /** 读取同步开关和已核对的知识库项目。 */
@@ -87,7 +88,7 @@ export function createArchiveSync({ database, library, publisher, projects, disc
   }
 
   function queueBook(id) {
-    if (id === excludedDocument) return;
+    if (id === excludedDocument || localOnly(id)) return;
     const jobId = bookJobId(id);
     db.exec('BEGIN');
     try {
@@ -109,8 +110,21 @@ export function createArchiveSync({ database, library, publisher, projects, disc
     run();
   }
 
+  // A Feishu receipt must follow this version's job, even outside the 40 recent jobs.
+  function documentStatus(id) {
+    const row = db.prepare('SELECT status,receipt FROM jobs WHERE id=?').get(bookJobId(id));
+    if (row?.status === 'published') {
+      const receipt = JSON.parse(row.receipt);
+      const note = receipt?.files?.find(file => file.path.endsWith('/资料.md'));
+      return { state: 'published', url: note?.url || receipt?.url };
+    }
+    if (id === excludedDocument || localOnly(id) || !settings().enabled) return { state: 'disabled' };
+    if (row?.status === 'failed' || row?.status === 'review') return { state: row.status };
+    return { state: 'pending' };
+  }
+
   function queueDiscussion(session, turn, index) {
-    if (session.document === excludedDocument) return;
+    if (session.document === excludedDocument || localOnly(session.document)) return;
     if (!turn.question || turn.state === 'streaming' || removing.has(session.document) || deletion.get(deletionJobId(session.id))) return;
     const id = key(['discussion', session.id, turn.id]);
     const payload = { layout: 'areas', sessionId: session.id, document: session.document, anchor: session.anchor,
@@ -159,7 +173,7 @@ export function createArchiveSync({ database, library, publisher, projects, disc
     const id = deletionJobId(sessionId);
     try {
       await discussionStore.remove(sessionId, session => {
-        if (deletion.get(id) || (session.anchor.highlighted && !session.turns.length)) return;
+        if (localOnly(session.document) || deletion.get(id) || (session.anchor.highlighted && !session.turns.length)) return;
         const scope = "document=? AND kind IN ('discussion','archive') AND json_extract(payload,'$.sessionId')=?";
         db.exec('BEGIN');
         try {
@@ -189,6 +203,7 @@ export function createArchiveSync({ database, library, publisher, projects, disc
 
   /** 同意后立即冻结选区和消息列表，同一范围重试命中原记录。 */
   function approve(snapshot) {
+    if (localOnly(snapshot.document)) throw new Error('EPUB 暂不支持知识库归档。');
     if (removing.has(snapshot.document)) throw new Error('这份资料正在从书架移除。');
     if (deletion.get(deletionJobId(snapshot.sessionId))) throw new Error('这段讨论已删除。');
     if (!settings().enabled) throw new Error('请先连接并启用知识库同步。');
@@ -274,6 +289,7 @@ export function createArchiveSync({ database, library, publisher, projects, disc
     return worker;
   }
 
-  return { status, configure, refreshProjects, enqueueDocument, enqueueDiscussion, viewpoints, approve, retry, run, start,
+  return { status, configure, refreshProjects, enqueueDocument, documentStatus, enqueueDiscussion, viewpoints, approve, retry, run, start,
+    isDiscussionDeleted: sessionId => Boolean(deletion.get(deletionJobId(sessionId))),
     removeDocument, removeDiscussion };
 }

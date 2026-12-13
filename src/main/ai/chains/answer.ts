@@ -22,10 +22,21 @@ export function withEvidence(promptId: string, history: Message[], data: unknown
   };
 }
 
-export async function complete(run: DiscussionRun, phase: string, request: AnswerRequest) {
+export async function complete(
+  run: DiscussionRun,
+  phase: string,
+  request: AnswerRequest,
+  onBufferedText?: (delta: string) => Promise<void>,
+) {
   const { turn, signal, tracing, publish } = run;
   const { messages, tools = [], choice = 'none', mode = 'stream', promptId } = request;
   signal.throwIfAborted();
+  // An isolated evaluation may pause here for an exact-input grant. Keep
+  // approval time outside the provider timeout and generation metrics.
+  if (run.authorizeModelInput) {
+    await run.authorizeModelInput(phase, messages);
+    signal.throwIfAborted();
+  }
   return tracing.stage('reading.model', { phase, promptId }, async (span, observeExchange) => {
     const started = performance.now();
     const events = streamModel({
@@ -41,6 +52,7 @@ export async function complete(run: DiscussionRun, phase: string, request: Answe
     for await (const event of events) {
       if (event.type !== 'text_delta' || mode === 'ignore') continue;
       if (first) span?.setAttribute('firstTextMs', Math.round(performance.now() - started));
+      if (mode === 'buffer' && onBufferedText) await onBufferedText(event.delta);
       if (mode === 'stream' && !signal.aborted) {
         turn.reply += first && turn.reply ? '\n\n' + event.delta : event.delta;
         await publish();

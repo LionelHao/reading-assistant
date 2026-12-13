@@ -1,0 +1,8 @@
+[
+  { "id": "boyuan", "name": "博远", "description": "通用阅读，连接不同领域的想法" },
+  { "id": "yanqiu", "name": "砚秋", "description": "国学与历史，辨析古今语境" },
+  { "id": "wenchuan", "name": "问川", "description": "苏格拉底式追问，澄清隐含假设" },
+  { "id": "mingbian", "name": "明辨", "description": "独立质疑，用反例检验论点" },
+  { "id": "zhixing", "name": "知行", "description": "实践与决策，设计可观察的小实验" },
+  { "id": "qiuzhen", "name": "求真", "description": "实证研究，区分事实、相关和因果" }
+]

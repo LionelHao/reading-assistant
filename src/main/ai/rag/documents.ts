@@ -26,7 +26,7 @@ const sources = [
 const identity = z.object({ source: z.string().trim().min(1), title: z.string().trim().min(1) });
 const parsed = z.discriminatedUnion('kind', [
   identity.extend({ kind: z.literal('pdf'), pages: z.array(z.string()) }),
-  identity.extend({ kind: z.enum(['markdown', 'txt', 'web']), text: z.string() }),
+  identity.extend({ kind: z.enum(['markdown', 'txt', 'epub', 'web']), text: z.string() }),
 ]);
 export type PageMetadata = {
   source: string;

@@ -203,14 +203,13 @@ var ReadingRAG = (() => {
       sourceSuffix: body.slice(to, to + 42),
     };
   }
-  function retrieve(request, books, projects, mode) {
+  function authorizedRows(request, books, projects, mode) {
     const key = (title) => compact(title).replace(/[《》]/gu, '');
     const quoted = [...request.question.matchAll(/《([^》]+)》/gu)].map((match) => key(match[1]));
     const named = books.filter((book) => {
       const title = key(book.title);
       return key(request.question).includes(title) || quoted.includes(title.split(/[:：]/u)[0]);
     });
-    const topics = groups(request.question, request.anchor?.text, mode);
     const wantsArticles = /文章|网页|articles?/iu.test(request.question);
     const wantsBooks = /书籍|哪些书|其[他它]书|[几一]本书|other books/iu.test(request.question);
     const candidates = [];
@@ -239,6 +238,29 @@ var ReadingRAG = (() => {
         if (!namedProjects.size || namedProjects.has(source.path?.split('/')[1])) candidates.push(source);
       }
     }
+    return candidates;
+  }
+  function anchorSources(request, books, mode) {
+    const sources = [];
+    if (request.anchor?.text && ['selection', 'current', 'all'].includes(mode)) {
+      // Swift omits nil optionals while Node supplies null for non-PDF anchors.
+      sources.push({
+        ...request.anchor,
+        page: request.anchor.page ?? null,
+        kind: 'library',
+        document: request.document,
+        title: request.title,
+      });
+      const origin = books.find((book) => book.id === request.document);
+      if (origin && mode !== 'selection') {
+        const nearby = nearbySource(origin, request.anchor, request.endPage);
+        if (nearby) sources.push(nearby);
+      }
+    }
+    return sources;
+  }
+  function retrieve(query, anchor, mode, candidates, fixed, books) {
+    const topics = groups(query, anchor?.text, mode);
     const hits = [];
     const frequencies = topics.map(() => 0);
     for (const source of candidates) {
@@ -280,29 +302,15 @@ var ReadingRAG = (() => {
         0,
       );
     hits.sort((a, b) => b.score - a.score || a.order - b.order);
-    const sources = [],
+    const sources = [...fixed],
       perDocument = new Map(),
       pages = new Set();
-    if (request.anchor?.text && ['selection', 'current', 'all'].includes(mode)) {
-      // Swift omits nil optionals while Node supplies null for non-PDF anchors.
-      sources.push({
-        ...request.anchor,
-        page: request.anchor.page ?? null,
-        kind: 'library',
-        document: request.document,
-        title: request.title,
-      });
-      const origin = books.find((book) => book.id === request.document);
-      if (origin && mode !== 'selection') {
-        const nearby = nearbySource(origin, request.anchor, request.endPage);
-        if (nearby) {
-          sources.push(nearby);
-          if (nearby.page != null && nearby.text === origin.pages[nearby.page - 1]) {
-            pages.add(JSON.stringify([origin.id, nearby.page]));
-          }
-        }
-      }
-    }
+    const nearby = fixed[1];
+    if (
+      nearby?.page != null &&
+      nearby.text === books.find((b) => b.id === nearby.document)?.pages[nearby.page - 1]
+    )
+      pages.add(JSON.stringify([nearby.document, nearby.page]));
     for (const { source } of hits) {
       const id = source.document || source.path;
       const location = JSON.stringify([id, source.page ?? source.locator ?? source.start]);
@@ -324,8 +332,43 @@ var ReadingRAG = (() => {
       throw new Error('缺少跨端阅读提示词或版本信息。');
     }
     const sorted = [...books].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
-    const mode = scope(request.question);
-    const sources = retrieve(request, sorted, projectRows, mode);
+    // Desktop supplies an already authorized scope. Search terms only rank passages within it.
+    const mode = request.retrieval?.scope ?? scope(request.question);
+    const candidates = authorizedRows(request, sorted, projectRows, mode);
+    const fixed = anchorSources(request, sorted, mode);
+    const planned = request.retrieval?.queries;
+    let sources, aspectEvidence;
+    if (planned?.length) {
+      sources = fixed.map((source, i) => ({ ...source, number: i + 1 }));
+      const cached = new Map();
+      const passages = [...fixed, ...candidates];
+      aspectEvidence = planned.map(({ aspect, localQuery }) => {
+        if (mode === 'selection') return { aspect, sources: sources.map((source) => source.number) };
+        const key = localQuery.normalize('NFKC').trim().toLowerCase().replace(/\s+/gu, ' ');
+        if (cached.has(key)) return { aspect, sources: cached.get(key) };
+        const matches = retrieve(localQuery, request.anchor, mode, passages, [], sorted);
+        const numbers = matches.map((match) => {
+          const found = sources.find(
+            (s) =>
+              s.kind === match.kind &&
+              s.document === match.document &&
+              s.page === match.page &&
+              s.path === match.path &&
+              s.locator === match.locator &&
+              s.sourceStart === match.sourceStart &&
+              s.text === match.text,
+          );
+          if (found) return found.number;
+          const number = sources.length + 1;
+          sources.push({ ...match, number });
+          return number;
+        });
+        cached.set(key, numbers);
+        return { aspect, sources: numbers };
+      });
+    } else {
+      sources = retrieve(request.question, request.anchor, mode, candidates, fixed, sorted);
+    }
     const evidence = sources.map(({ number, title, page, text, path, locator }) => ({
       number,
       title,
@@ -342,11 +385,18 @@ var ReadingRAG = (() => {
       ]),
       {
         role: 'user',
-        content: JSON.stringify({ question: request.question, currentDocument: request.title, evidence }),
+        content: JSON.stringify({
+          question: request.question,
+          ...((!planned || ['current', 'all', 'selection'].includes(mode)) && {
+            currentDocument: request.title,
+          }),
+          ...(aspectEvidence && { scope: mode, aspectEvidence }),
+          evidence,
+        }),
       },
     ];
     const prompt = { id: template.id, version: template.version, sha256: template.sha256 };
-    return { version, scope: mode, sources, messages, prompt };
+    return { version, scope: mode, sources, messages, prompt, ...(aspectEvidence && { aspectEvidence }) };
   }
   return { version, explicitScope, scope, prepare };
 })();

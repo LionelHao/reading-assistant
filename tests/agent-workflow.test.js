@@ -208,7 +208,7 @@ test('提议异常和窗口关闭都不会撤回已保存的答复，图节点�
 test('书架和项目限制双向隔离旧问答，日常追问仍可引用已完成历史', async (t) => {
   const f = await fixture(t, {
     service: { projects: { search: async () => ({ hits: [] }) } },
-    generate: (_body, n) => ([1, 3].includes(n) ? searchCalls(1) : response({ content: '已完成轮次-' + n })),
+    generate: (_body, n) => (n === 1 ? searchCalls(1) : response({ content: '已完成轮次-' + n })),
   });
   await f.store.update(f.id, (session) =>
     session.turns.push({
@@ -220,14 +220,17 @@ test('书架和项目限制双向隔离旧问答，日常追问仍可引用已�
     }),
   );
   for (const question of ['只查书架，查找目标材料', '只看项目笔记，查找目标材料']) {
+    const start = f.requests.length;
     const result = await f.ask(question);
     assert.equal(result.turns.at(-1).state, 'complete');
-    for (const request of f.requests.slice(-2)) {
+    const requests = f.requests.slice(start);
+    assert.equal(requests.length, question.includes('书架') ? 2 : 1);
+    for (const request of requests) {
       assert.doesNotMatch(JSON.stringify(request.messages), /旧项目问题|旧项目回答|已完成轮次-/);
     }
   }
-  assert.equal(f.requests.length, 4);
+  assert.equal(f.requests.length, 3);
   const saved = await f.ask('还有什么细节？');
   assert.equal(saved.turns.length, 4);
-  assert.match(JSON.stringify(f.requests.at(-1).messages), /已完成轮次-4/);
+  assert.match(JSON.stringify(f.requests.at(-1).messages), /已完成轮次-3/);
 });

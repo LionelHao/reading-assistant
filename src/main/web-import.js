@@ -1,15 +1,15 @@
 import { lookup } from 'node:dns';
+import { isPublicIp, publicWebUrl } from './public-web-url.js';
+export { publicWebUrl } from './public-web-url.js';
 import { isIP } from 'node:net';
+import { MIMEType } from 'node:util';
+import { isMainThread, parentPort, Worker, workerData } from 'node:worker_threads';
 import { Readability } from '@mozilla/readability';
 import createDOMPurify from 'dompurify';
 import ipaddr from 'ipaddr.js';
 import { JSDOM } from 'jsdom';
-import { parseToolArguments, extractTool } from './tools.ts';
-import { prompt } from './ai/prompts/index.ts';
 import { Agent, fetch } from 'undici';
-import { streamModel } from './llm.ts';
 import { modelConfiguration } from './model-settings.ts';
-import { traceData, traceStep } from './ai/observability/runtime.ts';
 
 const redirects = new Set([301, 302, 303, 307, 308]);
 const articleTags = [
@@ -56,83 +56,117 @@ const articleTags = [
 ];
 const imageTypes = new Set(['image/png', 'image/jpeg', 'image/gif', 'image/webp', 'image/avif']);
 const syntheticRange = ipaddr.parseCIDR('198.18.0.0/15');
+export class SyntheticWebAddressError extends Error {}
+export class UnverifiedProxyAddressError extends Error {}
 
-/** 检查 IP 是否属于公网单播范围，同时识别 IPv4 映射的 IPv6 地址。 */
-function isPublicIp(ip) {
-  return ipaddr.process(ip).range() === 'unicast';
+// 仅接受所问主机与其 CNAME 链上的同族公网记录，忽略其它附带的 Answer。
+function dnsAddresses(payload, host, family) {
+  const type = family === 4 ? 1 : 28;
+  const name = (value) => (typeof value === 'string' ? value.toLowerCase().replace(/\.$/, '') : '');
+  const expected = name(host);
+  if (
+    payload?.Status !== 0 ||
+    !Array.isArray(payload.Question) ||
+    !payload.Question.some((q) => name(q?.name) === expected && q?.type === type) ||
+    !Array.isArray(payload.Answer) ||
+    payload.Answer.length > 256
+  )
+    return [];
+  const aliases = new Map(
+    payload.Answer.filter((r) => r?.type === 5 && name(r.data)).map((r) => [name(r.name), name(r.data)]),
+  );
+  const names = new Set();
+  for (let owner = expected; owner && !names.has(owner); owner = aliases.get(owner)) names.add(owner);
+  return payload.Answer.filter(
+    (record) =>
+      record?.type === type &&
+      names.has(name(record.name)) &&
+      typeof record.data === 'string' &&
+      isIP(record.data) === family &&
+      isPublicIp(record.data),
+  ).map(({ data: address }) => ({ address, family }));
 }
 
-/** 某些本机代理返回保留网段的虚拟地址。通过 HTTPS DNS 取得可验证的公网地址后再拨号。 */
-async function resolveSyntheticHost(host, family) {
-  const recordTypes = family === 4 ? ['A'] : family === 6 ? ['AAAA'] : ['A', 'AAAA'];
+async function readDnsResponse(response, signal) {
+  const limit = 65536;
+  const mime = (response.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
+  if (
+    !response.ok ||
+    !['application/dns-json', 'application/json'].includes(mime) ||
+    Number(response.headers.get('content-length')) > limit ||
+    !response.body
+  ) {
+    await response.body?.cancel();
+    throw new Error('公开 DNS 未返回可验证的响应。');
+  }
+  const chunks = [];
+  let total = 0;
+  for await (const chunk of response.body) {
+    signal.throwIfAborted();
+    total += chunk.byteLength;
+    if (total > limit) throw new Error('公开 DNS 响应过大。');
+    chunks.push(chunk);
+  }
+  return JSON.parse(Buffer.concat(chunks, total).toString('utf8'));
+}
+
+/** 某些本机代理返回虚拟地址；仅在宿主授权时向固定解析器提交主机名。 */
+export async function resolveSyntheticHost(host, family, parentSignal, client = globalThis.fetch) {
+  if (
+    typeof host !== 'string' ||
+    host.length > 254 ||
+    isIP(host) ||
+    !/^(?:[a-z0-9-]+\.)+[a-z0-9-]+\.?$/i.test(host)
+  )
+    return [];
+  const timeout = AbortSignal.timeout(2500);
+  const signal = parentSignal ? AbortSignal.any([timeout, parentSignal]) : timeout;
+  signal.throwIfAborted();
+  const families = family === 4 || family === 6 ? [family] : [4, 6];
   const responses = await Promise.allSettled(
-    recordTypes.map(async (type) => {
+    families.map(async (version) => {
       const url = new URL('https://cloudflare-dns.com/dns-query');
-      url.search = new URLSearchParams({ name: host, type });
-      const response = await globalThis.fetch(url, {
+      url.search = new URLSearchParams({ name: host, type: version === 4 ? 'A' : 'AAAA' });
+      const response = await client(url, {
+        redirect: 'error',
+        credentials: 'omit',
+        referrerPolicy: 'no-referrer',
         headers: { accept: 'application/dns-json' },
-        signal: AbortSignal.timeout(2500),
+        signal,
       });
-      if (!response.ok) return [];
-      const result = await response.json();
-      return (result.Answer || [])
-        .filter((record) => record.type === (type === 'A' ? 1 : 28))
-        .map((record) => ({ address: record.data, family: isIP(record.data) }))
-        .filter((record) => record.family !== 0 && isPublicIp(record.address));
+      return dnsAddresses(await readDnsResponse(response, signal), host, version);
     }),
   );
+  parentSignal?.throwIfAborted();
   return responses.flatMap((response) => (response.status === 'fulfilled' ? response.value : []));
 }
-
-const dispatcher = new Agent({
-  connect: {
-    // 在实际连接的 DNS 查询中筛选地址，避免预查与拨号使用不同地址。
-    lookup(host, options, callback) {
-      lookup(host, { ...options, all: true }, (error, addresses) => {
-        if (error) return callback(error);
-        const publicAddresses = addresses.filter(({ address }) => isPublicIp(address));
-        const synthetic =
-          addresses.length &&
-          addresses.every(
-            ({ address, family }) => family === 4 && ipaddr.parse(address).match(syntheticRange),
-          );
-        const allowed =
-          publicAddresses.length || !synthetic
-            ? Promise.resolve(publicAddresses)
-            : resolveSyntheticHost(host, options.family);
-        void allowed.then((addresses) => {
-          if (!addresses.length) return callback(new Error('只能读取公开网页。'));
-          if (options.all) return callback(null, addresses);
-          const { address, family } = addresses[0];
-          callback(null, address, family);
-        }, callback);
-      });
-    },
-  },
-});
-
-/** 解析公开 HTTP(S) 链接，并移除与网页抓取无关的片段标识。 */
-export function publicWebUrl(value) {
-  if (typeof value !== 'string' || value.length > 4096) throw new Error('请输入有效的网页链接。');
-  let url;
-  try {
-    url = new URL(value.trim());
-  } catch {
-    throw new Error('请输入以 https:// 或 http:// 开头的网页链接。');
-  }
-  const hostname = url.hostname.replace(/^\[|\]$/g, '').replace(/\.$/, '');
-  if (
-    !['http:', 'https:'].includes(url.protocol) ||
-    url.username ||
-    url.password ||
-    (!isIP(hostname) && (!hostname.includes('.') || /\.(?:localhost|local|internal)$/.test(hostname))) ||
-    (isIP(hostname) && !isPublicIp(hostname))
-  ) {
-    throw new Error('只能读取公开的 HTTP 或 HTTPS 网页。');
-  }
-  url.hash = '';
-  return url;
+// 筛选的地址直接交给实际连接，避免先检查一次、拨号时再次解析。
+export function publicAddressLookup(resolve = lookup, syntheticResolver, signal) {
+  return (host, options, callback) => {
+    if (signal?.aborted) return callback(signal.reason);
+    resolve(host, { ...options, all: true }, (error, addresses) => {
+      if (signal?.aborted) return callback(signal.reason);
+      if (error) return callback(error);
+      const publicAddresses = addresses.filter(({ address }) => isPublicIp(address));
+      const synthetic =
+        addresses.length &&
+        addresses.every(({ address, family }) => family === 4 && ipaddr.parse(address).match(syntheticRange));
+      if (synthetic && !syntheticResolver)
+        return callback(new SyntheticWebAddressError('只能读取公开网页。系统 DNS 仅返回了虚拟 IP。'));
+      const allowed = synthetic ? syntheticResolver(host, options.family) : Promise.resolve(publicAddresses);
+      void allowed.then((addresses) => {
+        if (signal?.aborted) return callback(signal.reason);
+        if (!addresses.length) return callback(new Error('只能读取公开网页。'));
+        if (options.all) return callback(null, addresses);
+        const { address, family } = addresses[0];
+        callback(null, address, family);
+      }, callback);
+    });
+  };
 }
+
+const dispatcher = new Agent({ connect: { lookup: publicAddressLookup(lookup, resolveSyntheticHost) } });
+const evidenceDispatcher = new Agent({ connect: { lookup: publicAddressLookup() } });
 
 /** 微信内置验证窗口仅接收公众号文章链接。 */
 export function weChatArticleUrl(value) {
@@ -158,10 +192,16 @@ function weChatVerificationRequired() {
 }
 
 /** 按同一超时和字节上限下载目标，每次重定向都重新检查目的地址。 */
-async function download(startUrl, signal, limit, accept, allowsType) {
+async function download(startUrl, signal, limit, accept, allowsType, client = fetch, network = dispatcher) {
   let url = startUrl;
   for (let hop = 0; hop <= 5; hop += 1) {
-    const response = await fetch(url, { dispatcher, redirect: 'manual', signal, headers: { accept } });
+    signal.throwIfAborted();
+    const response = await client(url, {
+      dispatcher: network,
+      redirect: 'manual',
+      signal,
+      headers: { accept },
+    });
     if (redirects.has(response.status)) {
       const location = response.headers.get('location');
       await response.body?.cancel();
@@ -185,6 +225,7 @@ async function download(startUrl, signal, limit, accept, allowsType) {
     const chunks = [];
     let size = 0;
     for await (const bytes of response.body) {
+      signal.throwIfAborted();
       size += bytes.length;
       if (size > limit) throw new Error('链接返回的文件太大，无法导入。');
       chunks.push(bytes);
@@ -255,6 +296,13 @@ export async function extractArticleHtml(originalUrl, pageUrl, html, options = {
   const dom = new JSDOM(html, { url: pageUrl.href, contentType: options.contentType || 'text/html' });
   try {
     const { document } = dom.window;
+    const published =
+      options.textOnly &&
+      document.querySelector(
+        'meta[property="article:published_time"], meta[itemprop="datePublished"], time[itemprop="datePublished"]',
+      );
+    const publishedAt =
+      published && (published.getAttribute('content') || published.getAttribute('datetime'));
     const isWeChat = pageUrl.hostname === 'mp.weixin.qq.com';
     const isXArticle =
       /^(?:www\.)?(?:x|twitter)\.com$/i.test(pageUrl.hostname) &&
@@ -277,6 +325,19 @@ export async function extractArticleHtml(originalUrl, pageUrl, html, options = {
       ALLOW_DATA_ATTR: false,
       ALLOW_ARIA_ATTR: false,
     });
+
+    // JSDOM 默认不运行脚本、不加载资源。证据读取也跳过导入时单独下载图片的步骤。
+    if (options.textOnly) {
+      options.signal.throwIfAborted();
+      const text = articleBodyText(body).trim();
+      if (text.length < 20) throw new Error(missingBody);
+      return {
+        title: article.title?.trim() || pageUrl.hostname,
+        text,
+        finalUrl: pageUrl.href,
+        ...(publishedAt && { publishedAt }),
+      };
+    }
 
     for (const link of body.querySelectorAll('a[href]')) {
       const href = link.getAttribute('href');
@@ -312,6 +373,98 @@ export async function extractArticleHtml(originalUrl, pageUrl, html, options = {
   }
 }
 
+/** 仅限本轮搜索返回的候选；调用方持有候选列表，站点仅接收公开页 GET。 */
+export async function readPublicSearchPage(value, signal, options = {}) {
+  const {
+    proxyCompatibility = false,
+    client = globalThis.fetch,
+    resolve = lookup,
+    dnsClient = globalThis.fetch,
+  } = typeof options === 'function' ? { client: options } : options;
+  const url = publicWebUrl(value);
+  // 代理模式的连接和 DoH 请求受本次读取的 signal 约束，退出即销毁连接池。
+  const proxyDispatcher =
+    proxyCompatibility === true
+      ? new Agent({
+          connect: {
+            lookup: publicAddressLookup(
+              resolve,
+              async (host, family) => {
+                const addresses = await resolveSyntheticHost(host, family, signal, dnsClient);
+                if (!addresses.length)
+                  throw new UnverifiedProxyAddressError('公开 DNS 没有返回可验证的公网地址。');
+                return addresses;
+              },
+              signal,
+            ),
+          },
+        })
+      : null;
+  let page;
+  try {
+    page = await download(
+      url,
+      signal,
+      1024 * 1024,
+      'text/html,application/xhtml+xml,text/plain',
+      (mime) => ['text/html', 'application/xhtml+xml', 'text/plain'].includes(mime),
+      client,
+      proxyDispatcher || evidenceDispatcher,
+    );
+  } finally {
+    await proxyDispatcher?.destroy();
+  }
+  signal.throwIfAborted();
+  if (page.mime === 'text/plain') {
+    const charset = new MIMEType(page.contentType).params.get('charset') || 'utf-8';
+    return {
+      title: page.url.hostname,
+      text: new TextDecoder(charset, { fatal: true }).decode(page.bytes),
+      finalUrl: page.url.href,
+    };
+  }
+  // DOM 解析是同步计算；隔离后即使站点返回复杂文档，取消和总时限也能终止解析。
+  const payload = {
+    task: 'extract-search-text',
+    url: page.url.href,
+    bytes: page.bytes,
+    contentType: page.contentType,
+  };
+  const parser = new Worker(new URL(import.meta.url), {
+    workerData: payload,
+    env: {},
+    execArgv: [],
+    resourceLimits: { maxOldGenerationSizeMb: 128 },
+  });
+  return new Promise((resolve, reject) => {
+    const abort = () => {
+      reject(signal.reason);
+      void parser.terminate();
+    };
+    signal.addEventListener('abort', abort, { once: true });
+    parser.once('message', (page) => (page ? resolve(page) : reject(new Error('未能提取可阅读的正文。'))));
+    parser.once('error', reject);
+    parser.once('exit', () => {
+      signal.removeEventListener('abort', abort);
+      reject(new Error('网页解析已结束。'));
+    });
+  });
+}
+
+if (!isMainThread && workerData?.task === 'extract-search-text') {
+  try {
+    const url = publicWebUrl(workerData.url);
+    const page = await extractArticleHtml(url, url, workerData.bytes, {
+      contentType: workerData.contentType,
+      signal: new AbortController().signal,
+      textOnly: true,
+    });
+    parentPort.postMessage(page);
+  } catch {
+    parentPort.postMessage(null);
+  }
+}
+
 /** 通过公开网络下载网页快照，再沿共用路径提取正文。 */
 async function extractArticle(originalUrl) {
   const signal = AbortSignal.timeout(15_000);
@@ -328,6 +481,7 @@ async function extractArticle(originalUrl) {
 /** 只向模型暴露本次导入工具。模型不可用时，应用仍可直接提取同一个链接。 */
 export async function importArticle(value, readArticle = extractArticle) {
   const url = publicWebUrl(value);
+  const { traceStep } = await import('./ai/observability/runtime.ts');
   // The caller supplies the URL out of band. Neither the model nor the trace needs the link or HTML.
   return traceStep(
     'reading.web_import',
@@ -339,8 +493,14 @@ export async function importArticle(value, readArticle = extractArticle) {
 }
 
 async function importPublicArticle(url, readArticle) {
+  const { traceData, traceStep } = await import('./ai/observability/runtime.ts');
+  const { parseToolArguments, extractTool } = await import('./tools.ts');
   let calls = [];
   if (modelConfiguration().apiKey) {
+    const [{ prompt }, { streamModel }] = await Promise.all([
+      import('./ai/prompts/index.ts'),
+      import('./llm.ts'),
+    ]);
     const stream = streamModel({
       phase: 'web_import',
       promptId: 'web.import',

@@ -1,0 +1,174 @@
+import { randomUUID } from 'node:crypto';
+import { createThoughtReview } from '../application/thought-review.ts';
+import { changeSchema, id, validated } from '../application/reflection-input.ts';
+import { canReadTurn } from '../domain/companion-context.ts';
+import { archivedRoundUrl } from '../domain/discussion-recall.ts';
+import { noDiscussionTrace } from '../discussion-telemetry.ts';
+import { runDiscussion } from '../ai/graphs/discussion.ts';
+import { roster } from '../ai/prompts/companions.ts';
+
+/** Bind the same, time-limited permission to both entry points. */
+export function recallAccess({ projects, preferencesForTurn, removed, portable, reflections }) {
+  function discovery(origin, sources) {
+    if (!reflections) return;
+    const { marks, removed: exclude } = reflections.hints();
+    const visible = portable?.archiveVersions?.(origin);
+    const version = origin.slice(0, 12);
+    return {
+      marks,
+      exclude,
+      ...(!sources.shelf ? { allowVersions: [version] } : visible && { allowVersions: visible }),
+      ...(!sources.current && origin && { denyVersions: [version] }),
+    };
+  }
+  async function validate(origin, grant, preferences) {
+    const snapshot = await projects.vaultStatus?.();
+    const prefs = await preferencesForTurn();
+    const error = '已停止回看，来源或授权发生变化。';
+    if (
+      (projects.vaultStatus &&
+        (!snapshot?.current || snapshot.indexedSha !== grant.sha || snapshot.mirrorSha !== grant.sha)) ||
+      JSON.stringify(prefs.sources) !== JSON.stringify(preferences.sources)
+    )
+      throw new Error(error);
+    if (!(await grant.stillReadable())) throw new Error(error);
+    for (const { session, document, version } of grant.origins) {
+      const visible = document
+        ? portable?.allowsDocument?.(origin, document)
+        : (portable?.allowsArchivedVersion?.(origin, version) ?? portable?.allowsDocument?.(origin, version));
+      if (visible === false || (await removed(session))) throw new Error(error);
+    }
+  }
+  return { discovery, validate };
+}
+
+export function bindReflection({
+  gate,
+  matchesArchive,
+  access,
+  reflections,
+  preferencesForTurn,
+  library,
+  shelf,
+  projects,
+  portable,
+  store,
+  telemetry,
+  authorizeModelInput,
+  observeParagraph,
+  removed,
+  removing,
+}) {
+  if (!reflections || !gate) return;
+  const workflow = createThoughtReview({
+    nonce: randomUUID,
+    gate,
+    roster,
+    settings: preferencesForTurn,
+    lookup: reflections.snapshot,
+    discovery: () => access.discovery('', { shelf: true }),
+    validate: (grant, preferences) => access.validate('', grant, preferences),
+    save: reflections.saveReview,
+    trace: () => telemetry?.start(false) ?? noDiscussionTrace,
+    // The graph starts at the recall node. No book is opened or registered.
+    execute: (run) =>
+      runDiscussion({
+        ...run,
+        authorizeModelInput,
+        observeParagraph,
+        item: { id: '', title: '', kind: 'reflection' },
+        body: {},
+        anchor: { text: '', page: null },
+        history: [],
+        useChapterNotes: false,
+        library,
+        shelf,
+        projects,
+        progress() {},
+      }),
+  });
+
+  async function change(input) {
+    const command = validated(changeSchema, input);
+    const sessions =
+      command.type === 'mark' ? [command.session] : 'sessions' in command ? command.sessions : [];
+    if (sessions.length) {
+      const prior = new Set(
+        reflections
+          .snapshot()
+          .reviews.flatMap((review) =>
+            review.sources.filter((s) => !review.invalid.includes(s.session)).map((s) => s.session),
+          ),
+      );
+      for (const session of sessions) {
+        if (await removed(session)) throw new Error('所选讨论已删除。');
+        if (!prior.has(session)) {
+          const local = await store.read(session);
+          if (local.id !== session || !local.turns.some((t) => t.state === 'complete'))
+            throw new Error('请先完成一轮讨论。');
+        }
+      }
+    }
+    return reflections.change(command);
+  }
+
+  async function verify(sources) {
+    const prefs = await preferencesForTurn();
+    if (!prefs.sources.shelf || !sources.length || !projects.verifyReview) return false;
+    for (const source of sources) {
+      if (!source.version || !source.path || !source.oid || (await removed(source.session))) return false;
+      if (portable?.allowsArchivedVersion?.('', source.version) === false) return false;
+      try {
+        const session = await store.read(source.session);
+        const turn = session.turns[source.round - 1];
+        if (
+          session.id !== source.session ||
+          !session.document.startsWith(source.version) ||
+          portable?.allowsDocument?.('', session.document) === false ||
+          !turn ||
+          turn.action ||
+          turn.state !== 'complete' ||
+          !matchesArchive(session, source.round, source.path, source.oid) ||
+          !canReadTurn(
+            turn,
+            prefs.sources,
+            '',
+            { text: '', page: null },
+            (doc) => portable?.allowsDocument?.('', doc) ?? true,
+          )
+        )
+          return false;
+      } catch (error) {
+        if (error.code !== 'ENOENT') throw error;
+      }
+    }
+    return projects.verifyReview(sources);
+  }
+
+  return {
+    ...workflow,
+    snapshot: reflections.snapshot,
+    async source(value, number) {
+      const reviewId = validated(id, value);
+      const review = reflections.snapshot().reviews.find((r) => r.id === reviewId);
+      const source = review?.sources.find((s) => s.number === number);
+      if (
+        !source?.locator ||
+        !source.sha ||
+        review.invalid.includes(source.session) ||
+        !(await verify([source]))
+      )
+        throw new Error('这条出处已失效或暂时无法核实。');
+      return archivedRoundUrl(source.sha, source.path, source.locator);
+    },
+    change,
+    preview: reflections.preview,
+    publish: (token) => reflections.publish(verify, validated(id, token)),
+    async impact(value) {
+      const session = validated(id, value);
+      if (removing.has(session) || (await store.read(session)).id !== session)
+        throw new Error('讨论已不可用。');
+      return reflections.impact(session);
+    },
+  };
+}

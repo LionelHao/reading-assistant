@@ -23,6 +23,8 @@ let inspection = 0;
 let exchange;
 
 const phaseLabels = {
+  retrieval_intent: '理解检索意图和资料范围',
+  web_answer: '根据本轮网页和原文作答',
   answer: '模型作答', query_rewrite: '改写检索词', after_supplement: '根据补查结果作答',
   after_retrieval: '根据检索结果作答', citation_gap: '补答漏引内容', archive_suggestion: '判断是否建议归档',
 };
@@ -81,11 +83,13 @@ function detailsForStep(step) {
   const count = (key, label) => a[key] === undefined ? null : [label, number(a[key])];
   switch (step.name) {
     case 'reading.graph': {
-      const nodes = { route: '选择路径', clarification: '澄清资料', portable: '跨端检索', desktop: '桌面取证',
+      const nodes = { interpret: '理解检索意图', web_search: '查阅公开网页', web_answer: '汇总网页依据', route: '选择路径', clarification: '澄清资料', portable: '跨端检索', desktop: '桌面取证',
         answer: '首次回答', assess: '检查证据', tools: '执行工具', rewrite: '改写查询',
         supplement: '补检原文', repair: '检查漏引', grounded_answer: '依据补证回答', finalize: '检查最终答复' };
       return ['route', labelOf(nodes, a.node, '工作流步骤'), 'LangGraph', []];
     }
+    case 'reading.intent':
+      return ['route', '理解检索意图', labelOf(scopeLabels, a.scope), [count('queryCount', '子问题')]];
     case 'reading.route':
       return ['route', '确定检索范围', routeName({ route: a }), [
         ['范围', labelOf(scopeLabels, a.scope)], ['工具策略', labelOf(toolLabels, a.toolChoice, '—')],

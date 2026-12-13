@@ -5,35 +5,55 @@ import { pilot } from '../icloud-pilot.js';
 import { createPortableRag } from '../portable-rag.js';
 import { createCloudShelf } from '../icloud-shelf.js';
 import { createLibrary } from '../library.js';
+import { createFeishuInbox } from '../feishu-inbox.js';
 import { createDiscussionStore } from '../discussion-store.js';
+import { createReflectionStore } from '../reflection-store.ts';
 import { createDiscussions } from '../discussion.js';
 import { createDiscussionTelemetry } from '../discussion-telemetry.ts';
 import { createShelfSearch } from '../shelf-search.js';
+import { localReranker } from '../ai/rag/rerank.ts';
 import { createChapterStudy } from '../chapter-study.js';
 import { createProjectSearch } from '../project-search.js';
 import { createArchiveSync } from '../archive-sync.js';
 import { createGitHubPublisher } from '../github-publisher.js';
 import { suggestArchive } from '../archive-agent.js';
-import { createModelSettings } from '../model-settings.ts';
+import { planRetrievalIntent } from '../ai/chains/retrieval-intent.ts';
+import { createPublicWebSearch } from '../infrastructure/public-web-search.ts';
+import { createModelSettings, webSearchConfiguration } from '../model-settings.ts';
+import { roster } from '../ai/prompts/companions.ts';
+import { createCompanionSettings } from '../infrastructure/companion-settings.ts';
 
 /** All persistent roots and host callbacks enter through this composition root. */
-export function createServices({ home, cloudRoot, secureStorage, cloudChanged }) {
+export function createServices({ home, cloudRoot, secureStorage, cloudChanged, inboxChanged }) {
   configureModelMetrics(join(home, 'telemetry'));
   const modelSettings = createModelSettings(join(home, 'model-settings.enc'), secureStorage);
+  const companionSettings = createCompanionSettings(join(home, 'reading-companions.json'), roster);
   const library = createLibrary(join(home, 'library'));
-  const shelf = createShelfSearch(join(home, 'indexes', 'shelf.sqlite3'), library);
+  const shelf = createShelfSearch(join(home, 'indexes', 'shelf.sqlite3'), library, {
+    reranker: localReranker,
+  });
   const chapterStudy = createChapterStudy(join(home, 'indexes', 'chapter-study.sqlite3'), library, shelf);
   const projects = createProjectSearch(join(home, 'indexes', 'dev-brain.sqlite3'));
   const discussionStore = createDiscussionStore(join(home, 'discussions'));
   const telemetry = createDiscussionTelemetry(join(home, 'telemetry', 'discussion-traces.jsonl'));
+  const publisher = createGitHubPublisher();
+  const reflections = createReflectionStore(join(home, 'reflection.sqlite3'), publisher);
   const sync = createArchiveSync({
     excludedDocument: pilot.document,
     database: join(home, 'sync', 'queue.sqlite3'),
     library,
-    publisher: createGitHubPublisher(),
+    publisher,
     projects,
     discussionStore,
   });
+  const reflectionReady = reflections
+    .recoverDeletions(
+      async (session) => sync.isDiscussionDeleted(session) || (await discussionStore.wasRemoved(session)),
+    )
+    .catch(() => {
+      // Pending sources stay disabled until the original deletion can be verified.
+      console.warn('部分删除记录暂时无法核实，关联讨论已暂停回看。');
+    });
   const portable = createPortableRag(library, projects);
   const cloudShelf = createCloudShelf(cloudRoot, library, discussionStore, cloudChanged, portable);
   const refreshCloud = () => {
@@ -41,7 +61,25 @@ export function createServices({ home, cloudRoot, secureStorage, cloudChanged })
   };
   const cloudTimer = setInterval(refreshCloud, 15000);
   refreshCloud();
+  const publicWeb = {
+    enabled: async () => {
+      await modelSettings.ready;
+      return webSearchConfiguration().enabled;
+    },
+    search: createPublicWebSearch({
+      proxyCompatibility: () => webSearchConfiguration().proxyCompatibility,
+      getApiKey: async () => {
+        await modelSettings.ready;
+        const { enabled, apiKey } = webSearchConfiguration();
+        return enabled ? apiKey : '';
+      },
+    }),
+  };
   const discussions = createDiscussions({
+    reflections,
+    companionSettings,
+    planIntent: planRetrievalIntent,
+    publicWeb,
     library,
     shelf,
     projects,
@@ -52,8 +90,48 @@ export function createServices({ home, cloudRoot, secureStorage, cloudChanged })
     telemetry,
     store: discussionStore,
   });
-  void shelf.refresh().catch(() => {});
-  void projects.refresh();
+  let closed = false;
+  let retrying;
+
+  // Imports and removals remain successful if a background index refresh fails.
+  async function refreshShelf() {
+    if (closed) return;
+    try {
+      await shelf.refresh();
+    } catch {
+      if (!closed) console.warn('书架索引更新失败，可在书架重试。');
+    }
+  }
+
+  function shelfStatus() {
+    const { total, indexed, mode, books, documents, refreshFailed } = shelf.status();
+    return {
+      total,
+      indexed,
+      mode,
+      books,
+      refreshFailed,
+      documents: Object.fromEntries(
+        Object.entries(documents).map(([id, { state, total, indexed, keywords }]) => [
+          id,
+          { state, total, indexed, keywords },
+        ]),
+      ),
+    };
+  }
+
+  async function retryShelf() {
+    if (closed) throw new Error('书架正在关闭。');
+    retrying ??= refreshShelf().finally(() => {
+      retrying = undefined;
+    });
+    await retrying;
+    if (closed || shelf.status().refreshFailed) throw new Error('书架索引更新失败，请稍后重试。');
+    return shelfStatus();
+  }
+
+  void refreshShelf();
+  projects.start();
   void discussionStore
     .all()
     .then((sessions) =>
@@ -69,11 +147,22 @@ export function createServices({ home, cloudRoot, secureStorage, cloudChanged })
   /** 新资料一旦写入书架，就开始更新本机检索索引。 */
   async function indexNew(operation) {
     const result = await operation;
-    if (!result.duplicate) void shelf.refresh().catch(() => {});
+    void refreshShelf();
     sync.enqueueDocument(result.item.id);
     refreshCloud();
     return result;
   }
+
+  const inbox = createFeishuInbox({
+    database: join(home, 'imports', 'feishu.sqlite3'),
+    library,
+    indexNew,
+    shelfStatus,
+    sync,
+    cloudShelf,
+    changed: inboxChanged,
+  });
+  inbox.start();
 
   async function checkGitHub() {
     try {
@@ -91,21 +180,32 @@ export function createServices({ home, cloudRoot, secureStorage, cloudChanged })
   }
 
   function close() {
+    closed = true;
+    discussions.reflection?.cancel();
+    reflections.close();
+    inbox.close();
     clearInterval(cloudTimer);
+    shelf.close();
     projects.close();
   }
   return {
     library,
     modelSettings,
+    companionSettings,
     telemetry,
     chapterStudy,
     shelf,
     projects,
     cloudShelf,
     discussions,
+    reflectionReady,
     sync,
     checkGitHub,
     indexNew,
+    inbox,
+    refreshShelf,
+    shelfStatus,
+    retryShelf,
     close,
   };
 }

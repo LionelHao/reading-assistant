@@ -11,8 +11,21 @@ const removal = $('#delete-dialog');
 const confirm = $('#confirm-delete');
 const cancel = $('#cancel-delete');
 const removeError = $('#delete-error');
-const formats = { web: '网页', txt: 'TXT', pdf: 'PDF' };
-const covers = { web: ['0% 0%', '0% 100%'], txt: ['50% 0%', '50% 100%'], pdf: ['100% 0%', '100% 100%'] };
+const indexPanel = $('#shelf-index');
+const indexSummary = $('#shelf-index-status');
+const retryIndex = $('#retry-index');
+const indexLabels = {
+  pending: '等待索引',
+  indexing: '索引中',
+  ready: '索引就绪',
+  partial: '索引不完整',
+  failed: '索引失败',
+  empty: '暂无可读文字',
+  offline: '向量服务离线',
+  unavailable: '状态不可用',
+};
+const formats = { web: '网页', txt: 'TXT', epub: 'EPUB', pdf: 'PDF' };
+const covers = { epub: ['50% 100%', '100% 0%'], web: ['0% 0%', '0% 100%'], txt: ['50% 0%', '50% 100%'], pdf: ['100% 0%', '100% 100%'] };
 
 function element(tag, className, text) {
   const node = document.createElement(tag);
@@ -48,7 +61,9 @@ function makeCard(item, location, starred) {
   fill.style.width = percent + '%';
   progress.append(fill);
   progress.setAttribute('aria-hidden', 'true');
-  open.append(cover, title, meta, progress);
+  const index = element('span', 'book-index');
+  index.dataset.indexBook = item.id;
+  open.append(cover, title, meta, progress, index);
 
   const options = element('button', 'book-options', '⋯');
   options.type = 'button';
@@ -75,6 +90,95 @@ export function createShelfHome({ open, openSource, update, report }) {
   let entries = [];
   let archiveState;
   let request = 0;
+  let snapshot;
+  let indexTimer;
+  let indexRequest = 0;
+  let retrying = false;
+  let indexUnavailable = false;
+
+  // Count actual shelf items, including those the index has not registered yet.
+  // Update labels in place so an open menu, focus and scroll position survive polling.
+  function renderIndex() {
+    const records = new Map(state.items.map(({ id }) => [
+      id, snapshot?.documents[id] ?? { state: indexUnavailable ? 'unavailable' : 'pending' },
+    ]));
+    indexPanel.hidden = !records.size;
+    const counts = {};
+    for (const row of records.values()) counts[row.state] = (counts[row.state] || 0) + 1;
+    for (const label of grid.querySelectorAll('[data-index-book]')) {
+      const row = records.get(label.dataset.indexBook);
+      if (!row) continue;
+      const progress = row.total ? ' · ' + row.indexed + '/' + row.total : '';
+      const text = indexLabels[row.state] + progress;
+      if (label.textContent !== text) label.textContent = text;
+      label.dataset.state = row.state;
+      label.title = row.total
+        ? `关键词索引 ${row.keywords}/${row.total}，向量索引 ${row.indexed}/${row.total}`
+        : indexLabels[row.state];
+      label.setAttribute('aria-label', row.total ? indexLabels[row.state] + '，' + label.title : text);
+    }
+    const working = (counts.pending || 0) + (counts.indexing || 0);
+    const problems = (counts.failed || 0) + (counts.partial || 0);
+    const error = indexUnavailable || snapshot?.refreshFailed;
+    const summary = [
+      error && (indexUnavailable ? '无法读取索引状态' : '索引更新失败'),
+      !indexUnavailable && `本机索引就绪 ${counts.ready || 0}/${records.size} 份`,
+      working && `${working} 份处理中`,
+      problems && `${problems} 份待修复`,
+      counts.empty && `${counts.empty} 份暂无正文`,
+      counts.offline && '本机向量服务离线，可继续用关键词查找',
+    ].filter(Boolean).join(' · ');
+    if (indexSummary.textContent !== summary) indexSummary.textContent = summary;
+    indexSummary.toggleAttribute('data-error', Boolean(error || problems));
+    retryIndex.disabled = retrying;
+    retryIndex.textContent = retrying ? '正在检查…' : '重试索引';
+    retryIndex.hidden = !retrying && !error && !working && !problems && !counts.offline;
+    return working;
+  }
+
+  function stopIndexUpdates() {
+    clearTimeout(indexTimer);
+    indexRequest++;
+  }
+
+  async function refreshIndex() {
+    stopIndexUpdates();
+    if (home.hidden || document.hidden || !state.items.length || retrying) return;
+    const sequence = indexRequest;
+    try {
+      const result = await window.readingAssistant.discussion.indexStatus();
+      if (sequence !== indexRequest) return;
+      snapshot = result.shelf;
+      indexUnavailable = false;
+    } catch {
+      if (sequence !== indexRequest) return;
+      indexUnavailable = true;
+    }
+    const working = renderIndex();
+    if (!retryIndex.hidden) {
+      indexTimer = setTimeout(refreshIndex, working && !indexUnavailable ? 1200 : 10000);
+    }
+  }
+
+  retryIndex.addEventListener('click', async () => {
+    if (retrying || home.hidden) return;
+    stopIndexUpdates();
+    retrying = true;
+    renderIndex();
+    try {
+      snapshot = await window.readingAssistant.discussion.retryIndex();
+      indexUnavailable = false;
+      report('已重新检查书架，索引进度会自动更新。');
+    } catch {
+      report('索引更新失败，请稍后重试。', true);
+    } finally {
+      retrying = false;
+      renderIndex();
+      void refreshIndex();
+    }
+  });
+  document.addEventListener('visibilitychange', refreshIndex);
+  window.addEventListener('pagehide', stopIndexUpdates);
 
   function renderViewpoints() {
     const list = $('#viewpoints-list');
@@ -166,6 +270,7 @@ export function createShelfHome({ open, openSource, update, report }) {
       return matches && [item.title, item.byline].filter(Boolean).join(' ').toLowerCase().includes(term);
     });
     grid.replaceChildren(...visible.map(item => makeCard(item, locations[item.id], starred.includes(item.id))));
+    renderIndex();
     $('#shelf-empty').hidden = visible.length > 0;
     $('#import-empty').hidden = items.length > 0;
     $('#shelf-empty-message').textContent = !items.length ? '书架还没有资料。' :
@@ -273,14 +378,17 @@ export function createShelfHome({ open, openSource, update, report }) {
     setState(next) {
       state = next;
       render();
+      void refreshIndex();
       renderViewpoints();
     },
     show(focus) {
       home.hidden = false;
+      void refreshIndex();
       void refreshViewpoints();
       if (focus) $('#shelf-title').focus({ preventScroll: true });
     },
     hide() {
+      stopIndexUpdates();
       closeMenu();
       home.hidden = true;
     },

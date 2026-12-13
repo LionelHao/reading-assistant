@@ -1,5 +1,9 @@
 import { citationNumbers } from '../shared/citations.js';
-import { renderDiscussionReply } from './discussion-markdown.js';
+import { lookupLabels } from './lookup-status.js';
+import { createCompanionPicker } from './companion-picker.js';
+import { appendDiscussionMessages, appendSuggestion, recallCard } from './companion-messages.js';
+import { createReflectionPanel } from './reflection-panel.js';
+import { deletionChoices } from './reflection-fields.js';
 
 const discussion = window.readingAssistant.discussion;
 const openButton = document.querySelector('#open-discussion');
@@ -37,6 +41,7 @@ const states = { failed: '生成失败', cancelled: '已停止', interrupted: '�
 /** 让历史讨论和当前选区共用同一对话面板。 */
 export function createDiscussionPanel({ openSource, onVisibility, onChanged, sameAnchor }) {
   let documentId;
+  let localOnly = false;
   let trigger;
   let creating = false;
   let session;
@@ -47,22 +52,128 @@ export function createDiscussionPanel({ openSource, onVisibility, onChanged, sam
   let changingArchive = false;
   let deleting = false;
   let deleteTarget;
+  let deletionSelection;
   let deleted;
+  const companions = createCompanionPicker(prompt);
+  const reflection = createReflectionPanel();
+  const reflectionTools = document.querySelector('#discussion-reflection-tools');
+  const reflectionButton = document.querySelector('#discussion-reflection');
+  const markButton = document.querySelector('#discussion-mark-later');
+  const impact = document.querySelector('#reflection-impact');
+  let markedSession;
+  let marking = false;
+  let companionSettings;
+  let settingsError = '';
+  let suggestionId;
+  let pendingRecall;
+
+  function releaseRecall(id, token) {
+    void discussion.dismiss(id, token).catch(() => {
+      if (session?.id === id && !panel.hidden) status.textContent = '回看建议未能撤销，请重新打开讨论。';
+    });
+  }
+
+  function discardRecall() {
+    if (!pendingRecall) return;
+    const { card, id, token } = pendingRecall;
+    pendingRecall = undefined;
+    card.remove();
+    releaseRecall(id, token);
+  }
+
+  // 点击之前保留发送时的收件人与交叉讨论模式。编辑、切换或关闭均作废旧卡片。
+  function offerRecall(text, options, offer) {
+    const card = recallCard(text, offer, (approved, selected) => {
+      if (pendingRecall?.card !== card) return;
+      if (approved === undefined) {
+        discardRecall();
+        prompt.value = text;
+        render();
+        prompt.focus();
+        return;
+      }
+      pendingRecall = undefined;
+      const recall = { token: offer.token, approved, ...(selected && { selected }) };
+      void send(text, undefined, { ...options, recall });
+      prompt.focus();
+    });
+    pendingRecall = { card, id: session.id, token: offer.token };
+    status.textContent = '';
+  }
+
+  function showMark(id, marked) {
+    if (session?.id !== id || markedSession !== id) return;
+    markButton.textContent = marked ? '已标记 · 取消' : '以后再想';
+    markButton.setAttribute('aria-pressed', String(marked));
+    markButton.disabled = false;
+  }
+
+  function renderReflection(active) {
+    reflectionTools.hidden = !reflection || Boolean(pendingRecall);
+    if (!reflection) return;
+    reflectionButton.disabled = Boolean(active || creating || marking);
+    const id = session?.turns.some(turn => turn.state === 'complete') && session.id;
+    markButton.hidden = !id;
+    if (markedSession === id) return;
+    markedSession = id;
+    if (!id) return;
+    markButton.disabled = true;
+    markButton.textContent = '读取标记…';
+    void window.readingAssistant.reflection.snapshot().then(state => showMark(id, state.marks.includes(id)))
+      .catch(() => {
+        if (session?.id === id) markButton.textContent = '标记暂不可用';
+      });
+  }
+
+  reflectionButton.addEventListener('click', () => {
+    if (!reflection || pendingRecall) return;
+    const ids = companions.request()?.ids;
+    void reflection.open({ session: markedSession || undefined, ids });
+  });
+  markButton.title = '只标记这场讨论以便日后查找，不授权伙伴回看原话。';
+  markButton.addEventListener('click', async () => {
+    if (!markedSession || marking || pendingRecall) return;
+    const id = markedSession;
+    const marked = markButton.getAttribute('aria-pressed') !== 'true';
+    marking = markButton.disabled = reflectionButton.disabled = deleteButton.disabled = true;
+    try {
+      const state = await window.readingAssistant.reflection.change({ type: 'mark', session: id, marked });
+      showMark(id, state.marks.includes(id));
+      if (session?.id === id) status.textContent = marked ? '已留待以后再想。标记不会授权回看。' : '已取消标记。';
+    } catch (error) {
+      if (session?.id === id) status.textContent = error.message;
+    } finally {
+      marking = false;
+      if (session?.id === id) markButton.disabled = false;
+      render();
+    }
+  });
+
+  function validSuggestion(turn) {
+    return turn?.id === suggestionId && turn === session?.turns.at(-1) &&
+      turn?.state === 'complete' && !running.has(session.id);
+  }
+
+  async function dismissSuggestion(turn) {
+    if (!validSuggestion(turn)) return;
+    const id = session.id;
+    suggestionId = undefined;
+    render();
+    prompt.focus();
+    try {
+      const dismissed = await discussion.dismiss(id, turn.id);
+      if (!dismissed && session?.id === id) status.textContent = '这条建议已失效。';
+    } catch (error) {
+      if (session?.id === id) status.textContent = error.message;
+    }
+  }
 
   /** 排版模型回复，并用保存的来源编号生成可回查的引用卡片。 */
-  function renderTurn(turn) {
+  function renderTurn(turn, index) {
     const node = document.createElement('section');
     node.className = 'discussion-turn';
-    const question = document.createElement('p');
-    question.className = 'discussion-question';
-    question.textContent = turn.question;
-    node.append(question);
-    if (turn.reply) {
-      const reply = document.createElement('div');
-      reply.className = 'discussion-reply';
-      reply.innerHTML = renderDiscussionReply(turn.reply);
-      node.append(reply);
-    }
+    node.setAttribute('aria-label', `第 ${index + 1} 轮`);
+    appendDiscussionMessages(node, turn, session.turns);
 
     if (turn.sources.length && turn.reply) {
       const cited = citationNumbers(turn.reply);
@@ -70,6 +181,25 @@ export function createDiscussionPanel({ openSource, onVisibility, onChanged, sam
       references.className = 'discussion-sources';
       for (const source of turn.sources) {
         if (!cited.has(source.number) && !(turn.state === 'complete' && !cited.size)) continue;
+        if (source.kind === 'web') {
+          if (!cited.has(source.number)) continue;
+          const details = document.createElement('details');
+          const summary = document.createElement('summary');
+          summary.className = 'discussion-source';
+          summary.textContent = `[${source.number}] 公开网页 · ${source.title}`;
+          const info = document.createElement('p');
+          info.textContent = [source.url, source.publishedAt && '发布于 ' + source.publishedAt.slice(0, 10),
+            source.retrievedAt && '查阅于 ' + source.retrievedAt.slice(0, 10)].filter(Boolean).join(' · ');
+          const excerpt = document.createElement('blockquote');
+          excerpt.textContent = source.text;
+          const open = document.createElement('button');
+          open.type = 'button';
+          open.textContent = '打开原网页';
+          open.addEventListener('click', () => void goToSource(source));
+          details.append(summary, info, excerpt, open);
+          references.append(details);
+          continue;
+        }
         const button = document.createElement('button');
         button.type = 'button';
         button.className = 'discussion-source';
@@ -81,11 +211,7 @@ export function createDiscussionPanel({ openSource, onVisibility, onChanged, sam
       }
       node.append(references);
     }
-    const lookups = (turn.lookups || []).flatMap(lookup => [
-      lookup.shelfMatches === null ? '' : `书架候选 ${lookup.shelfMatches} 条`,
-      lookup.projectMatches === null ? '' : `项目笔记候选 ${lookup.projectMatches} 条`,
-      typeof lookup.subjectMatches === 'number' ? `同时涉及主体与待核查事实 ${lookup.subjectMatches} 条` : '',
-    ]).filter(Boolean);
+    const lookups = lookupLabels(turn);
     const coverage = turn.chapterCoverage;
     const chapterDetail = coverage && [
       `章节摘要覆盖 ${coverage.summarized.length} / ${coverage.total}`,
@@ -98,13 +224,27 @@ export function createDiscussionPanel({ openSource, onVisibility, onChanged, sam
         turn.truncated ? '回复达到长度上限' : ''].filter(Boolean).join(' · ');
       node.append(detail);
     }
-    if (['failed','cancelled','interrupted'].includes(turn.state)) {
+    const stopped = ['failed','cancelled','interrupted'].includes(turn.state);
+    if (stopped && (turn.action === 'web' || turn.action === 'recall')) {
+      const note = document.createElement('p');
+      note.className = 'discussion-detail';
+      note.textContent = turn.action === 'recall' ? '本次回看许可已使用。如需再看，请重新提问并确认。' :
+        '本次联网许可已使用。如需再查，请重新提出联网要求。';
+      node.append(note);
+    } else if (stopped && !session.turns.some(item => item.retryOf === turn.id)) {
       const retry = document.createElement('button');
       retry.type = 'button';
-      retry.textContent = '重试';
-      retry.disabled = running.has(session.id);
-      retry.addEventListener('click', () => void send(turn.question, turn.id));
+      const target = turn.speeches?.find(item => ['failed','cancelled','interrupted'].includes(item.state));
+      retry.textContent = target ? `重试${target.name}的发言` : '重试';
+      if (turn.webRequested) retry.textContent = '同意重新联网并' + retry.textContent;
+      retry.disabled = running.has(session.id) || Boolean(pendingRecall) || Boolean(settingsError);
+      retry.addEventListener('click', () => void send(turn.question, turn.id, turn.webRequested ? { retryWeb: true } : undefined));
       node.append(retry);
+    }
+    if (validSuggestion(turn)) {
+      appendSuggestion(node, turn, companions, options => {
+        if (validSuggestion(turn)) void send('', undefined, options);
+      }, () => dismissSuggestion(turn));
     }
     return node;
   }
@@ -117,18 +257,22 @@ export function createDiscussionPanel({ openSource, onVisibility, onChanged, sam
     quote.hidden = !hasQuote;
     origin.hidden = !hasQuote;
     fullDocument.hidden = Boolean(session);
-    form.hidden = !session;
+    form.hidden = !session || Boolean(pendingRecall);
     quote.textContent = hasQuote ? (session.anchor.page ? '第 ' + session.anchor.page + ' 页 · ' : '') + session.anchor.text : '';
     panel.querySelector('h2').textContent = hasQuote ? '选区讨论' : session ? '全文讨论' : '讨论历史';
-    prompt.placeholder = hasQuote ? '围绕这段原文提问' : '围绕整份资料提问';
+    prompt.placeholder = (hasQuote ? '围绕这段原文提问' : '围绕整份资料提问') + '，输入 @ 选择伙伴';
     const active = session && running.has(session.id);
-    ask.disabled = creating || Boolean(active);
+    ask.disabled = creating || Boolean(active) || Boolean(pendingRecall) || Boolean(settingsError);
+    prompt.readOnly = creating || Boolean(active && session.turns.at(-1)?.state !== 'streaming');
+    companions.setBusy(ask.disabled);
+    renderReflection(active);
     cancel.hidden = !active;
     const markOnly = session?.anchor.highlighted && !session.turns.length;
-    deleteButton.hidden = !session?.id || (!session.turns.length && !markOnly);
+    deleteButton.hidden = Boolean(pendingRecall) || !session?.id || (!session.turns.length && !markOnly);
     deleteButton.textContent = markOnly ? '删除标记…' : '删除讨论…';
-    deleteButton.disabled = deleting || creating || Boolean(active);
+    deleteButton.disabled = deleting || creating || marking || Boolean(active);
     messages.replaceChildren(...(session?.turns || []).map(renderTurn));
+    if (pendingRecall) messages.append(pendingRecall.card);
     messages.scrollTop = follow ? messages.scrollHeight : previousScroll;
     renderArchive();
     renderDeletion();
@@ -150,12 +294,12 @@ export function createDiscussionPanel({ openSource, onVisibility, onChanged, sam
   }
 
   async function removeDiscussion() {
-    if (deleting || !deleteTarget) return;
+    if (deleting || !deleteTarget || (reflection && !deletionSelection)) return;
     const { id, document: owner } = deleteTarget;
     deleting = deleteCancel.disabled = deleteConfirm.disabled = true;
     deleteError.hidden = true;
     try {
-      deleted = await discussion.remove(id);
+      deleted = deletionSelection ? await discussion.remove(id, deletionSelection()) : await discussion.remove(id);
     } catch (error) {
       deleteError.textContent = error.message;
       deleteError.hidden = false;
@@ -189,8 +333,8 @@ export function createDiscussionPanel({ openSource, onVisibility, onChanged, sam
       focusedArchive = jobId;
       window.dispatchEvent(new CustomEvent('reading-archive-focus', { detail: jobId }));
     }
-    archive.hidden = !offered && !approved;
-    offerArchive.hidden = !session?.turns.length || Boolean(offered) || running.has(session?.id);
+    archive.hidden = Boolean(pendingRecall) || (!offered && !approved);
+    offerArchive.hidden = localOnly || Boolean(pendingRecall) || !session?.turns.length || Boolean(offered) || running.has(session?.id);
     archiveApprove.hidden = archiveDecline.hidden = !offered;
     archiveLink.hidden = true;
     if (offered) {
@@ -242,12 +386,18 @@ export function createDiscussionPanel({ openSource, onVisibility, onChanged, sam
 
   /** 载入已保存的消息并恢复原始选区。 */
   async function showSession(id, version = ++generation) {
+    if (pendingRecall) {
+      discardRecall();
+      render();
+    }
     const saved = await discussion.get(id);
     if (generation !== version) return;
     session = saved;
+    suggestionId = undefined;
+    companions.restore(companionSettings, saved.turns);
     prompt.value = '';
     history.value = session.id;
-    status.textContent = '';
+    status.textContent = settingsError;
     render();
     messages.scrollTop = messages.scrollHeight;
   }
@@ -255,6 +405,9 @@ export function createDiscussionPanel({ openSource, onVisibility, onChanged, sam
   function close(restoreFocus = true) {
     if (panel.hidden) return;
     generation += 1;
+    companions.closeMenu();
+    suggestionId = undefined;
+    discardRecall();
     panel.hidden = true;
     openButton.setAttribute('aria-expanded', 'false');
     onVisibility(false);
@@ -275,6 +428,8 @@ export function createDiscussionPanel({ openSource, onVisibility, onChanged, sam
     openButton.setAttribute('aria-expanded', 'true');
     onVisibility(true);
     session = undefined;
+    suggestionId = undefined;
+    discardRecall();
     prompt.value = '';
     historyControl.hidden = true;
     status.textContent = '正在读取讨论…';
@@ -282,8 +437,13 @@ export function createDiscussionPanel({ openSource, onVisibility, onChanged, sam
     fullDocument.hidden = true;
     closeButton.focus();
     try {
-      const records = await discussion.list(owner);
+      const [records, state] = await Promise.all([
+        discussion.list(owner),
+        window.readingAssistant.settings?.companions?.().catch(error => ({ error: error.message })),
+      ]);
       if (generation !== version) return;
+      companionSettings = state?.profiles ? state : undefined;
+      settingsError = state?.error ? '无法载入阅读伙伴，请检查设置。' + state.error : '';
       renderHistory(records, ids?.length > 1 ? ids : undefined);
       const matching = anchor ? records.find(record => sameAnchor(record.anchor, anchor)) :
         ids?.length === 1 ? records.find(record => record.id === ids[0]) : undefined;
@@ -294,7 +454,8 @@ export function createDiscussionPanel({ openSource, onVisibility, onChanged, sam
         else origin.focus();
       } else if (anchor) {
         session = { document: owner, anchor, turns: [] };
-        status.textContent = '发出第一条问题后，原文会留下讨论标记。';
+        companions.restore(companionSettings, []);
+        status.textContent = settingsError || '发出第一条问题后，原文会留下讨论标记。';
         render();
         prompt.focus();
       } else {
@@ -319,8 +480,9 @@ export function createDiscussionPanel({ openSource, onVisibility, onChanged, sam
   }
 
   /** 提交后用持久化的更新替换该轮，切换会话时旧请求继续独立进行。 */
-  async function send(text, retryOf) {
-    if (!session || !text.trim() || creating || running.has(session.id)) return;
+  async function send(text, retryOf, options) {
+    if (!session || (!text.trim() && !options?.accept) || creating || pendingRecall || running.has(session.id)) return;
+    suggestionId = undefined;
     const draft = session;
     const owner = session.document;
     const version = generation;
@@ -343,14 +505,15 @@ export function createDiscussionPanel({ openSource, onVisibility, onChanged, sam
       }
     }
     const id = sentSession.id;
-    let recorded = sentSession.turns.length > 0;
+    const previousCount = sentSession.turns.length;
+    let recorded = previousCount > 0;
     running.add(id);
     if (session?.id === id) {
       status.textContent = '正在读取当前资料…';
       render();
     }
     try {
-      const result = await discussion.ask(id, text, retryOf, update => {
+      const onUpdate = update => {
         if (update.type === 'turn' && !recorded) {
           recorded = true;
           onChanged(owner);
@@ -361,21 +524,45 @@ export function createDiscussionPanel({ openSource, onVisibility, onChanged, sam
           return;
         }
         const old = session.turns.findIndex(turn => turn.id === update.turn.id);
+        if (old >= 0 && session.turns[old].state !== 'streaming') return;
         if (old >= 0) session.turns[old] = update.turn;
         else session.turns.push(update.turn);
         status.textContent = update.turn.state === 'streaming' ? '正在回复…' : '';
         render();
-      });
-      if (session?.id === id) session = result;
+      };
+      const result = retryOf && !options ? await discussion.ask(id, text, retryOf, onUpdate) :
+        await discussion.ask(id, text, retryOf, onUpdate, options);
+      if (result.recallOffer) {
+        if (session?.id === id && generation === version && !panel.hidden)
+          offerRecall(text, options, result.recallOffer);
+        else releaseRecall(id, result.recallOffer.token);
+        return;
+      }
+      if (session?.id === id) {
+        session = result;
+        companions.restore(companionSettings, session.turns);
+        const last = result.turns.at(-1);
+        if (generation === version && last?.suggestion && !panel.hidden) suggestionId = last.id;
+      }
       if (generation === version && documentId === owner && !panel.hidden) {
         const records = await discussion.list(owner);
         if (generation === version) renderHistory(records);
       }
     } catch (error) {
-      if (session?.id === id) status.textContent = error.message;
+      if (session?.id === id) {
+        status.textContent = error.message;
+        if (!retryOf && !options?.accept && !prompt.value && session.turns.length === previousCount)
+          prompt.value = text;
+      }
     } finally {
       running.delete(id);
-      if (session?.id === id) render();
+      if (session?.id === id) {
+        render();
+        if (pendingRecall) {
+          messages.scrollTop = messages.scrollHeight;
+          pendingRecall.card.querySelector('h3').focus();
+        }
+      }
     }
   }
 
@@ -386,12 +573,18 @@ export function createDiscussionPanel({ openSource, onVisibility, onChanged, sam
     void window.readingAssistant.library.openLink(link.href).catch(error => { status.textContent = error.message; });
   });
   closeButton.addEventListener('click', () => close());
-  deleteButton.addEventListener('click', () => {
+  deleteButton.addEventListener('click', async () => {
     if (!session?.id) return;
-    deleteTarget = session;
+    const target = { id: session.id, document: session.document };
+    deleteTarget = target;
+    impact.hidden = true;
+    impact.replaceChildren();
+    deletionSelection = undefined;
+    deleteConfirm.disabled = Boolean(reflection);
     const markOnly = session.anchor.highlighted && !session.turns.length;
     document.querySelector('#delete-discussion-title').textContent = markOnly ? '删除这处标记？' : '删除这条讨论？';
     document.querySelector('#delete-discussion-description').textContent = markOnly ? '这处高亮将从原文移除。' :
+      localOnly ? '将删除本机的整条讨论及原文标记。' :
       '将删除本机的整条讨论及原文标记，并同步删除个人知识库中对应的讨论记录和提炼观点。';
     deleteConfirm.textContent = markOnly ? '删除标记' : '删除讨论';
     const excerpt = session.turns[0]?.question || session.anchor.text;
@@ -400,10 +593,25 @@ export function createDiscussionPanel({ openSource, onVisibility, onChanged, sam
     deleteError.hidden = true;
     deleteDialog.showModal();
     deleteCancel.focus();
+    if (!reflection) return;
+    try {
+      const details = await window.readingAssistant.reflection.impact(target.id);
+      if (deleteTarget !== target || !deleteDialog.open) return;
+      deletionSelection = deletionChoices(impact, details);
+      deleteConfirm.disabled = false;
+    } catch (error) {
+      if (deleteTarget !== target || !deleteDialog.open) return;
+      deleteError.textContent = '无法核对关联记录，请取消后重试。' + error.message;
+      deleteError.hidden = false;
+    }
   });
   deleteCancel.addEventListener('click', () => deleteDialog.close());
   deleteDialog.addEventListener('cancel', event => { if (deleting) event.preventDefault(); });
-  deleteDialog.addEventListener('close', () => { deleteTarget = undefined; });
+  deleteDialog.addEventListener('close', () => {
+    if (deleteDialog.open) return;
+    deleteTarget = deletionSelection = undefined;
+    impact.replaceChildren();
+  });
   deleteConfirm.addEventListener('click', () => void removeDiscussion());
   deletionRetry.addEventListener('click', async () => {
     if (!deleted?.jobId) return;
@@ -437,9 +645,11 @@ export function createDiscussionPanel({ openSource, onVisibility, onChanged, sam
   form.addEventListener('submit', event => {
     event.preventDefault();
     const text = prompt.value.trim();
-    if (!text || !session || creating || running.has(session.id)) return;
+    if (!text || !session || ask.disabled) return;
+    const options = companions.request();
+    if (!options) return;
     prompt.value = '';
-    void send(text, undefined);
+    void send(text, undefined, options);
   });
   cancel.addEventListener('click', () => {
     if (session) void discussion.cancel(session.id).catch(error => { status.textContent = error.message; });
@@ -478,7 +688,12 @@ export function createDiscussionPanel({ openSource, onVisibility, onChanged, sam
       generation += 1;
       documentId = item?.id;
       openButton.disabled = !documentId;
+      if (pendingRecall) {
+        discardRecall();
+        render();
+      }
       if (keepThread) return;
+      localOnly = item?.kind === 'epub';
       close(false);
       session = undefined;
       deleted = undefined;

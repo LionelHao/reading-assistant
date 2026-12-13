@@ -11,3 +11,4 @@ for (const key of [
 process.env.READING_LANGSMITH_METRICS = '0';
 delete process.env.LANGSMITH_API_KEY;
 delete process.env.DEEPSEEK_API_KEY;
+delete process.env.DEEPSEEK_SEARCH_API_KEY;

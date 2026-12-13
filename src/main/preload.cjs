@@ -11,27 +11,54 @@ contextBridge.exposeInMainWorld('readingAssistant', {
   modelExample: () => libraryCall('model:example'),
   refreshCloud: () => libraryCall('cloud:refresh'),
   onCloudChange: fn => ipcRenderer.on('cloud:changed', () => fn()),
+  inbox: {
+    list: () => libraryCall('inbox:list'),
+    resume: (mid, position) => libraryCall('inbox:resume', mid, position),
+    onChange: fn => {
+      ipcRenderer.on('inbox:changed', () => fn());
+    },
+  },
   readDiscussionTraces: () => libraryCall('telemetry:read'),
   discussionContentStatus: () => libraryCall('telemetry:content-status'),
   setDiscussionContentEnabled: enabled => libraryCall('telemetry:set-content', enabled),
   readDiscussionModelContent: (traceId, spanId) => libraryCall('telemetry:read-model-content', traceId, spanId),
   settings: {
+    companions: () => libraryCall('settings:companions'),
+    saveCompanions: input => libraryCall('settings:save-companions', input),
+    vault: () => libraryCall('settings:vault'),
+    saveVault: input => libraryCall('settings:save-vault', input),
     model: () => libraryCall('settings:model'),
     saveModel: input => libraryCall('settings:save-model', input),
+    webSearch: () => libraryCall('settings:web-search'),
+    saveWebSearch: input => libraryCall('settings:save-web-search', input),
     testModel: () => libraryCall('settings:test-model'),
     dependencies: () => libraryCall('settings:dependencies'),
+  },
+  reflection: {
+    snapshot: () => libraryCall('reflection:snapshot'),
+    source: (review, number) => libraryCall('reflection:source', review, number),
+    change: command => libraryCall('reflection:change', command),
+    impact: session => libraryCall('reflection:impact', session),
+    start: input => libraryCall('reflection:start', input),
+    cancel: () => libraryCall('reflection:cancel'),
+    preview: () => libraryCall('reflection:preview'),
+    publish: token => libraryCall('reflection:publish', token),
   },
   discussion: {
     create: (id, anchor) => libraryCall('discussion:create', id, anchor),
     list: id => libraryCall('discussion:list', id),
     get: id => libraryCall('discussion:get', id),
-    remove: id => libraryCall('discussion:remove', id),
+    remove: (id, choice) => libraryCall('discussion:remove', id, choice),
     cancel: id => libraryCall('discussion:cancel', id),
     indexStatus: () => libraryCall('discussion:index-status'),
+    retryIndex: (...args) => args.length
+      ? Promise.reject(new Error('只能重试当前书架的索引。'))
+      : libraryCall('discussion:retry-index'),
     propose: id => libraryCall('discussion:propose', id),
     respond: (id, proposalId, approved) =>
       libraryCall('discussion:respond', id, proposalId, approved),
-    ask: async (id, prompt, retryOf, onUpdate) => {
+    dismiss: (id, turnId) => libraryCall('discussion:dismiss', id, turnId),
+    ask: async (id, prompt, retryOf, onUpdate, options) => {
       const requestId = globalThis.crypto.randomUUID();
       /** 将属于本次请求的对话进度交给页面。 */
       const listener = (_event, updateId, data) => {
@@ -39,7 +66,7 @@ contextBridge.exposeInMainWorld('readingAssistant', {
       };
       ipcRenderer.on('discussion:update', listener);
       try {
-        return await libraryCall('discussion:ask', requestId, id, prompt, retryOf);
+        return await libraryCall('discussion:ask', requestId, id, prompt, retryOf, options);
       } finally {
         ipcRenderer.removeListener('discussion:update', listener);
       }

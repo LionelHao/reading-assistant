@@ -5,6 +5,8 @@ export const routeLabels = {
   book_comparison: '本书分项对照',
   book_tool: '本书工具检索',
   named_books: '指定书籍检索',
+  hybrid_shelf: '书架混合检索',
+  public_web: '公开网页检索',
   fact_check: '事实核查',
   external_tool: '跨资料检索',
   whole_book: '整书主线',
@@ -23,6 +25,7 @@ export const scopeLabels = {
   projects: '项目笔记',
   all: '书架和项目笔记',
   document: '篇内核对',
+  web: '公开网页',
 };
 
 export const outcomeLabels = { complete: '已完成', failed: '失败', cancelled: '已取消', unknown: '状态未知' };

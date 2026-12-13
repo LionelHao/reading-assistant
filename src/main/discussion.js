@@ -1,12 +1,39 @@
 import './ai/observability/bootstrap.ts';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { noDiscussionTrace, recordModelResult } from './discussion-telemetry.ts';
 import { citationNumbers } from '../shared/citations.js';
+import { fixedReply } from './ai/graphs/companions.ts';
 import { runDiscussion } from './ai/graphs/discussion.ts';
+import { roster } from './ai/prompts/companions.ts';
+import { companionRequest } from './application/companion-input.ts';
+import {
+  allocateSpeeches,
+  checkOffer,
+  publicQueryGuards,
+  retryTarget,
+  stopSpeech,
+} from './domain/companion-turn.ts';
+import { canReadTurn } from './domain/companion-context.ts';
+import { recallIntent } from './domain/discussion-recall.ts';
+import {
+  isSafePublicQuery,
+  maySuggestWeb,
+  webSearchIntent,
+  webSearchPermission,
+} from './domain/web-intent.ts';
+import { discussionRecord } from './archive-format.js';
+import { bindReflection, recallAccess } from './bootstrap/reflection.js';
+import { createRecallGate } from './application/discussion-recall.ts';
+import { desktopScope, explicitLocalScope, limitsHistory } from './ai/graphs/intent-policy.ts';
 
 /** 组织选区绑定、持久化流式讨论和按意图检索。 */
 export function createDiscussions({
   selectionOnlyDocument,
+  companionSettings,
+  observeParagraph,
+  authorizeModelInput,
+  planIntent,
+  publicWeb,
   library,
   store,
   shelf,
@@ -16,15 +43,102 @@ export function createDiscussions({
   chapterStudy,
   portable,
   telemetry,
+  reflections,
   useChapterNotes = true,
 }) {
   const active = new Map();
   const removing = new Set();
+  const offers = new Map();
+  const declined = new Map();
+  const blobHash = (bytes) =>
+    createHash('sha1')
+      .update('blob ' + Buffer.byteLength(bytes) + '\0')
+      .update(bytes)
+      .digest('hex');
+  const removed = async (id) =>
+    removing.has(id) ||
+    reflections?.isRemoved(id) ||
+    sync?.isDiscussionDeleted?.(id) ||
+    (await store.wasRemoved(id));
+  function matchesArchive(session, round, path, oid) {
+    // Use the same byte projection as the publisher. A local turn with a matching
+    // index number alone cannot prove the author of an archived reply.
+    const folder = path.split('/讨论/')[0];
+    const index = round - 1;
+    const [record] = discussionRecord(
+      { ...session, sessionId: session.id, index, turn: session.turns[index] },
+      { folder, text: folder + '/全文.txt' },
+    );
+    return record.path === path && blobHash(record.bytes) === oid;
+  }
+  const recall =
+    projects?.recall &&
+    createRecallGate({
+      nonce: randomUUID,
+      hash: blobHash,
+      find: (...args) => projects.recall(...args),
+      removed,
+      visible: (origin, document) => portable?.allowsDocument?.(origin, document) ?? true,
+      versionVisible: (origin, version) =>
+        portable?.allowsArchivedVersion?.(origin, version) ??
+        portable?.allowsDocument?.(origin, version) ??
+        true,
+      async read(id) {
+        try {
+          return await store.read(id);
+        } catch (error) {
+          if (error.code !== 'ENOENT') throw error;
+          return undefined;
+        }
+      },
+      matches: matchesArchive,
+    });
+
+  const access = recallAccess({ projects, preferencesForTurn, removed, portable, reflections });
+  const reflection = bindReflection({
+    gate: recall,
+    matchesArchive,
+    access,
+    reflections,
+    preferencesForTurn,
+    library,
+    shelf,
+    projects,
+    portable,
+    store,
+    telemetry,
+    authorizeModelInput,
+    observeParagraph,
+    removed,
+    removing,
+  });
+
+  function dismiss(id, turnId) {
+    if (typeof turnId !== 'string') return false;
+    if (recall?.dismiss(id, turnId)) return true;
+    const offer = offers.get(id);
+    if (!offer || offer.turnId !== turnId) return false;
+    offers.delete(id);
+    declined.set(id, offer.suggestion);
+    return true;
+  }
+
+  async function preferencesForTurn() {
+    const preferences = await companionSettings.read();
+    const sources = preferences.sources;
+    if (sources.daily || sources.inbox) {
+      const indexed = await projects?.readPreferences?.();
+      sources.daily &&= indexed?.daily === true;
+      sources.inbox &&= indexed?.inbox === true;
+    }
+    return preferences;
+  }
 
   /** 只有存在的本机资料和真实选区才能发起讨论。 */
   async function create(document, selection) {
-    const { item, body } = await library.text(document);
     if (selection?.scope === 'document') {
+      if (library.info) await library.info(document);
+      else await library.text(document);
       if (document === selectionOnlyDocument) throw new Error('试点请从书中的选段或已有讨论开始提问。');
       const saved = (await store.list(document)).find((record) => record.anchor.scope === 'document');
       if (saved) return store.read(saved.id);
@@ -32,6 +146,7 @@ export function createDiscussions({
     }
     const text = typeof selection?.text === 'string' ? selection.text.trim().slice(0, 4000) : '';
     if (!text) throw new Error('先选中一段原文。');
+    const { item, body } = await library.text(document);
     const page = item.kind === 'pdf' ? Number(selection.page) : null;
     if (page !== null && (!Number.isInteger(page) || page < 1 || page > body.pages.length)) {
       throw new Error('选区所在的 PDF 页码无效。');
@@ -74,6 +189,8 @@ export function createDiscussions({
 
   /** 把上次进程未完成的回复标记为中断，保留已保存的回复片段。 */
   async function get(id) {
+    recall?.dismiss(id);
+    offers.delete(id);
     const session = await store.read(id);
     if (active.has(id) || !session.turns.some((turn) => turn.state === 'streaming')) return session;
     return store.update(id, (current) => {
@@ -84,7 +201,7 @@ export function createDiscussions({
   /** 恢复上次进程的待完成回复，保留所有已落盘内容。 */
   function markInterrupted(current) {
     for (const turn of current.turns) {
-      if (turn.state === 'streaming') turn.state = 'interrupted';
+      if (turn.state === 'streaming') stopSpeech(turn, 'interrupted');
     }
   }
 
@@ -94,12 +211,34 @@ export function createDiscussions({
     return true;
   }
 
-  async function remove(id) {
+  async function remove(id, choice) {
     if (active.has(id)) throw new Error('请先停止生成，再删除这段讨论。');
     if (removing.has(id)) throw new Error('正在删除这段讨论。');
     removing.add(id);
+    recall?.dismiss(id);
+    offers.delete(id);
+    declined.delete(id);
     try {
-      return await sync.removeDiscussion(id);
+      if (reflections) {
+        if ((await store.read(id)).id !== id) throw new Error('找不到要删除的讨论。');
+        if (!choice) {
+          const affected = reflections.impact(id);
+          if (affected.reviews.length || affected.questions.length || affected.marked)
+            throw new Error('请先核对这场讨论关联的回顾和问题。');
+          choice = { token: affected.token, questions: [], reviews: [] };
+        }
+        reflections.validateForget(id, choice);
+      }
+      try {
+        return await sync.removeDiscussion(id);
+      } finally {
+        // A queued deletion can survive a failure unlinking the local file.
+        // Leave the journal intact if we cannot establish which operation won.
+        if (reflections) {
+          if (sync.isDiscussionDeleted?.(id) || (await store.wasRemoved(id))) reflections.forget(id, choice);
+          else reflections.cancelForget(id);
+        }
+      }
     } finally {
       removing.delete(id);
     }
@@ -108,6 +247,7 @@ export function createDiscussions({
   /** 新建授权请求，明确归档结束于哪一轮讨论。 */
   async function propose(id, through) {
     return store.update(id, (current) => {
+      if (library?.isLocalOnly?.(current.document)) throw new Error('EPUB 暂不支持知识库归档。');
       if (current.proposal?.state === 'offered') return;
       const recent = through || current.turns.at(-1)?.id;
       const turn = current.turns.find((item) => item.id === recent);
@@ -145,11 +285,22 @@ export function createDiscussions({
   }
 
   /** 在确定用户消息已保存后开始模型请求，每段回复和引用先存后显。 */
-  async function ask(id, prompt, retryOf, send, windowSignal) {
+  async function ask(id, prompt, retryOf, send, windowSignal, options) {
     if (active.has(id)) throw new Error('这段讨论正在生成回复。');
     if (removing.has(id)) throw new Error('正在删除这段讨论。');
-    const text = typeof prompt === 'string' ? prompt.trim() : '';
-    if (!text || text.length > 12_000) throw new Error('请输入 1 至 12000 个字符的提问。');
+    let text = typeof prompt === 'string' ? prompt.trim() : '';
+    const request = options === undefined ? undefined : companionRequest.safeParse(options).data;
+    if (
+      options !== undefined &&
+      (!request || Boolean(retryOf) !== Boolean(request.retryWeb) || !companionSettings || !planIntent)
+    )
+      throw new Error('请检查阅读伙伴和讨论方式。只有两位伙伴能互相回应。');
+    const accepting = request && 'accept' in request;
+    if (accepting ? prompt !== '' : !text || text.length > 12_000)
+      throw new Error('请输入 1 至 12000 个字符的提问。');
+    const offer = offers.get(id);
+    let companions;
+    let retry;
     const controller = new AbortController();
     active.set(id, controller);
     const signal = AbortSignal.any([controller.signal, windowSignal]);
@@ -158,10 +309,14 @@ export function createDiscussions({
       question: text,
       reply: '',
       state: 'streaming',
+      lookupVersion: 2,
       sources: [],
       createdAt: new Date().toISOString(),
     };
-    const tracing = telemetry?.start(Boolean(retryOf)) ?? noDiscussionTrace;
+    let tracing = noDiscussionTrace;
+    let approvedRecall;
+    let recallVersion;
+    let unavailable;
 
     function notify(update) {
       try {
@@ -178,7 +333,18 @@ export function createDiscussions({
       const session = await store.update(id, (current) => {
         const index = current.turns.findIndex((item) => item.id === turn.id);
         if (index >= 0) current.turns[index] = turn;
-        else current.turns.push(turn);
+        else {
+          if (recallVersion && current.updatedAt !== recallVersion)
+            throw new Error('讨论已更新，请重新提问。');
+          if (accepting) {
+            if (!offer || offer !== offers.get(id)) throw new Error('这项建议已失效。');
+            checkOffer(offer, current.turns, request);
+          }
+          if (retry?.speeches && current.turns.some((item) => item.retryOf === retry.id))
+            throw new Error('该发言已经重试过了。');
+          offers.delete(id);
+          current.turns.push(turn);
+        }
       });
       notify({ type: 'turn', turn });
       if (turn.state !== 'streaming') {
@@ -196,7 +362,14 @@ export function createDiscussions({
       turn.state = 'complete';
       if (final.stopReason === 'length') turn.truncated = true;
       const saved = await publish();
-      if (!suggestArchive || saved.proposal?.state === 'offered' || signal.aborted) return saved;
+      if (
+        turn.action === 'recall' ||
+        !suggestArchive ||
+        library?.isLocalOnly?.(saved.document) ||
+        saved.proposal?.state === 'offered' ||
+        signal.aborted
+      )
+        return saved;
       // 额外判断只返回是否提议保存。实际提炼只由受授权的同步任务触发。
       const suggestion = await tracing
         .stage('reading.model', { phase: 'archive_suggestion' }, (span, observeExchange) =>
@@ -217,21 +390,158 @@ export function createDiscussions({
       if (prior.turns.some((turn) => turn.state === 'streaming'))
         prior = await store.update(id, markInterrupted);
       if (retryOf) {
-        const existing = prior.turns.find(
+        retry = prior.turns.find(
           (item) => item.id === retryOf && ['failed', 'cancelled', 'interrupted'].includes(item.state),
         );
-        if (!existing || existing.question !== text) throw new Error('这条回复已经不能重试。');
-        turn.retryOf = existing.id;
+        if (!retry || retry.question !== text) throw new Error('这条回复已经不能重试。');
+        turn.retryOf = retry.id;
       }
+      let history = prior.turns;
+      if (companionSettings && planIntent) {
+        const webRequested = webSearchPermission(text).requested;
+        if (retry && webRequested !== Boolean(request?.retryWeb))
+          throw new Error('重试联网问题需要重新同意联网。');
+        if (webRequested) turn.webRequested = true;
+        const preferences = await preferencesForTurn();
+        companions = { preferences, roster, profiles: [], mode: 'independent', suggest: false };
+        const canRead = (item) =>
+          canReadTurn(
+            item,
+            preferences.sources,
+            prior.document,
+            prior.anchor,
+            (document) => portable?.allowsDocument?.(prior.document, document) ?? true,
+          );
+        let ids = [preferences.defaultId];
+        if (retry?.speeches) {
+          const { root, speech, firstRound } = retryTarget(prior.turns, retry);
+          if (firstRound && !canRead(root)) throw new Error('首答使用的资料已不在授权范围。');
+          history = prior.turns.slice(0, prior.turns.indexOf(root));
+          ids = [speech.partnerId];
+          turn.retrySpeech = speech.id;
+          if (root.action) {
+            turn.action = root.action;
+            turn.acceptedFrom = root.acceptedFrom;
+          }
+          if (firstRound) {
+            companions.firstRound = firstRound;
+            companions.mode = 'exchange';
+          }
+        } else if (accepting) {
+          const { last, suggestion: proposal, speaker } = checkOffer(offer, prior.turns, request);
+          if (!canRead(last) || prior.document === selectionOnlyDocument || limitsHistory(last.question))
+            throw new Error('原讨论的资料授权已变化，请重新提问。');
+          text = turn.question = last.question;
+          turn.action = proposal.kind;
+          turn.acceptedFrom = last.id;
+          companions.originalQuestion = text;
+          if (proposal.kind === 'invite') {
+            ids = [proposal.partnerId];
+            companions.invitationReason = proposal.reason;
+          } else {
+            if (!maySuggestWeb(text) || !(await publicWeb?.enabled()))
+              throw new Error('本轮不能联网，请检查资料范围和设备设置。');
+            const title = (await library.info(prior.document)).title;
+            if (!isSafePublicQuery(request.query, publicQueryGuards(title, prior.anchor.text, history), text))
+              throw new Error('请使用可公开的关键词，勿包含个人信息、原文或位置。');
+            ids = [speaker];
+            companions.approvedQuery = request.query;
+            companions.previousAnswer = last.reply;
+          }
+        } else {
+          if (request && 'ids' in request) {
+            ids = request.ids;
+            companions.mode = request.mode;
+          }
+          companions.suggest =
+            !retry &&
+            ids.length === 1 &&
+            prior.document !== selectionOnlyDocument &&
+            !limitsHistory(text) &&
+            !webRequested;
+        }
+        turn.speeches = allocateSpeeches(companions, ids, randomUUID);
+        if (accepting) turn.speeches[0].replyTo = prior.turns.at(-1).speeches[0].id;
+      }
+      const eligible =
+        companions &&
+        recall &&
+        request &&
+        'ids' in request &&
+        !retry &&
+        prior.document !== selectionOnlyDocument &&
+        !turn.webRequested;
+      if (eligible) {
+        const scope = explicitLocalScope(text);
+        const decision = await recall.prepare({
+          current: prior,
+          question: text,
+          scope,
+          companions,
+          choice: request.recall,
+          discovery: recallIntent(text, scope)
+            ? access.discovery(prior.document, companions.preferences.sources)
+            : undefined,
+          signal,
+        });
+        signal.throwIfAborted();
+        if (decision.recallOffer) {
+          offers.delete(id);
+          return { ...prior, recallOffer: decision.recallOffer };
+        }
+        if (decision.note) turn.searchNote = decision.note;
+        unavailable = decision.unavailable;
+        if (decision.approved) {
+          approvedRecall = decision.approved;
+          recallVersion = prior.updatedAt;
+          turn.action = 'recall';
+          companions.suggest = false;
+        }
+      } else {
+        recall?.dismiss(id);
+        if (request?.recall) throw new Error('这次回看已失效，请重新提问。');
+      }
+      tracing = telemetry?.start(Boolean(retryOf)) ?? noDiscussionTrace;
       const session = await publish();
       signal.throwIfAborted();
-      const { item, body } = await library.text(session.document);
+      if (unavailable) {
+        fixedReply({ turn }, unavailable);
+        turn.state = 'complete';
+        return await publish();
+      }
+      // Scope-only requests need the origin's identity, never an eager OCR or full-body read.
+      const scope = session.document === selectionOnlyDocument ? 'selection' : desktopScope(text);
+      const webIntent =
+        publicWeb && !planIntent && session.document !== selectionOnlyDocument
+          ? webSearchIntent(text)
+          : undefined;
+      const metadataOnly =
+        planIntent || scope !== 'current' || (webIntent?.kind === 'search' && webIntent.onlyWeb);
+      const { item, body } =
+        library.info && metadataOnly
+          ? { item: await library.info(session.document), body: {} }
+          : await library.text(session.document);
       const final = await runDiscussion({
         item,
         body,
         anchor: session.anchor,
-        history: prior.turns,
+        history,
+        companions,
         selectionOnlyDocument,
+        ...(approvedRecall && {
+          recall: {
+            explicit: approvedRecall.explicit,
+            material: approvedRecall.material,
+            validate: () => access.validate(session.document, approvedRecall, companions.preferences),
+          },
+        }),
+        planIntent,
+        observeParagraph,
+        authorizeModelInput,
+        loadBody:
+          planIntent && library.info ? async () => (await library.text(session.document)).body : undefined,
+        webIntent,
+        publicWeb,
         useChapterNotes,
         turn,
         signal,
@@ -244,15 +554,51 @@ export function createDiscussions({
         chapterStudy,
         portable,
       });
+      const suggestion = turn.suggestion;
+      delete turn.suggestion;
       if (!final) {
         turn.state = 'complete';
         return await publish();
       }
-      return await finish(final, item.title);
+      const originInEvidence = turn.sources.some(
+        (source) => source.kind === 'library' && source.document === item.id,
+      );
+      const saved = await finish(final, !planIntent || originInEvidence ? item.title : '');
+      const last = saved.turns.at(-1);
+      if (!companions?.suggest || !suggestion || last.id !== turn.id || signal.aborted) return saved;
+      if (
+        suggestion.kind === 'web' &&
+        (!maySuggestWeb(text) ||
+          !isSafePublicQuery(
+            suggestion.query,
+            publicQueryGuards(item.title, prior.anchor.text, history, turn),
+            text,
+          ))
+      )
+        return saved;
+      const rejected = declined.get(id);
+      if (
+        rejected?.kind === suggestion.kind &&
+        (rejected.reason === suggestion.reason ||
+          (suggestion.kind === 'web' && rejected.query === suggestion.query))
+      )
+        return saved;
+      offers.set(id, {
+        turnId: turn.id,
+        count: saved.turns.length,
+        speaker: turn.speeches[0].partnerId,
+        suggestion,
+      });
+      // Offer metadata lives only in this window's response, never a snapshot or sync job.
+      return { ...saved, turns: [...saved.turns.slice(0, -1), { ...last, suggestion }] };
     } catch (error) {
       // 参数错误发生在创建消息之前，避免将无效重试写入讨论。
-      if (!(await store.read(id)).turns.some((item) => item.id === turn.id)) throw error;
-      turn.state = signal.aborted ? 'cancelled' : 'failed';
+      const stored = await store.read(id);
+      const persisted = stored.turns.find((item) => item.id === turn.id);
+      if (!persisted) throw error;
+      if (persisted.state !== 'streaming') return stored;
+      delete turn.suggestion;
+      stopSpeech(turn, signal.aborted ? 'cancelled' : 'failed');
       if (!signal.aborted) turn.error = error.message || '生成回复失败。';
       return await publish();
     } finally {
@@ -278,5 +624,16 @@ export function createDiscussions({
     }
   }
 
-  return { create, get, list: store.list, cancel, ask, propose, respondToProposal, remove };
+  return {
+    reflection,
+    create,
+    get,
+    list: store.list,
+    cancel,
+    ask,
+    dismiss,
+    propose,
+    respondToProposal,
+    remove,
+  };
 }

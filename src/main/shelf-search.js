@@ -1,3 +1,6 @@
+import { validVector, documentProgress } from './infrastructure/shelf-index.ts';
+import { cosine } from './ai/rag/hybrid.ts';
+import { chooseEvidence, queryVectors, shelfRanks, shelfReranker } from './ai/rag/shelf-ranking.ts';
 import { mkdirSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { dirname } from 'node:path';
@@ -73,30 +76,39 @@ async function waitForLocalSearch(pending, signal) {
 }
 
 /** 从可读原文切片，PDF 单独按页保存，文本片段保留原文开头用于回查。 */
-function chunks(body) {
+function chunks(body, kind) {
   return (body.pages || [body.text || '']).flatMap((source, index) => {
     const result = [];
     for (let from = 0; from < source.length; from += 550) {
-      const text = source.slice(from, from + 700).trim();
-      if (text) result.push({ page: body.pages ? index + 1 : null, text });
+      const raw = source.slice(from, from + 700);
+      const text = raw.trim();
+      if (!text) continue;
+      const part = { page: body.pages ? index + 1 : null, text };
+      if (kind === 'epub') {
+        part.sourceStart = from + raw.indexOf(text);
+        part.sourceEnd = part.sourceStart + text.length;
+      }
+      result.push(part);
     }
     return result;
   });
 }
 
 /** 调用本机嵌入接口，所有向量先归一化，供余弦相似度比较。 */
-async function embed(input, signal) {
+async function embed(input, signal, timeout = signal ? 15_000 : 45_000) {
   const response = await fetch(api + 'embed', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ model, input, truncate: false }),
-    signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(15_000)]) : AbortSignal.timeout(45_000),
+    redirect: 'error',
+    signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(timeout)]) : AbortSignal.timeout(timeout),
   });
   if (!response.ok) throw new Error('本机向量模型暂不可用。');
-  const { embeddings } = await response.json();
+  const { embeddings, model: returned } = await response.json();
+  if (returned && returned !== model) throw new Error('向量模型不匹配。');
   if (!Array.isArray(embeddings) || embeddings.length !== input.length) throw new Error('向量返回不完整。');
   return embeddings.map(values => {
-    if (values.length !== 1024) throw new Error('向量模型尺寸不匹配。');
+    if (!Array.isArray(values) || values.length !== 1024 || !values.every(Number.isFinite)) throw new Error('向量模型尺寸不匹配。');
     const length = Math.sqrt(values.reduce((sum, value) => sum + value * value, 0));
     if (!Number.isFinite(length) || length === 0) throw new Error('无效的向量结果。');
     return new Float32Array(values.map(value => value / length));
@@ -104,20 +116,23 @@ async function embed(input, signal) {
 }
 
 /** 区分本机服务未就绪和模型未安装，并返回实际安装模型的标识。 */
-async function embeddingDependency() {
+async function embeddingDependency(signal) {
   try {
-    const response = await fetch(api + 'tags', { signal: AbortSignal.timeout(2500) });
+    const timeout = AbortSignal.timeout(2500);
+    const response = await fetch(api + 'tags', {
+      signal: signal ? AbortSignal.any([signal, timeout]) : timeout, redirect: 'error',
+    });
     if (!response.ok) return { state: 'offline' };
     const { models } = await response.json();
     const digest = models.find(entry => entry.name === model)?.digest;
-    return digest ? { state: 'ready', digest } : { state: 'missing' };
+    return typeof digest === 'string' && digest.trim() ? { state: 'ready', digest } : { state: 'missing' };
   } catch {
     return { state: 'offline' };
   }
 }
 
 /** 结合向量及关键词命中，保留证据所在的原始资料与页码。 */
-export function createShelfSearch(path, library) {
+export function createShelfSearch(path, library, options = {}) {
   mkdirSync(dirname(path), { recursive: true, mode: 0o700 });
   const db = new DatabaseSync(path);
   db.exec(`
@@ -170,7 +185,10 @@ export function createShelfSearch(path, library) {
   const entry = db.prepare(`INSERT INTO snippets(document,title,page,text,generation,section,section_path,
     source_start,source_end,source_prefix,source_suffix,navigation)
     VALUES(?,?,?,?,?,?,?,?,?,?,?,?)`);
-  const insertKeywords = db.prepare('INSERT INTO keywords(rowid,title,body) VALUES(?,?,?)');
+  // Keep the expected size separately so deletion of only some chunks can be detected on restart.
+  const expectedSize = db.prepare('SELECT value FROM metadata WHERE key=?');
+  const saveSize = db.prepare('INSERT OR REPLACE INTO metadata(key,value) VALUES(?,?)');
+  const insertKeywords = db.prepare('INSERT OR REPLACE INTO keywords(rowid,title,body) VALUES(?,?,?)');
   const readSections = db.prepare(`SELECT b.id,b.parent,b.title,b.path,b.page FROM book_sections b
     JOIN documents d ON d.id=b.document AND d.active_generation=b.generation WHERE d.id=? ORDER BY b.id`);
   const job = db.prepare('SELECT version,state FROM book_index_jobs WHERE document=?');
@@ -178,15 +196,21 @@ export function createShelfSearch(path, library) {
     ON CONFLICT(document) DO UPDATE SET version=excluded.version,state=excluded.state`);
 
   let registering = Promise.resolve();
-  let embedding;
-  let bookBuilding;
-  let activeBook;
-  let booksDirty = false;
-  let dirty = false;
+  let scheduled;
+  let current;
+  let closed = false;
+  let retryTimer;
+  let retryCount = 0;
+  let refreshFailed = false;
+  let dependency = 'pending';
   let digest = null;
+  let records = new Map();
+  const workers = new Set();
+  const lifetime = new AbortController();
   const buildingNotes = new Map();
 
   function writeSnippets(item, generation, parts) {
+    saveSize.run('coverage/' + item.id, String(parts.length));
     for (const part of parts) {
       const row = entry.run(item.id, item.title, part.page, part.text, generation, part.section ?? null,
         part.sectionPath || null, part.sourceStart ?? null, part.sourceEnd ?? null, part.sourcePrefix ?? null,
@@ -205,139 +229,323 @@ export function createShelfSearch(path, library) {
     db.prepare(`DELETE FROM book_sections WHERE ${where}`).run(...args);
   }
 
-  /** 给新资料建立关键词索引，复用已有版本的正文片段。 */
-  async function registerDocuments() {
-    const { items } = await library.list();
-    const retained = new Set(items.map(item => item.id));
-    const stale = db.prepare('SELECT id FROM documents').all().filter(({ id }) => !retained.has(id));
-    if (stale.length) {
-      const removeDocument = db.prepare('DELETE FROM documents WHERE id=?');
-      const removeJob = db.prepare('DELETE FROM book_index_jobs WHERE document=?');
-      transaction(() => {
-        for (const { id } of stale) {
-          removeGenerations(id);
-          removeJob.run(id);
-          db.prepare('DELETE FROM book_note_vectors WHERE document=?').run(id);
-          removeDocument.run(id);
-        }
-      });
+  const inspect = db.prepare(`SELECT s.id,s.vector,s.title,s.section_path,s.text,
+    k.rowid IS NULL OR k.title IS NULL OR k.body IS NULL OR k.body='' AS missing
+    FROM ${activeSnippets} LEFT JOIN keywords k ON k.rowid=s.id WHERE s.document=?`);
+  const invalidate = db.prepare('UPDATE snippets SET vector=NULL WHERE id=?');
+  const activate = db.prepare(`INSERT INTO documents(id,active_generation) VALUES(?,?)
+    ON CONFLICT(id) DO UPDATE SET active_generation=excluded.active_generation`);
+  const insertSection = db.prepare(`INSERT INTO book_sections
+    (document,generation,id,parent,title,path,page,page_offset,origin) VALUES(?,?,?,?,?,?,?,?,?)`);
+
+  /** 先检查活动代次。只补缺失的词项或损坏的向量，不重新读取健康资料的原文。 */
+  function repair(record) {
+    const { id } = record.item;
+    const missing = [];
+    const invalid = [];
+    for (const row of inspect.iterate(id)) {
+      record.total++;
+      if (row.missing) missing.push(row);
+      else record.keywords++;
+      if (row.vector === null) continue;
+      if (validVector(row.vector)) record.indexed++;
+      else invalid.push(row.id);
     }
-    const doc = db.prepare('INSERT INTO documents(id) VALUES(?)');
-    for (const item of items) {
-      if (getDocument.get(item.id)) continue;
-      const contents = await library.text(item.id).catch(error => {
-        if (error.code !== 'ENOENT') throw error;
-        return null;
-      });
-      if (!contents) continue;
-      const { body } = contents;
-      const parts = chunks(body);
-      transaction(() => {
-        writeSnippets(item, 0, parts);
-        doc.run(item.id);
-      });
-    }
+    if (!missing.length && !invalid.length) return;
+    transaction(() => {
+      for (const row of missing) {
+        const title = [row.title, row.section_path].filter(Boolean).join(' ');
+        insertKeywords.run(row.id, terms(title).join(' '), terms(row.text).join(' '));
+      }
+      for (const row of invalid) invalidate.run(row);
+    });
+    record.keywords += missing.length;
   }
 
-  /** 保留正在使用的原文索引，直到一次事务完成新代次切换与旧代次清理。 */
-  async function buildBooks() {
-    const { items } = await library.list();
-    const insertSection = db.prepare(`INSERT INTO book_sections
-      (document,generation,id,parent,title,path,page,page_offset,origin) VALUES(?,?,?,?,?,?,?,?,?)`);
-    for (const item of items) {
-      if (item.kind !== 'pdf' || !getDocument.get(item.id)) continue;
-      const previous = job.get(item.id);
-      if (previous?.version === bookIndexVersion && previous.state === 'ready') continue;
-      saveJob.run(item.id, bookIndexVersion, 'building');
-      const controller = new AbortController();
-      activeBook = { document: item.id, controller };
+  function prune(retained) {
+    const stale = db.prepare('SELECT id FROM documents').all().filter(({ id }) => !retained.has(id));
+    transaction(() => {
+      for (const { id } of stale) {
+        db.prepare('DELETE FROM documents WHERE id=?').run(id);
+        db.prepare('DELETE FROM metadata WHERE key=?').run('coverage/' + id);
+      }
+      // 崩溃或外部恢复可能只留下旧切片或关键词。先清孤儿，防止 SQLite 重用其 rowid。
+      for (const table of ['snippets', 'book_sections']) {
+        db.exec(`DELETE FROM ${table} WHERE NOT EXISTS
+          (SELECT 1 FROM documents d WHERE d.id=${table}.document AND d.active_generation=${table}.generation)`);
+      }
+      db.exec(`DELETE FROM keywords WHERE NOT EXISTS (SELECT 1 FROM snippets s WHERE s.id=keywords.rowid);
+        DELETE FROM book_index_jobs WHERE document NOT IN (SELECT id FROM documents);
+        DELETE FROM book_note_vectors WHERE document NOT IN (SELECT id FROM documents);`);
+    });
+  }
+
+  async function registerDocuments(signal) {
+    const { items } = await waitForLocalSearch(library.list(), signal);
+    signal.throwIfAborted();
+    const next = new Map(items.map(item => {
+      const cancel = new AbortController();
+      return [item.id, { item, cancel, signal: AbortSignal.any([signal, cancel.signal]),
+        activity: 'pending', total: 0, keywords: 0, indexed: 0 }];
+    }));
+    prune(next);
+    records = next;
+    for (const record of next.values()) {
+      signal.throwIfAborted();
+      const { item, signal: local } = record;
+      if (local.aborted) continue;
+      record.activity = 'indexing';
       try {
-        const { body } = await library.text(item.id);
-        if (body.ocrUnavailable) throw new Error('扫描文字尚未就绪。');
-        const outline = await readBookOutline(await library.original(item.id), body.pages.length, controller.signal);
-        const { snippets, sections } = buildBookStructure(body.pages, outline);
-        const current = getDocument.get(item.id);
-        if (!current || !(await library.list()).items.some(candidate => candidate.id === item.id)) continue;
-        controller.signal.throwIfAborted();
-        const generation = current.active_generation + 1;
-        transaction(() => {
-          if (!db.prepare('UPDATE documents SET active_generation=? WHERE id=? AND active_generation=?')
-            .run(generation, item.id, current.active_generation).changes) return;
-          for (const section of sections) {
-            insertSection.run(item.id, generation, section.id, section.parent, section.title, section.path,
-              section.page, section.offset, section.origin);
+        const document = getDocument.get(item.id);
+        if (document) repair(record);
+        const expected = expectedSize.get('coverage/' + item.id)?.value;
+        const incomplete = expected !== undefined && Number(expected) !== record.total;
+        if (record.total && expected === undefined) saveSize.run('coverage/' + item.id, String(record.total));
+        if (!record.total || (incomplete && item.kind !== 'pdf')) {
+          const { body } = await waitForLocalSearch(library.text(item.id), local);
+          local.throwIfAborted();
+          const parts = chunks(body, item.kind);
+          if (!parts.length) {
+            if (body.ocrUnavailable || record.total) record.reason = 'source';
+            continue;
           }
-          writeSnippets(item, generation, snippets);
-          removeGenerations(item.id, generation);
-          saveJob.run(item.id, bookIndexVersion, 'ready');
-        });
-        scheduleVectors();
+          const generation = document ? document.active_generation + 1 : 0;
+          transaction(() => {
+            activate.run(item.id, generation);
+            writeSnippets(item, generation, parts);
+            removeGenerations(item.id, generation);
+            if (item.kind === 'pdf') saveJob.run(item.id, bookIndexVersion, 'pending');
+          });
+          record.total = record.keywords = parts.length;
+          record.indexed = 0;
+        }
+        if (item.kind === 'pdf') {
+          const previous = job.get(item.id);
+          record.needsBook = incomplete || previous?.version !== bookIndexVersion || previous.state !== 'ready' ||
+            !readSections.get(item.id);
+          record.book = record.needsBook ? 'pending' : 'ready';
+        }
       } catch {
-        if (!controller.signal.aborted && getDocument.get(item.id)) saveJob.run(item.id, bookIndexVersion, 'failed');
+        if (!local.aborted) record.reason = 'source';
       } finally {
-        activeBook = null;
+        record.activity = null;
       }
     }
   }
 
+  /** 旧代次仍可检索。原件、结构和切片准备完毕后才在同一事务内切换。 */
+  async function buildBook(record) {
+    const { item, signal } = record;
+    const previous = getDocument.get(item.id)?.active_generation;
+    if (previous === undefined || signal.aborted) return;
+    record.activity = 'indexing';
+    record.book = 'building';
+    try {
+      saveJob.run(item.id, bookIndexVersion, 'building');
+      const { body } = await waitForLocalSearch(library.text(item.id), signal);
+      signal.throwIfAborted();
+      if (body.ocrUnavailable) throw new Error('扫描文字尚未就绪。');
+      const bytes = await waitForLocalSearch(library.original(item.id), signal);
+      signal.throwIfAborted();
+      const outline = await waitForLocalSearch(readBookOutline(bytes, body.pages.length, signal), signal);
+      const { snippets, sections } = buildBookStructure(body.pages, outline);
+      if (!snippets.length) throw new Error('缺少可读原文。');
+      const { items } = await waitForLocalSearch(library.list(), signal);
+      signal.throwIfAborted();
+      if (!items.some(candidate => candidate.id === item.id) ||
+          getDocument.get(item.id)?.active_generation !== previous) return;
+      const generation = previous + 1;
+      transaction(() => {
+        activate.run(item.id, generation);
+        for (const section of sections) {
+          insertSection.run(item.id, generation, section.id, section.parent, section.title, section.path,
+            section.page, section.offset, section.origin);
+        }
+        writeSnippets(item, generation, snippets);
+        removeGenerations(item.id, generation);
+        saveJob.run(item.id, bookIndexVersion, 'ready');
+      });
+      record.total = record.keywords = snippets.length;
+      record.indexed = 0;
+      record.book = 'ready';
+    } catch {
+      if (!signal.aborted) {
+        record.reason = 'structure';
+        record.book = 'failed';
+        saveJob.run(item.id, bookIndexVersion, 'failed');
+      }
+    } finally {
+      record.activity = null;
+      record.needsBook = false;
+    }
+  }
+
   function cancelBook(document) {
-    if (activeBook?.document === document) activeBook.controller.abort();
+    records.get(document)?.cancel.abort();
   }
 
-  /** 在后台分批写入向量。导入、阅读和已有关键词检索可继续使用。 */
-  async function updateVectors() {
-    const current = (await embeddingDependency()).digest;
-    if (!current) {
+  const pendingRows = db.prepare(`SELECT s.id,s.generation,s.title,s.section_path,s.text
+    FROM ${activeSnippets} WHERE s.document=? AND s.vector IS NULL ORDER BY s.id LIMIT ?`);
+  const save = db.prepare(`UPDATE snippets SET vector=?
+    WHERE id=? AND document=? AND generation=? AND text=? AND vector IS NULL
+      AND EXISTS (SELECT 1 FROM documents d WHERE d.id=snippets.document AND d.active_generation=snippets.generation)`);
+
+  async function fillVectors(record) {
+    const { item, signal } = record;
+    if (signal.aborted || !record.total || record.indexed === record.total) return;
+    record.activity = 'indexing';
+    if (record.reason === 'embedding') record.reason = undefined;
+    try {
+      while (record.indexed < record.total) {
+        const batch = pendingRows.all(item.id, batchSize);
+        if (!batch.length) break;
+        const input = batch.map(row => [row.title, row.section_path, row.text].filter(Boolean).join('\n'));
+        const vectors = await waitForLocalSearch(embed(input, signal, 45_000), signal);
+        signal.throwIfAborted();
+        let written = 0;
+        transaction(() => {
+          batch.forEach((row, index) => {
+            written += save.run(vectors[index], row.id, item.id, row.generation, row.text).changes;
+          });
+        });
+        record.indexed += written;
+        if (written !== batch.length) break;
+      }
+    } catch {
+      if (!signal.aborted) record.reason ??= 'embedding';
+    } finally {
+      record.activity = null;
+    }
+  }
+
+  /** 未就绪的原文与 PDF 最多重试三轮。长期离线只检查本机模型，不反复扫描原文。 */
+  function scheduleRetry(signal, reconcile = false) {
+    if (signal.aborted || retryTimer) return;
+    const delay = Math.min(300_000, 15_000 * 2 ** Math.min(5, retryCount++));
+    retryTimer = setTimeout(() => {
+      retryTimer = null;
+      if (signal.aborted) return;
+      if (!reconcile) startWorker(signal, []);
+      else void reconcileShelf(true).catch(() => {
+        if (!closed) console.warn('书架索引自动恢复失败，可在书架重试。');
+      });
+    }, delay);
+    retryTimer.unref?.();
+  }
+
+  async function rebuild(signal, books) {
+    const all = [...records.values()];
+    const waiting = new Set(books);
+    const structures = (async () => {
+      for (const record of books) {
+        signal.throwIfAborted();
+        if (!record.signal.aborted) await buildBook(record);
+      }
+    })();
+    const vectors = (async () => {
+      if (!all.some(record => record.total)) return;
+      const result = await waitForLocalSearch(embeddingDependency(signal), signal);
+      signal.throwIfAborted();
+      dependency = result.state;
+      digest = result.digest ?? null;
+      if (!digest) return;
+      if (digest !== db.prepare("SELECT value FROM metadata WHERE key='model'").get()?.value) {
+        transaction(() => {
+          db.exec('UPDATE snippets SET vector=NULL WHERE vector IS NOT NULL; DELETE FROM book_note_vectors;');
+          db.prepare("INSERT OR REPLACE INTO metadata VALUES('model', ?)").run(digest);
+        });
+        for (const record of all) record.indexed = 0;
+      }
+      for (const record of all) {
+        signal.throwIfAborted();
+        if (!waiting.has(record)) await fillVectors(record);
+      }
+      await structures;
+      for (const record of books) {
+        signal.throwIfAborted();
+        await fillVectors(record);
+      }
+    })();
+    const results = await Promise.allSettled([structures, vectors]);
+    if (signal.aborted) return;
+    if (results.some(result => result.status === 'rejected')) {
+      dependency = 'offline';
       digest = null;
-      return;
     }
-    const previous = db.prepare("SELECT value FROM metadata WHERE key='model'").get()?.value;
-    if (current !== previous) {
-      db.exec('UPDATE snippets SET vector=NULL');
-      db.prepare("INSERT OR REPLACE INTO metadata VALUES('model', ?)").run(current);
-    }
-    digest = current;
-    const pending = db.prepare(`SELECT s.id,s.document,s.generation,s.title,s.section_path,s.text
-      FROM ${activeSnippets} WHERE s.vector IS NULL ORDER BY s.id DESC LIMIT ?`);
-    const save = db.prepare('UPDATE snippets SET vector=? WHERE id=? AND document=? AND generation=? AND text=?');
-    for (let batch = pending.all(batchSize); batch.length; batch = pending.all(batchSize)) {
-      const vectors = await embed(batch.map(row => [row.title, row.section_path, row.text].filter(Boolean).join('\n')));
-      for (const [index, row] of batch.entries()) save.run(vectors[index], row.id, row.document, row.generation, row.text);
-    }
+    if (retryCount < 3 && all.some(record => !record.signal.aborted &&
+        (record.reason === 'source' || record.reason === 'structure'))) scheduleRetry(signal, true);
+    else if (all.some(record => !record.signal.aborted && record.total &&
+        (!digest || record.indexed < record.total))) scheduleRetry(signal);
+    else retryCount = 0;
   }
 
-  function scheduleVectors() {
-    dirty = true;
-    if (!embedding) {
-      embedding = (async () => {
-        while (dirty) {
-          dirty = false;
-          await registering;
-          await updateVectors();
-        }
-      })().catch(() => { digest = null; }).finally(() => { embedding = null; });
-    }
+  function startWorker(signal, books) {
+    const running = rebuild(signal, books);
+    workers.add(running);
+    void running.then(() => workers.delete(running), () => {
+      workers.delete(running);
+      if (!signal.aborted) {
+        refreshFailed = true;
+        if (retryCount < 3) scheduleRetry(signal, true);
+      }
+    });
   }
 
-  /** 关键词索引先就绪。PDF 结构发现和向量补建各自合并后台更新。 */
+  /** 同一轮调用合并。清单变化会取消前一轮的慢读和推理，防止删除后回写。 */
   function refresh() {
-    const registered = registering.then(registerDocuments);
-    registering = registered.catch(() => {});
-    booksDirty = true;
-    if (!bookBuilding) {
-      bookBuilding = (async () => {
-        while (booksDirty) {
-          booksDirty = false;
-          await registering;
-          await buildBooks();
-        }
-      })().catch(() => {}).finally(() => { bookBuilding = null; });
-    }
-    scheduleVectors();
-    return registered;
+    return reconcileShelf(false);
   }
 
-  const read = db.prepare(`SELECT s.document,s.title,s.page,s.text,s.section,s.section_path AS sectionPath,
+  function reconcileShelf(retry) {
+    if (closed) return Promise.resolve();
+    if (!retry) retryCount = 0;
+    if (scheduled) return scheduled;
+    clearTimeout(retryTimer);
+    retryTimer = null;
+    current?.abort();
+    current = new AbortController();
+    const { signal } = current;
+    scheduled = registering.then(async () => {
+      scheduled = null;
+      if (signal.aborted) return;
+      try {
+        await registerDocuments(signal);
+        if (signal.aborted) return;
+        refreshFailed = false;
+        startWorker(signal, [...records.values()].filter(record => record.needsBook));
+      } catch (error) {
+        if (!signal.aborted) throw error;
+      }
+    });
+    // A rejected registration is returned to its caller. Keep the queue usable for the next retry.
+    registering = scheduled.catch(() => {
+      if (signal.aborted) return;
+      refreshFailed = true;
+      if (retryCount < 3) scheduleRetry(signal, true);
+    });
+    return scheduled;
+  }
+
+  async function whenIdle() {
+    while (true) {
+      const task = registering;
+      await task;
+      await Promise.allSettled([...workers]);
+      if (task === registering && !workers.size) return;
+    }
+  }
+
+  function close() {
+    if (closed) return;
+    closed = true;
+    lifetime.abort();
+    current?.abort();
+    clearTimeout(retryTimer);
+    digest = null;
+    db.close();
+  }
+
+  const read = db.prepare(`SELECT s.generation,s.document,s.title,s.page,s.text,s.section,s.section_path AS sectionPath,
     s.source_start AS sourceStart,s.source_end AS sourceEnd,s.source_prefix AS sourcePrefix,s.source_suffix AS sourceSuffix
     FROM ${activeSnippets} WHERE s.id=?`);
   const nextPage = db.prepare(`SELECT s.id FROM ${activeSnippets}
@@ -352,7 +560,7 @@ export function createShelfSearch(path, library) {
     if (!row) return null;
     const { document, title, page, text, sectionPath, sourceStart, sourceEnd, sourcePrefix, sourceSuffix } = row;
     const anchor = sourceStart === null ? {} : { sectionPath, sourceStart, sourceEnd, sourcePrefix, sourceSuffix };
-    return { id, section: row.section, source: { kind: 'library', document, title, page, text, ...anchor } };
+    return { id, generation: row.generation, section: row.section, source: { kind: 'library', document, title, page, text, ...anchor } };
   }
 
   function followingPage(document, first, paired) {
@@ -386,12 +594,12 @@ export function createShelfSearch(path, library) {
     if (buildingNotes.has(signature + document)) return buildingNotes.get(signature + document);
     const pending = (async () => {
       const vectors = new Float32Array(entries.length * 1024);
-      const deadline = AbortSignal.timeout(16_000);
+      const deadline = AbortSignal.any([lifetime.signal, AbortSignal.timeout(16_000)]);
       for (let start = 0; start < entries.length; start += batchSize) {
         const batch = await embed(entries.slice(start, start + batchSize).map(entry => entry.text), deadline);
         batch.forEach((vector, offset) => vectors.set(vector, (start + offset) * 1024));
       }
-      if (digest === modelDigest && getDocument.get(document)) {
+      if (!lifetime.signal.aborted && digest === modelDigest && getDocument.get(document)) {
         db.prepare(`INSERT INTO book_note_vectors VALUES(?,?,?) ON CONFLICT(document)
           DO UPDATE SET signature=excluded.signature,vectors=excluded.vectors`)
           .run(document, signature, vectors);
@@ -402,7 +610,7 @@ export function createShelfSearch(path, library) {
     return pending;
   }
 
-  function supplementalSources(document, group, sections, entries, vectors, queryVector) {
+  function supplementalSources(document, group, sections, entries, vectors, queryVector, queryIndex) {
     const hits = rankNotes(group.query, entries, vectors, queryVector);
     const chapters = new Set(entries.map(entry => entry.chapter));
     const parents = new Map(sections.map(section => [section.id, section.parent]));
@@ -434,7 +642,7 @@ export function createShelfSearch(path, library) {
     if (!ids.length) return anchored;
     const extended = group.query + ' ' + (hint.labels.join(' ') || hint.text.slice(0, 100));
     const regional = rankedSnippets(extended, scope + ` AND s.section IN (${ids.map(() => '?').join(',')})`,
-      [document, ...ids], queryVector);
+      [document, ...ids], queryVector, { queryIndex, phase: 'supplement' });
     const anchoredIds = new Set(anchored.map(hit => hit.id));
     return [...new Map([
       ...regional.filter(hit => anchoredIds.has(hit.id)), ...anchored, ...regional,
@@ -475,62 +683,127 @@ export function createShelfSearch(path, library) {
   }
 
   /** 在向量请求结束后同步读取候选，避免检索中途切换到另一个索引代次。 */
-  function rankedSnippets(query, scope, args, vector) {
-    const words = [...new Set(terms(query))].slice(0, 60);
-    const ranking = new Map();
-    if (words.length) {
+  function rankedSnippets(query, scope, args, vector, context) {
+    function lexical() {
+      const words = [...new Set(terms(query))].slice(0, 60);
+      if (!words.length) return [];
       const expression = words.map(word => `"${word}"`).join(' OR ');
-      const hits = db.prepare(`SELECT s.id FROM ${activeSnippets} JOIN keywords ON s.id=keywords.rowid
-        WHERE keywords MATCH ? AND ${scope} ORDER BY bm25(keywords, 3, 1) LIMIT 30`).all(expression, ...args);
-      hits.forEach(({ id }, index) => ranking.set(id, 1 / (35 + index)));
+      return db.prepare(`SELECT s.id,bm25(keywords, 3, 1) AS score FROM ${activeSnippets}
+        JOIN keywords ON s.id=keywords.rowid WHERE keywords MATCH ? AND ${scope}
+        ORDER BY score,s.id LIMIT 30`).all(expression, ...args);
     }
-    if (vector) {
-      const rows = db.prepare(`SELECT s.id,s.vector FROM ${activeSnippets} WHERE s.vector IS NOT NULL AND ${scope}`).all(...args);
-      const ranked = rows.map(row => {
-        const available = new Float32Array(row.vector.buffer, row.vector.byteOffset, vector.length);
-        const score = available.reduce((sum, value, index) => sum + value * vector[index], 0);
-        return { id: row.id, score };
-      }).filter(row => row.score >= 0.38).sort((a, b) => b.score - a.score).slice(0, 30);
-      ranked.forEach(({ id }, index) => ranking.set(id, (ranking.get(id) || 0) + 1 / (35 + index)));
+    function dense() {
+      const rows = db.prepare(`SELECT s.id,s.vector FROM ${activeSnippets}
+        WHERE s.vector IS NOT NULL AND ${scope} ORDER BY s.id`).all(...args);
+      return rows.flatMap(row => {
+        const available = validVector(row.vector);
+        return available ? [{ id: row.id, score: cosine(available, vector) }] : [];
+      });
     }
-    return [...ranking].sort((a, b) => b[1] - a[1]).map(([id]) => readSource(id)).filter(Boolean);
+    return shelfRanks(context, lexical, vector ? dense : undefined)
+      .map(({ id }) => readSource(id)).filter(Boolean);
+  }
+
+  async function embedQueries(queries, scope, args, signal, semantic = true, timeoutMs) {
+    const fingerprint = digest;
+    const hasVectors = db.prepare(`SELECT 1 FROM ${activeSnippets}
+      WHERE s.vector IS NOT NULL AND ${scope} LIMIT 1`);
+    const availability = !semantic ? 'disabled' : !fingerprint ? 'offline'
+      : hasVectors.get(...args) ? 'ready' : 'empty';
+    return queryVectors(queries, availability, async (input, budget) => {
+      const vectors = await waitForLocalSearch(embed(input, budget), budget);
+      if (fingerprint !== digest) throw new Error('检索期间向量模型已切换。');
+      return vectors;
+    }, signal, timeoutMs);
+  }
+
+  // 等待本机模型期间可能删除资料、切换活动代次或复用 SQLite 行号。
+  function stillActive(hit) {
+    const row = read.get(hit.id);
+    return row && row.generation === hit.generation && row.document === hit.source.document &&
+      row.text === hit.source.text && row.page === hit.source.page && row.sourceStart === (hit.source.sourceStart ?? null);
   }
 
   /** 按资料范围检索，书架跨文档查询保留同源片段上限。 */
-  async function search(query, { only, exclude, limit = 5, signal, semantic = true } = {}) {
-    await registering;
-    signal?.throwIfAborted();
-    const scope = only ? 's.document=?' : exclude ? 's.document<>?' : '1';
-    const args = only || exclude ? [only || exclude] : [];
-    const hasVectors = db.prepare(`SELECT 1 FROM ${activeSnippets} WHERE s.vector IS NOT NULL AND ${scope} LIMIT 1`);
-    const vector = semantic && digest && hasVectors.get(...args)
-      ? await embed([query], signal).then(([result]) => result, () => null) : null;
-    signal?.throwIfAborted();
-    const results = [];
-    const perDoc = new Map();
-    for (const { source } of rankedSnippets(query, scope, args, vector)) {
-      const count = perDoc.get(source.document) || 0;
-      if (!only && count >= 2) continue;
-      perDoc.set(source.document, count + 1);
-      results.push(source);
-      if (results.length === limit) break;
+  async function search(query, {
+    only, exclude, allowedDocuments, limit = 5, perDocumentLimit, distinctPages = false, signal, semantic = true,
+  } = {}) {
+    signal = signal ? AbortSignal.any([signal, lifetime.signal]) : lifetime.signal;
+    signal.throwIfAborted();
+    const filters = [];
+    const args = [];
+    // 允许范围在任何异步工作前固定下来，向量可用性、两路召回和精排共用同一交集。
+    if (allowedDocuments !== undefined) {
+      if (!Array.isArray(allowedDocuments) || !allowedDocuments.length ||
+          !allowedDocuments.every(id => typeof id === 'string' && id.length > 0)) return [];
+      filters.push('s.document IN (SELECT value FROM json_each(?))');
+      args.push(JSON.stringify([...new Set(allowedDocuments)]));
     }
-    return results;
+    if (only !== undefined) {
+      filters.push('s.document=?');
+      args.push(only);
+    }
+    if (exclude !== undefined) {
+      filters.push('s.document<>?');
+      args.push(exclude);
+    }
+    const scope = filters.join(' AND ') || '1';
+    if (perDocumentLimit !== undefined && (!Number.isSafeInteger(perDocumentLimit) || perDocumentLimit < 1)) {
+      return [];
+    }
+    const cap = perDocumentLimit ?? (only ? Infinity : 2);
+    await registering;
+    signal.throwIfAborted();
+    // A shelf-wide lookup may be the first request after the local model has been unloaded.
+    const [vector] = await embedQueries([query], scope, args, signal, semantic, allowedDocuments ? 12_000 : undefined);
+    signal?.throwIfAborted();
+    const context = { queryIndex: 0, phase: 'initial' };
+    const fused = rankedSnippets(query, scope, args, vector, context);
+    const timeoutMs = options.rerankTimeoutMs ?? (allowedDocuments ? 40_000 : undefined);
+    const rerank = shelfReranker(semantic ? options.reranker : undefined, timeoutMs);
+    const candidates = await rerank(query, fused, context, signal);
+    signal?.throwIfAborted();
+    return chooseEvidence(context, candidates, reject => {
+      const results = [];
+      const perDoc = new Map();
+      const pages = new Map();
+      const texts = new Set();
+      for (const hit of candidates) {
+        if (!stillActive(hit)) { reject(hit.id, 'stale'); continue; }
+        const { document, page, text } = hit.source;
+        const count = perDoc.get(document) || 0;
+        const textKey = distinctPages ? text.normalize('NFKC').replace(/\s+/gu, ' ').trim() : null;
+        if (distinctPages && (texts.has(textKey) || (page != null && pages.get(document)?.has(page)))) {
+          reject(hit.id, 'duplicate');
+          continue;
+        }
+        if (count >= cap) { reject(hit.id, 'document_cap'); continue; }
+        if (results.length >= limit) continue;
+        if (distinctPages) {
+          texts.add(textKey);
+          if (page != null) {
+            if (!pages.has(document)) pages.set(document, new Set());
+            pages.get(document).add(page);
+          }
+        }
+        perDoc.set(document, count + 1);
+        results.push(hit);
+      }
+      return results;
+    }).map(hit => hit.source);
   }
 
   /** 每条子查询先取一项证据，再补一项不同位置的证据。 */
   async function searchBook(document, queries, signal, { notes = [] } = {}) {
+    signal = signal ? AbortSignal.any([signal, lifetime.signal]) : lifetime.signal;
     await registering;
-    signal?.throwIfAborted();
-    const hasVectors = db.prepare(`SELECT 1 FROM ${activeSnippets}
-      WHERE s.vector IS NOT NULL AND s.document=? LIMIT 1`);
-    const budget = AbortSignal.timeout(2500);
-    const vectors = digest && hasVectors.get(document) ? await embed(queries.map(item => item.query), signal
-      ? AbortSignal.any([signal, budget]) : budget).catch(() => []) : [];
+    signal.throwIfAborted();
+    const vectors = await embedQueries(queries.map(item => item.query), 's.document=?', [document], signal);
     signal?.throwIfAborted();
     const generation = getDocument.get(document)?.active_generation;
     const sections = readSections.all(document);
     const groups = queries.map(({ query, sectionHint }, index) => {
+      const context = { queryIndex: index, phase: 'initial' };
       const hit = matchBookSection(sections, sectionHint);
       const navigation = /目录|目次|版权|出版(?:年|时|日|社)|(?:首次|最初)出版|\bisbn\b|table of contents|copyright|publication date|publisher/iu.test(query);
       const scope = navigation ? 's.document=?' : 's.document=? AND s.navigation=0';
@@ -539,7 +812,7 @@ export function createShelfSearch(path, library) {
         for (const section of sections) if (descendants.has(section.parent)) descendants.add(section.id);
         const ids = [...descendants];
         const local = rankedSnippets(query, scope + ` AND s.section IN (${ids.map(() => '?').join(',')})`,
-          [document, ...ids], vectors[index]);
+          [document, ...ids], vectors[index], context);
         if (local.length) {
           const words = new Set(terms(query));
           const mentioned = new Map();
@@ -563,7 +836,7 @@ export function createShelfSearch(path, library) {
               const body = lead.source.text.normalize('NFKC').toLowerCase().replace(/\s+/gu, '');
               return mentioned.get(lead.section).every(word => body.includes(word));
             });
-            return { query, candidates, paired: true, confident, navigation, hinted: true };
+            return { query, candidates, pinned: 2, paired: true, confident, navigation, hinted: true };
           }
           // 定义题优先给出小节开头的原始定义，并保留后续例子用于补证。
           const opening = /定义|概念|是什么|definition|what is/iu.test(query) &&
@@ -572,47 +845,66 @@ export function createShelfSearch(path, library) {
             local.slice(0, 8).find(candidate => /推导|导数|整理|可得|因此|得到/iu.test(candidate.source.text.replace(/\s+/gu, '')));
           const lead = opening || reasoning;
           const candidates = lead ? [lead, ...local.filter(candidate => candidate.id !== lead.id)] : local;
-          return { query, candidates, confident: navigation || rawConfident(query, candidates), navigation, hinted: true };
+          return { query, candidates, pinned: lead ? 1 : 0, confident: navigation || rawConfident(query, candidates), navigation, hinted: true };
         }
       }
-      const candidates = rankedSnippets(query, scope, [document], vectors[index]);
+      const candidates = rankedSnippets(query, scope, [document], vectors[index], context);
       return { query, candidates, confident: navigation || rawConfident(query, candidates), navigation };
     });
+    const rerank = shelfReranker(options.reranker, options.rerankTimeoutMs);
+    for (const [queryIndex, group] of groups.entries()) {
+      const context = { queryIndex, phase: 'initial' };
+      const before = group.candidates;
+      group.candidates = await rerank(group.query, before, context, signal, group.pinned);
+      signal?.throwIfAborted();
+      if (!group.paired && !group.navigation && before !== group.candidates) {
+        group.confident = rawConfident(group.query, group.candidates);
+      }
+    }
+    if (getDocument.get(document)?.active_generation !== generation) {
+      return groups.map(({ query, candidates }, queryIndex) => ({
+        query, confident: false,
+        sources: chooseEvidence({ queryIndex, phase: 'initial' }, candidates, reject => {
+          for (const hit of candidates) reject(hit.id, 'stale');
+          return [];
+        }),
+      }));
+    }
     const weakGroups = groups.filter(group => !group.navigation && !group.confident);
     if (weakGroups.length) {
-      const available = typeof notes === 'function' ? await notes() : notes;
+      const available = typeof notes === 'function' ? await waitForLocalSearch(notes(), signal) : notes;
+      signal.throwIfAborted();
       const entries = noteEntries(available);
       const noteEmbeddings = vectors.length ? await waitForLocalSearch(noteVectors(document, entries), signal) : null;
       signal?.throwIfAborted();
       if (getDocument.get(document)?.active_generation !== generation) return searchBook(document, queries, signal);
       for (const [index, group] of groups.entries()) {
         if (group.navigation || group.confident || !entries.length) continue;
-        const extra = supplementalSources(document, group, sections, entries, noteEmbeddings, vectors[index]);
+        const extra = supplementalSources(document, group, sections, entries, noteEmbeddings, vectors[index], index);
         if (extra.length) group.extra = extra;
         if (!group.candidates.length) group.candidates = extra;
       }
     }
-    const used = new Set();
-    const output = groups.map(({ query, candidates, confident }) => {
+    // 各组先保留首条，再挑选不会挤掉其他问题首条的补证。
+    const used = new Set(groups.flatMap(g => g.candidates.length ? [g.candidates[0].id] : []));
+    return groups.map((group, queryIndex) => {
+      const { query, candidates, extra = [], confident } = group;
       const first = candidates[0];
-      if (first) used.add(first.id);
-      return { query, confident, sources: first ? [first.source] : [],
-        ...(first?.suggestedChapter && { suggestedChapter: first.suggestedChapter }) };
-    });
-    for (const [index, group] of groups.entries()) {
-      const { candidates, extra } = group;
-      const first = candidates[0];
-      if (!first) continue;
       const preferred = preferredSecond(document, group);
-      const next = extra?.find(candidate => !used.has(candidate.id)) ??
-        (preferred && !used.has(preferred.id) ? preferred : candidates.find(candidate => !used.has(candidate.id)));
-      if (next) {
-        used.add(next.id);
-        if (next.suggestedChapter) output[index].suggestedChapter = next.suggestedChapter;
-        output[index].sources.push(next.source);
-      }
-    }
-    return output;
+      const all = [...new Map([...candidates, ...extra, ...(preferred ? [preferred] : [])]
+        .map(hit => [hit.id, hit])).values()];
+      const selected = chooseEvidence({ queryIndex, phase: 'initial' }, all, reject => {
+        if (!first) return [];
+        for (const hit of all) if (used.has(hit.id)) reject(hit.id, 'duplicate');
+        const next = extra.find(candidate => !used.has(candidate.id)) ??
+          (preferred && !used.has(preferred.id) ? preferred : candidates.find(candidate => !used.has(candidate.id)));
+        if (next) used.add(next.id);
+        return next ? [first, next] : [first];
+      });
+      const suggestedChapter = selected.at(-1)?.suggestedChapter ?? first?.suggestedChapter;
+      return { query, confident, sources: selected.map(hit => hit.source),
+        ...(suggestedChapter && { suggestedChapter }) };
+    });
   }
 
   function bookHeadings(document, question) {
@@ -627,21 +919,29 @@ export function createShelfSearch(path, library) {
       .map(section => section.title);
   }
 
-  /** 返回索引覆盖量，供验证和应用状态反馈。 */
+  /** 返回索引覆盖量，包含书架已列出、但尚未成功写入 SQLite 的资料。 */
   function status() {
-    const row = db.prepare(`SELECT count(*) AS total,count(vector) AS indexed FROM ${activeSnippets}`).get();
-    const books = Object.fromEntries(db.prepare('SELECT state, count(*) AS count FROM book_index_jobs GROUP BY state')
-      .all().map(({ state, count }) => [state, count]));
-    return { ...row, mode: digest ? 'hybrid' : 'lexical', books };
+    let total = 0;
+    let indexed = 0;
+    const books = {};
+    const documents = Object.fromEntries([...records].map(([id, record]) => {
+      total += record.total;
+      indexed += record.indexed;
+      if (record.book) books[record.book] = (books[record.book] || 0) + 1;
+      return [id, documentProgress(record, dependency)];
+    }));
+    return { total, indexed, mode: digest ? 'hybrid' : 'lexical', books, documents, refreshFailed };
   }
 
   async function checkDependency() {
-    const result = await embeddingDependency();
-    if (result.state === 'ready' && result.digest !== digest) void refresh().catch(() => {});
+    const result = closed ? { state: 'offline' } : await embeddingDependency(lifetime.signal);
+    if (!closed && result.state === 'ready' && result.digest !== digest) {
+      void refresh().catch(() => console.warn('本机向量服务已恢复，书架索引待重试。'));
+    }
     return { state: result.state, model, ...status() };
   }
 
-  return { refresh, search, searchBook, bookChapters, bookHeadings, cancelBook, status, checkDependency };
+  return { refresh, whenIdle, close, search, searchBook, bookChapters, bookHeadings, cancelBook, status, checkDependency };
 }
 
 function noteEntries(notes = []) {
