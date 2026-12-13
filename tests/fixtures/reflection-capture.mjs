@@ -37,6 +37,7 @@ try {
     'reflection-panel.js',
     'reflection-records.js',
     'research-panel.js',
+    'reflection-viewpoints.js',
     'companion-messages.js',
     'companion-picker.js',
     'discussion-markdown.js',
@@ -95,11 +96,22 @@ try {
     command.once('close', accept);
   });
   assert.equal(result, 0);
-  for (const name of ['compose', 'consent', 'review', 'directions', 'question', 'narrow', 'deletion']) {
+  const captures = [
+    'compose',
+    'consent',
+    'review',
+    'directions',
+    'question',
+    'narrow',
+    'deletion',
+    'viewpoints',
+    'viewpoints-narrow',
+  ];
+  for (const name of captures) {
     const file = await readFile(join(out, name + '.png'));
     assert.equal(file.readUInt32BE(0), 0x89504e47);
   }
-  console.log('已核对 7 张合成截图', out);
+  console.log('已核对 ' + captures.length + ' 张合成截图', out);
 } finally {
   await rm(root, { recursive: true, force: true });
 }

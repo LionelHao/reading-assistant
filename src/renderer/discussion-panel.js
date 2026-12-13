@@ -39,7 +39,7 @@ const sync = window.readingAssistant.sync;
 const states = { failed: '生成失败', cancelled: '已停止', interrupted: '上次生成中断', streaming: '正在回复' };
 
 /** 让历史讨论和当前选区共用同一对话面板。 */
-export function createDiscussionPanel({ openSource, onVisibility, onChanged, sameAnchor }) {
+export function createDiscussionPanel({ openSource, onVisibility, onChanged, sameAnchor, getBooks }) {
   let documentId;
   let localOnly = false;
   let trigger;
@@ -55,7 +55,7 @@ export function createDiscussionPanel({ openSource, onVisibility, onChanged, sam
   let deletionSelection;
   let deleted;
   const companions = createCompanionPicker(prompt);
-  const reflection = createReflectionPanel();
+  const reflection = createReflectionPanel(window.readingAssistant, { getBooks, openSource });
   const reflectionTools = document.querySelector('#discussion-reflection-tools');
   const reflectionButton = document.querySelector('#discussion-reflection');
   const markButton = document.querySelector('#discussion-mark-later');

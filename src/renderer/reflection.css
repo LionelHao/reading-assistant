@@ -513,3 +513,38 @@
   border-radius: 8px;
   padding: 10px 14px;
 }
+
+#viewpoints-list {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.viewpoint-card {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow-wrap: anywhere;
+}
+.viewpoint-card summary {
+  padding: 15px 18px;
+  color: var(--green);
+  line-height: 1.55;
+  cursor: pointer;
+}
+.viewpoint-card summary small {
+  display: block;
+  margin: 5px 0 0 1.25rem;
+  font-size: 13px;
+  color: var(--muted);
+}
+.viewpoint-card[open] {
+  border-color: #b5c8b4;
+}
+.viewpoint-text {
+  margin: 0 18px;
+  padding: 15px 0;
+  border-top: 1px solid var(--line);
+  white-space: pre-wrap;
+  line-height: 1.8;
+}
+.viewpoint-card .reflection-actions {
+  margin: 0 18px 16px;
+}

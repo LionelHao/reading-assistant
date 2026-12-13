@@ -21,6 +21,7 @@ const bundledAssets = new Set([
   'reflection-fields.js',
   'reflection-panel.js',
   'reflection-records.js',
+  'reflection-viewpoints.js',
   'research-panel.js',
   'reflection.css',
   'companion-picker.js',

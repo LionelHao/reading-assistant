@@ -58,12 +58,11 @@ let renderedPercent = 100;
 let feedbackTimer;
 const home = createShelfHome({
   open: openDocument,
-  openSource: entry => jumpToSource({ ...entry.anchor, kind: 'library', document: entry.document, discussionId: entry.sessionId })
-    .catch(error => feedback(error.message, true)),
   update: showLibrary,
   report: feedback,
 });
 const discussion = createDiscussionPanel({
+  getBooks: () => items,
   openSource: jumpToSource,
   onVisibility(visible) {
     if (visible) {

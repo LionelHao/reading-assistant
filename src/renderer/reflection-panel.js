@@ -10,6 +10,7 @@ import {
   section,
 } from './reflection-fields.js';
 import { recordsUI } from './reflection-records.js';
+import { showViewpoints } from './reflection-viewpoints.js';
 import { renderDiscussionReply } from './discussion-markdown.js';
 
 // Only offer short, standalone questions. Skip Markdown quotations, code, links
@@ -32,7 +33,7 @@ function followUpQuestions(reply) {
   return questions;
 }
 
-export function createReflectionPanel(api = window.readingAssistant) {
+export function createReflectionPanel(api = window.readingAssistant, { getBooks, openSource } = {}) {
   const service = api.reflection;
   if (!service) return;
   const dashboard = service.dashboard ?? service.snapshot;
@@ -50,6 +51,7 @@ export function createReflectionPanel(api = window.readingAssistant) {
   let deciding = false;
   let waitingForModel = false;
   let generation = 0;
+  let updateViewpoints;
   const records = recordsUI({
     snapshot: () => state,
     page,
@@ -82,6 +84,7 @@ export function createReflectionPanel(api = window.readingAssistant) {
   }
 
   function page(active, title, ...children) {
+    updateViewpoints = undefined;
     for (const key of nav.querySelectorAll('button')) {
       if (key.dataset.view === active) key.setAttribute('aria-current', 'page');
       else key.removeAttribute('aria-current');
@@ -507,9 +510,36 @@ export function createReflectionPanel(api = window.readingAssistant) {
     );
   }
 
+  function viewpoints() {
+    updateViewpoints = showViewpoints({
+      page,
+      dialog,
+      getBooks,
+      read: () => api.sync.viewpoints(),
+      openLink: (url) =>
+        task(
+          '正在打开观点…',
+          () => api.library.openLink(url),
+          () => {},
+        ),
+      openSource: (citation) =>
+        task(
+          '正在打开原文…',
+          () => openSource(citation),
+          () => {
+            dialog.close();
+            get('reading-pane').focus({ preventScroll: true });
+          },
+        ),
+    });
+  }
+
+  window.addEventListener('reading-sync-status', ({ detail }) => updateViewpoints?.(detail.jobs));
+
   const routes = {
     new: () => compose(),
     reviews: records.showReviews,
+    viewpoints,
     questions: records.showQuestions,
     sync: showSync,
   };
@@ -531,6 +561,7 @@ export function createReflectionPanel(api = window.readingAssistant) {
     if (dialog.open) return;
     generation++;
     state = origin = roster = undefined;
+    updateViewpoints = undefined;
     busy = deciding = waitingForModel = false;
     selected = [];
     content.replaceChildren();

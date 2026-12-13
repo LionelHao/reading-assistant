@@ -1,6 +1,5 @@
 const $ = selector => document.querySelector(selector);
 const library = window.readingAssistant.library;
-const sync = window.readingAssistant.sync;
 const home = $('#shelf-home');
 const grid = $('#book-grid');
 const filters = [...document.querySelectorAll('[data-filter]')];
@@ -81,15 +80,12 @@ function makeCard(item, location, starred) {
   return tile;
 }
 
-export function createShelfHome({ open, openSource, update, report }) {
+export function createShelfHome({ open, update, report }) {
   let state = { items: [], locations: {}, starred: [] };
   let filter = 'all';
   let trigger;
   let deletingId;
   let busy = false;
-  let entries = [];
-  let archiveState;
-  let request = 0;
   let snapshot;
   let indexTimer;
   let indexRequest = 0;
@@ -179,62 +175,6 @@ export function createShelfHome({ open, openSource, update, report }) {
   });
   document.addEventListener('visibilitychange', refreshIndex);
   window.addEventListener('pagehide', stopIndexUpdates);
-
-  function renderViewpoints() {
-    const list = $('#viewpoints-list');
-    const expanded = new Set([...list.querySelectorAll('details[open]')].map(card => card.dataset.viewpoint));
-    const status = $('#viewpoints-status');
-    status.hidden = entries.length > 0;
-    status.textContent = '授权提炼的观点会显示在这里。';
-    const sourceById = new Map(state.items.map(book => [book.id, book]));
-    list.replaceChildren(...entries.map(entry => {
-      const source = sourceById.get(entry.document);
-      const card = element('details', 'viewpoint-card');
-      card.dataset.viewpoint = entry.id;
-      card.open = expanded.has(entry.id);
-      const summary = element('summary', 'viewpoint-summary');
-      summary.append(element('strong', '', entry.title), element('span', 'viewpoint-source',
-        [source?.title || entry.documentTitle || '原资料', entry.anchor.page && ('第 ' + entry.anchor.page + ' 页')]
-          .filter(Boolean).join(' · ')));
-      const text = element('p', 'viewpoint-text', entry.markdown);
-      const actions = element('div', 'viewpoint-actions');
-      const origin = element('button', '', '回到原文');
-      origin.disabled = !source;
-      if (!source) origin.title = '原资料目前不在书架中';
-      origin.addEventListener('click', () => void openSource(entry));
-      actions.append(origin);
-      if (entry.url) {
-        const github = element('button', '', '查看 GitHub 观点');
-        github.addEventListener('click', () => void library.openLink(entry.url).catch(error => report(error.message, true)));
-        actions.append(github);
-      } else {
-        actions.append(element('span', 'viewpoint-source', entry.status === 'failed' ? '等待重试同步' :
-          entry.status === 'review' ? '等待 GitHub 合入' : '等待同步'));
-      }
-      card.append(summary, text, actions);
-      return card;
-    }));
-  }
-
-  async function refreshViewpoints() {
-    const sequence = ++request;
-    try {
-      entries = await sync.viewpoints().then(next => sequence === request ? next : entries);
-      if (sequence === request) renderViewpoints();
-    } catch (error) {
-      if (sequence !== request) return;
-      const status = $('#viewpoints-status');
-      status.hidden = false;
-      status.textContent = error.message;
-    }
-  }
-
-  window.addEventListener('reading-sync-status', ({ detail }) => {
-    const next = detail.jobs.filter(job => job.kind === 'archive').map(job => job.id + job.status).join('|');
-    if (next === archiveState) return;
-    archiveState = next;
-    if (!home.hidden) void refreshViewpoints();
-  });
 
   function closeMenu(restore = false) {
     if (!trigger) return;
@@ -379,12 +319,10 @@ export function createShelfHome({ open, openSource, update, report }) {
       state = next;
       render();
       void refreshIndex();
-      renderViewpoints();
     },
     show(focus) {
       home.hidden = false;
       void refreshIndex();
-      void refreshViewpoints();
       if (focus) $('#shelf-title').focus({ preventScroll: true });
     },
     hide() {

@@ -63,6 +63,45 @@ const q2 = {
 };
 const settings = { questions: false, reviews: false };
 const state = { marks: ['a'], reviews: [review], questions: [q1, q2], settings };
+const books = groups.map(({ id, title }) => ({ id: 'book-' + id, title }));
+const viewpoints = [
+  {
+    id: 'v3',
+    document: books[2].id,
+    documentTitle: books[2].title,
+    sessionId: 'c',
+    title: '两种解释让我重新看了一遍画',
+    markdown:
+      '第一张展签说画里的人在等船，另一本导览却说他刚刚下船。\n\n我又走回去看他的手。那只手紧紧攥着绳子，两种说法都解释得通。我想把这个细节记下来，也把自己的疑问留着。',
+    anchor: { text: '他手里还攥着一截绳子。', page: 62 },
+    created: '2025-11-12T15:00:00Z',
+    status: 'published',
+    url: 'https://example.invalid/viewpoints/v3',
+  },
+  {
+    id: 'v2',
+    document: books[1].id,
+    documentTitle: books[1].title,
+    sessionId: 'b',
+    title: '同一座城，问路的人和回家的人会画出两张地图',
+    markdown: '我给朋友画的小路上有三家店。自己回家时，我记住的却是拐角那棵树。',
+    anchor: { text: '他记住了沿街的每一棵树。', page: 37 },
+    created: '2023-05-03T14:00:00Z',
+    status: 'queued',
+  },
+  {
+    id: 'v1',
+    document: books[0].id,
+    documentTitle: books[0].title,
+    sessionId: 'a',
+    title: '看画之前，先给自己留一分钟',
+    markdown: '我想先记下眼睛停留最久的地方，再去读展签，看看自己漏掉了什么。',
+    anchor: { text: '我在画前站定，顺手把展签遮住。', page: 118 },
+    created: '2022-04-02T16:00:00Z',
+    status: 'published',
+    url: 'https://example.invalid/viewpoints/v1',
+  },
+];
 const session = {
   id: 'a',
   anchor: { text: '我在画前站定，顺手把展签遮住。' },
@@ -77,9 +116,17 @@ const session = {
   ],
 };
 const calls = [];
+let viewpointReads = 0;
+window.viewpointReadCount = () => viewpointReads;
 window.checkCalls = () =>
   calls.length === 2 && calls[1].recall.selected.join(',') === 'a,c' && calls[0].mode === 'exchange';
 window.readingAssistant = {
+  sync: {
+    viewpoints: async () => {
+      viewpointReads++;
+      return structuredClone(viewpoints);
+    },
+  },
   settings: { companions: async () => ({ profiles, preferences: { defaultId: 'wenchuan' } }) },
   reflection: {
     snapshot: async () => state,
@@ -94,8 +141,16 @@ window.readingAssistant = {
   discussion: { list: async () => [session], get: async () => session },
 };
 const { createDiscussionPanel } = await import('../../src/renderer/discussion-panel.js');
-const panel = createDiscussionPanel({ onVisibility() {}, onChanged() {}, sameAnchor: () => true });
-panel.setDocument({ id: 'book' });
+const panel = createDiscussionPanel({
+  onVisibility() {},
+  onChanged() {},
+  sameAnchor: () => true,
+  getBooks: () => books,
+  openSource: async () => {
+    throw Error('浏览观点时不应自动打开资料。');
+  },
+});
+panel.setDocument(books[0]);
 $('#shelf-home').hidden = false;
 $('#open-discussion').addEventListener('click', () => {
   $('#shelf-home').hidden = true;

@@ -83,6 +83,27 @@ app
       await run('document.querySelector(' + JSON.stringify(selector) + ').click();void 0');
       await tick();
     };
+    const captureViewpoints = async (name, previousReads) => {
+      assert.equal(await run('window.viewpointReadCount()'), previousReads);
+      await click('#reflection-nav [data-view=viewpoints]');
+      assert.equal(await run('window.viewpointReadCount()'), previousReads + 1);
+      const cards = '#viewpoints-list details[data-viewpoint]';
+      assert.equal(await run(`document.querySelectorAll('${cards}').length`), 3);
+      await click(cards + ' summary');
+      const first = await run(`document.querySelector('${cards}[open]').innerText`);
+      assert.match(first, /两种解释让我重新看了一遍画/);
+      assert.match(first, /那只手紧紧攥着绳子/);
+      assert.match(first, /观看之道/);
+      assert.match(first, /回到原文/);
+      assert.ok(
+        await run(`[...document.querySelectorAll('#reflection-nav button, #viewpoints-list details[open] button')]
+        .every(button => {
+          const rect = button.getBoundingClientRect();
+          return rect.width > 0 && rect.left >= 0 && rect.right <= innerWidth && rect.bottom <= innerHeight;
+        })`),
+      );
+      await capture(name);
+    };
     await win.loadFile(join(root, 'src/renderer/index.html'));
     await tick();
     await click('#open-reflection');
@@ -109,6 +130,7 @@ app
     await click('[data-view=questions]');
     await click('.reflection-entry');
     await capture('question');
+    await captureViewpoints('viewpoints', 0);
     win.setContentSize(640, 780);
     await tick();
     await click('[data-view=new]');
@@ -117,6 +139,8 @@ app
     await click('#open-discussion');
     await click('#discussion-reflection');
     assert.equal(await run('document.querySelector("#reflection-dialog").open'), true);
+    assert.equal(await run('innerWidth'), 640);
+    await captureViewpoints('viewpoints-narrow', 1);
     await click('#reflection-close');
     await click('#delete-discussion');
     assert.equal(await run('document.querySelector("#reflection-impact input").checked'), false);
