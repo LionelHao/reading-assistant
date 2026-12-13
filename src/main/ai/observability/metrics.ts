@@ -73,9 +73,9 @@ interface ModelMetadata {
 }
 
 /** Model requests already inside a discussion reuse that span and its single export. */
-export function startModelMetrics(info: ModelMetadata = {}) {
-  const span = modelContext.getStore();
-  const operation = span ? currentStep() : startStep('reading.model', 'llm');
+export function startModelMetrics(info: ModelMetadata = {}, localOnly = false) {
+  const span = localOnly ? undefined : modelContext.getStore();
+  const operation = localOnly ? undefined : span ? currentStep() : startStep('reading.model', 'llm');
   const full = operation?.trace.settings.mode === 'full';
   const config = modelConfiguration();
   if (full) {

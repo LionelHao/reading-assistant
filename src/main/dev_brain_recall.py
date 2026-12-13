@@ -16,8 +16,15 @@ from dev_brain_rounds import RECORD, UUID, parse_round
 def validate_options(options):
     fields = {"marks", "preferred", "exclude", "allowVersions", "denyVersions"}
     flags = {"reflection", "queryEmbedding"}
-    if not isinstance(options, dict) or set(options) - fields - flags - {"from", "to", "matched"}:
+    if not isinstance(options, dict) or set(options) - fields - flags - {"from", "to", "matched", "priority"}:
         raise ValueError("Invalid discovery options")
+    if "priority" in options:
+        refs = options["priority"]
+        if (options.get("reflection") is not True or not isinstance(refs, list) or len(refs) > 3
+                or any(not isinstance(r, dict) or set(r) != {"session", "round"}
+                       or not isinstance(r["session"], str) or not re.fullmatch(UUID, r["session"])
+                       or type(r["round"]) is not int or not 0 < r["round"] <= 999999999 for r in refs)):
+            raise ValueError("Invalid research priority")
     if any(type(options[k]) is not bool for k in flags if k in options):
         raise ValueError("Invalid review mode")
     for name in ("from", "to"):

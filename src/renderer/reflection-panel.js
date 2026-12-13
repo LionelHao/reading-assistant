@@ -35,6 +35,7 @@ function followUpQuestions(reply) {
 export function createReflectionPanel(api = window.readingAssistant) {
   const service = api.reflection;
   if (!service) return;
+  const dashboard = service.dashboard ?? service.snapshot;
   const get = (id) => document.getElementById(id);
   const dialog = get('reflection-dialog');
   const content = get('reflection-content');
@@ -53,6 +54,7 @@ export function createReflectionPanel(api = window.readingAssistant) {
     snapshot: () => state,
     page,
     change,
+    research: service.research && ((command, next) => change(command, next, service.research)),
     compose,
     session: () => origin,
     openLink: (url) => void api.library.openLink(url).catch(report),
@@ -134,10 +136,10 @@ export function createReflectionPanel(api = window.readingAssistant) {
     }
   }
 
-  function change(command, next) {
+  function change(command, next, mutate = service.change) {
     return task(
       '正在保存…',
-      () => service.change(command),
+      () => mutate(command),
       (result) => {
         state = result;
         next();
@@ -145,7 +147,18 @@ export function createReflectionPanel(api = window.readingAssistant) {
     );
   }
 
-  function compose({ questionId, parentId, topic = '', from, to, ids = selected, mode } = {}) {
+  function compose({
+    questionId,
+    parentId,
+    topic = '',
+    from,
+    to,
+    ids = selected,
+    mode,
+    research,
+    reminder,
+    answerTo,
+  } = {}) {
     const question = state.questions.find((q) => q.id === questionId);
     const previous = state.reviews.find((r) => r.id === parentId);
     if (parentId && (previous?.state !== 'complete' || previous.invalid.length)) {
@@ -160,9 +173,17 @@ export function createReflectionPanel(api = window.readingAssistant) {
     text.rows = 2;
     text.maxLength = 800;
     text.value = topic;
-    text.required = Boolean(parentId);
+    text.required = Boolean(parentId || research);
     text.placeholder = parentId ? '用自己的话写下这次想追问的一点' : '例如，这几年我怎么看待别人的评价？';
-    if (question) form.append(note('可调整这次发给伙伴的问法，不会改动保存的问题。'));
+    if (research) {
+      form.append(note('只发送本次输入和稍后勾选的原话。不会带入以往的研究结论。'));
+      if (reminder)
+        form.append(
+          note('上次留下的问题，仅供你查看'),
+          element('blockquote', 'reflection-context', reminder),
+        );
+      text.placeholder = '用自己的话写下这次的问题或回答';
+    } else if (question) form.append(note('可调整这次发给伙伴的问法，不会改动保存的问题。'));
     if (previous) {
       const questions = followUpQuestions(previous.reply);
       if (questions.size) {
@@ -210,14 +231,27 @@ export function createReflectionPanel(api = window.readingAssistant) {
     exchange.input.id = 'reflection-exchange';
     const budget = note('');
     const begin = element('button', 'primary', '查找可回看的讨论');
+    const keep =
+      answerTo &&
+      research &&
+      button('只把回答留在本机', () => {
+        const answer = text.value.trim();
+        if (!answer || busy || deciding || !form.isConnected) return;
+        void change(
+          { type: 'answer', questionId, revision: research.revision, reviewId: answerTo, text: answer },
+          () => records.showResearch(questionId, answerTo),
+          service.research,
+        );
+      });
     begin.type = 'submit';
     begin.id = 'reflection-start';
     function update() {
+      if (keep) keep.disabled = !text.value.trim();
       const count = people.values().length;
       exchange.row.hidden = count !== 2;
       if (count !== 2) exchange.input.checked = false;
       const badDates = start.value && end.value && start.value > end.value;
-      begin.disabled = Boolean(!count || count > 6 || badDates || (parentId && !text.value.trim()));
+      begin.disabled = Boolean(!count || count > 6 || badDates || (text.required && !text.value.trim()));
       budget.textContent = badDates
         ? '结束日期不能早于起始日期。'
         : !count
@@ -235,7 +269,15 @@ export function createReflectionPanel(api = window.readingAssistant) {
     update();
     form.append(
       section('邀请谁一起回顾？', people.list, exchange.row, budget),
-      actions(begin, note('先在本机查找，选好后才会让伙伴阅读。')),
+      ...(research
+        ? [note('思想发现 Agent 还会额外调用模型最多 3 次，逐次查证。新的研究记录只存本机。')]
+        : []),
+      actions(
+        begin,
+        ...(keep ? [keep] : []),
+        ...(research ? [button('返回研究档案', () => records.showResearch(questionId))] : []),
+        note('先在本机查找，选好后才会让伙伴阅读。'),
+      ),
     );
     form.addEventListener('submit', (event) => {
       event.preventDefault();
@@ -249,21 +291,48 @@ export function createReflectionPanel(api = window.readingAssistant) {
         ...(start.value && { from: start.value }),
         ...(end.value && { to: end.value }),
         ...(questionId && { questionId }),
+        ...(research && { research }),
         ...(parentId && { parentId }),
       });
     });
-    page('new', parentId ? '接着想一想' : question ? '带着长期问题回顾' : '回看一段时间里的讨论', form);
+    page(
+      'new',
+      research
+        ? '继续长期研究'
+        : parentId
+          ? '接着想一想'
+          : question
+            ? '带着长期问题回顾'
+            : '回看一段时间里的讨论',
+      form,
+      ...(!question && !parentId ? records.researchOverview() : []),
+    );
   }
 
   function offer(input, data) {
     deciding = true;
     const groups = groupChoices(data.groups);
     groups.list.id = 'reflection-offer';
+    const permission =
+      input.research &&
+      check(
+        '允许思想发现 Agent 一起阅读我选中的原话',
+        false,
+        '除伙伴发言外，还会依次调用模型最多 3 次，提出猜想并检查反例。有发现时自动在本机保存一版研究，由你判断是否认同。',
+      );
+    if (permission) permission.input.id = 'research-permission';
     const approve = button(
       '同意本轮回看',
       () => {
         const selected = groups.values();
-        if (!deciding || busy || !selected.length || selected.length > 3) return;
+        if (
+          !deciding ||
+          busy ||
+          !selected.length ||
+          selected.length > 3 ||
+          (permission && !permission.input.checked)
+        )
+          return;
         deciding = false;
         void startReview(input, { token: data.token, approved: true, selected });
       },
@@ -271,11 +340,15 @@ export function createReflectionPanel(api = window.readingAssistant) {
     );
     approve.id = 'reflection-approve';
     approve.disabled = true;
-    groups.list.addEventListener('change', () => {
+    function updateApproval() {
       const count = groups.values().length;
-      approve.disabled = count < 1 || count > 3;
-      approve.textContent = count ? '同意回看所选 ' + count + ' 场' : '同意本轮回看';
-    });
+      approve.disabled = count < 1 || count > 3 || Boolean(permission && !permission.input.checked);
+      approve.textContent = count
+        ? '同意回看所选 ' + count + ' 场' + (permission ? '并研究' : '')
+        : '同意本轮回看';
+    }
+    groups.list.addEventListener('change', updateApproval);
+    permission?.input.addEventListener('change', updateApproval);
     const back = button('取消并返回', () => void decline(input));
     back.id = 'reflection-cancel';
     page(
@@ -292,9 +365,10 @@ export function createReflectionPanel(api = window.readingAssistant) {
         '本轮参与者 · ' +
           data.partners.join('、') +
           '　' +
-          (input.mode === 'exchange' ? '交叉讨论' : '各自回答'),
+          (input.mode === 'exchange' ? '阅读伙伴交叉讨论' : '阅读伙伴各自回答'),
       ),
       groups.list,
+      ...(permission ? [permission.row] : []),
       note(
         '每次最多选择三场。确认后，只有勾选的轮次会交给本轮模型。回顾保存在本机，关联和同步由你另行选择。',
       ),
@@ -323,18 +397,33 @@ export function createReflectionPanel(api = window.readingAssistant) {
           return await service.start(recall ? { ...input, recall } : input);
         } catch (error) {
           // A failed speech may already have a partial, locally saved review.
-          if (recall) state = await service.snapshot();
+          if (recall) state = await dashboard();
           throw error;
         }
       },
       (result) => {
         if (result.recallOffer) return offer(input, result.recallOffer);
         if (result.review) {
+          if (input.research) {
+            return task(
+              '正在读取研究档案…',
+              () => dashboard(),
+              (updated) => {
+                state = updated;
+                const saved = state.reviews.find((r) => r.id === result.review.id);
+                if (!saved) return records.showReviews();
+                records.showReview(saved);
+                if (result.researchNote) notice.textContent = result.researchNote;
+              },
+              { recover: records.showReviews },
+            );
+          }
           state = {
             ...state,
             reviews: [result.review, ...state.reviews.filter((r) => r.id !== result.review.id)],
           };
-          return records.showReview(result.review);
+          records.showReview(result.review);
+          return;
         }
         compose(input);
         notice.textContent = result.note || '这次没有找到适合回看的讨论。';
@@ -376,6 +465,9 @@ export function createReflectionPanel(api = window.readingAssistant) {
       'sync',
       '同步到个人知识库',
       note('两类记录分别选择，默认仅保存在本机。书架的同步设置不会替你开启这里的选项。'),
+      ...(state.research?.length
+        ? [note('研究档案和候选线索留在本机。伙伴的回顾正文仍由下面的选项控制。')]
+        : []),
       questions.row,
       reviews.row,
       actions(apply, preview),
@@ -451,7 +543,7 @@ export function createReflectionPanel(api = window.readingAssistant) {
     dialog.showModal();
     return task(
       '正在读取本机记录…',
-      () => Promise.all([service.snapshot(), api.settings.companions()]),
+      () => Promise.all([dashboard(), api.settings.companions()]),
       ([data, settings]) => {
         state = data;
         roster = settings;

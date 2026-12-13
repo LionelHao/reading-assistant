@@ -36,6 +36,7 @@ try {
     'reflection-fields.js',
     'reflection-panel.js',
     'reflection-records.js',
+    'research-panel.js',
     'companion-messages.js',
     'companion-picker.js',
     'discussion-markdown.js',

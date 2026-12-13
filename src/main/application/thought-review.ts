@@ -8,6 +8,10 @@ import type { DiscussionRun } from '../ai/graphs/ports.ts';
 import { webSearchPermission } from '../domain/web-intent.ts';
 import { explicitLocalScope } from '../ai/graphs/intent-policy.ts';
 import { recallIntent } from '../domain/discussion-recall.ts';
+import type { ResearchAppend, ResearchFinding, ResearchProject } from '../domain/research.ts';
+import type { ResearchInput } from '../ai/graphs/longitudinal-research.ts';
+import type { Question, Review as SavedReview } from '../domain/reflection-records.ts';
+import { allowFinding } from '../domain/research-signals.ts';
 
 const request = z
   .strictObject({
@@ -20,11 +24,15 @@ const request = z
       .max(6),
     mode: z.enum(['independent', 'exchange']),
     questionId: z.uuid().optional(),
+    research: z
+      .strictObject({ revision: z.int().positive(), questionVersion: z.int().positive() })
+      .optional(),
     parentId: z.uuid().optional(),
     recall: recallChoice.optional(),
   })
   .refine(
     (input) =>
+      (!input.research || (!!input.questionId && !input.parentId)) &&
       new Set(input.ids).size === input.ids.length &&
       (input.mode !== 'exchange' || input.ids.length === 2) &&
       !(input.from && input.to && input.from > input.to),
@@ -58,11 +66,14 @@ interface Ports {
   settings(): Promise<CompanionPreferences>;
   roster: Companion[];
   lookup(): {
-    questions: { id: string; title: string; sessions: string[]; invalid: string[] }[];
-    reviews: { id: string; state: string; sources: { session: string }[]; invalid: string[] }[];
+    questions: Question[];
+    research?: ResearchProject[];
+    reviews: SavedReview[];
   };
   discovery(): DiscoveryOptions;
-  save(review: Review): void;
+  save(review: Review, append?: ResearchAppend): void;
+  priority(questionId: string, from?: string, to?: string): Promise<{ session: string; round: number }[]>;
+  investigate(input: ResearchInput): Promise<ResearchFinding | undefined>;
   validate(grant: ApprovedRecall, preferences: CompanionPreferences): Promise<void>;
   trace(): DiscussionRun['tracing'];
   execute(
@@ -113,7 +124,7 @@ export function createThoughtReview(ports: Ports) {
       cancel();
       throw new Error('请检查日期、主题、参与伙伴和所选场次。');
     }
-    const { topic, from, to, ids, mode, questionId, parentId, recall: choice } = parsed.data;
+    const { topic, from, to, ids, mode, questionId, parentId, recall: choice, research } = parsed.data;
     running = new AbortController();
     const signal = AbortSignal.any([running.signal, windowSignal]);
     try {
@@ -134,6 +145,26 @@ export function createThoughtReview(ports: Ports) {
         (parentId && (!parent || parent.invalid.length || parent.state !== 'complete'))
       )
         throw new Error('所选问题或回顾已不可用。');
+      const checkProject = () => {
+        if (!research) return;
+        const current = ports.lookup();
+        const project = current.research?.find((p) => p.questionId === questionId);
+        const q = current.questions.find((q) => q.id === questionId);
+        if (
+          !project ||
+          project.revision !== research.revision ||
+          !['waiting', 'settled'].includes(project.status) ||
+          !q ||
+          q.versions.length !== research.questionVersion ||
+          q.invalid.length ||
+          JSON.stringify(q.sessions) !== JSON.stringify(question?.sessions)
+        )
+          throw Error('研究或来源已变化，请重新选择。');
+      };
+      checkProject();
+      const priority = research && questionId ? await ports.priority(questionId, from, to) : [];
+      signal.throwIfAborted();
+      checkProject();
       const preferred = [
         ...new Set([
           ...(question?.sessions.filter((id) => !question.invalid.includes(id)) ?? []),
@@ -156,14 +187,28 @@ export function createThoughtReview(ports: Ports) {
         companions,
         choice,
         signal,
-        contextKey: JSON.stringify([questionId, parentId, question?.title]),
-        discovery: { ...ports.discovery(), reflection: true, from, to, preferred },
+        contextKey: JSON.stringify([questionId, parentId, question?.title, research]),
+        discovery: {
+          ...ports.discovery(),
+          reflection: true,
+          from,
+          to,
+          preferred,
+          ...(priority.length && { priority }),
+        },
       });
       signal.throwIfAborted();
-      if (result.recallOffer) return { recallOffer: result.recallOffer };
+      if (result.recallOffer) {
+        if (research) result.recallOffer.partners.push('思想发现 Agent');
+        return { recallOffer: result.recallOffer };
+      }
       const grant = result.approved;
       if (!grant) return { note: result.unavailable || result.note || '未找到可用的过往讨论。' };
-      const validate = () => ports.validate(grant, preferences);
+      const validate = async () => {
+        await ports.validate(grant, preferences);
+        checkProject();
+        signal.throwIfAborted();
+      };
       await validate();
       signal.throwIfAborted();
       const turn: Turn = {
@@ -190,7 +235,42 @@ export function createThoughtReview(ports: Ports) {
       const publish = async () => ports.save(record());
       await publish();
       const tracing = ports.trace();
+      let append: ResearchAppend | undefined;
       try {
+        if (research && questionId) {
+          const finding = await ports.investigate({
+            topic,
+            signal,
+            validate,
+            records: grant.material.map(({ record }, i) => ({
+              number: sources[i].number,
+              group: grant.origins.findIndex((g) => g.session === sources[i].session) + 1,
+              date: record.date,
+              question: record.question,
+            })),
+          });
+          const current = ports.lookup();
+          const project = current.research?.find((p) => p.questionId === questionId);
+          if (
+            finding &&
+            question &&
+            project &&
+            allowFinding(
+              project,
+              question,
+              current.reviews,
+              finding,
+              sources.map(({ number, session, date }, i) => ({
+                number,
+                session,
+                date,
+                text: grant.material[i].record.question,
+              })),
+            )
+          )
+            append = { questionId, ...research, finding };
+          await validate();
+        }
         await ports.execute({
           turn,
           companions,
@@ -199,6 +279,7 @@ export function createThoughtReview(ports: Ports) {
           publish,
           recall: { explicit: true, material: grant.material, validate },
         });
+        if (research) await validate();
         signal.throwIfAborted();
         state = 'complete';
       } catch (error) {
@@ -207,12 +288,27 @@ export function createThoughtReview(ports: Ports) {
         if (!signal.aborted) throw error;
       } finally {
         try {
-          await publish();
+          if (append && state === 'complete') {
+            try {
+              ports.save(record(), append);
+            } catch (error) {
+              state = 'failed';
+              await publish();
+              throw error;
+            }
+          } else await publish();
         } finally {
           await tracing.end(state, { question: turn.question, reply: turn.reply });
         }
       }
-      return { review: { ...record(), invalid: [] } };
+      return {
+        review: { ...record(), invalid: [] },
+        ...(research && {
+          researchNote: append
+            ? '本机研究档案已增加一版，猜想待你判断。'
+            : '本次没有足够依据推进研究。已保留回顾，档案未增加版本。',
+        }),
+      };
     } catch (error) {
       ports.gate.dismiss(context.id);
       if (signal.aborted) return { note: '已停止本次回顾。' };

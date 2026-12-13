@@ -62,18 +62,25 @@ export function groupChoices(groups) {
 
 export function deletionChoices(container, impact) {
   const questions = choices(
-    impact.questions.map(({ id, title, parents = [], related = [] }) => ({
+    impact.questions.map(({ id, title, parents = [], related = [], research }) => ({
       id,
       label: title,
       detail: [
         parents.length && '源自 ' + parents.length + ' 个问题',
         related.length && '将断开 ' + related.length + ' 条问题关联',
+        research && '一并删除此问题的研究档案',
       ]
         .filter(Boolean)
         .join(' · '),
     })),
   );
-  const reviews = choices(impact.reviews.map(({ id, prompt }) => ({ id, label: prompt || '无主题回顾' })));
+  const reviews = choices(
+    impact.reviews.map(({ id, prompt, researchTitle }) => ({
+      id,
+      label: prompt || '无主题回顾',
+      detail: researchTitle ? '一并删除「' + researchTitle + '」的这一版研究与决定' : '',
+    })),
+  );
   const nodes = [];
   if (impact.marked) nodes.push(element('p', '', '这场讨论的「以后再想」标记也会移除。'));
   if (impact.questions.length || impact.reviews.length) {
@@ -82,6 +89,9 @@ export function deletionChoices(container, impact) {
       element('p', '', '以下记录关联了这场讨论。默认保留，原讨论的出处将失效。仅勾选要额外删除的记录。'),
     );
     if (impact.questions.length) nodes.push(element('strong', '', '长期问题及其历次问法'), questions.list);
+    if (impact.reviews.some((review) => review.researchTitle)) {
+      nodes.push(note('删除后，若曾经否定或关闭的猜想失去可核对的依据，关联研究会暂停匹配。'));
+    }
     if (impact.reviews.length) nodes.push(element('strong', '', '思想回顾正文'), reviews.list);
   }
   container.hidden = !nodes.length;

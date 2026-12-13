@@ -1,4 +1,5 @@
 import { renderDiscussionReply } from './discussion-markdown.js';
+import { createResearchPanel } from './research-panel.js';
 import {
   actions,
   button,
@@ -42,7 +43,8 @@ const states = {
 };
 
 // Browsing local records never calls discovery. Only the explicit new-review form can do that.
-export function recordsUI({ snapshot, page, change, compose, session, openLink, openSource }) {
+export function recordsUI({ snapshot, page, change, research, compose, session, openLink, openSource }) {
+  const dossier = createResearchPanel({ snapshot, page, research, compose, showQuestion, showReview });
   const byId = (id) => snapshot().questions.find((q) => q.id === id);
   const byReview = (id) => snapshot().reviews.find((r) => r.id === id);
   function showReviews() {
@@ -114,6 +116,7 @@ export function recordsUI({ snapshot, page, change, compose, session, openLink, 
       'reviews',
       reviewName(review),
       metadata,
+      ...dossier.reviewCard(id),
       reply,
       references,
       actions(follow, save),
@@ -132,6 +135,7 @@ export function recordsUI({ snapshot, page, change, compose, session, openLink, 
     const list = element('div', 'reflection-list');
     for (const q of snapshot().questions) {
       const summary = [
+        dossier.summary(q.id),
         q.versions.length + ' 版问法',
         q.sessions.length + ' 场讨论',
         q.parents.length === 2 ? '合并而来' : q.parents.length ? '从其他问题分出' : '',
@@ -143,7 +147,13 @@ export function recordsUI({ snapshot, page, change, compose, session, openLink, 
       list.append(
         note('有些问题要读很多本书，才会有一点进展。先记下今天的问法，以后还能改写、分开或合在一起想。'),
       );
-    page('questions', '长期问题', actions(button('新建长期问题', () => editQuestion(), 'primary')), list);
+    page(
+      'questions',
+      '长期问题',
+      actions(button('新建长期问题', () => editQuestion(), 'primary')),
+      ...dossier.overview(),
+      list,
+    );
   }
 
   function editQuestion({ review, question, parents = [] } = {}) {
@@ -225,6 +235,7 @@ export function recordsUI({ snapshot, page, change, compose, session, openLink, 
         button('改写', () => editQuestion({ question })),
         button('分出新问题', () => editQuestion({ parents: [question] })),
       ),
+      ...dossier.questionCard(id),
       section('历次问法', versionsList),
     ];
     const links = element('div', 'reflection-list');
@@ -306,5 +317,11 @@ export function recordsUI({ snapshot, page, change, compose, session, openLink, 
     }
     page('questions', title, ...body);
   }
-  return { showReviews, showReview, showQuestions };
+  return {
+    showReviews,
+    showReview,
+    showQuestions,
+    researchOverview: dossier.overview,
+    showResearch: dossier.show,
+  };
 }

@@ -91,6 +91,62 @@ export const storedQuestion = z
   })
   .refine((q) => q.title === q.versions.at(-1) && q.parents.length === q.parentVersions.length);
 export const storedReview = reviewSchema.extend({ invalid: ids() });
+const revision = z.int().positive();
+const time = z.iso.datetime({ offset: true });
+const decision = {
+  reviewId: id,
+  choice: z.enum(['accept', 'reject', 'close']),
+  reason: z.string().trim().max(800),
+};
+const status = z.enum(['waiting', 'settled', 'paused', 'archived']);
+const project = { questionId: id, revision };
+const text = z.string().trim().min(1).max(1200);
+export const researchFindingSchema = z.strictObject({
+  hypothesis: text,
+  alternative: text,
+  challenge: text,
+  gap: text,
+  progress: text,
+  followUp: text,
+  citations: z
+    .array(z.int().min(1).max(9))
+    .min(1)
+    .max(9)
+    .refine((items) => new Set(items).size === items.length),
+});
+
+// Renderer commands must never accept a finding, a timestamp or a source.
+export const researchCommandSchema = z.discriminatedUnion('type', [
+  z.strictObject({ type: z.literal('begin'), questionId: id }),
+  z.strictObject({ type: z.literal('answer'), ...project, reviewId: id, text: text.max(800) }),
+  z.strictObject({ type: z.literal('status'), ...project, status }),
+  z.strictObject({ type: z.literal('decide'), ...project, ...decision }),
+]);
+export const researchAppendSchema = z.strictObject({
+  ...project,
+  questionVersion: revision,
+  finding: researchFindingSchema,
+});
+export const storedResearch = z
+  .strictObject({
+    ...project,
+    createdAt: time,
+    status,
+    editions: z.array(
+      researchFindingSchema.extend({
+        reviewId: id,
+        createdAt: time,
+        questionVersion: revision,
+        author: z.literal('discovery'),
+        responses: z.array(z.strictObject({ text: text.max(800), createdAt: time })).optional(),
+      }),
+    ),
+    decisions: z.array(z.strictObject({ ...decision, createdAt: time })),
+  })
+  .refine(({ editions, decisions }) => {
+    const reviews = new Set(editions.map((e) => e.reviewId));
+    return reviews.size === editions.length && decisions.every((d) => reviews.has(d.reviewId));
+  });
 export const headerSchema = z.strictObject({
   revision: z.int().nonnegative(),
   settings: z.strictObject(settings),

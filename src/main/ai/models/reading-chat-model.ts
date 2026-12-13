@@ -21,6 +21,7 @@ import type { ModelExchange, ObserveModelExchange, StopReason } from '../../type
 import { toProviderMessage } from './messages.ts';
 
 interface ChatOptions extends BaseChatModelCallOptions {
+  maxOutputTokens?: number;
   tools?: ToolDefinition[];
   onOpen?: () => void;
   onRequest?: (body: string) => void;
@@ -164,6 +165,7 @@ export class ReadingChatModel extends BaseChatModel<ChatOptions> {
       thinking: { type: 'disabled' },
       tools,
       tool_choice: toolChoice(options.tool_choice, tools.length > 0),
+      ...(options.maxOutputTokens && { max_tokens: options.maxOutputTokens }),
       ...(options.stop?.length && { stop: options.stop }),
     });
     options.onRequest?.(requestBody);

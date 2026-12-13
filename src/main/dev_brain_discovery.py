@@ -7,6 +7,7 @@ import re
 import unicodedata
 
 from brainrag.chunks import terms
+from dev_brain_comparison import comparisons
 
 # Generic requests and time references should not retrieve every conversation.
 BOILERPLATE = re.compile(
@@ -220,6 +221,9 @@ def open_review(conn, options, vectors):
         if additional:
             _, q = max(additional, key=lambda row: row[0])
             selected[q.path] = "可对照的另一场讨论"
+    if not best and not selected and not options.get("priority"):
+        for path in comparisons(items):
+            selected[path] = "有待对照的读者选择"
     for q in items:
         if QUESTION.search(q.text):
             selected.setdefault(q.path, "可单独回看的提问")
@@ -228,6 +232,16 @@ def open_review(conn, options, vectors):
 
 def discover(conn, query, explicit, options, indexed_vectors, query_vector=None):
     filter_lookups(conn, query, options)
-    if not query.strip():
-        return open_review(conn, options, indexed_vectors)
-    return thematic(conn, query, explicit, options, query_vector)
+    # Priority identifies a specific reader observation, never raw history.
+    # Earlier turns in the same thread must not displace the matching round.
+    selected = {}
+    for ref in options.get("priority", []):
+        row = conn.execute("SELECT path FROM candidates WHERE session=? AND number=?",
+                           (ref["session"], ref["round"])).fetchone()
+        if row:
+            selected[row[0]] = "研究线索待核对"
+    ranked = (thematic(conn, query, explicit, options, query_vector) if query.strip()
+              else open_review(conn, options, indexed_vectors))
+    for path, reason in ranked.items():
+        selected.setdefault(path, reason)
+    return selected

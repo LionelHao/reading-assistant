@@ -1,6 +1,16 @@
 import { changeRecords, saveReview, affectedRecords, removeSource } from '../domain/reflection-records.ts';
 import type { ReflectionState, ReviewSource } from '../domain/reflection-records.ts';
-import { changeSchema, deletionSchema, id, reviewSchema, validated } from './reflection-input.ts';
+import { appendResearch, changeResearch } from '../domain/research-records.ts';
+import type { ResearchAppend, ResearchProject } from '../domain/research.ts';
+import {
+  changeSchema,
+  deletionSchema,
+  id,
+  researchAppendSchema,
+  researchCommandSchema,
+  reviewSchema,
+  validated,
+} from './reflection-input.ts';
 
 interface Storage {
   read(): ReflectionState;
@@ -26,14 +36,11 @@ type DeletionLock = { selection?: string; questions: Set<string>; reviews: Set<s
 
 function dependencies(state: ReflectionState, session: string) {
   const impact = affectedRecords(state, session);
-  return {
-    questions: new Set(impact.questions.map((q) => q.id)),
-    reviews: new Set(impact.reviews.map((r) => r.id)),
-  };
-}
-
-function snapshot({ questions, reviews, marks, settings }: ReflectionState) {
-  return { questions, reviews, marks, settings };
+  const questions = new Set(impact.questions.map((q) => q.id));
+  const reviews = new Set(impact.reviews.map((r) => r.id));
+  for (const project of state.research)
+    if (project.editions.some((edition) => reviews.has(edition.reviewId))) questions.add(project.questionId);
+  return { questions, reviews };
 }
 
 function filesFor(state: ReflectionState) {
@@ -98,6 +105,34 @@ export function reflectionService(storage: Storage, nonce: () => string, publish
   }
   const recovery = storage.pendingDeletions();
   for (const { session } of recovery) deleting.set(session, dependencies(initial, session));
+
+  function snapshot({ questions, reviews, marks, settings, research }: ReflectionState) {
+    // A pending deletion loses its evidence role immediately, even during crash recovery.
+    const visible = deleting.size
+      ? reviews.map((review) => {
+          const pending = [...deleting]
+            .filter(([, lock]) => lock.reviews.has(review.id))
+            .map(([session]) => session);
+          return pending.length
+            ? { ...review, invalid: [...new Set([...review.invalid, ...pending])] }
+            : review;
+        })
+      : reviews;
+    if (deleting.size) {
+      const locked = new Set([...deleting.values()].flatMap((lock) => [...lock.questions]));
+      research = research.map<ResearchProject>((project) =>
+        locked.has(project.questionId) && project.status !== 'archived'
+          ? { ...project, status: 'paused' }
+          : project,
+      );
+    }
+    return { questions, reviews: visible, marks, settings, ...(research.length && { research }) };
+  }
+
+  function requireResearchUnlocked(questionId: string) {
+    for (const lock of deleting.values())
+      if (lock.questions.has(questionId)) throw Error('该记录涉及正在删除的讨论。');
+  }
 
   // The original discussion and the independent results live in different
   // stores. Never infer removal from a missing book, a network error or a lock.
@@ -215,7 +250,15 @@ export function reflectionService(storage: Storage, nonce: () => string, publish
       storage.commit(before, next);
       return snapshot(next);
     },
-    saveReview(input: unknown) {
+    research(input: unknown) {
+      const command = validated(researchCommandSchema, input);
+      requireResearchUnlocked(command.questionId);
+      const before = storage.read();
+      const next = changeResearch(before, command, new Date().toISOString());
+      storage.commit(before, next);
+      return snapshot(next);
+    },
+    saveReview(input: unknown, append?: ResearchAppend) {
       const before = storage.read();
       const review = validated(reviewSchema, input);
       if (
@@ -225,7 +268,10 @@ export function reflectionService(storage: Storage, nonce: () => string, publish
         )
       )
         throw Error('该记录涉及正在删除的讨论。');
-      const next = saveReview(before, review);
+      const reviewed = saveReview(before, review);
+      const update = append === undefined ? undefined : validated(researchAppendSchema, append);
+      if (update) requireResearchUnlocked(update.questionId);
+      const next = update ? appendResearch(reviewed, review, update) : reviewed;
       storage.commit(before, next);
       return snapshot(next);
     },

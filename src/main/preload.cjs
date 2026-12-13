@@ -36,6 +36,8 @@ contextBridge.exposeInMainWorld('readingAssistant', {
   },
   reflection: {
     snapshot: () => libraryCall('reflection:snapshot'),
+    dashboard: () => libraryCall('reflection:dashboard'),
+    research: command => libraryCall('reflection:research', command),
     source: (review, number) => libraryCall('reflection:source', review, number),
     change: command => libraryCall('reflection:change', command),
     impact: session => libraryCall('reflection:impact', session),

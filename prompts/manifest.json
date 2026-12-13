@@ -1022,6 +1022,73 @@
       "platforms": [
         "desktop"
       ]
+    },
+    {
+      "id": "research.common",
+      "file": "research/common.md",
+      "version": 1,
+      "role": "system",
+      "variables": [],
+      "sha256": "ad07864c526c544e5617222f0598150af534dca3fd6b5f41fecb21e18bece67b",
+      "contract": "获准读者发言及当轮提议，返回带原文定位的结构化研究结果、核查异议或停止。",
+      "evaluations": [
+        "tests/research-graph.test.js"
+      ],
+      "purpose": "思想发现的证据与输出边界",
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "id": "research.propose",
+      "file": "research/propose.md",
+      "version": 1,
+      "role": "system",
+      "variables": [],
+      "extends": "research.common",
+      "sha256": "6ec2d49cc9bf3cf0f7b242d6d41969b0ebb667467e44ab34f9f3de936e213e1b",
+      "contract": "获准读者发言及当轮提议，返回带原文定位的结构化研究结果、核查异议或停止。",
+      "evaluations": [
+        "tests/research-graph.test.js"
+      ],
+      "purpose": "提出可检验的候选研究",
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "id": "research.check",
+      "file": "research/check.md",
+      "version": 1,
+      "role": "system",
+      "variables": [],
+      "extends": "research.common",
+      "sha256": "67bb7ab97c077eed04f171bf68abec5d5240367888d4bb365564ba194993b08d",
+      "contract": "获准读者发言及当轮提议，返回带原文定位的结构化研究结果、核查异议或停止。",
+      "evaluations": [
+        "tests/research-graph.test.js"
+      ],
+      "purpose": "独立检验反例与竞争解释",
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "id": "research.revise",
+      "file": "research/revise.md",
+      "version": 1,
+      "role": "system",
+      "variables": [],
+      "extends": "research.common",
+      "sha256": "bd547bf185696aff2b8463e90c7b8e35462cd72bcfcc827e5ec608dc3c93192b",
+      "contract": "获准读者发言及当轮提议，返回带原文定位的结构化研究结果、核查异议或停止。",
+      "evaluations": [
+        "tests/research-graph.test.js"
+      ],
+      "purpose": "依据新增异议修正或停止",
+      "platforms": [
+        "desktop"
+      ]
     }
   ]
 }

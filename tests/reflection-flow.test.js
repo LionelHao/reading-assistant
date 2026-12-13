@@ -50,6 +50,7 @@ async function setup(t, entries = materials, traceMode = 'off') {
   const batches = [],
     rows = [],
     sessions = [],
+    distilled = [],
     sent = [],
     requests = [],
     replies = [],
@@ -153,6 +154,7 @@ async function setup(t, entries = materials, traceMode = 'off') {
       planIntent: planRetrievalIntent,
       library: { info: async (id) => ({ id, title: '展厅散步', kind: 'txt' }) },
       sync: {
+        researchTurns: () => distilled,
         enqueueDiscussion: (_s, turn) => queued.push(turn.id),
         removeDiscussion: (id) => store.remove(id),
       },
@@ -178,6 +180,7 @@ async function setup(t, entries = materials, traceMode = 'off') {
     requests,
     lookups,
     sessions,
+    distilled,
     queued,
     sent,
     settings,
@@ -464,4 +467,142 @@ test('037 M05 M06 与后续更正，核对模拟原话的可见用途与正确�
       assert.match(f.requests[1][0].content, /过去只问过/);
     });
   }
+});
+
+const researchTopic = '能否恢复原样，会影响我愿不愿意尝试吗？';
+const newObservation =
+  '我以前一直不敢尝试自由职业。后来公司允许我申请六个月的停薪留职，我突然觉得可以试一试了。';
+const study = [
+  ['修画札记', '2021-05-19', '我试过补色，后来还是把试色片取下了。'],
+  ['录音日记', '2023-07-11', '我愿意剪辑，因为母带还在。'],
+  ['选择', '2099-05-03', newObservation],
+];
+const hypothesis = {
+  hypothesis: '留有退路时我更敢尝试。',
+  alternative: '也许是我不愿意承担对别人的伤害。',
+  challenge: '同样能恢复原样，我仍取下了试色片。',
+  gap: '有明确的保留期限会不会影响是否愿意尝试？',
+  progress: '把愿不愿试和决定保留分成两件事。',
+  followUp: '谁会承担后果？',
+  citations: [1, 2],
+};
+const findingResponse = (change = false) =>
+  JSON.stringify({
+    action: 'record',
+    finding: change
+      ? {
+          ...hypothesis,
+          hypothesis: '能否反悔，可能会改变尝试的意愿。',
+          progress: '停薪留职提供了以前没有的选择，仍需核对其他因素。',
+        }
+      : hypothesis,
+    anchors: change ? ['我试过补色', '停薪留职'] : ['我试过补色', '母带还在'],
+  });
+async function beginStudy(f) {
+  const {
+    questions: [q],
+  } = await f.api.change({ type: 'create', title: researchTopic, sessions: [] });
+  const {
+    research: [p],
+  } = await f.api.research({ type: 'begin', questionId: q.id });
+  return { ...one, topic: q.title, questionId: q.id, research: { questionVersion: 1, revision: p.revision } };
+}
+
+test('045 旧解释被否定后，跨年新材料只进本机候选。显式再审选两场，历史决定不会转送给模型', async (t) => {
+  const f = await setup(t, study, 'full');
+  const input = await beginStudy(f);
+  const { recallOffer: offer } = await f.run(input);
+  assert.deepEqual(offer.partners, ['问川', '思想发现 Agent']);
+  assert.doesNotMatch(JSON.stringify(offer), /取下了|母带还在|停薪留职/);
+  assert.equal(f.requests.length, 0);
+  f.replies.push(findingResponse(), findingResponse(), thought);
+  const first = await f.run({ ...input, recall: decide(offer, [0, 1]) });
+  assert.match(first.researchNote, /增加一版/);
+  assert.equal(f.requests.length, 3);
+  assert.doesNotMatch(JSON.stringify(f.requests), /停薪留职/);
+  assert.doesNotMatch(JSON.stringify(f.requests[2]), /退路时我更敢尝试/);
+  const state = await f.api.research({
+    type: 'decide',
+    questionId: input.questionId,
+    revision: 2,
+    reviewId: first.review.id,
+    choice: 'reject',
+    reason: '我更关心私人备忘甲。',
+  });
+  assert.equal(state.research[0].decisions.length, 1);
+  assert.deepEqual(state.candidates, []);
+  const job = await f.store.read(f.sessions[2]);
+  f.distilled.push({
+    session: job.id,
+    document: job.document,
+    token: job.turns[0].id,
+    date: job.turns[0].createdAt,
+    question: newObservation,
+    round: 1,
+    files: [{ path: f.rows[2].path }],
+  });
+  const { api, run } = f.restart();
+  const dashboard = await api.dashboard();
+  assert.equal(dashboard.candidates[0].revisit, first.review.id);
+  assert.equal(dashboard.candidates[0].round, 1);
+  assert.doesNotMatch(JSON.stringify(dashboard.candidates), /私人备忘甲|停薪留职/);
+  const again = { ...input, research: { revision: 3, questionVersion: 1 } };
+  const second = (await run(again)).recallOffer;
+  assert.deepEqual(
+    f.lookups.at(-1).options.priority.map((row) => row.session),
+    [job.id, ...f.sessions.slice(0, 2)],
+  );
+  assert.equal(f.requests.length, 3);
+  f.replies.push(findingResponse(true), findingResponse(true), thought);
+  const response = await run({ ...again, recall: decide(second, [0, 2]) });
+  assert.match(response.researchNote, /增加一版/);
+  const project = api.snapshot().research[0];
+  assert.equal(project.editions.length, 2);
+  assert.equal(project.decisions[0].choice, 'reject');
+  assert.equal(project.status, 'waiting');
+  assert.doesNotMatch(JSON.stringify(f.requests.slice(3)), /私人备忘甲|母带还在/);
+  await flushMetrics();
+  assert.doesNotMatch(JSON.stringify(f.batches), /私人备忘甲|更敢尝试|research_propose|research_check/);
+  assert.equal(f.requests.length, 6);
+  assert.deepEqual((await api.dashboard()).candidates, []);
+});
+
+test('045 绑定主动研究许可，改用普通回顾、暂停、撤权和取消都不能发起下一次研究调用', async (t) => {
+  const f = await setup(t, study);
+  const input = await beginStudy(f);
+  const offer = (await f.run(input)).recallOffer;
+  const { research, ...ordinary } = input;
+  assert.equal(research.revision, 1);
+  await assert.rejects(f.run({ ...ordinary, recall: decide(offer, [0]) }), /失效/);
+  const declined = (await f.run(input)).recallOffer;
+  await f.run({ ...input, recall: { token: declined.token, approved: false } });
+  assert.equal(f.requests.length, 0);
+  const next = (await f.run(input)).recallOffer;
+  f.replies.push(async () => {
+    await f.api.research({ type: 'status', questionId: input.questionId, revision: 1, status: 'paused' });
+    return findingResponse();
+  });
+  await assert.rejects(f.run({ ...input, recall: decide(next, [0, 1]) }), /已变化/);
+  assert.equal(f.requests.length, 1);
+  assert.equal(f.api.snapshot().reviews[0].state, 'failed');
+  assert.equal(f.api.snapshot().research[0].editions.length, 0);
+  await assert.rejects(f.run(input), /已变化/);
+});
+
+test('045 日常讨论只为强信号提升旧场次，旧推测不塞进查询和日常模型请求', async (t) => {
+  const f = await setup(t, study);
+  const input = await beginStudy(f);
+  const offer = (await f.run(input)).recallOffer;
+  f.replies.push(findingResponse(), findingResponse(), thought);
+  await f.run({ ...input, recall: decide(offer, [0, 1]) });
+  const next = await f.ask(newObservation, one);
+  assert.deepEqual(f.lookups.at(-1).options.preferred, f.sessions.slice(0, 2));
+  assert.ok(next.recallOffer);
+  assert.equal(f.lookups.at(-1).query.includes('退路时'), false);
+  f.replies.push(plan, thought);
+  await f.ask(newObservation, { ...one, recall: decide(next.recallOffer, [0]) });
+  assert.equal(f.requests.length, 5);
+  assert.doesNotMatch(JSON.stringify(f.requests.slice(3)), /更敢尝试|谁会承担后果/);
+  await f.ask(newObservation, one);
+  assert.equal(f.lookups.at(-1).options.preferred, undefined);
 });

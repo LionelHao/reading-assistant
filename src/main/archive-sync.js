@@ -151,6 +151,26 @@ export function createArchiveSync({ database, library, publisher, projects, disc
     });
   }
 
+  // Only the local host can join a successfully distilled snapshot to the
+  // published per-turn record. Never project model prose, replies or anchors.
+  function researchTurns() {
+    return db.prepare(`WITH approved AS (
+      SELECT DISTINCT j.document AS document, json_extract(j.payload,'$.sessionId') AS session,
+        t.key+1 AS round, json_extract(t.value,'$.id') AS token, json_extract(t.value,'$.question') AS question,
+        json_extract(t.value,'$.createdAt') AS date
+      FROM jobs j, json_each(j.payload,'$.turns') t
+      WHERE j.kind='archive' AND json_type(j.payload,'$.viewpoint')='object'
+        AND json_extract(j.payload,'$.through')=json_extract(j.payload,'$.turns[#-1].id')
+        AND json_extract(t.value,'$.state')='complete' AND json_extract(t.value,'$.action') IS NULL)
+      SELECT a.*, json_extract(d.receipt,'$.files') AS files
+      FROM jobs d JOIN approved a ON a.document=d.document AND a.session=json_extract(d.payload,'$.sessionId')
+        AND a.token=json_extract(d.payload,'$.turn.id') AND a.round=json_extract(d.payload,'$.index')+1
+      WHERE d.kind='discussion' AND d.status='published' AND a.question=json_extract(d.payload,'$.turn.question')
+        AND a.date=json_extract(d.payload,'$.turn.createdAt')
+        AND CASE WHEN json_valid(d.receipt) THEN json_type(d.receipt,'$.files')='array' ELSE 0 END
+      ORDER BY d.rowid DESC`).all().map(row => ({ ...row, files: JSON.parse(row.files || '[]') }));
+  }
+
   /** 移除本机资料时撤销尚未发出的全文同步，保留已授权归档和发布回执。 */
   async function removeDocument(id, remove) {
     const pending = db.prepare(`SELECT 1 FROM jobs WHERE document=? AND kind<>'discussion-delete' AND
@@ -290,6 +310,6 @@ export function createArchiveSync({ database, library, publisher, projects, disc
   }
 
   return { status, configure, refreshProjects, enqueueDocument, documentStatus, enqueueDiscussion, viewpoints, approve, retry, run, start,
-    isDiscussionDeleted: sessionId => Boolean(deletion.get(deletionJobId(sessionId))),
+    researchTurns, isDiscussionDeleted: sessionId => Boolean(deletion.get(deletionJobId(sessionId))),
     removeDocument, removeDiscussion };
 }

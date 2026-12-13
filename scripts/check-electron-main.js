@@ -199,6 +199,20 @@ async function check(contents) {
     const title = '一次重读给我带来了什么？';
     await api.reflection.change({ type: 'create', title, sessions: [] });
     const saved = await api.reflection.snapshot();
+    const questionId = saved.questions[0].id;
+    const local = await api.reflection.research({ type: 'begin', questionId });
+    const paused = await api.reflection.research({
+      type: 'status',
+      questionId,
+      revision: local.research[0].revision,
+      status: 'paused',
+    });
+    if (
+      paused.research[0].status !== 'paused' ||
+      paused.research[0].editions.length ||
+      paused.candidates.length
+    )
+      throw new Error('本机研究档案状态不符');
     const preview = await api.reflection.preview();
     const opened = dialog.open && !!dialog.querySelector('#reflection-topic');
     doc.querySelector('#reflection-close').click();

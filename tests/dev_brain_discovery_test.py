@@ -167,6 +167,36 @@ class DiscoveryTest(unittest.TestCase):
         self.assertEqual(self.paths(), [filename(1), filename(2), filename(3)])
         self.connection.assert_not_called()
 
+    def test_first_review_pairs_choices_across_books_but_never_borrows_a_motive(self):
+        self.m.digest.side_effect = OSError("offline")
+        one = "我决定改写这段旋律，因为排练前我给旧版本留了备份。"
+        two = "我拒绝撤回那份协议，退款也无法挽回协作者的时间。"
+        self.m.put(filename(1), record(1, "这是第几页？", two))
+        self.m.put(filename(2), record(1, one, "请继续。", created="2021-06-03"))
+        self.m.put(filename(3), record(1, two, "请继续。", created="2024-07-03"))
+        self.m.put(filename(4), record(1, "假如我决定抹掉旧版本，备份还能恢复。", one))
+        self.m.put(filename(5), record(1, "书里那个人说“我决定改写剧本，因为备份还在。”", two))
+        self.refresh()
+        rows = self.review()
+        self.assertEqual([r["path"] for r in rows], [filename(2), filename(3)])
+        self.assertTrue(all(r["reason"] == "有待对照的读者选择" for r in rows))
+        self.assertNotIn(one, str(rows))
+        self.assertNotIn(two, str(rows))
+        self.assertEqual(self.paths(exclude=[uid(2)]), [])
+        self.assertEqual(self.paths(to="2022-01-01"), [])
+        self.assertEqual(self.paths(marks=[uid(2)]), [filename(2)])
+        self.connection.assert_not_called()
+
+    def test_first_review_rejects_repetition_and_vocabulary_only(self):
+        self.m.digest.side_effect = OSError("offline")
+        phrase = "我同意改写校歌，因为档案里有原稿。"
+        for n, line in enumerate([phrase, phrase, "我以为删除的文件还有备份。", "我去看了修复后的雕塑。",
+                                  "我决定给书改个名字。", "我明天想知道天气。"], 1):
+            self.m.put(filename(n), record(1, line, phrase))
+        self.refresh()
+        self.assertEqual(self.paths(), [])
+        self.connection.assert_not_called()
+
     def test_unrelated_questions_are_suggested_individually(self):
         self.m.put(filename(1), record(1, A, "回复。"))
         self.m.put(filename(2), record(1, "英雄为什么拒绝回乡？", "回复。"))
@@ -239,6 +269,53 @@ class DiscoveryTest(unittest.TestCase):
                      {"from": "2025-01-01", "to": "2023-12-31"}):
             with self.assertRaises(ValueError):
                 self.review(**opts)
+
+    def test_research_priority_respects_scope_and_keeps_later_correction(self):
+        # 045 AC-3/4. The precise observation outranks both the first turn of
+        # its thread and the other high-scoring threads; it cannot grant access.
+        self.populate()
+        later = "我想更正那段经历，后来决定留在原来的岗位。"
+        for n, text in enumerate([A, "先看看再说。", "我申请了停薪留职，才敢试一试。", "继续。", later], 1):
+            self.m.put(filename(4, n), record(n, text, "请继续。", created=f"2026-01-0{n}"))
+        self.refresh()
+        priority = [{"session": uid(4), "round": 3}]
+        for query in ("", "怎么知道自己读得更深了？"):
+            rows = self.review(query, preferred=[uid(4)], priority=priority, queryEmbedding=False)
+            self.assertEqual([r["path"] for r in rows if r["matched"]][0], filename(4, 3))
+            self.assertEqual([r["path"] for r in rows if uid(4) in r["path"]],
+                             [filename(4, 3), filename(4, 4), filename(4, 5)])
+            self.assertLessEqual(len([r for r in rows if r["matched"]]), 3)
+            self.assertNotIn("original", str(rows))
+            self.assertNotIn(later, str(rows))
+        for scope in ({"allowVersions": []}, {"denyVersions": ["000000000004"]},
+                      {"exclude": [uid(4)]}, {"to": "2025-12-31"}, {"from": "2026-01-06"}):
+            rows = self.review(priority=priority, preferred=[uid(4)], **scope)
+            self.assertFalse(any(uid(4) in row["path"] for row in rows), scope)
+        bounded = self.review(priority=priority, to="2026-01-04")
+        self.assertNotIn(filename(4, 5), [row["path"] for row in bounded])
+        self.assertEqual(self.m.calls.read_text(), "")
+        self.connection.assert_not_called()
+        self.m.embed.assert_not_called()
+
+        paths = [filename(4, n) for n in (3, 4, 5)]
+        options = dict(reflection=True, priority=priority, matched=[filename(4, 3)])
+        with patch("dev_brain_recall.discover", side_effect=AssertionError("No reranking")):
+            chosen = recall(self.db, "", CURRENT, True, True, paths, options)
+            self.assertEqual([row["path"] for row in chosen], paths)
+            self.assertIn(later, chosen[-1]["original"])
+            with self.assertRaises(fixture.adapter.SnapshotUnavailable):
+                recall(self.db, "", CURRENT, True, True, paths, {**options, "exclude": [uid(4)]})
+
+    def test_research_priority_rejects_bad_refs_and_non_reflection(self):
+        ref = {"session": uid(4), "round": 3}
+        for bad in (None, ref, [ref] * 4, [None], [{"session": uid(4)}], [{**ref, "original": A}],
+                    [{**ref, "session": "../unsafe"}], [{**ref, "round": True}], [{**ref, "round": 0}],
+                    [{**ref, "round": "2"}], [{**ref, "round": 10**9}]):
+            with self.assertRaises(ValueError):
+                self.review(priority=bad)
+        for options in ({"priority": [ref]}, {"priority": [ref], "reflection": False}):
+            with self.assertRaises(ValueError):
+                recall(self.db, "为什么", CURRENT, False, False, [], options)
 
     def test_current_query_embedding_and_lexical_degradation(self):
         self.populate()

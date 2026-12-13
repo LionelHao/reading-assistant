@@ -50,6 +50,7 @@ export function createDiscussions({
   const removing = new Set();
   const offers = new Map();
   const declined = new Map();
+  const researchOffers = new Map();
   const blobHash = (bytes) =>
     createHash('sha1')
       .update('blob ' + Buffer.byteLength(bytes) + '\0')
@@ -97,6 +98,8 @@ export function createDiscussions({
   const access = recallAccess({ projects, preferencesForTurn, removed, portable, reflections });
   const reflection = bindReflection({
     gate: recall,
+    sync,
+    blobHash,
     matchesArchive,
     access,
     reflections,
@@ -473,19 +476,31 @@ export function createDiscussions({
         !turn.webRequested;
       if (eligible) {
         const scope = explicitLocalScope(text);
+        const intent = recallIntent(text, scope);
+        const discovery = intent
+          ? access.discovery(prior.document, companions.preferences.sources)
+          : undefined;
+        let contextKey;
+        if (intent === 'related' && discovery && companions.preferences.sources.shelf && reflection) {
+          const suggestion = await reflection.daily(id, text);
+          if (suggestion && (request.recall || !researchOffers.has(id))) {
+            discovery.preferred = suggestion.ids;
+            contextKey = suggestion.key;
+          }
+        }
         const decision = await recall.prepare({
           current: prior,
           question: text,
           scope,
           companions,
           choice: request.recall,
-          discovery: recallIntent(text, scope)
-            ? access.discovery(prior.document, companions.preferences.sources)
-            : undefined,
+          discovery,
+          contextKey,
           signal,
         });
         signal.throwIfAborted();
         if (decision.recallOffer) {
+          if (contextKey) researchOffers.set(id, decision.recallOffer.token);
           offers.delete(id);
           return { ...prior, recallOffer: decision.recallOffer };
         }

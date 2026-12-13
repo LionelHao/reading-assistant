@@ -38,6 +38,7 @@ export interface DiscoveryOptions {
   to?: string;
   marks?: string[];
   preferred?: string[];
+  priority?: { session: string; round: number }[];
   exclude?: string[];
   allowVersions?: string[];
   denyVersions?: string[];

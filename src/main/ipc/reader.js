@@ -120,6 +120,8 @@ export function registerReaderIpc(services, rendererUrl) {
     'discussion:get': (_event, id) => discussions.get(id),
     'discussion:remove': (_event, id, choice) => discussions.remove(id, choice),
     'reflection:snapshot': () => discussions.reflection.snapshot(),
+    'reflection:dashboard': () => discussions.reflection.dashboard(),
+    'reflection:research': (_event, command) => discussions.reflection.research(command),
     'reflection:source': (_event, review, number) => discussions.reflection.source(review, number),
     'reflection:change': (_event, command) => discussions.reflection.change(command),
     'reflection:impact': (_event, session) => discussions.reflection.impact(session),

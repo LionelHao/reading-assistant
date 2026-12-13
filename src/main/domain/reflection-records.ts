@@ -1,3 +1,6 @@
+import { retainResearch } from './research-records.ts';
+import type { ResearchProject } from './research.ts';
+
 export interface ReviewSource {
   session: string;
   title: string;
@@ -37,6 +40,7 @@ export interface Settings {
 export interface ReflectionState {
   questions: Question[];
   reviews: Review[];
+  research: ResearchProject[];
   marks: string[];
   removed: string[];
   settings: Settings;
@@ -162,9 +166,28 @@ export function affectedRecords(state: ReflectionState, session: string) {
     )
       reviews.add(review.id);
   }
+  const linked = new Map<string, string>();
+  const titles = new Map(state.questions.map((q) => [q.id, q.title]));
+  const research = state.research ?? [];
+  for (const project of research) {
+    const title = titles.get(project.questionId);
+    if (title) for (const edition of project.editions) linked.set(edition.reviewId, title);
+  }
   return {
-    questions: questions.map(({ id, title, parents, related }) => ({ id, title, parents, related })),
-    reviews: state.reviews.filter((r) => reviews.has(r.id)).map(({ id, prompt }) => ({ id, prompt })),
+    questions: questions.map(({ id, title, parents, related }) => ({
+      id,
+      title,
+      parents,
+      related,
+      ...(research.some((p) => p.questionId === id) && { research: true }),
+    })),
+    reviews: state.reviews
+      .filter((r) => reviews.has(r.id))
+      .map(({ id, prompt }) => ({
+        id,
+        prompt,
+        ...(linked.has(id) && { researchTitle: linked.get(id) }),
+      })),
     marked: state.marks.includes(session),
   };
 }
@@ -188,6 +211,12 @@ export function removeSource(
     ...state,
     removed: [...state.removed, session],
     marks: toggle(state.marks, session, false),
+    research: retainResearch(
+      state.research ?? [],
+      new Set(state.questions.filter((q) => !questions.has(q.id)).map((q) => q.id)),
+      new Set(state.reviews.filter((r) => !reviews.has(r.id)).map((r) => r.id)),
+      affectedReviews,
+    ),
     questions: state.questions
       .filter((q) => !questions.has(q.id))
       .map((q) => {

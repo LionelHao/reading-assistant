@@ -16,6 +16,8 @@ export interface ModelRequest {
   observeExchange?: ObserveModelExchange;
   phase?: string;
   promptId?: string;
+  maxOutputTokens?: number;
+  localMetricsOnly?: boolean;
 }
 
 /** 保持业务事件与存储格式稳定。LangChain 的消息和回调不直接进入 IPC。 */
@@ -27,7 +29,7 @@ export function streamModel(request: ModelRequest): ModelEventStream {
 
 async function produceEvents(request: ModelRequest, stream: ModelEventStream): Promise<void> {
   const { signal, phase, promptId, observeExchange } = request;
-  const metrics = startModelMetrics({ phase, promptId });
+  const metrics = startModelMetrics({ phase, promptId }, request.localMetricsOnly);
   let text = '';
   let usage: Usage | undefined;
   let reason: unknown;
@@ -42,6 +44,7 @@ async function produceEvents(request: ModelRequest, stream: ModelEventStream): P
     );
     const chunks = await model.stream(request.messages.map(toChatMessage), {
       signal,
+      maxOutputTokens: request.maxOutputTokens,
       observeExchange: metrics.observe(observeExchange),
       onRequest: metrics.onRequest,
       onOpen: () => stream.push({ type: 'start' }),

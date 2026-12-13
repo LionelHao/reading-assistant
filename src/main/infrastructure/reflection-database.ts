@@ -5,10 +5,12 @@ import {
   headerSchema,
   pendingDeletionSchema,
   storedQuestion,
+  storedResearch,
   storedReview,
   validated,
 } from '../application/reflection-input.ts';
 import type { ReflectionState } from '../domain/reflection-records.ts';
+import { retainResearch } from '../domain/research-records.ts';
 
 function decode(value: unknown): unknown {
   if (typeof value !== 'string') throw Error('思想回顾数据不可读。');
@@ -45,6 +47,11 @@ export function reflectionDatabase(file: string) {
       db.exec(
         'CREATE TABLE IF NOT EXISTS pending_deletions(session TEXT PRIMARY KEY, selection TEXT NOT NULL) STRICT',
       );
+      // Remain compatible with v1 readers. Their strict question/review schemas
+      // must never see a research entry or an additional property.
+      db.exec(
+        'CREATE TABLE IF NOT EXISTS research_projects(question_id TEXT PRIMARY KEY, data TEXT NOT NULL) STRICT',
+      );
       if (version === 1) return;
       db.exec(`
         CREATE TABLE header(id INTEGER PRIMARY KEY CHECK(id=1), data TEXT NOT NULL) STRICT;
@@ -58,6 +65,11 @@ export function reflectionDatabase(file: string) {
     const header = db.prepare('SELECT data FROM header WHERE id=1');
     const readHeader = () => validated(headerSchema, decode(header.get()?.data));
     const list = db.prepare('SELECT kind,id,data FROM records ORDER BY rowid DESC');
+    const listResearch = db.prepare('SELECT question_id,data FROM research_projects ORDER BY rowid DESC');
+    const putResearch = db.prepare(
+      'INSERT INTO research_projects VALUES(?,?) ON CONFLICT(question_id) DO UPDATE SET data=excluded.data',
+    );
+    const removeResearch = db.prepare('DELETE FROM research_projects WHERE question_id=?');
     const update = db.prepare("UPDATE header SET data=? WHERE id=1 AND json_extract(data,'$.revision')=?");
     const put = db.prepare(
       'INSERT INTO records VALUES(?,?,?) ON CONFLICT(kind,id) DO UPDATE SET data=excluded.data',
@@ -71,7 +83,7 @@ export function reflectionDatabase(file: string) {
     function read(): ReflectionState {
       return transaction(() => {
         const meta = readHeader();
-        const state: ReflectionState = { ...meta, questions: [], reviews: [] };
+        const state: ReflectionState = { ...meta, questions: [], reviews: [], research: [] };
         for (const row of list.all()) {
           const data = decode(row.data);
           if (row.kind === 'questions') {
@@ -84,6 +96,17 @@ export function reflectionDatabase(file: string) {
             state.reviews.push(review);
           }
         }
+        const projects = listResearch.all().map((row) => {
+          const project = validated(storedResearch, decode(row.data));
+          if (row.question_id !== project.questionId) throw Error('研究标识不一致。');
+          return project;
+        });
+        // An older build may have removed a review or question while rolled back.
+        state.research = retainResearch(
+          projects,
+          new Set(state.questions.map((q) => q.id)),
+          new Set(state.reviews.map((r) => r.id)),
+        );
         return state;
       });
     }
@@ -106,6 +129,13 @@ export function reflectionDatabase(file: string) {
           }
           for (const id of old.keys()) remove.run(kind, id);
         }
+        const prior = new Map(before.research.map((p) => [p.questionId, p]));
+        for (const project of next.research) {
+          if (prior.get(project.questionId) !== project)
+            putResearch.run(project.questionId, JSON.stringify(validated(storedResearch, project)));
+          prior.delete(project.questionId);
+        }
+        for (const id of prior.keys()) removeResearch.run(id);
         if (deletedSession && cancel.run(deletedSession).changes !== 1)
           throw Error('删除记录已变化，请重新核对。');
       });

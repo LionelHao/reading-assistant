@@ -6,6 +6,9 @@ import { archivedRoundUrl } from '../domain/discussion-recall.ts';
 import { noDiscussionTrace } from '../discussion-telemetry.ts';
 import { runDiscussion } from '../ai/graphs/discussion.ts';
 import { roster } from '../ai/prompts/companions.ts';
+import { researchDesk } from '../application/research-desk.ts';
+import { research, researchGeneration } from '../ai/graphs/longitudinal-research.ts';
+import { discussionRecord } from '../archive-format.js';
 
 /** Bind the same, time-limited permission to both entry points. */
 export function recallAccess({ projects, preferencesForTurn, removed, portable, reflections }) {
@@ -58,14 +61,66 @@ export function bindReflection({
   observeParagraph,
   removed,
   removing,
+  sync,
+  blobHash,
 }) {
   if (!reflections || !gate) return;
+  const desk = researchDesk({
+    snapshot: reflections.snapshot,
+    enabled: async () => Boolean(sync?.researchTurns && (await preferencesForTurn()).sources.shelf),
+    published: () => sync.researchTurns(),
+    visible: (document, session) =>
+      portable?.allowsDocument?.('', document) !== false &&
+      !removing.has(session) &&
+      !reflections.isRemoved(session),
+    async resolve(row, path) {
+      if ((await removed(row.session)) || portable?.allowsDocument?.('', row.document) === false) return;
+      let session;
+      try {
+        session = await store.read(row.session);
+      } catch (error) {
+        if (error.code === 'ENOENT') return;
+        throw error;
+      }
+      const index = row.round - 1;
+      const turn = session.turns[index];
+      if (
+        !turn ||
+        turn.action ||
+        turn.truncated ||
+        turn.state !== 'complete' ||
+        turn.id !== row.token ||
+        session.id !== row.session ||
+        session.document !== row.document ||
+        turn.question !== row.question ||
+        !Number.isFinite(Date.parse(turn.createdAt)) ||
+        !canReadTurn(
+          turn,
+          (await preferencesForTurn()).sources,
+          '',
+          { text: '', page: null },
+          (doc) => portable?.allowsDocument?.('', doc) ?? true,
+        )
+      )
+        return;
+      const folder = path.split('/讨论/')[0];
+      const [file] = discussionRecord(
+        { ...session, sessionId: session.id, index, turn },
+        { folder, text: folder + '/全文.txt' },
+      );
+      if (file.path !== path) return;
+      return { date: turn.createdAt, oid: blobHash(file.bytes) };
+    },
+    verify,
+  });
   const workflow = createThoughtReview({
     nonce: randomUUID,
     gate,
     roster,
     settings: preferencesForTurn,
     lookup: reflections.snapshot,
+    priority: desk.priority,
+    investigate: (input) => research(input, researchGeneration(authorizeModelInput)),
     discovery: () => access.discovery('', { shelf: true }),
     validate: (grant, preferences) => access.validate('', grant, preferences),
     save: reflections.saveReview,
@@ -109,7 +164,8 @@ export function bindReflection({
         }
       }
     }
-    return reflections.change(command);
+    const next = reflections.change(command);
+    return command.type !== 'mark' && next.research?.length ? desk.dashboard() : next;
   }
 
   async function verify(sources) {
@@ -148,6 +204,12 @@ export function bindReflection({
   return {
     ...workflow,
     snapshot: reflections.snapshot,
+    dashboard: desk.dashboard,
+    daily: desk.daily,
+    async research(command) {
+      reflections.research(command);
+      return desk.dashboard();
+    },
     async source(value, number) {
       const reviewId = validated(id, value);
       const review = reflections.snapshot().reviews.find((r) => r.id === reviewId);
