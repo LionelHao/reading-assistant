@@ -1,0 +1,145 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <pattern id="hatch" width="6" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(30)">
+      <path d="M.7 0v7M2 0v7M4.1 0v7" stroke="#473f29" stroke-width=".46"/>
+    </pattern>
+    <pattern id="silk" width="9" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(-15)">
+      <path d="M1 0v7M4 0v5M6.2 2v5M8 0v2" stroke="#6e664a" stroke-width=".43" opacity=".53"/>
+    </pattern>
+    <pattern id="tooth" width="19" height="17" patternUnits="userSpaceOnUse">
+      <path d="M2 2l3 .4m8-1 1-.2M4 11l1.5-.2m6 2 2 .4m-5-6 3 .2m4 2 .8-.1M6 15l2 .3" stroke="#897451" stroke-width=".55"/>
+      <path d="m1 8 .2.2M9 3l.4.1M17 5l.3-.1M15 16h.5" stroke="#745b34" stroke-width=".9"/>
+    </pattern>
+    <linearGradient id="verso" x1="0" x2="1">
+      <stop stop-color="#dccca3"/><stop offset=".09" stop-color="#f8efda"/>
+      <stop offset=".56" stop-color="#fff9e6"/><stop offset=".84" stop-color="#f1e7c9"/>
+      <stop offset="1" stop-color="#baa67b"/>
+    </linearGradient>
+    <linearGradient id="recto" x1="0" x2="1">
+      <stop stop-color="#ad9c73"/><stop offset=".13" stop-color="#ede1c0"/>
+      <stop offset=".4" stop-color="#fffae9"/><stop offset=".89" stop-color="#f8efd6"/>
+      <stop offset="1" stop-color="#e1d3ae"/>
+    </linearGradient>
+    <linearGradient id="resin" x1="0" x2="0" y2="1">
+      <stop stop-color="#172f29"/><stop offset=".16" stop-color="#3e6250"/>
+      <stop offset=".27" stop-color="#80927a"/><stop offset=".38" stop-color="#345849"/>
+      <stop offset=".74" stop-color="#193d33"/><stop offset=".88" stop-color="#102b26"/>
+      <stop offset="1" stop-color="#3f5749"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" x2="0" y2="1">
+      <stop stop-color="#99602b"/><stop offset=".24" stop-color="#f6d998"/>
+      <stop offset=".41" stop-color="#ffefbe"/><stop offset=".55" stop-color="#d3a353"/>
+      <stop offset=".84" stop-color="#8f5b2b"/><stop offset="1" stop-color="#ce9743"/>
+    </linearGradient>
+    <g id="leaf">
+      <path d="M0 0C6-5 7-9 18-10Q31-10 42-7C28-5 15 8 0 0Z" fill="currentColor" stroke="#394b36" stroke-width=".7"/>
+      <path d="M1-.3Q10-11 22-9.4L38-7.5Q27-8 17-4.7Z" fill="#f3e6b6" opacity=".37"/>
+      <path d="M1 0Q14-7 42-7M7-2.5l7-5.1m2 2.6 6-4M11-3.6l2 4M17-5l1.5 3M24-6.1l.5 2" stroke="#e7d7a5" stroke-width=".53"/>
+      <path d="M2 0q19-3 36-7M5-.5l7 2M8-1l8 1.5M12-2.3l7 1M17-3.4l6 1M23-5l6 .2" stroke="#263c2b" stroke-width=".54"/>
+    </g>
+    <g id="berry" stroke="#3b432a" stroke-width=".7">
+      <ellipse rx="3.8" ry="5.6" fill="#747442"/>
+      <path d="M-3 2Q-.5 6 3 0Q2 9-3 2" fill="#44513a"/>
+      <path d="M-2-1q.3-3 2-3" stroke="#dbd294" stroke-width="1.3"/>
+    </g>
+    <g id="ink" stroke="#454637" stroke-width=".88">
+      <path d="M0 0q4-3 4 0l4-2-1 2 3-1.3q6-7 5-4T9 2l5-3.3q-1.3 2 2 .5l1-1.2q-2 3 3 .6l4-3-3 3q5-3 5-.8t5-1.3M34-2q3-3 4-.4l3-2-.8 2q3-1 5-4t-2 3q0 2 4 .1l2-.7-2 .9 4-1.5M54-4q3-2.5 2 .4l4-3-2.5 3.6Q65-7 63-4t6-.6"/>
+      <path d="m0 .9 6-.4m12-3.9 7-.8m13 4q4-5 6-5m15 3.4 7 .1" stroke-width=".54"/>
+    </g>
+    <g id="notes" stroke="#3d4c3c" stroke-width=".93">
+      <path d="M0 .5C5-8 10-5 6-1L3 2l7-4-1 2 5-2.5q-1 3 4 .5l3-2-1 1.8 7-1M28-2q6-6 2-2t2 0l3-1q-3 3 3 1l6-2q-2 3 3 1t2-4l-4 8 6-4 3 1M56-4q6-6 4-.5l4-3q-3 5 4 2l2-1"/>
+      <path d="M1-2l10-1.5M36-2l8-1.2M57-2l9-1" stroke-width=".5"/>
+    </g>
+  </defs>
+  <!-- Cast shadow and cross-hatched ground. -->
+  <path d="M40 164q41-18 71-12l146-33 52 6-14 5 14 6-28 6 23 3-89 22-95 15-38-2 15-4-43-3 18-3Z" fill="#987847" opacity=".13"/>
+  <path d="m47 162 39-9 103-16 89-15 34 12-26 7 15 3-60 14-80 14-50 11-47-10 20-6Z" fill="url(#hatch)" opacity=".58"/>
+  <path d="m67 177 39 6 81-13 20-1 93-22m-218 34 20 3m-11-14-53-6 35-6m-34 9 18 2m25 4-26-2m239-28 12-3" stroke="#655b3d" stroke-width=".63" opacity=".62"/>
+  <!-- Sprays of olive. -->
+  <g color="#556541">
+    <path d="M157 163Q105 148 78 113C60 89 70 61 36 34Q65 53 67 85C70 69 85 45 95 40Q67 72 70 98Q80 121 116 141ZM107 139Q74 126 48 128L43 127Q77 124 107 137Z" fill="#66522b" stroke="#54492e" stroke-width=".74"/>
+    <path d="M83 118q-16-9-32-13m30 9q-1-22 9-36M60 65 40 53M78 62l-2-17m7 14 19-6M51 128l-15 3" stroke="#55482a" stroke-width="1"/>
+    <use href="#leaf" transform="translate(51 48) rotate(-126) scale(.95 .8)"/>
+    <use href="#leaf" transform="translate(48 56) rotate(-152) scale(.91 .7)" color="#858657"/>
+    <use href="#leaf" transform="translate(60 65) rotate(-77) scale(.93 .8)" color="#364f3d"/>
+    <use href="#leaf" transform="translate(67 83) rotate(-150) scale(1.19 .93)" color="#4a6143"/>
+    <use href="#leaf" transform="translate(76 65) rotate(-78) scale(.96 .66)"/>
+    <use href="#leaf" transform="translate(87 48) rotate(-42) scale(1.08 .85)" color="#455c40"/>
+    <use href="#leaf" transform="translate(84 55) rotate(2) scale(1.13 .75)" color="#7d824c"/>
+    <use href="#leaf" transform="translate(69 93) rotate(-38) scale(.95 .74)" color="#364f39"/>
+    <use href="#leaf" transform="translate(67 91) rotate(-162) scale(1.09 .84)" color="#858b59"/>
+    <use href="#leaf" transform="translate(73 104) rotate(-180) scale(.82 .78)" color="#344f3d"/>
+    <use href="#leaf" transform="translate(58 107) rotate(-150) scale(1 .69)" color="#7e8759"/>
+    <use href="#leaf" transform="translate(54 127) rotate(-161) scale(.91 .72)"/>
+    <use href="#leaf" transform="translate(53 127) rotate(164) scale(.83 .87)" color="#758251"/>
+    <use href="#leaf" transform="translate(87 130) rotate(155) scale(1.12 .88)" color="#42593f"/>
+    <use href="#berry" transform="translate(55 71) rotate(44)"/>
+    <use href="#berry" transform="translate(62 114) rotate(-42) scale(.85)"/>
+    <use href="#berry" transform="translate(71 118) rotate(-57)"/>
+    <path d="M232 155Q267 131 280 84T303 41Q277 63 282 92Q279 96 302 85Q280 98 278 104Q268 142 232 155Z" fill="#594d2a"/>
+    <use href="#leaf" transform="translate(288 62) rotate(-55) scale(1 .74)" color="#566a41"/>
+    <use href="#leaf" transform="translate(281 79) rotate(-22) scale(.85 .77)" color="#526346"/>
+    <use href="#leaf" transform="translate(278 101) rotate(-84) scale(.74 .7)"/>
+    <use href="#leaf" transform="translate(275 109) rotate(-28) scale(1.1 .84)" color="#324638"/>
+    <use href="#leaf" transform="translate(275 113) rotate(6)" color="#727c4f"/>
+    <use href="#berry" transform="translate(288 98) rotate(42)"/>
+  </g>
+  <!-- Linen cover, fore-edge and endleaves. -->
+  <g transform="translate(177 105) rotate(-11) skewX(7) translate(-167 -105)">
+    <path d="M57 52Q116 41 165 57Q204 41 263 48L266 165Q194 164 175 173Q163 180 154 172Q113 159 58 169Z" fill="#203f36" stroke="#202d23" stroke-width="1.6"/>
+    <path d="M58 166Q112 156 153 169Q159 173 166 173Q175 172 182 167Q224 159 264 162" stroke="#ac8747" stroke-width="1.4"/>
+    <path d="M62 52Q125 33 166 58Q201 39 257 44L262 160Q196 159 170 169Q163 174 157 169Q109 155 61 164Z" fill="#e7d4a5" stroke="#483e2a" stroke-width="1.2"/>
+    <path d="M62 56V163Q109 155 157 169Q163 174 170 169Q196 159 262 160L257 47 235 117 89 93Z" fill="url(#silk)"/>
+    <g stroke="#746043" stroke-width=".75">
+      <path d="M62 161q52-11 91 4m-91-6q40-9 68-2m20 6 10 4m14 0q39-14 84-9m-70 4 19-4 53-2M260 155l-2-34"/>
+      <path d="M64 150q48-8 95 9l3 9M167 169q33-18 92-16" stroke-width="1.1"/>
+    </g>
+    <path d="M119 152q5 17 1 37l6-6 7 5-3-35Z" fill="#a65530" stroke="#652e20" stroke-width=".85"/>
+    <path d="M122 160q4 12 1 23m4-23 3 22" stroke="#dfa268" stroke-width=".8"/>
+    <path d="M62 53q49-16 99 6 43-24 93-17l5 111q-57-8-97 13-38-17-99-9Z" fill="#fff5d8" stroke="#62573a" stroke-width=".9"/>
+    <!-- Slightly bowed paper and stitched gutter. -->
+    <path id="left" d="M65 46C99 42 130 32 162 57L163 165C136 148 101 147 65 153Q69 98 65 46Z" fill="url(#verso)" stroke="#585139" stroke-width="1.15"/>
+    <path id="right" d="M162 57C188 35 216 37 253 39Q251 75 256 149C223 146 197 144 163 165Z" fill="url(#recto)" stroke="#585139" stroke-width="1.15"/>
+    <path d="M148 49Q157 59 153 94Q157 125 147 157L163 165 162 57ZM163 165L162 57Q179 41 194 42Q165 58 188 151Z" fill="url(#hatch)" opacity=".7"/>
+    <path d="M65 47q10 26 2 106M252 39q-7 42 3 110M161 59Q160 99 162 164" stroke="#866a3b" stroke-width=".75"/>
+    <path d="M67 48q37-5 57-3m-57 104q27-4 49-2m62-99q12-7 32-7M166 161l14-8" stroke="#86765a" stroke-width=".5"/>
+    <path d="M65 46Q135 31 162 57Q188 35 253 39L256 149Q197 140 163 165Q136 147 65 153Z" fill="url(#tooth)" opacity=".34"/>
+    <path d="M161 64q3 9 1 20m0 8 1 13m0 11-.2 17m.3 10 .6 13" stroke="#533f26" stroke-width="2"/>
+    <path d="M161 65q3 9 1 18m0 10 1 12m0 12-.2 15m.3 12 .6 11" stroke="#efe3bc" stroke-width="1"/>
+    <g opacity=".84">
+      <use href="#notes" transform="translate(83 65) rotate(3) scale(.72 1.56)"/>
+      <use href="#ink" transform="translate(77 80) rotate(4) scale(.98 1.13)"/>
+      <use href="#notes" transform="translate(77 88) rotate(4.8) scale(1.04 1.21)"/>
+      <use href="#ink" transform="translate(77 96) rotate(5) scale(.72 1.1)"/>
+      <use href="#notes" transform="translate(85 110) rotate(4.4) scale(.93 1.1)"/>
+      <use href="#ink" transform="translate(77 118) rotate(3.5) scale(1.02 1)"/>
+      <use href="#notes" transform="translate(77 126) rotate(4.7) scale(.97 1.1)"/>
+      <use href="#ink" transform="translate(77 134) rotate(4) scale(.48 1)"/>
+      <use href="#ink" transform="translate(179 66) rotate(-3.7) scale(.89 1.18)"/>
+      <use href="#notes" transform="translate(179 74) rotate(-3.8) scale(.95 1.14)"/>
+      <use href="#ink" transform="translate(180 82) rotate(-4.3) scale(.73 1.1)"/>
+      <use href="#notes" transform="translate(178 97) rotate(-4) scale(.88 1.1)"/>
+      <use href="#ink" transform="translate(177 105) rotate(-3) scale(.6 1.2)"/>
+    </g>
+    <path d="M81 67q32-2 51 1M180 86l26-5M90 98l25-.4" stroke="#995024" stroke-width=".8"/>
+  </g>
+  <!-- Fountain pen. -->
+  <g transform="translate(200 138) rotate(-57)">
+    <path d="M0 1l20-3 31-1 52-1 43 2q11 4 0 13H71L22 9Z" fill="#5b482a" opacity=".23"/>
+    <path d="M0 1l21 2 127-2-1 11H21Z" fill="url(#hatch)" opacity=".75"/>
+    <g stroke="#2c3322" stroke-width="1">
+      <path d="M0 0Q8-1.5 14-5Q18-3 25-3V3Q18 3 14 5Q8 1 0 0Z" fill="url(#gold)"/>
+      <path d="M2 0H14m-9-1 8-2m1 0q3 3 0 6" stroke-width=".66"/>
+      <circle cx="12" r="1.2" fill="#3a3024" stroke="none"/>
+      <path d="M21-5q8 2 23-.4l4-.7 47-.2V6.3L48 6q-12-3-27-1Z" fill="url(#resin)"/>
+      <path d="M20-5h3V5h-3ZM43-5.6h4V5.6h-4Z" fill="url(#gold)"/>
+      <path d="M49-5.8v11.6M52-6V5.8" stroke-width=".7"/>
+      <path d="M92-7.5Q124-8 145-6.1Q152-4 152 0T145 6.1Q122 8 92 7.5Z" fill="url(#resin)" stroke-width="1.25"/>
+      <path d="M93-7.5h6v15h-6ZM102-7.4h2V7.4h-2ZM143-6.2h2.8V6.2H143Z" fill="url(#gold)" stroke-width=".68"/>
+      <path d="M143-4Q137-6 132-5L109-3Q106-.5 111-.2Q111 .1 114-1L143-2Z" fill="url(#gold)" stroke-width=".85"/>
+    </g>
+    <path d="M27-2.4h8m19-.6 33-.6M32 3l9-.4m14 1.6 32 .4M110 4.8l27-.6M112 2.8h13m7-8.6 7 .2" stroke="#a2ac82" stroke-width=".57"/>
+    <path d="M61-3.6h22m27 1.1L135-5M96-7l-.2 4" stroke="#fbf1bc" stroke-width=".78"/>
+    <path d="M19 0h-2m6 3h16m14 2 36 .4m18 .9 30-.8m-25-2.6 29-.5" stroke="#1b2b20" stroke-width=".78"/>
+  </g>
+</svg>

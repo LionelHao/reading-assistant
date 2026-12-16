@@ -1,0 +1,2284 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self'; form-action 'none'; base-uri 'none'"
+    />
+    <title>阅读助理 · 我的创作（Mac 交互初稿）</title>
+    <style>
+      :root {
+        --paper: #fdfcf8;
+        --bg: #f8f6f0;
+        --line: #dedfd3;
+        --soft: #e6eee4;
+        --ink: #252e27;
+        --muted: #636b60;
+        --pine: #24493c;
+        --serif: 'Songti SC', 'STSong', 'Noto Serif CJK SC', serif;
+        color-scheme: light;
+        color: var(--ink);
+        background: var(--bg);
+        font:
+          14px/1.55 -apple-system,
+          BlinkMacSystemFont,
+          'PingFang SC',
+          'Microsoft Yahei',
+          sans-serif;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body,
+      h1,
+      h2,
+      h3,
+      p,
+      blockquote {
+        margin: 0;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      button,
+      textarea,
+      input,
+      select {
+        font: inherit;
+        color: inherit;
+        min-width: 0;
+      }
+      input,
+      textarea,
+      select {
+        background: var(--paper);
+        padding: 8px 12px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+      }
+      button {
+        cursor: pointer;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: var(--paper);
+        padding: 7px 13px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        line-height: 1.45;
+        flex-shrink: 0;
+      }
+      button:hover {
+        background: #eeefe6;
+      }
+      button:disabled {
+        opacity: 0.45;
+        cursor: default;
+      }
+      button,
+      select {
+        transition: background-color 0.15s;
+      }
+      :focus-visible {
+        outline: 2px solid #497f6a;
+        outline-offset: 2px;
+      }
+      button.main {
+        background: var(--pine);
+        border-color: var(--pine);
+        color: white;
+      }
+      button.main:hover {
+        background: #19372e;
+      }
+      button.flat {
+        border-color: transparent;
+        background: transparent;
+        color: var(--pine);
+      }
+      button.flat:hover {
+        background: #203e3010;
+      }
+      button.icon {
+        padding: 7px;
+      }
+      svg {
+        display: block;
+        width: 18px;
+        height: 18px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.65;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        flex-shrink: 0;
+      }
+      small,
+      .meta {
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .row,
+      .between,
+      .cluster,
+      .brand,
+      .actions {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 0;
+      }
+      .cluster {
+        flex-wrap: wrap;
+      }
+      .between {
+        justify-content: space-between;
+      }
+      .stack {
+        display: grid;
+        gap: 16px;
+      }
+      .grow {
+        flex: 1;
+        min-width: 0;
+      }
+      .ell {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .top {
+        position: sticky;
+        top: 0;
+        z-index: 5;
+        padding: 10px clamp(16px, 3.5vw, 44px);
+        background: var(--paper);
+        border-bottom: 1px solid var(--line);
+        min-height: 64px;
+      }
+      .brand {
+        font-size: 17px;
+        font-weight: 650;
+      }
+      .seal,
+      .avatar {
+        display: inline-grid;
+        place-items: center;
+        width: 33px;
+        height: 33px;
+        border-radius: 9px;
+        background: var(--pine);
+        color: white;
+        font: 700 20px/1 var(--serif);
+        flex: none;
+      }
+      .demo {
+        font-size: 11px;
+        font-weight: 450;
+        color: #6d7369;
+        border-left: 1px solid var(--line);
+        padding-left: 10px;
+        white-space: nowrap;
+      }
+      .actions {
+        gap: 7px;
+      }
+      .wrap {
+        max-width: 1272px;
+        padding: 27px clamp(22px, 3.6vw, 40px) 46px;
+        margin: auto;
+      }
+      h1,
+      h2,
+      h3 {
+        font-family: var(--serif);
+        line-height: 1.32;
+        letter-spacing: -0.025em;
+        overflow-wrap: anywhere;
+      }
+      h1 {
+        font-size: 34px;
+      }
+      h2 {
+        font-size: 29px;
+      }
+      h3 {
+        font-size: 21px;
+      }
+      .count {
+        align-self: baseline;
+        font-size: 13px;
+        color: var(--muted);
+        font-weight: 400;
+        letter-spacing: 0;
+      }
+      .title {
+        display: flex;
+        align-items: baseline;
+        gap: 15px;
+      }
+      .heroes {
+        display: grid;
+        grid-template-columns: 1.15fr 1fr;
+        gap: 18px;
+        margin: 18px 0 22px;
+      }
+      .hero {
+        position: relative;
+        isolation: isolate;
+        overflow: hidden;
+        border-radius: 15px;
+        min-height: 188px;
+        padding: 22px 28px;
+        text-align: left;
+        display: flex;
+        align-items: flex-start;
+        flex-direction: column;
+        justify-content: center;
+        gap: 6px;
+      }
+      .hero h2 {
+        font-size: clamp(24px, 2.35vw, 32px);
+      }
+      .hero .go {
+        margin-top: 9px;
+        display: inline-flex;
+        align-items: center;
+        gap: 9px;
+        padding: 8px 15px;
+        font-weight: 550;
+        border-radius: 8px;
+        color: var(--pine);
+        background: var(--paper);
+      }
+      .hero .go svg {
+        width: 16px;
+      }
+      .read,
+      .read:hover {
+        color: white;
+        background: #213f34;
+        border-color: #213f34;
+      }
+      .read:before,
+      .write:before,
+      .write:after {
+        content: '';
+        position: absolute;
+        z-index: -1;
+        inset: 0;
+      }
+      .read:before {
+        left: 24%;
+        background:
+          linear-gradient(90deg, #213f34 0%, #213f3499 24%, #213f3400 79%),
+          url(../../src/renderer/assets/reading-hero.jpg) center 54% / cover;
+      }
+      .read .meta {
+        color: #ebf1e8;
+      }
+      .write,
+      .write:hover {
+        background: #f0e5cd;
+        color: #343b2a;
+        border-color: #dfd4bc;
+      }
+      .write:before {
+        background:
+          radial-gradient(ellipse at 80% 80%, #d8c29b8c, transparent 56%),
+          linear-gradient(110deg, #f6eedc, transparent 70%);
+      }
+      .write:after {
+        background: url(writing-still-life.svg) right center/contain no-repeat;
+        left: 43%;
+      }
+      .write .meta {
+        color: #6e5c3c;
+      }
+      .write .go {
+        color: #fff;
+        background: var(--pine);
+      }
+      .hero:hover .go {
+        box-shadow: 0 3px 10px #102d1917;
+        transform: translateY(-1px);
+      }
+      .go {
+        transition: transform 0.18s;
+      }
+      .tabs {
+        display: flex;
+        gap: 4px;
+        flex-wrap: wrap;
+      }
+      .tabs button {
+        color: var(--muted);
+        background: transparent;
+        border-color: transparent;
+        padding: 6px 13px;
+      }
+      .tabs button:hover {
+        background: #eeefe9;
+      }
+      .tabs button[aria-pressed='true'],
+      button.sel {
+        color: var(--pine);
+        background: var(--soft);
+        font-weight: 550;
+        border-color: transparent;
+      }
+      .search {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        border: 1px solid var(--line);
+        background: var(--paper);
+        padding: 0 10px;
+        border-radius: 8px;
+        color: var(--muted);
+      }
+      .search svg {
+        width: 16px;
+      }
+      .search input {
+        padding: 7px 0;
+        border: 0;
+        width: 185px;
+        background: transparent;
+        color: var(--ink);
+      }
+      .shelf {
+        display: grid;
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+        gap: 15px;
+        margin-top: 13px;
+      }
+      .book {
+        display: block;
+        text-align: left;
+        border-radius: 12px;
+        padding: 7px;
+        min-width: 0;
+        box-shadow: 0 2px 3px #2e371c03;
+      }
+      .book:hover,
+      .project:hover {
+        border-color: #96a896;
+        background: var(--paper);
+        box-shadow: 0 3px 13px #203e3010;
+      }
+      .cover {
+        position: relative;
+        display: block;
+        border-radius: 7px;
+        aspect-ratio: 1.32;
+        background: #546f66 url(../../src/renderer/assets/reading-covers.jpg) 0 0/300% 200%;
+      }
+      .star {
+        position: absolute;
+        top: 7px;
+        left: 7px;
+        border-radius: 6px;
+        padding: 3px;
+        color: #79581e;
+        background: #fff4d7;
+      }
+      .star svg {
+        width: 15px;
+        height: 15px;
+        fill: currentColor;
+      }
+      .book b {
+        display: block;
+        font: 700 17px/1.4 var(--serif);
+        margin: 8px 3px 3px;
+      }
+      .book .meta {
+        margin: 3px;
+        font-size: 11px;
+      }
+      .progress {
+        height: 3px;
+        border-radius: 3px;
+        display: block;
+        margin: 7px 3px 4px;
+        background: #e7e9df;
+      }
+      .progress i {
+        height: 100%;
+        background: #64846c;
+        display: block;
+        border-radius: inherit;
+      }
+      .empty {
+        padding: 30px 12px;
+        text-align: center;
+        color: var(--muted);
+        grid-column: 1/-1;
+      }
+      .works {
+        scroll-margin-top: 74px;
+        margin-top: 32px;
+        padding: 27px 0 0;
+        border-top: 1px solid #d7dace;
+        min-height: calc(100dvh - 199px);
+      }
+      .works h2 {
+        font-size: 32px;
+      }
+      .works .tools {
+        margin: 17px 0;
+      }
+      .works .tabs span {
+        font-size: 12px;
+        color: var(--muted);
+        font-variant-numeric: tabular-nums;
+      }
+      .list {
+        border: 1px solid var(--line);
+        border-radius: 13px;
+        background: var(--paper);
+        overflow: hidden;
+      }
+      .work {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 120px 115px 110px 20px;
+        width: 100%;
+        gap: 16px;
+        border: 0;
+        border-radius: 0;
+        align-items: center;
+        padding: 18px 22px;
+        text-align: left;
+        justify-items: start;
+      }
+      .work + .work {
+        border-top: 1px solid #e7e7de;
+      }
+      .work:hover {
+        background: #f4f5ed;
+      }
+      .work .row {
+        max-width: 100%;
+        gap: 15px;
+      }
+      .work strong {
+        display: block;
+        font-size: 17px;
+        font-weight: 580;
+        margin-bottom: 5px;
+      }
+      .work small {
+        display: block;
+      }
+      .work > .meta:last-of-type {
+        text-align: right;
+      }
+      .papericon {
+        display: grid;
+        place-items: center;
+        color: #54715a;
+        background: #ecf1e7;
+        border-radius: 10px;
+        width: 41px;
+        height: 46px;
+        flex: none;
+      }
+      .papericon svg {
+        width: 23px;
+        height: 25px;
+      }
+      .status {
+        font-weight: 500;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        color: #456672;
+        font-size: 12px;
+        border-radius: 6px;
+        padding: 4px 9px;
+        background: #e6eef2;
+        white-space: nowrap;
+      }
+      .status:before {
+        content: '';
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: currentColor;
+        opacity: 0.85;
+      }
+      .s0 {
+        color: #8b6122;
+        background: #f8edda;
+      }
+      .s2 {
+        color: #745583;
+        background: #f0e9f2;
+      }
+      .s3 {
+        color: #375e43;
+        background: #e3eee3;
+      }
+      .s4 {
+        color: #225746;
+        background: #dcefe7;
+      }
+      .projects {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 16px;
+      }
+      .project {
+        padding: 22px;
+        display: flex;
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 10px;
+        text-align: left;
+        border-radius: 13px;
+      }
+      .project .between {
+        width: 100%;
+      }
+      .project svg {
+        color: var(--pine);
+        width: 22px;
+        height: 22px;
+      }
+      footer {
+        text-align: center;
+        margin: 26px auto 0;
+        padding: 12px;
+        color: var(--muted);
+        font-size: 12px;
+      }
+      /* 正文和讨论共享阅读页的留白与顶栏。 */
+      .bar {
+        min-height: 56px;
+        padding: 9px clamp(12px, 2.2vw, 32px);
+        gap: 16px;
+      }
+      .bar .context {
+        justify-content: center;
+      }
+      .context b {
+        font-size: 15px;
+      }
+      .bar .flat {
+        padding-inline: 8px;
+      }
+      .layout {
+        display: flex;
+        height: calc(100dvh - var(--bar, 56px));
+        min-height: 0;
+      }
+      .scroll {
+        overflow: auto;
+        flex: 1;
+        min-width: 0;
+        scrollbar-gutter: stable both-edges;
+      }
+      .sheet {
+        max-width: 774px;
+        margin: 0 auto;
+        padding: 56px clamp(26px, 4vw, 60px) 90px;
+      }
+      .sheet h1 {
+        font-size: clamp(29px, 3vw, 38px);
+        margin: 12px 0 21px;
+      }
+      .byline {
+        color: var(--muted);
+        margin-bottom: 21px;
+      }
+      .prose,
+      .writing {
+        font: 18.5px/2 var(--serif);
+        overflow-wrap: anywhere;
+        white-space: pre-wrap;
+        letter-spacing: 0.012em;
+      }
+      .prose {
+        padding: 25px 0 0;
+        border-top: 1px solid var(--line);
+        cursor: text;
+      }
+      .prose::selection,
+      .prose *::selection {
+        background: #eedda2;
+      }
+      mark {
+        background: #faedb8;
+        color: inherit;
+        border-bottom: 1px solid #b19443;
+        cursor: pointer;
+      }
+      .paperfoot {
+        border-top: 1px solid var(--line);
+        margin-top: 36px;
+        padding-top: 14px;
+      }
+      .editTitle,
+      .writing {
+        display: block;
+        width: 100%;
+        background: transparent;
+        border: none;
+        outline: none;
+        padding: 0;
+        border-radius: 0;
+      }
+      .editTitle {
+        font: 700 32px/1.5 var(--serif);
+        margin-bottom: 18px;
+      }
+      .writing {
+        resize: vertical;
+        min-height: 46vh;
+        margin-top: 20px;
+      }
+      .editTitle:focus-visible,
+      .writing:focus-visible {
+        outline: none;
+        box-shadow: 0 2px #647960;
+      }
+      #bubble {
+        position: fixed;
+        z-index: 7;
+        font-size: 13px;
+        box-shadow: 0 4px 14px #1a35232e;
+      }
+      .chat {
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        flex: 1;
+        max-width: 100%;
+        overflow: hidden;
+      }
+      .intro {
+        width: min(680px, 100%);
+        padding: clamp(25px, 8vh, 90px) 16px 20px;
+        text-align: center;
+        margin: auto auto 0;
+      }
+      .intro .sign {
+        display: grid;
+        place-items: center;
+        margin: 0 auto 16px;
+        color: var(--pine);
+        background: #e1ebdf;
+        width: 54px;
+        height: 54px;
+        border-radius: 16px;
+      }
+      .sign svg {
+        width: 28px;
+        height: 28px;
+      }
+      .intro p {
+        margin: 13px 0 20px;
+        color: var(--muted);
+      }
+      .intro .cluster {
+        justify-content: center;
+      }
+      .messages {
+        overflow: auto;
+        flex: 1;
+        min-height: 0;
+        padding: 32px clamp(16px, 4vw, 40px);
+      }
+      .messages:has(.intro) {
+        display: flex;
+        flex-direction: column;
+        flex: 0 1 auto;
+        padding-block: 12px;
+      }
+      .chat:has(.intro) {
+        justify-content: center;
+        padding-bottom: min(11vh, 94px);
+      }
+      .me .quote {
+        text-align: left;
+        margin-bottom: 8px;
+      }
+      @media (max-height: 550px) {
+        .chat:has(.intro) {
+          padding-bottom: 0;
+        }
+      }
+      .talkwidth {
+        width: min(712px, 100%);
+        margin-inline: auto;
+      }
+      .chatHead {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 16px 20px;
+        border-bottom: 1px solid var(--line);
+      }
+      .chatHead b {
+        font-size: 16px;
+      }
+      .side {
+        border-left: 1px solid var(--line);
+        background: var(--paper);
+        width: clamp(360px, 32vw, 450px);
+        flex: none;
+      }
+      .side .messages {
+        padding: 18px 20px;
+      }
+      .msg {
+        margin: 0 0 26px;
+        line-height: 1.83;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        font-size: 16px;
+      }
+      .side .msg {
+        font-size: 15px;
+      }
+      .who {
+        gap: 9px;
+        font-size: 14px;
+        margin-bottom: 8px;
+      }
+      .avatar {
+        width: 29px;
+        height: 29px;
+        border-radius: 50%;
+        background: #e0ece2;
+        color: #24493c;
+        font-size: 16px;
+      }
+      .me {
+        text-align: right;
+      }
+      .me p {
+        display: inline-block;
+        max-width: 88%;
+        background: #e5eee4;
+        padding: 11px 16px;
+        border-radius: 14px 14px 3px 14px;
+        text-align: left;
+      }
+      .msg .offer {
+        margin-top: 14px;
+      }
+      .quote {
+        padding: 9px 12px;
+        color: #645523;
+        background: #faf5e7;
+        border-left: 3px solid #cfb578;
+        font: 15px/1.75 var(--serif);
+        overflow-wrap: anywhere;
+        white-space: pre-wrap;
+      }
+      .suggestion {
+        margin-top: 12px;
+        padding: 14px;
+        background: #f2f5ee;
+        border: 1px solid #dbe5d5;
+        border-radius: 10px;
+      }
+      .suggestion .cluster {
+        margin-top: 12px;
+      }
+      .composeArea {
+        padding: 8px 22px 15px;
+      }
+      .side .composeArea {
+        padding: 8px 14px 14px;
+      }
+      .composer {
+        border: 1px solid #c5cdbd;
+        border-radius: 15px;
+        background: var(--paper);
+        padding: 10px 12px;
+        box-shadow: 0 4px 18px #343d2c08;
+      }
+      .composer:focus-within {
+        border-color: #689078;
+        box-shadow: 0 0 0 2px #50705912;
+      }
+      .composer textarea {
+        display: block;
+        resize: none;
+        border: 0;
+        outline: none;
+        background: transparent;
+        padding: 4px;
+        width: 100%;
+        min-height: 70px;
+        font-size: 16px;
+      }
+      .composer .quote {
+        max-height: 100px;
+        overflow: auto;
+        margin-bottom: 5px;
+        flex: 1;
+        font-size: 14px;
+      }
+      .composer select {
+        border-color: transparent;
+        background: #eff3ea;
+        color: var(--pine);
+        padding: 6px;
+        max-width: 140px;
+      }
+      .composeArea .note {
+        text-align: center;
+        color: var(--muted);
+        font-size: 11px;
+        margin-top: 9px;
+      }
+      .offers {
+        margin-bottom: 10px;
+        justify-content: flex-end;
+      }
+      .offers button {
+        font-size: 13px;
+      }
+      dialog {
+        width: min(510px, 92vw);
+        max-height: 86dvh;
+        overflow: auto;
+        background: var(--paper);
+        color: var(--ink);
+        padding: 26px;
+        border: 1px solid var(--line);
+        border-radius: 17px;
+        box-shadow: 0 22px 80px #10291c26;
+      }
+      dialog::backdrop {
+        background: #1a30264f;
+      }
+      dialog h2 {
+        font-size: 25px;
+      }
+      dialog p {
+        line-height: 1.75;
+        overflow-wrap: anywhere;
+      }
+      dialog .stack {
+        gap: 18px;
+      }
+      .dialogText {
+        white-space: pre-wrap;
+        font: 17px/1.8 var(--serif);
+        overflow-wrap: anywhere;
+        max-height: 34vh;
+        overflow: auto;
+        border: 1px solid var(--line);
+        padding: 14px;
+        border-radius: 8px;
+      }
+      dialog .cluster {
+        justify-content: flex-end;
+      }
+      #toast {
+        position: fixed;
+        bottom: 30px;
+        z-index: 10;
+        left: 50%;
+        transform: translateX(-50%);
+        background: var(--pine);
+        color: white;
+        box-shadow: 0 4px 12px #19211826;
+        padding: 12px 19px;
+        max-width: 90vw;
+        border-radius: 12px;
+        overflow-wrap: anywhere;
+      }
+      @media (max-width: 1060px) {
+        .wrap {
+          padding-inline: 25px;
+        }
+        .hero {
+          padding: 18px 22px;
+          min-height: 165px;
+        }
+        .shelf {
+          gap: 10px;
+        }
+        .bar .context .status {
+          display: none;
+        }
+        .work {
+          grid-template-columns: minmax(0, 1fr) 100px 90px 95px 18px;
+        }
+      }
+      @media (max-width: 880px) {
+        .top .aux,
+        .demo,
+        .work .type {
+          display: none;
+        }
+        .work {
+          grid-template-columns: minmax(0, 1fr) 90px 82px 16px;
+          padding: 14px;
+          gap: 9px;
+        }
+        .shelf {
+          grid-template-columns: repeat(3, 1fr);
+        }
+        .cover {
+          aspect-ratio: 1.8;
+          background-size: 300% auto;
+        }
+        .tools {
+          flex-wrap: wrap;
+        }
+        .hero h2 {
+          font-size: 22px;
+        }
+        .write:after {
+          left: 48%;
+        }
+        .layout:has(.side) .scroll {
+          display: none;
+        }
+        .side {
+          width: 100%;
+          border-left: 0;
+        }
+        .side .talkwidth {
+          max-width: 640px;
+        }
+        .bar,
+        .actions {
+          gap: 4px;
+        }
+        .bar button {
+          padding-inline: 9px;
+        }
+      }
+      @media (max-width: 665px) {
+        .wrap {
+          padding: 20px 15px 32px;
+        }
+        .top {
+          padding: 9px 12px;
+          min-height: 54px;
+        }
+        .brand {
+          gap: 6px;
+          font-size: 15px;
+        }
+        .actions button {
+          font-size: 13px;
+          padding: 7px;
+        }
+        .brand .seal {
+          width: 28px;
+          height: 28px;
+        }
+        .top .hideSmall,
+        .bar .context,
+        .bar .backText,
+        .bar button svg:not(.backIcon) {
+          display: none;
+        }
+        .bar {
+          flex-wrap: wrap;
+        }
+        .bar .actions {
+          flex-wrap: wrap;
+          justify-content: flex-end;
+        }
+        .heroes,
+        .projects {
+          grid-template-columns: 1fr;
+          gap: 12px;
+        }
+        .hero {
+          min-height: 155px;
+          padding: 17px 20px;
+        }
+        h1,
+        .works h2 {
+          font-size: 27px;
+        }
+        .shelf {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        .book b {
+          font-size: 15px;
+        }
+        .cover {
+          aspect-ratio: 1.22;
+        }
+        .search {
+          width: 100%;
+        }
+        .search input {
+          flex: 1;
+        }
+        .work {
+          grid-template-columns: minmax(0, 1fr) auto;
+          gap: 6px 10px;
+        }
+        .work > .time,
+        .work > svg,
+        .papericon {
+          display: none;
+        }
+        .status {
+          font-size: 11px;
+        }
+        .tabs {
+          gap: 2px;
+        }
+        .tabs button {
+          padding: 6px 9px;
+          font-size: 13px;
+        }
+        .works {
+          margin-top: 24px;
+        }
+        .sheet {
+          padding: 30px 18px 60px;
+        }
+        .prose,
+        .writing {
+          font-size: 17px;
+        }
+        .composeArea {
+          padding: 6px 12px 12px;
+        }
+        .messages {
+          padding: 20px 16px;
+        }
+        .intro {
+          padding: 16px 0 0;
+        }
+        .intro h1 {
+          font-size: 25px;
+        }
+        .offers {
+          justify-content: flex-start;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app"></div>
+    <button id="bubble" class="main" hidden>划线讨论</button>
+    <dialog id="dialog" aria-labelledby="dialogTitle"></dialog>
+    <div id="toast" role="status" hidden></div>
+    <script>
+      'use strict';
+      const $ = (selector) => document.querySelector(selector);
+      const app = $('#app'),
+        modal = $('#dialog'),
+        bubble = $('#bubble');
+      const html = (value) =>
+        String(value)
+          .replaceAll('&', '&amp;')
+          .replaceAll('<', '&lt;')
+          .replaceAll('>', '&gt;')
+          .replaceAll('"', '&quot;')
+          .replaceAll("'", '&#39;');
+      const paths = {
+        star: 'M12 3l2.8 5.7 6.4.9-4.6 4.5 1.1 6.3-5.7-3-5.7 3 1.1-6.3-4.6-4.5 6.4-.9Z',
+        pen: 'm14 6 4 4M4 20l5-1L21 7q1-1-1-3t-3-1L5 15zM4 20l4-4',
+        plus: 'M12 4v16M4 12h16',
+        close: 'M6 6l12 12M18 6 6 18',
+        next: 'm9 5 7 7-7 7',
+        arrow: 'M4 12h16m-7-7 7 7-7 7',
+        back: 'M20 12H4m7-7-7 7 7 7',
+        down: 'M12 4v16m7-7-7 7-7-7',
+        up: 'M12 20V4m-7 7 7-7 7 7',
+        chat: 'M7 4h10q4 0 4 4v6q0 4-4 4h-6l-5 3v-3q-3 0-3-4V8q0-4 4-4Zm1 7h.01M12 11h.01M16 11h.01',
+        file: 'M5 3h9l5 5v13H5zM14 3v6h5M9 13h6m-6 4h4',
+        folder: 'M3 5h7l2 3h9v12H3zM3 10h18',
+        search: 'M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0Zm-2 5 6 6',
+        undo: 'm8 4-5 5 5 5M3 9h12a5 5 0 0 1 0 10H9',
+        clock: 'M3 10a9 9 0 1 1 1.5 7M3 4v6h6M12 7v5l3 2',
+        check: 'M5 12l4 4L20 5',
+        book: 'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5Q17 3 12 6v14',
+        lamp: 'M9 18h6m-5 3h4M8 15q0-2-2-4a7 7 0 1 1 12 0q-2 2-2 4z',
+        gear: 'M9 4l1-2h4l1 2 2 1 3 .5 2 4-2 2v2l2 2-2 4-3-.5-2 1-1 2h-4l-1-2-2-1-3 .5-2-4 2-2v-2l-2-2 2-4 3-.5zM15.5 12a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0',
+      };
+      function icon(key, cls = '') {
+        return (
+          '<svg class="' +
+          cls +
+          '" aria-hidden="true" viewBox="0 0 24 24"><path d="' +
+          paths[key] +
+          '"/></svg>'
+        );
+      }
+      function btn(action, content, cls = '', extra = '') {
+        return '<button data-do="' + action + '" class="' + cls + '" ' + extra + '>' + content + '</button>';
+      }
+
+      const partners = ['博远', '问川', '明辨', '砚秋', '知行', '求真'];
+      const phases = ['构思中', '初稿', '修改中', '已定稿', '已发布'];
+      const projects = ['人与 AI', '城市散步'];
+      const books = [
+        ['道德经', 'EPUB', 42, '知足者富。', '关了读书榜，我还会这么想读书吗？'],
+        [
+          '山里的信',
+          'TXT',
+          26,
+          '父亲的信总在月底寄到。信纸最下面，压着一片我叫不出名字的树叶。',
+          '想写写一封等了很久的信。',
+        ],
+        [
+          '纸上的研究方法',
+          'PDF',
+          54,
+          '把问题写下来，过一晚，再把它读给别人听。',
+          '问题写在纸上，会改变我们提问的方式吗？',
+        ],
+        ['城市与海', '网页', 70, '港口的清晨，比海醒得更早。', '清晨从家门口走到港口，会遇见谁？'],
+        ['植物的时间', 'EPUB', 18, '阳台的薄荷先于我察觉了春天。', '想写写那些比我更早发现春天的生命。'],
+        ['夜航手记', 'TXT', 0, '山的背面还有一片水。我们在那里把船停了下来。', '我想从一艘停下来的船写起。'],
+      ];
+      const rankText = `关掉读书榜的第一个月，我只读完了一本书。
+
+往年到了这个时候，我已经读完了六本。那天晚上我把书单往下翻，想找一本薄的，最好睡前就能读完。翻了一会儿才想起来，榜单已经关了。
+
+那本没读完的书还摊在桌上。第三章有一句话，我在下面画了两道线。第一次读，我觉得作者说得太好了。第二次读，我觉得他说得不对。第三次读，我想给他写一封信。
+
+信写到一半，我又把第三章从头读了一遍。
+
+我开始明白，阅读的意义，远比读完多少本书更重要。
+
+月底，朋友问我最近在读什么。我报了那本书的名字。他说，上个月你也在读这本。
+
+我说，是啊。`;
+      const letterText = `信寄出去的那天，我把收件箱从上到下刷了一遍。
+
+以往发完一篇文章，我会去看阅读量。这一次，收件人那一栏只有一个名字。我不知道他会不会看，也不知道信箱是不是由别人代管。
+
+下午，我收到一封自动回复。那一瞬间我还是高兴了一下。
+
+晚上十一点，收件箱还是空的。我点开「已发送」，又读了一遍那封信。这一遍，读出了一个错别字。`;
+      const sampleIdea = '关掉读书榜以后，我读得少了，却给作者写了一封信。';
+      const letterIdea = '写文章究竟需要多少读者？我想从等一封回信写起。';
+      const focusSentence = '我开始明白，阅读的意义，远比读完多少本书更重要。';
+      const leanSentence = '这一晚，读书软件上的进度条，一格也没往前走。';
+      function work(title, type, phase, time, text = '', group = '', partner = '博远', idea = '') {
+        return {
+          title,
+          type,
+          phase,
+          time,
+          text,
+          group,
+          partner,
+          idea,
+          history: [],
+          messages: [],
+          mark: null,
+          reply: '',
+          pub: phase === 4 ? 1 : 0,
+        };
+      }
+      const works = [
+        work('关掉读书榜以后', '随笔', 1, '10 分钟前', rankText, '', '明辨', sampleIdea),
+        work('写文章需要多少读者', '随笔', 0, '今天 09:16', '', '', '问川', letterIdea),
+        work(
+          '谁来决定什么值得做',
+          '观点',
+          2,
+          '昨天 21:40',
+          '凌晨两点，屏幕上多了三个可以运行的原型。我只给出过一句话的要求。\n\n我挨个打开，挨个关掉。做出它们花了半小时，选出一个值得明天继续做的，我用了整个周末。\n\n那天晚上我第一次认真地想，我怎么知道什么值得做？',
+          '人与 AI',
+          '明辨',
+        ),
+        work(
+          '沿河走回家',
+          '随笔',
+          3,
+          '12 月 12 日',
+          '小时候，从学校回家有两条路。走大路只用十五分钟，沿着河走要慢一倍。\n\n我总选河边。卖糖炒栗子的人每天在那里生火。隔着桥，已经能听见小石子在铁锅里滚。\n\n今天我又走了一次。河边的牌子上写着，健身步道，全长一千八百米。',
+          '城市散步',
+          '砚秋',
+        ),
+        work(
+          '春天来过阳台',
+          '散文',
+          4,
+          '12 月 8 日',
+          '薄荷先于我察觉了春天。\n\n每天清晨，我都去窗边给它浇水。直到今天摘了一片叶子，才发现被我折过的枝条旁边，已经长出两根新的来。\n\n我又把那片叶子放回花盆。',
+          '',
+          '砚秋',
+        ),
+        work(
+          '与机器意见相左的一天',
+          '随笔',
+          0,
+          '12 月 5 日',
+          '',
+          '人与 AI',
+          '明辨',
+          '想写写上周我没有采纳 AI 的建议，却又说不清理由的那一刻。',
+        ),
+        work(
+          '六点开门的店',
+          '观察',
+          1,
+          '12 月 3 日',
+          '早上六点，面馆开门了。\n\n最先走进去的人带着昨晚的疲倦，最后走出来的人已经准备好迎接新的一天。',
+          '城市散步',
+        ),
+      ];
+      const ideas = [
+        '有多少次，我为了把一本书读完，跳过了真正想停下来的地方？',
+        '我妈问我，回来住几天。我说三天。她说，哦。',
+      ];
+      for (const w of works) {
+        if (w.idea)
+          w.messages.push(
+            { text: w.idea, me: true },
+            {
+              name: w.partner,
+              text:
+                w === works[1]
+                  ? '要是那天来了一百封回信，唯独没有他的，你还会继续刷收件箱吗？'
+                  : w.text
+                    ? '读那一章的第三遍，你读到了什么，是前两遍没看见的？'
+                    : '你记得那条建议里，最让你犹豫的是哪个词吗？',
+            },
+          );
+      }
+      works[0].messages.push(
+        { text: '我发现我有话想跟这个作者说。就从那个月我只读完了一本书写起。', me: true },
+        { name: '明辨', text: '我把这封信放在了中间。结尾留给那位发现你还在读同一本书的朋友。' },
+      );
+      const seedMark = { start: rankText.indexOf(focusSentence), text: focusSentence };
+      works[0].mark = seedMark;
+      const cats = ['全部作品', '个人创作', '系列项目', '灵感'];
+      let cat = 0,
+        series = '',
+        bookFilter = '全部',
+        term = '',
+        item = null,
+        mode = 'home',
+        side = false,
+        quote = null,
+        homeY = 0,
+        homeTarget = '',
+        timer;
+      const lengthOf = (text) => Array.from(text.replace(/\s/g, '')).length;
+      const statusTag = (w) => '<span class="status s' + w.phase + '">' + phases[w.phase] + '</span>';
+      const label = (w) => w.group || '个人创作';
+      function notify(message) {
+        const el = $('#toast');
+        el.textContent = message;
+        el.hidden = false;
+        clearTimeout(timer);
+        timer = setTimeout(() => (el.hidden = true), 3000);
+      }
+      function dialog(title, content) {
+        modal.innerHTML =
+          '<div class="stack"><div class="between"><h2 id="dialogTitle">' +
+          html(title) +
+          '</h2>' +
+          btn('close', icon('close'), 'icon flat', 'aria-label="关闭"') +
+          '</div>' +
+          content +
+          '</div>';
+        if (!modal.open) modal.showModal();
+      }
+      function tools() {
+        const options = ['全部', '网页', 'TXT', 'EPUB', 'PDF', '已标星'];
+        return (
+          '<div class="tools between"><div class="tabs" aria-label="书架分类">' +
+          options
+            .map((name, i) =>
+              btn(
+                'bookFilter:' + i,
+                (i === 5 ? icon('star') : '') + name,
+                '',
+                'aria-pressed="' + (name === bookFilter) + '"',
+              ),
+            )
+            .join('') +
+          '</div><label class="search">' +
+          icon('search') +
+          '<input type="search" aria-label="搜索书架" placeholder="搜索书名" value="' +
+          html(term) +
+          '"></label></div>'
+        );
+      }
+      function library() {
+        $('#shelf').innerHTML =
+          books
+            .map(([title, kind, percentage], i) => {
+              const starred = i === 0 || i === 4;
+              if (
+                !title.includes(term.trim()) ||
+                !(bookFilter === '全部' || kind === bookFilter || (bookFilter === '已标星' && starred))
+              )
+                return '';
+              return btn(
+                'book:' + i,
+                '<span class="cover" style="background-position:' +
+                  (i % 3) * 50 +
+                  '% ' +
+                  (i > 2 ? 100 : 0) +
+                  '%">' +
+                  (starred ? '<span class="star">' + icon('star') + '</span>' : '') +
+                  '</span><b class="ell">' +
+                  title +
+                  '</b><span class="between meta">' +
+                  kind +
+                  '<span>' +
+                  (percentage ? '读至 ' + percentage + '%' : '待阅读') +
+                  '</span></span><span class="progress"><i style="width:' +
+                  percentage +
+                  '%"></i></span>',
+                'book',
+              );
+            })
+            .join('') || '<p class="empty">没有符合条件的资料</p>';
+      }
+      function showWorks() {
+        const counts = [works.length, works.filter((w) => !w.group).length, projects.length, ideas.length];
+        const visible = works.filter(
+          (w) => cat === 0 || (cat === 1 && !w.group) || (cat === 2 && w.group === series),
+        );
+        let body = '';
+        if (cat === 3) {
+          body =
+            '<div class="projects">' +
+            ideas
+              .map((idea, i) =>
+                btn(
+                  'idea:' + i,
+                  icon('lamp') +
+                    '<h3>' +
+                    html(idea) +
+                    '</h3><span class="row meta">从这条灵感开始 ' +
+                    icon('arrow') +
+                    '</span>',
+                  'project',
+                ),
+              )
+              .join('') +
+            '</div>';
+        } else if (cat === 2 && !series) {
+          body =
+            '<div class="projects">' +
+            projects
+              .map((g, i) => {
+                const items = works.filter((w) => w.group === g);
+                return btn(
+                  'project:' + i,
+                  '<span class="between">' +
+                    icon('folder') +
+                    '<span class="meta">' +
+                    items.length +
+                    ' 篇作品</span></span><h3>' +
+                    g +
+                    '</h3><span class="meta">最近修改 · ' +
+                    html(items[0].title) +
+                    '</span>',
+                  'project',
+                );
+              })
+              .join('') +
+            '</div>';
+        } else {
+          if (series)
+            body =
+              '<div class="row" style="margin-bottom:12px">' +
+              btn('cat:2', icon('back') + '全部项目', 'flat') +
+              '<h3>' +
+              series +
+              '</h3></div>';
+          body +=
+            '<div class="list">' +
+            visible
+              .map((w) =>
+                btn(
+                  'open:' + works.indexOf(w),
+                  '<span class="row"><span class="papericon">' +
+                    icon(w.text ? 'file' : 'chat') +
+                    '</span><span class="grow"><strong class="ell">' +
+                    html(w.title) +
+                    '</strong><small class="ell">' +
+                    html(w.text.split('\n')[0] || w.idea || '与' + w.partner + '继续讨论') +
+                    '</small></span></span>' +
+                    '<span class="type meta">' +
+                    html(w.group || w.type) +
+                    '</span>' +
+                    statusTag(w) +
+                    '<span class="time meta">' +
+                    w.time +
+                    '</span>' +
+                    icon('next'),
+                  'work',
+                ),
+              )
+              .join('') +
+            '</div>';
+        }
+        $('#works').innerHTML =
+          '<div class="between"><div class="title"><h2>我的创作</h2><span class="count">' +
+          works.length +
+          ' 篇作品</span></div>' +
+          btn(
+            cat === 3 ? 'capture' : 'new',
+            icon('plus') + (cat === 3 ? '记录灵感' : series ? '新建项目文章' : '新建作品'),
+            'main',
+          ) +
+          '</div><div class="between tools"><div class="tabs" aria-label="创作分类">' +
+          cats
+            .map((name, i) =>
+              btn(
+                'cat:' + i,
+                name + ' <span>' + counts[i] + '</span>',
+                '',
+                'aria-pressed="' + (cat === i) + '"',
+              ),
+            )
+            .join('') +
+          '</div><small class="hideSmall">' +
+          (cat < 2 || series ? '按最近修改排列' : '') +
+          '</small></div>' +
+          body;
+      }
+      function home() {
+        mode = 'home';
+        item = null;
+        side = false;
+        quote = null;
+        app.innerHTML =
+          '<header class="top between"><div class="brand"><span class="seal">阅</span>阅读助理<span class="demo">交互初稿</span></div><div class="actions">' +
+          btn('jump', icon('pen') + '我的创作', 'flat') +
+          btn('reflection', '思想回顾', 'flat hideSmall') +
+          btn('traces', '问答追踪', 'flat aux') +
+          btn('settings', icon('gear'), 'icon flat hideSmall', 'aria-label="设置"') +
+          btn('import', icon('plus') + '导入资料', 'main') +
+          '</div></header>' +
+          '<main class="wrap"><div class="title"><h1>我的书架</h1><span class="count">共 6 份资料</span></div>' +
+          '<div class="heroes">' +
+          btn(
+            'book:0',
+            '<span class="meta">上次阅读</span><h2>道德经</h2><span class="meta">EPUB　·　第 33 章　·　读至 42%</span><span class="go">继续阅读 ' +
+              icon('arrow') +
+              '</span>',
+            'hero read',
+          ) +
+          btn(
+            'start',
+            '<span class="meta">共同创作</span><h2>从一个念头开始</h2><span class="meta">和伙伴聊聊，或直接动笔</span><span class="go">' +
+              icon('pen') +
+              '开始写作</span>',
+            'hero write',
+          ) +
+          '</div><section id="books">' +
+          tools() +
+          '<div id="shelf" class="shelf"></div></section><section id="works" class="works"></section><footer>交互初稿 · 所有作品和伙伴回复均为演示，刷新后重置</footer></main>';
+        library();
+        showWorks();
+        if (homeTarget) app.querySelector('[data-do="' + homeTarget + '"]')?.focus({ preventScroll: true });
+        window.scrollTo(0, homeY);
+      }
+      function jump() {
+        $('#works').scrollIntoView({ block: 'start' });
+        $('#works button').focus({ preventScroll: true });
+      }
+      function openBook(i, extracted = false) {
+        const [title, , , excerpt, idea] = books[i];
+        dialog(
+          extracted ? '提炼观点' : title,
+          '<small>' +
+            title +
+            ' · 阅读讨论示例</small><blockquote class="quote">' +
+            excerpt +
+            '</blockquote><p>' +
+            idea +
+            '</p>' +
+            (extracted
+              ? '<p>围绕这条观点展开写作？只带入上方观点，不附上整场对话。</p><div class="cluster">' +
+                btn('close', '暂不写') +
+                btn('fromBook:' + i, '展开写作', 'main') +
+                '</div>'
+              : '<div class="cluster">' +
+                btn('close', '回到书架') +
+                btn('extract:' + i, '结束并提炼观点', 'main') +
+                '</div>'),
+        );
+      }
+      function touch() {
+        item.time = '刚刚';
+        const index = works.indexOf(item);
+        if (index >= 0) works.splice(index, 1);
+        works.unshift(item);
+      }
+      function enter(w) {
+        item = w;
+        side = false;
+        quote = null;
+        mode = w.text ? 'read' : 'chat';
+        draw();
+      }
+      function start(g = '', idea = '') {
+        const w = work('未命名作品', '随笔', 0, '刚刚', '', g);
+        w.reply = idea;
+        enter(w);
+      }
+      function back() {
+        bubble.hidden = true;
+        if (!works.includes(item) && item.reply.trim()) {
+          item.idea = item.reply;
+          item.title = item.reply.trim().slice(0, 20);
+          touch();
+        }
+        if (
+          works.includes(item) &&
+          ((cat === 1 && item.group) || (cat === 2 && item.group !== series) || cat === 3)
+        ) {
+          cat = 0;
+          series = '';
+        }
+        home();
+      }
+
+      function toolbar() {
+        let right;
+        if (mode === 'edit') {
+          right = btn('cancelEdit', '取消', 'flat') + btn('save', icon('check') + '完成编辑', 'main');
+        } else if (mode === 'chat') {
+          right =
+            btn('edit', icon('pen') + '直接写') +
+            btn('draft', '生成初稿', 'main', item.idea || item.reply ? '' : 'disabled');
+        } else {
+          right =
+            btn('versions', icon('clock') + '版本', 'flat') +
+            btn('talk', icon('chat') + '讨论', side ? 'sel' : '') +
+            (item.phase < 3
+              ? btn('edit', icon('pen') + '编辑') + btn('finalize', '定稿', 'main')
+              : btn('revise', '继续修订', item.phase === 4 ? 'main' : '') +
+                (item.phase === 3 ? btn('publish', item.pub ? '更新到知识库' : '发布到知识库', 'main') : ''));
+        }
+        return (
+          '<header class="bar top between"><div class="row">' +
+          btn(
+            'back',
+            icon('back', 'backIcon') + '<span class="backText">书架</span>',
+            'flat',
+            'aria-label="返回书架"',
+          ) +
+          '<span class="demo">交互初稿</span></div><div class="context row"><b class="ell">' +
+          html(item.title) +
+          '</b>' +
+          statusTag(item) +
+          '</div><div class="actions">' +
+          right +
+          '</div></header>'
+        );
+      }
+      function valid(mark) {
+        return mark && item.text.slice(mark.start, mark.start + mark.text.length) === mark.text;
+      }
+      function article() {
+        const t = item.text,
+          m = quote || item.mark;
+        const body = valid(m)
+          ? html(t.slice(0, m.start)) +
+            '<mark data-do="mark" role="button" tabindex="0" aria-label="讨论这段划线">' +
+            html(m.text) +
+            '</mark>' +
+            html(t.slice(m.start + m.text.length))
+          : html(t);
+        return (
+          '<div class="scroll"><article class="sheet"><div class="meta">' +
+          html(label(item)) +
+          '　 /　' +
+          item.type +
+          '</div><h1>' +
+          html(item.title) +
+          '</h1><div class="between byline"><span class="meta">' +
+          lengthOf(t) +
+          ' 字　·　' +
+          item.time +
+          (item.pub ? '　·　知识库 v' + item.pub + '（模拟）' : '') +
+          '</span>' +
+          statusTag(item) +
+          '</div>' +
+          '<div class="prose" id="prose">' +
+          body +
+          '</div><div class="between paperfoot"><small>选中文字，与伙伴划线讨论</small>' +
+          (item.history.length && item.phase < 3
+            ? btn('undo', icon('undo') + '撤销修改', 'flat')
+            : btn('talk', icon('chat') + '讨论全文', 'flat')) +
+          '</div></article></div>'
+        );
+      }
+      function editor() {
+        return (
+          '<div class="scroll"><section class="sheet"><div class="between byline"><span class="meta">亲自编辑　 /　' +
+          html(label(item)) +
+          '</span><small id="words">' +
+          lengthOf(item.text) +
+          ' 字</small></div>' +
+          '<input class="editTitle" aria-label="作品标题" placeholder="作品标题" maxlength="100" value="' +
+          html(item.title === '未命名作品' ? '' : item.title) +
+          '"><hr style="border:none;border-top:1px solid var(--line)"><textarea class="writing" aria-label="正文" placeholder="从第一句话写起…">' +
+          html(item.text) +
+          '</textarea></section></div>'
+        );
+      }
+      function message(msg, index) {
+        const ref = msg.mark ? '<blockquote class="quote">' + html(msg.mark.text) + '</blockquote>' : '';
+        if (msg.me) return '<div class="msg me">' + ref + '<p>' + html(msg.text) + '</p></div>';
+        const candidate = msg.replacement
+          ? '<div class="suggestion"><div class="meta">建议改为</div>' +
+            html(msg.replacement) +
+            '<div class="cluster">' +
+            (msg.used
+              ? '<small>已采纳</small>' +
+                (item.phase < 3 && item.history.at(-1)?.from === index
+                  ? btn('undo', icon('undo') + '撤销', 'flat')
+                  : '')
+              : msg.rejected
+                ? '<small>已保留原文</small>'
+                : !valid(msg.mark) || msg.before !== item.text || item.phase >= 3
+                  ? '<small>稿件已变化或已定稿，请重新选文。</small>'
+                  : btn('reject:' + index, '保留原文') + btn('apply:' + index, '采纳修改', 'main')) +
+            '</div></div>'
+          : '';
+        return (
+          '<div class="msg"><div class="row who"><span class="avatar">' +
+          msg.name[0] +
+          '</span><b>' +
+          msg.name +
+          '</b></div>' +
+          html(msg.text) +
+          candidate +
+          '</div>'
+        );
+      }
+      function discussion() {
+        const fresh = !item.messages.length && !item.text;
+        const intro =
+          '<div class="intro"><span class="sign">' +
+          icon('pen') +
+          '</span><h1>你想写点什么？</h1><p>一个念头、一段经历，或是一句还没想完的话。</p><div class="cluster">' +
+          btn('sample:0', '聊聊关掉读书榜的那个月') +
+          btn('sample:1', '从等一封回信写起') +
+          '</div></div>';
+        const context = quote
+          ? '<div class="row"><blockquote class="quote">' +
+            html(quote.text) +
+            '</blockquote>' +
+            btn('clearQuote', icon('close'), 'flat icon', 'aria-label="移除选文"') +
+            '</div>'
+          : '';
+        const offer = quote
+          ? btn('ask', '这句怎么样？') + btn('rewrite', '换个写法试试')
+          : mode === 'chat' && !fresh
+            ? item.messages.length >= 4
+              ? btn('draft', '先看一版初稿 ' + icon('arrow'))
+              : btn(
+                  'nextLine',
+                  item.idea === letterIdea
+                    ? '我等的是他的回信'
+                    : item.idea === sampleIdea
+                      ? '第三遍，我才想给他写封信'
+                      : '从一个具体的细节写起',
+                )
+            : '';
+        return (
+          '<aside class="chat ' +
+          (side ? 'side' : '') +
+          '" aria-label="共同创作">' +
+          (side
+            ? '<div class="chatHead"><b>' +
+              (quote ? '划线讨论' : '创作讨论') +
+              '</b>' +
+              btn('talk', icon('close'), 'icon flat', 'aria-label="关闭讨论"') +
+              '</div>'
+            : '') +
+          '<div class="messages">' +
+          (fresh
+            ? intro
+            : '<div class="talkwidth">' +
+              (!side
+                ? '<div class="meta" style="margin-bottom:30px">共同创作　 /　' + html(label(item)) + '</div>'
+                : '') +
+              item.messages.map(message).join('') +
+              (!item.messages.length ? '<p>可以聊聊全文，也可以选中一句话再讨论。</p>' : '') +
+              '</div>') +
+          '</div>' +
+          '<div class="composeArea"><div class="talkwidth">' +
+          (offer ? '<div class="offers cluster">' + offer + '</div>' : '') +
+          '<div class="composer">' +
+          context +
+          '<textarea rows="2" id="say" aria-label="和伙伴讨论" placeholder="' +
+          (fresh ? '我想写……' : quote ? '关于这段文字……' : '接着聊聊你的想法……') +
+          '">' +
+          html(item.reply) +
+          '</textarea><div class="between"><select aria-label="选择伙伴" id="partner">' +
+          partners
+            .map((n) => '<option ' + (n === item.partner ? 'selected' : '') + '>' + n + '</option>')
+            .join('') +
+          '</select>' +
+          btn('send', '发送 ' + icon('up'), 'main', item.reply.trim() ? '' : 'disabled') +
+          '</div></div><div class="note">演示对话 · 回复与样稿为预设示例，刷新后重置</div></div></div></aside>'
+        );
+      }
+      function measure() {
+        const bar = $('.bar');
+        if (bar) document.documentElement.style.setProperty('--bar', bar.offsetHeight + 'px');
+      }
+      function draw(focus = false, keepScroll = false) {
+        const y = keepScroll ? $('.scroll')?.scrollTop || 0 : 0;
+        bubble.hidden = true;
+        app.innerHTML =
+          toolbar() +
+          '<main class="layout">' +
+          (mode === 'edit'
+            ? editor()
+            : mode === 'chat'
+              ? discussion()
+              : article() + (side ? discussion() : '')) +
+          '</main>';
+        window.scrollTo(0, 0);
+        measure();
+        if ($('.scroll')) $('.scroll').scrollTop = y;
+        if ($('.messages')) $('.messages').scrollTop = $('.messages').scrollHeight;
+        if (mode === 'edit') {
+          sizeText();
+          ($('.editTitle').value ? $('.writing') : $('.editTitle')).focus({ preventScroll: true });
+        } else if (focus) $('#say')?.focus({ preventScroll: true });
+      }
+      function sizeText() {
+        const area = $('.writing');
+        area.style.height = 'auto';
+        area.style.height = area.scrollHeight + 'px';
+        $('#words').textContent = lengthOf(area.value) + ' 字';
+      }
+      function suggest(mark) {
+        if (mark.text === focusSentence) return leanSentence;
+        if (mark.text === leanSentence) return '合上书时，屏幕上依旧是昨天的页码。';
+        const text = mark.text.trim();
+        if (text.includes('，')) return text.replace('，', '。');
+        if (text.includes('。') && text.indexOf('。') < text.length - 1) return text.replace('。', '。\n\n');
+        return '我记得很清楚，' + text;
+      }
+      function respond(text) {
+        if (!text.trim()) return;
+        const n = item.partner;
+        item.reply = '';
+        if (!item.idea && !item.text) {
+          item.idea = text;
+          if (item.title === '未命名作品')
+            item.title =
+              text === sampleIdea
+                ? '关掉读书榜以后'
+                : text === letterIdea
+                  ? '写文章需要多少读者'
+                  : text.slice(0, 22);
+        }
+        item.messages.push({ me: true, text, mark: quote });
+        let reply;
+        if (quote) {
+          if (/改写|换个写法|重写|帮我改|改一下|润色/.test(text)) {
+            reply = {
+              text:
+                quote.text === focusSentence
+                  ? '这句替读者把结论说完了。我想用一个能看见的细节，让人自己发现那封信和进度条的关系。'
+                  : '我们可以换一下叙述的节奏。你读读这一版，看看它还像不像你说的话。',
+              mark: quote,
+              before: item.text,
+              replacement: suggest(quote),
+            };
+          } else
+            reply = {
+              text:
+                quote.text === focusSentence
+                  ? '前面那封信已经让我看到了变化。这里忽然谈起“阅读的意义”，口气比前后两段都大了一截。要不要试试把自己留在书桌前？'
+                  : '我会把选中的这段和下一段连起来读。这里有什么细节，是你不愿意为了行文流畅而舍掉的？',
+            };
+        } else if (item.text)
+          reply = {
+            text: '我想从结尾往回看。读到最后，你更希望读者记住一个画面，还是带着一个问题离开？可以划下最犹豫的那句话，我们一起推敲。',
+          };
+        else if (item.messages.length === 1)
+          reply = {
+            text:
+              item.idea === sampleIdea
+                ? '我想听听那封信。你在第几遍读到同一段话时，开始想和作者说点什么？'
+                : item.idea === letterIdea
+                  ? '如果收到一百封回信，唯独没有他的，你还会继续刷收件箱吗？'
+                  : '你提到“' +
+                    item.idea.slice(0, 32) +
+                    '”。如果把读者带回一个具体的瞬间，你最想让他先看见什么？',
+          };
+        else if (item.messages.length > 3)
+          reply = {
+            text: '先把你刚才补充的这点留下来。结尾想给读者一个明确的回答，还是停在一个画面上？',
+          };
+        else
+          reply = {
+            text:
+              item.idea === letterIdea
+                ? '那就从你等回信的那一天写起。我们把答案留到最后，看看收件箱里发生了什么。要试写一稿吗？'
+                : item.idea === sampleIdea
+                  ? '我想从“这个月只读完了一本书”写起。再把同一章读三遍的事，放到这封信旁边。读完的本数少了，倒多出一个想说话的人。要不要先看一稿？'
+                  : '我想先让读者看见你说的这个细节，再回头看最初的问题。可以先写一稿，读完再决定下一步。',
+          };
+        item.messages.push({ name: n, ...reply });
+        touch();
+        draw(true, true);
+      }
+      function produce() {
+        if (item.reply.trim()) respond(item.reply.trim());
+        if (!item.idea) return;
+        const turns = item.messages.filter((m) => m.me).map((m) => m.text);
+        if (item.idea === letterIdea) item.text = letterText;
+        else if (item.idea === sampleIdea) item.text = rankText;
+        else
+          item.text =
+            turns.join('\n\n') +
+            '\n\n我把这句话写在纸上，读了一遍。原以为最难的是把它说清楚，等到真写下来，我却又想起了那个让我停下来的瞬间。';
+        item.phase = 1;
+        item.mark = item.text === rankText ? seedMark : null;
+        touch();
+        enter(item);
+        notify('已展开演示初稿，可以选中文字继续讨论');
+      }
+      function snapshot(w) {
+        return { text: w.text, title: w.title, phase: w.phase, mark: w.mark, pub: w.pub };
+      }
+      function changeText(t, title, m = null, from = null) {
+        item.history.push({ ...snapshot(item), from });
+        item.phase = item.text ? 2 : 1;
+        item.title = title;
+        item.text = t;
+        item.mark = m;
+        quote = null;
+        mode = 'read';
+        touch();
+        draw(false, true);
+      }
+      function versions() {
+        const all = [snapshot(item), ...item.history.slice().reverse()];
+        dialog(
+          '版本记录',
+          all
+            .map((v, i) =>
+              btn(
+                'version:' + i,
+                '<span class="row">' +
+                  statusTag(v) +
+                  '<span class="ell">' +
+                  html(v.title) +
+                  '</span></span><small>' +
+                  (i ? '较早版本 ' + (all.length - i) : '当前版本') +
+                  '</small>',
+                'between',
+                'style="width:100%;overflow:hidden"',
+              ),
+            )
+            .join('') + '<small>本次演示中的版本，可另存一篇尝试其他方向。</small>',
+        );
+      }
+      function version(i) {
+        const v = i ? item.history.at(-i) : snapshot(item);
+        dialog(
+          v.title,
+          '<div class="dialogText">' +
+            html(v.text) +
+            '</div><div class="cluster">' +
+            btn('versions', '返回版本记录') +
+            btn('branch:' + i, '另存为新作', 'main') +
+            '</div>',
+        );
+      }
+      function present(final) {
+        const text = final
+          ? '将当前正文标为定稿。之后仍可继续修订，发布到个人知识库需要另行确认。'
+          : '仅演示将标题与这版正文写入私人知识库的「个人作品」。讨论、素材和其他草稿不随稿发布。本页不会实际写入。';
+        dialog(
+          final ? '确认定稿？' : item.pub ? '更新到个人知识库' : '发布到个人知识库',
+          '<p>' +
+            text +
+            '</p><div class="row"><b class="ell">' +
+            html(item.title) +
+            '</b><small>' +
+            lengthOf(item.text) +
+            ' 字</small></div><div class="dialogText">' +
+            html(item.text) +
+            '</div><div class="cluster">' +
+            btn('close', '取消') +
+            btn(
+              final ? 'final' : 'publishDemo',
+              final ? '确认定稿' : item.pub ? '模拟更新' : '模拟发布',
+              'main',
+            ) +
+            '</div>',
+        );
+      }
+
+      function selection() {
+        bubble.hidden = true;
+        const area = $('#prose'),
+          s = window.getSelection();
+        if (!area || !s.rangeCount || s.isCollapsed) return null;
+        const range = s.getRangeAt(0);
+        if (!area.contains(range.commonAncestorContainer)) return null;
+        const head = document.createRange();
+        head.selectNodeContents(area);
+        head.setEnd(range.startContainer, range.startOffset);
+        const text = range.toString(),
+          start = head.toString().length;
+        if (!text.trim() || !valid({ text, start })) return null;
+        const rect = range.getBoundingClientRect();
+        bubble.style.left = Math.max(8, Math.min(innerWidth - 118, rect.x + rect.width / 2 - 46)) + 'px';
+        bubble.style.top =
+          (rect.top < 108 ? Math.min(rect.bottom + 6, innerHeight - 46) : rect.top - 44) + 'px';
+        bubble.hidden = false;
+        return { start, text };
+      }
+      let chosen;
+      document.addEventListener('selectionchange', () => {
+        chosen = selection();
+      });
+      bubble.addEventListener('mousedown', (e) => e.preventDefault());
+      function useQuote(m) {
+        if (!valid(m)) return;
+        quote = m;
+        side = true;
+        draw(true, true);
+      }
+      bubble.onclick = () => useQuote(chosen);
+      document.addEventListener(
+        'scroll',
+        () => {
+          bubble.hidden = true;
+        },
+        true,
+      );
+      window.addEventListener('resize', measure);
+      function setReply(text) {
+        item.reply = text;
+        const area = $('#say');
+        area.value = text;
+        area.focus();
+        $('[data-do=send]').disabled = !text.trim();
+        const draft = $('[data-do=draft]');
+        if (draft) draft.disabled = !item.idea && !text.trim();
+      }
+      document.addEventListener('input', (e) => {
+        const el = e.target;
+        if (el.type === 'search') {
+          term = el.value;
+          library();
+        }
+        if (el.id === 'say') {
+          item.reply = el.value;
+          $('[data-do=send]').disabled = !item.reply.trim();
+          if (mode === 'chat') $('[data-do=draft]').disabled = !item.idea && !item.reply.trim();
+        }
+        if (el.matches('.writing')) sizeText();
+      });
+      document.addEventListener('change', (e) => {
+        if (e.target.id === 'partner') item.partner = e.target.value;
+      });
+      function finishEdit() {
+        const t = $('.writing').value;
+        if (!t.trim()) {
+          notify('正文还是空的，可以取消编辑回到讨论');
+          return;
+        }
+        const title = $('.editTitle').value.trim() || t.trim().split('\n')[0].slice(0, 22);
+        if (t === item.text && title === item.title) {
+          mode = 'read';
+          draw();
+          return;
+        }
+        changeText(t, title, t === item.text ? item.mark : null);
+        notify('编辑已保留在本次演示中');
+      }
+      function leave() {
+        if (
+          mode === 'edit' &&
+          ($('.writing').value !== item.text ||
+            $('.editTitle').value !== (item.title === '未命名作品' ? '' : item.title))
+        ) {
+          dialog(
+            '保留刚才的编辑？',
+            '<p>可继续编辑或保留正文后返回。</p><div class="cluster">' +
+              btn('close', '继续编辑') +
+              btn('saveBack', '保留并返回', 'main') +
+              '</div>',
+          );
+        } else back();
+      }
+      function act(action) {
+        const [key, index] = action.split(':'),
+          i = Number(index);
+        if (mode === 'home' && !modal.open) {
+          homeY = scrollY;
+          homeTarget = action;
+        }
+        if (modal.open) modal.close();
+        switch (key) {
+          case 'close':
+            break;
+          case 'jump':
+            jump();
+            break;
+          case 'bookFilter':
+            bookFilter = ['全部', '网页', 'TXT', 'EPUB', 'PDF', '已标星'][i];
+            $('#books .tools').outerHTML = tools();
+            library();
+            break;
+          case 'book':
+            openBook(i);
+            break;
+          case 'extract':
+            openBook(i, true);
+            break;
+          case 'fromBook':
+            start('', books[i][4]);
+            break;
+          case 'reflection':
+            dialog(
+              '思想回顾',
+              '<p>阅读观点 · 《道德经》</p><blockquote class="quote">关了读书榜，我还会这么想读书吗？</blockquote><div class="cluster">' +
+                btn('close', '关闭') +
+                btn('fromBook:0', '围绕观点写作', 'main') +
+                '</div>',
+            );
+            break;
+          case 'settings':
+          case 'traces':
+          case 'import':
+            notify('这是现有阅读入口，写作交互稿未接入这项功能');
+            break;
+          case 'cat':
+            cat = i;
+            series = '';
+            showWorks();
+            break;
+          case 'project':
+            series = projects[i];
+            showWorks();
+            break;
+          case 'open':
+            enter(works[i]);
+            break;
+          case 'new':
+          case 'start':
+            start(key === 'new' ? series : '');
+            break;
+          case 'capture':
+            dialog(
+              '记录灵感',
+              '<textarea aria-label="灵感" id="idea" placeholder="留下一句话、一个场景……" rows="5"></textarea><div class="cluster">' +
+                btn('close', '取消') +
+                btn('addIdea', '记下来', 'main') +
+                '</div>',
+            );
+            $('#idea').focus();
+            break;
+          case 'addIdea': {
+            const text = $('#idea').value.trim();
+            if (text) {
+              ideas.unshift(text);
+              showWorks();
+            } else {
+              modal.showModal();
+              $('#idea').focus();
+            }
+            break;
+          }
+          case 'idea':
+            start('', ideas[i]);
+            break;
+          case 'sample':
+            setReply(i ? letterIdea : sampleIdea);
+            break;
+          case 'back':
+            leave();
+            break;
+          case 'send':
+            respond(item.reply.trim());
+            break;
+          case 'nextLine':
+            respond(
+              item.idea === letterIdea
+                ? '会，我等的是他的回信。'
+                : item.idea === sampleIdea
+                  ? '第三遍。我读到那一句时，忽然很想给他写封信。'
+                  : '我想从一个具体的细节写起。',
+            );
+            break;
+          case 'draft':
+            produce();
+            break;
+          case 'edit':
+            side = false;
+            quote = null;
+            mode = 'edit';
+            draw();
+            break;
+          case 'cancelEdit':
+            mode = item.text ? 'read' : 'chat';
+            draw();
+            break;
+          case 'saveBack':
+            finishEdit();
+            if (mode === 'read') back();
+            break;
+          case 'save':
+            finishEdit();
+            break;
+          case 'talk':
+            side = !side;
+            quote = null;
+            draw(side, true);
+            break;
+          case 'clearQuote':
+            quote = null;
+            draw(true, true);
+            break;
+          case 'mark':
+            if (window.getSelection().isCollapsed) useQuote(quote || item.mark);
+            break;
+          case 'ask':
+            respond('这句怎么样？');
+            break;
+          case 'rewrite':
+            respond('换个写法试试。');
+            break;
+          case 'reject':
+            item.messages[i].rejected = true;
+            draw(false, true);
+            break;
+          case 'apply': {
+            const msg = item.messages[i],
+              m = msg.mark;
+            if (!valid(m) || msg.before !== item.text || item.phase >= 3) {
+              notify('稿件已变化，请重新选文');
+              break;
+            }
+            msg.used = true;
+            changeText(
+              item.text.slice(0, m.start) + msg.replacement + item.text.slice(m.start + m.text.length),
+              item.title,
+              { start: m.start, text: msg.replacement },
+              i,
+            );
+            notify('已替换选文，可在文末撤销');
+            break;
+          }
+          case 'undo': {
+            const previous = item.history.at(-1);
+            if (previous && item.phase < 3) {
+              item.history.pop();
+              if (previous.from != null) item.messages[previous.from].used = false;
+              Object.assign(item, snapshot(previous));
+              quote = null;
+              touch();
+              draw(false, true);
+              notify('已恢复上一个版本');
+            }
+            break;
+          }
+          case 'versions':
+            versions();
+            break;
+          case 'version':
+            version(i);
+            break;
+          case 'branch': {
+            const v = i ? item.history.at(-i) : snapshot(item);
+            const other = work(v.title + ' · 另一稿', item.type, 1, '刚刚', v.text, item.group, item.partner);
+            works.unshift(other);
+            enter(other);
+            notify('已另存一篇，原稿仍保留');
+            break;
+          }
+          case 'finalize':
+            present(true);
+            break;
+          case 'publish':
+            present(false);
+            break;
+          case 'final':
+          case 'publishDemo':
+          case 'revise':
+            item.history.push(snapshot(item));
+            item.phase = key === 'final' ? 3 : key === 'revise' ? 2 : 4;
+            if (item.phase === 4) item.pub++;
+            side = false;
+            quote = null;
+            touch();
+            draw();
+            notify(
+              key === 'final'
+                ? '已定稿，尚未发布'
+                : key === 'revise'
+                  ? '已开始修订，上一版仍保留'
+                  : '已模拟发布，未写入真实知识库',
+            );
+            break;
+        }
+      }
+      document.addEventListener('click', (e) => {
+        const button = e.target.closest('[data-do]');
+        if (button) act(button.dataset.do);
+      });
+      document.addEventListener('keydown', (e) => {
+        if (modal.open || e.isComposing) return;
+        if (e.target.matches('mark') && (e.key === 'Enter' || e.key === ' ')) {
+          e.preventDefault();
+          act('mark');
+        }
+        if (e.key === 'Enter' && e.target.id === 'say' && !e.shiftKey) {
+          e.preventDefault();
+          act('send');
+        }
+        if (e.key === 'Escape') {
+          if (!bubble.hidden) {
+            bubble.hidden = true;
+            window.getSelection().removeAllRanges();
+          } else if (side) act('talk');
+        }
+      });
+      home();
+      switch (location.hash) {
+        case '#works':
+          jump();
+          break;
+        case '#projects':
+          cat = 2;
+          showWorks();
+          jump();
+          break;
+        case '#new':
+          start();
+          break;
+        case '#idea':
+          enter(works[1]);
+          break;
+        case '#draft':
+          enter(works[0]);
+          break;
+        case '#selection':
+          enter(works[0]);
+          useQuote(seedMark);
+          respond('换个写法试试。');
+          break;
+      }
+    </script>
+  </body>
+</html>

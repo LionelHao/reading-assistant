@@ -67,3 +67,10 @@
 | [058 · 他书观点查找的划线主题与证据边界](058-shelf-topic/spec.md) | 002、018、020、042、050、053 |
 | [059 · 桌面阅读伙伴的检索计划与逐项回答](059-discussion-contract/spec.md) | 018、024、042、050、052 至 058 |
 | [060 · Mac 阅读讨论的模型工具循环与本场记忆](060-reading-agent/spec.md) | 008、017、024、050、054 至 059 |
+| [061 · 写作定位与 Mac 交互初稿](061-writing-workspace/spec.md) | 024、027、037、047、060 |
+| [062 · Mac 创作工作区与本机作品](062-writing-workspace/spec.md) | 027、061 |
+| [063 · 写作伙伴、讨论与起稿](063-writing-agent/spec.md) | 002、008、049、060、062 |
+| [064 · Markdown 改稿、选区讨论和版本](064-writing-editor/spec.md) | 061、062、063 |
+| [065 · 写作查阅、入稿授权和观点衔接](065-writing-materials/spec.md) | 047、060、062、063 |
+| [066 · 定稿与私人作品库发布](066-writing-publication/spec.md) | 005、037、062、064、065 |
+| [067 · 阅读和写作对话的质量标注](067-conversation-quality/spec.md) | 044、046、053、060、062、063、064、066 |
