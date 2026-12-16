@@ -1,4 +1,5 @@
 import { childEnvironment } from './infrastructure/child-environment.ts';
+import { writingPaths } from './application/writing-publication.ts';
 import { createHash } from 'node:crypto';
 import { execFile } from 'node:child_process';
 import { assertNoCredentials, booksFolder, clippingInbox, discussionFilesToRemove, viewpointsFolder } from './archive-format.js';
@@ -268,5 +269,43 @@ export function createGitHubPublisher({ api = githubApi, repository = defaultRep
     return file.sha;
   }
 
-  return { repository, snapshot, publish, removeDiscussion, publishReflection };
+  /** A publication owns one directory. Never route it through the archive queue or PR fallback. */
+  async function publishWriting({ id, folder, content, previous, mode, allowed, beforeCommit }) {
+    if (branch !== 'main' || typeof content !== 'string' || !content.startsWith('# ') || !content.isWellFormed() ||
+        !Array.isArray(previous) || previous.some(oid => typeof oid !== 'string' || !shaPattern.test(oid)) ||
+        !['create', 'retry', 'verify'].includes(mode) || typeof allowed !== 'function' ||
+        typeof beforeCommit !== 'function') {
+      throw new Error('作品发布参数无效。');
+    }
+    const { path, historyPath } = writingPaths(id, folder, previous.length + 1);
+    assertNoCredentials(path);
+    assertNoCredentials(content.slice(2));
+    const bytes = Buffer.from(content);
+    const oid = blobSha(bytes);
+    const inputs = [path, historyPath].map(path => ({ path, bytes, sha: oid }));
+    const history = previous.map((sha, i) => ({ path: writingPaths(id, folder, i + 1).historyPath, sha }));
+    const targets = new Set([...history, ...inputs].map(file => file.path));
+    const directory = path.slice(0, path.lastIndexOf('/') + 1);
+    if (allowed() !== true) throw new Error('定稿已变化，请重新核对。');
+    const base = await snapshot();
+    if (base.protected !== false) throw new Error('主分支受保护或状态不明，未提交作品。');
+    const current = base.files.get(path);
+    const existing = base.files.get(historyPath);
+    // Only a previously confirmed task may reconcile a lost response. A pre-existing
+    // identical pair on the first attempt can belong to another work with the same short ID.
+    const complete = mode !== 'create' && current === oid && existing === oid;
+    if (history.some(file => base.files.get(file.path) !== file.sha) ||
+        [...base.files.keys()].some(file => file.startsWith(directory) && !targets.has(file)) ||
+        (!complete && (mode === 'verify' || current !== previous.at(-1) || existing !== undefined))) {
+      throw new Error('远端作品或历史版本有变化，请先核对。');
+    }
+    if (allowed() !== true) throw new Error('定稿已变化，请重新核对。');
+    if (!complete) beforeCommit();
+    const commit = complete ? base.sha : await graphCommit(branch, base.sha, inputs, '阅读助理：发布作品');
+    if (typeof commit !== 'string' || !shaPattern.test(commit)) throw new Error('无法核对作品提交。');
+    await verify([...history, ...inputs], [], commit, base);
+    return { oid, commit };
+  }
+
+  return { repository, snapshot, publish, removeDiscussion, publishReflection, publishWriting };
 }

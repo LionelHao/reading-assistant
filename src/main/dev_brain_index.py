@@ -17,7 +17,7 @@ import dev_brain_rounds
 
 
 # Bump after a change to the path policy, splitting, or lexical indexing.
-LAYOUT = "mirror-v2"
+LAYOUT = "mirror-v3"
 DEFAULT_PREFS = {"daily": False, "inbox": False}
 ORIGIN = f"https://github.com/{source.REPO}.git"
 
@@ -39,9 +39,9 @@ def preferences(db):
 
 
 def allowed(path, prefs):
-    # Neither opt-in sync stream is a general knowledge-base source. Apply on
-    # read too, so an older published snapshot cannot expose a review as a note.
-    if path.startswith(("20-Areas/阅读/长期问题/", "20-Areas/阅读/思想回顾/")):
+    # Publishing a work or syncing a review never grants general note access.
+    # Check on reads as well, including older published snapshots.
+    if path.startswith(("20-Areas/个人作品/", "20-Areas/阅读/长期问题/", "20-Areas/阅读/思想回顾/")):
         return False
     folder = path.split("/", 1)[0]
     personal = (folder == "Daily" and prefs["daily"]) or (folder == "00-Inbox" and prefs["inbox"])
@@ -161,7 +161,7 @@ def local_snapshot(db, sources):
         conn.row_factory = sqlite3.Row
         conn.execute("BEGIN")
         meta = dict(conn.execute("SELECT key, value FROM meta"))
-        if (meta.get("format") != index.FORMAT or meta.get("layout") not in (LAYOUT, "mirror-v1")
+        if (meta.get("format") != index.FORMAT or meta.get("layout") not in (LAYOUT, "mirror-v2", "mirror-v1")
                 or not re.fullmatch(r"[0-9a-f]{40}", meta.get("sha", ""))
                 or indexed_prefs(meta) != prefs):
             raise SnapshotUnavailable("本地副本格式或授权范围已变化。")
@@ -317,7 +317,7 @@ def update_candidate(conn, root, sha, prefs, meta, digest):
         conn.execute("UPDATE chunks SET vector=NULL")
     entries = entries_at(root, sha, prefs)
     files = dict(conn.execute("SELECT path,oid FROM files"))
-    if meta.get("layout") != LAYOUT:
+    if meta.get("layout") not in (LAYOUT, "mirror-v2"):
         # Legacy indexes lack a manifest. Reparse once, keeping exact encoder input matches.
         files = {row[0]: None for row in conn.execute("SELECT DISTINCT path FROM chunks UNION SELECT path FROM files")}
     removed = files.keys() - entries.keys()

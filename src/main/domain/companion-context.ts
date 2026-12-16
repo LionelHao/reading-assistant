@@ -20,6 +20,7 @@ export function allowedNote(source: Source, sources: CompanionSources) {
     return false;
   if (path.startsWith('Daily/')) return sources.daily;
   if (path.startsWith('00-Inbox/')) return sources.inbox;
+  if (path.startsWith('20-Areas/个人作品/')) return false;
   if (/^(?:20-Areas|10-Projects\/[^/]+)\/观点\//u.test(path)) return sources.viewpoints;
   // Work notes do not grant access to a second copy of the shelf or another discussion.
   if (/^(?:20-Areas\/阅读\/(?:书籍|长期问题|思想回顾)|10-Projects\/[^/]+\/讨论)\//u.test(path)) return false;
