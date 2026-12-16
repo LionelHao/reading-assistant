@@ -3,12 +3,17 @@ import { tool } from 'langchain';
 import { z } from 'zod';
 import { traceStep } from '../observability/runtime.ts';
 import { prompt } from '../prompts/index.ts';
+import { writingSources, type WritingSource } from '../../domain/writing.ts';
 import type { ToolCall, ToolResultMessage } from '../../types.ts';
 
 const query = z.string().min(1).max(500);
 const term = z.string().min(2).max(60);
 const originalText = z.string().min(1).describe(prompt('tools.count_text_field'));
 const schemas = {
+  writing_search: z.strictObject({
+    source: z.enum(writingSources),
+    query: query.trim().min(1),
+  }),
   search: z.strictObject({
     source: z.enum(['current', 'shelf', 'work', 'daily', 'viewpoints', 'inbox']),
     query: query.trim().min(1),
@@ -63,14 +68,19 @@ export interface ToolSpec<Name extends string = string> {
 }
 
 // 只把模型所需的声明送上网络。验证器、执行器和宿主权限不进入工具参数。
-function define<Name extends ToolName>(name: Name): ToolSpec<Name> {
-  const parameters = z.toJSONSchema(schemas[name], { target: 'draft-7' });
+function define<Name extends ToolName>(name: Name, schema: z.ZodType = schemas[name]): ToolSpec<Name> {
+  const parameters = z.toJSONSchema(schema, { target: 'draft-7' });
   delete parameters.$schema;
   return {
     name,
     description: prompt(name === 'webSearch' ? 'tools.web_search' : `tools.${name}`),
     parameters,
   };
+}
+
+// 写作读取权限与阅读偏好分开。只向模型声明本次允许的来源，执行前仍需核对。
+export function writingSearchTool(sources: readonly WritingSource[]) {
+  return define('writing_search', schemas.writing_search.extend({ source: z.enum([...new Set(sources)]) }));
 }
 
 export const agentTools = {

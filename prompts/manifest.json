@@ -1374,6 +1374,114 @@
       "platforms": [
         "desktop"
       ]
+    },
+    {
+      "id": "writing.common",
+      "file": "writing/common.md",
+      "version": 1,
+      "role": "system",
+      "variables": [],
+      "sha256": "54e082b8a0d25e0f0f51f33c8a191858aa9909f72cf9fd333c129d7a35ceeab0",
+      "contract": "区分作者的要求、可用素材及讨论中的猜想，受任务和本轮权限约束。",
+      "evaluations": [
+        "tests/writing-ai.test.js"
+      ],
+      "purpose": "统一本篇写作的事实与创作边界。",
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "id": "writing.discuss",
+      "file": "writing/discuss.md",
+      "version": 2,
+      "role": "system",
+      "variables": [
+        "persona"
+      ],
+      "extends": "writing.common",
+      "sha256": "18c8c0eedb8809dc2a64198b82efc031dd7d00a3e43def373b1a8a0fbdad5ac1",
+      "contract": "只输出讨论回复或请求本轮授权的只读工具。",
+      "evaluations": [
+        "tests/writing-ai.test.js"
+      ],
+      "purpose": "澄清创作意图、试探构想和推敲正文。",
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "id": "writing.draft",
+      "file": "writing/draft.md",
+      "version": 1,
+      "role": "system",
+      "variables": [
+        "persona"
+      ],
+      "extends": "writing.common",
+      "sha256": "f982e13aa78df73df6dc9802fc440886c13db7a09e6aed8d5c4664df6716d39f",
+      "contract": "只输出作品的 Markdown 正文。",
+      "evaluations": [
+        "tests/writing-ai.test.js"
+      ],
+      "purpose": "根据作者确认的方向和获准入稿的材料写初稿。",
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "id": "writing.suggest",
+      "file": "writing/suggest.md",
+      "version": 1,
+      "role": "system",
+      "variables": [
+        "persona"
+      ],
+      "extends": "writing.common",
+      "sha256": "7e2a2dc29df129cdd5ba87e31ad84445917d95f5fb9a0d19eebae5d348d741de",
+      "contract": "只输出选文位置的一份候选 Markdown。",
+      "evaluations": [
+        "tests/writing-ai.test.js"
+      ],
+      "purpose": "供作者在选文处比较拟议改法。",
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "id": "writing.rewrite",
+      "file": "writing/rewrite.md",
+      "version": 2,
+      "role": "system",
+      "variables": [
+        "persona"
+      ],
+      "extends": "writing.common",
+      "sha256": "36c5abf06975583e9a08c7dabcc85b2404e6705aa19052ed29c0abc2a2d7df6b",
+      "contract": "只输出作者要求改写的选文的完整替换文本。",
+      "evaluations": [
+        "tests/writing-ai.test.js"
+      ],
+      "purpose": "按明确要求改写指定位置，保留其他文字。",
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "id": "tools.writing_search",
+      "file": "tools/writing_search.md",
+      "version": 1,
+      "role": "tool",
+      "variables": [],
+      "sha256": "92e205ccc42957d00e7abe57a2374f2c5c270a8b83da02e6a9ae44b238abe735",
+      "contract": "严格限制来源枚举和查询词，只调用本次获准的本地查阅能力。",
+      "evaluations": [
+        "tests/writing-ai.test.js"
+      ],
+      "purpose": "为写作讨论查找资料。",
+      "platforms": [
+        "desktop"
+      ]
     }
   ]
 }
