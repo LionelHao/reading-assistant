@@ -43,7 +43,7 @@ export function readSelection(number, input) {
   if (!s || !card) return '缺少选段原文。';
   // Each genre has two pairs and a single item, ordered as in the reading booklet.
   const index = [0, 0, 1, 2, 2, 3, 3, 4, 5, 5, 6, 6, 7, 8, 8, 9, 9, 10, 11, 11][number - 16];
-  return '【推论】' + readings[index](s) + '[' + card.number + ']';
+  return '【推论】' + readings[index](s) + card.number;
 }
 
 // In a pair the planner asks the same question even when the second book
@@ -146,7 +146,7 @@ export function analogy(number) {
       const original = input.evidence?.find((e) => e.title === currentTitle);
       const companion = input.evidence?.find((e) => e.title === title);
       if (!original || !companion) return '没有取得两处可对照的原文。';
-      return '【推论】' + respond(companion.text) + '[' + original.number + '][' + companion.number + ']';
+      return '【推论】' + respond(companion.text) + original.number + companion.number;
     },
   };
 }

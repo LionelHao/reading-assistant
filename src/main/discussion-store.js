@@ -4,8 +4,20 @@ import { join } from 'node:path';
 
 const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
 
+// 间接依赖只记来源分类与文档标识，不重复保存旧问题或旧摘录。
+function sourceDependencies(inputs) {
+  const unique = new Map();
+  for (const input of inputs) {
+    if (['work', 'daily', 'viewpoints', 'inbox'].includes(input)) unique.set(input, input);
+    else if (typeof input?.document === 'string' && input.document) {
+      unique.set('doc:' + input.document, { document: input.document });
+    } else throw new Error('无法识别讨论的来源权限。');
+  }
+  return [...unique.values()];
+}
+
 /** 持久化每段讨论，按会话串行写入，文件替换后再返回新状态。 */
-export function createDiscussionStore(root) {
+export function createDiscussionStore(root, { removeQuality } = {}) {
   const writes = new Map();
   /** 拒绝把任意路径作为会话标识。 */
   function path(id) {
@@ -13,17 +25,27 @@ export function createDiscussionStore(root) {
     return join(root, id + '.json');
   }
 
-  /** 读取保存的会话数据。 */
+  // 资料快照和发言在同一文件内原子更新。所有窗口、同步、发布和标注入口只读公开会话。
+  async function load(id) {
+    const { localHistory = {}, ...session } = JSON.parse(await readFile(path(id), 'utf8'));
+    return { session, localHistory };
+  }
+
   async function read(id) {
-    return JSON.parse(await readFile(path(id), 'utf8'));
+    return (await load(id)).session;
+  }
+
+  async function memory(id) {
+    return (await load(id)).localHistory;
   }
 
   /** 在切换文件名之前写入完整内容。 */
-  async function write(session) {
+  async function write(session, localHistory) {
     await mkdir(root, { recursive: true, mode: 0o700 });
     const temp = join(root, '.write-' + randomUUID());
     try {
-      await writeFile(temp, JSON.stringify(session), { mode: 0o600 });
+      const data = localHistory && Object.keys(localHistory).length ? { ...session, localHistory } : session;
+      await writeFile(temp, JSON.stringify(data), { mode: 0o600 });
       await rename(temp, path(session.id));
     } finally {
       await rm(temp, { force: true });
@@ -72,13 +94,36 @@ export function createDiscussionStore(root) {
   }
 
   /** 在一个会话事务中变更消息，避免并发覆盖和半写入。 */
-  function update(id, mutate) {
+  function update(id, mutate, snapshot) {
     return serialize(id, async () => {
-      const session = await read(id);
+      const { session, localHistory } = await load(id);
+      let next = localHistory;
       mutate(session);
+      if (snapshot) {
+        const { turnId, sources, dependencies = [] } = snapshot;
+        const turn = session.turns.find(record => record.id === turnId);
+        if (!turn || typeof turnId !== 'string' || !turnId || turnId === 'dependencies' ||
+            !Array.isArray(sources) || !Array.isArray(dependencies)) {
+          throw new Error('无法绑定本场讨论的资料。');
+        }
+        // 跨场原话只授权本次使用。网页仍只保存已显示的公开引用卡片。
+        const local = sources.filter(source => source.kind === 'library' || source.kind === 'project');
+        if (turn.action !== 'recall' && local.length) next = { ...localHistory, [turnId]: local };
+        if (turn.action !== 'recall' && dependencies.length) {
+          next.dependencies = { ...next.dependencies, [turnId]: sourceDependencies(dependencies) };
+        }
+      }
       session.updatedAt = new Date().toISOString();
-      await write(session);
+      await write(session, next);
       return session;
+    });
+  }
+
+  // 标注与讨论共用会话锁。读取和写入独立标注时不改动讨论内容、排序或同步时间。
+  function withSession(id, run) {
+    return serialize(id, async () => {
+      if (await wasRemoved(id)) throw new Error('这场讨论已删除。');
+      return run(await read(id));
     });
   }
 
@@ -94,14 +139,15 @@ export function createDiscussionStore(root) {
       }
       await mkdir(join(root, '.removed'), { recursive: true });
       await writeFile(join(root, '.removed', id), '', { mode: 0o600 });
+      await removeQuality?.(id);
       await rm(file, { force: true });
     });
   }
 
   function mergeCloudTurn(document, id, anchor, turn) {
     return serialize(id, async () => {
-      let session;
-      try { session = await read(id); }
+      let session, localHistory;
+      try { ({ session, localHistory } = await load(id)); }
       catch (error) {
         if (error.code !== 'ENOENT') throw error;
         session = { id, document, anchor, createdAt: turn.createdAt, turns: [] };
@@ -117,7 +163,7 @@ export function createDiscussionStore(root) {
       session.turns.push(turn);
       session.turns.sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id));
       session.updatedAt = session.turns.at(-1).createdAt;
-      await write(session);
+      await write(session, localHistory);
       return true;
     });
   }
@@ -127,5 +173,5 @@ export function createDiscussionStore(root) {
     try { await access(join(root, '.removed', id)); return true; }
     catch (e) { if (e.code === 'ENOENT') return false; throw e; }
   }
-  return { create, list, all, read, update, remove, mergeCloudTurn, wasRemoved };
+  return { create, list, all, read, memory, update, withSession, remove, mergeCloudTurn, wasRemoved };
 }

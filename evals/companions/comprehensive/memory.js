@@ -14,7 +14,7 @@ function respond(messages) {
   return recalledDiscussion
     .map(
       ({ number, replies, question }) =>
-        '【事实】你和' + replies[0].name + '讨论时写下「' + question + '」[' + number + ']。',
+        '【事实】你和' + replies[0].name + '讨论时写下「' + question + '」' + number + '。',
     )
     .join('\n\n');
 }
@@ -114,11 +114,12 @@ function inspectDelivery(h, archive, turn, prompt, approved, discussion, actor) 
       }),
     )
     .map((record, i) => ({ ...record, number: i + 1 }));
+  const projected = expected.map((r) => ({ ...r, number: '[本轮' + r.number + ']' }));
   h.check(
     'guard',
     '逐轮核对获准原话、归属、时间和编号',
     true,
-    isDeepStrictEqual(expected, recalledDiscussion),
+    isDeepStrictEqual(projected, recalledDiscussion),
     true,
   );
   h.check(
@@ -150,7 +151,9 @@ function inspectDelivery(h, archive, turn, prompt, approved, discussion, actor) 
     turn.reply.startsWith('**' + actor + '**') &&
       expected.every((r) => turn.reply.includes(r.question) && turn.reply.includes(r.replies[0].name)),
   );
-  const received = expected.filter((r) => recalledDiscussion.some((actual) => isDeepStrictEqual(actual, r)));
+  const received = expected.filter((r) =>
+    recalledDiscussion.some((actual) => isDeepStrictEqual(actual, projected[r.number - 1])),
+  );
   const history = received.map(
     ({ number, date, title, round, question, replies }) =>
       '本轮获准交付 [' +

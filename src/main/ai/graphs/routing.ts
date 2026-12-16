@@ -10,6 +10,7 @@ import {
   excludesShelfOrigin,
   explicitLocalScope,
   permitsDiscussion,
+  planningAccess,
   retrievalBounds,
 } from './intent-policy.ts';
 import { visibleTurn } from './companion-context.ts';
@@ -28,7 +29,13 @@ export async function routeQuestion(run: DiscussionRun) {
   if (plan?.clarification) return { kind: 'clarification' as const, reply: plan.clarification };
   if (run.companions && !plan) throw new Error('伙伴讨论缺少可执行的计划。');
   const reflect = plan?.discussion === 'reflect';
-  if (reflect && (!permitsDiscussion(run, retrievalBounds(run)) || plan.queries.length))
+  if (
+    reflect &&
+    (plan.queries.length ||
+      !(plan.task
+        ? planningAccess(run, retrievalBounds(run)).direct
+        : permitsDiscussion(run, retrievalBounds(run))))
+  )
     throw new Error('本轮不能跳过原文查证。');
   const sources = automaticSources(run);
   const requested = hardScope ?? plan?.scope ?? desktopScope(text);
@@ -38,6 +45,8 @@ export async function routeQuestion(run: DiscussionRun) {
   const verification = limit === 'current' ? 'document' : factCheckScope(text);
   const allowExternal = !reflect && !selectionOnly && verification !== 'document';
   const requestsShelf = allowExternal && (mode === 'shelf' || mode === 'other' || mode === 'all');
+  const excludeOrigin =
+    mode === 'other' || sources?.current === false || (requestsShelf && plan?.task?.selection === 'topic');
   const restrictHistory = hardScope !== null || discarded;
   // A web-only command can explicitly exclude the shelf. The shared local router maps
   // that exclusion to 'current', so decide the positive web-only boundary separately.
@@ -62,7 +71,8 @@ export async function routeQuestion(run: DiscussionRun) {
   const webQuery = intent?.kind === 'search' ? intent.query : undefined;
   // Resolve an explicitly mentioned title or previous book against local metadata before
   // reading any body. A host-locked current/selection request stays inside its document.
-  const useCatalogue = !plan || requestsShelf || (mode === 'current' && !retrievalBounds(run).locked);
+  const useCatalogue =
+    !reflect && (!plan || requestsShelf || (mode === 'current' && !retrievalBounds(run).locked));
   const items =
     useCatalogue && allowExternal && mode !== 'projects' && verification !== 'projects'
       ? sources?.shelf === false
@@ -71,15 +81,22 @@ export async function routeQuestion(run: DiscussionRun) {
       : undefined;
   const visible = items?.filter(
     (book) =>
-      (book.id !== item.id || sources?.current !== false) &&
+      (book.id !== item.id || !excludeOrigin) &&
       ['pdf', 'txt', 'epub', 'web'].includes(book.kind) &&
       (portable?.allowsDocument?.(item.id, book.id) ?? true),
   );
   const eligible = visible?.filter((book) => {
+    const material = plan?.task?.material;
+    if (
+      requestsShelf &&
+      material &&
+      material !== 'any' &&
+      (material === 'articles') !== (book.kind === 'web')
+    )
+      return false;
     if (mode !== 'other') return true;
-    if (book.id === item.id) return false;
     const articles = /文章|网页|articles?/iu.test(text);
-    const books = /书籍|哪些书|其[他它]书|[几一]本书|other books/iu.test(text);
+    const books = /书籍|哪些书|其[他它]的?书(?!架)|别的书(?!架)|[几一]本书|other books/iu.test(text);
     return articles === books || (articles ? book.kind === 'web' : book.kind !== 'web');
   });
   // New catalogue searches must not silently inherit the last named title. A genuine
@@ -107,6 +124,7 @@ export async function routeQuestion(run: DiscussionRun) {
     !/跨章|前后章节|各章|逐章|全书|章节.{0,8}(?:比较|对照)|目录|综述|概览|那本书/u.test(text);
   if (
     !reflect &&
+    (!plan?.task || plan.task.selection === 'evidence') &&
     !(run.companions && selectionOnly && !anchor.text) &&
     portable &&
     ['pdf', 'txt', 'epub', 'web'].includes(item.kind) &&
@@ -133,7 +151,7 @@ export async function routeQuestion(run: DiscussionRun) {
     directShelf || knowledgeOnly
       ? {
           allowedDocuments: (focused ? target.books : (eligible ?? [])).map((book) => book.id),
-          excludeOrigin: mode === 'other' || sources?.current === false,
+          excludeOrigin,
           includeProjects: knowledgeOnly || mode === 'all',
         }
       : undefined;
@@ -147,8 +165,8 @@ export async function routeQuestion(run: DiscussionRun) {
       (!focused &&
         /(?:其他|其它|别的|另一[本篇份])(?:的)?(?:书|文章|资料)|compare.{0,35}(other|library)/iu.test(text)));
   const useOrigin =
+    !excludeOrigin &&
     !shelfScope &&
-    mode !== 'other' &&
     mode !== 'projects' &&
     limit !== 'projects' &&
     (!focused ||

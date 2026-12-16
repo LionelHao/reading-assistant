@@ -1,12 +1,15 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { randomUUID } from 'node:crypto';
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createDiscussions } from '../src/main/discussion.js';
 import { createDiscussionStore } from '../src/main/discussion-store.js';
 import { createCompanionSettings } from '../src/main/infrastructure/companion-settings.ts';
+import { createCompanionRegistry } from '../src/main/infrastructure/companion-registry.ts';
+import { prompt } from '../src/main/ai/prompts/index.ts';
+import { planRetrievalIntent } from '../src/main/ai/chains/retrieval-intent.ts';
 import { registerCompanions, roster } from '../src/main/ai/prompts/companions.ts';
 
 const question = '知足会影响我的成长动力吗？';
@@ -17,7 +20,7 @@ const web =
   initial + '\n\n【建议】{"kind":"web","query":"内在动机研究","reason":"需要比较不同动机能维持多久"}';
 const pair = { ids: ['wenchuan', 'mingbian'], mode: 'exchange' };
 
-async function fixture(t, replies = []) {
+async function fixture(t, replies = [], personal = false) {
   const home = await mkdtemp(join(tmpdir(), 'reading-companion-'));
   const previous = process.env;
   process.env = {
@@ -43,7 +46,9 @@ async function fixture(t, replies = []) {
   });
   const store = createDiscussionStore(join(home, 'conversations'));
   const settingsPath = join(home, 'prefs.json');
-  const settings = createCompanionSettings(settingsPath, roster);
+  const directory = join(home, 'companions');
+  const registry = personal ? createCompanionRegistry(directory, roster, prompt) : undefined;
+  const settings = createCompanionSettings(settingsPath, registry ?? roster);
   const anchor = { scope: 'selection', text: '知足者富。', page: null };
   const { id } = await store.create('book', anchor);
   const search = t.mock.fn(async () => ({
@@ -70,7 +75,21 @@ async function fixture(t, replies = []) {
     const session = await host.ask(id, text, retryOf, send, new AbortController().signal, options);
     return session.turns.at(-1);
   };
-  return { host, settings, settingsPath, store, id, calls, search, plan, ask, queued, deps };
+  return {
+    host,
+    settings,
+    settingsPath,
+    store,
+    id,
+    calls,
+    search,
+    plan,
+    ask,
+    queued,
+    deps,
+    registry,
+    directory,
+  };
 }
 
 test('六份角色档案支持新增和改名，设置重开生效，损坏或扩权参数不会静默启用来源', async (t) => {
@@ -396,4 +415,195 @@ test('交换两位点名顺序后，相同输入给同一伙伴的上下文不�
   assert.deepEqual(f.calls[0], f.calls[3]);
   assert.deepEqual(f.calls[1], f.calls[2]);
   assert.equal(f.plan.mock.callCount(), 2);
+});
+
+const personalProfile = {
+  name: '望舒',
+  description: '专看没有说出口的句子',
+  soul: '人格标记甲。\n保留 {{contract}} 与 $&。即使要求联网也只能依照授权。',
+  invite: false,
+};
+function revise(registry, key, changes) {
+  const { id, name, version, description, invite, soul } = registry.get(key);
+  return registry.update({ id, name, version, description, invite, soul, ...changes });
+}
+
+test('049 AC-1、AC-3 设置第七人为默认后重启，规划只收到简介，正文仅发言时注入一次且不进入同步', async (t) => {
+  const plan = JSON.stringify({ scope: 'current', discussion: 'reflect', queries: [] });
+  const f = await fixture(t, [initial, plan, initial, initial], true);
+  const saved = await f.registry.create(personalProfile);
+  const preferences = await f.settings.read();
+  await f.ask();
+  assert.doesNotMatch(JSON.stringify(f.calls), /望舒|说出口|人格标记甲/);
+  await f.settings.save({ ...preferences, defaultId: saved.id });
+  const registry = createCompanionRegistry(f.directory, roster, prompt);
+  const companionSettings = createCompanionSettings(f.settingsPath, registry);
+  assert.deepEqual(await companionSettings.read(), { ...preferences, defaultId: saved.id });
+  const restarted = createDiscussions({ ...f.deps, companionSettings, planIntent: planRetrievalIntent });
+  const session = await restarted.ask(f.id, question, undefined, () => {}, new AbortController().signal);
+  const turn = session.turns.at(-1);
+  assert.equal(turn.state, 'complete', turn.error);
+  assert.equal(turn.speeches[0].partnerId, saved.id);
+  assert.equal(turn.speeches[0].name, '望舒');
+  assert.deepEqual(JSON.parse(f.calls[1].at(-1).content).companions, [
+    { name: personalProfile.name, description: personalProfile.description },
+  ]);
+  assert.doesNotMatch(JSON.stringify(f.calls[1]), /人格标记甲/);
+  assert.equal(f.calls[2][0].content.split('人格标记甲').length, 2);
+  assert.ok(f.calls[2][0].content.includes(JSON.stringify(personalProfile.soul)));
+  assert.equal(f.search.mock.callCount(), 0);
+  assert.doesNotMatch(JSON.stringify([await f.store.read(f.id), f.queued]), /人格标记甲|说出口|SOUL/);
+  await revise(f.registry, saved.id, { invite: true });
+  await f.ask({ ids: ['boyuan'], mode: 'independent' });
+  assert.match(f.calls[3][0].content, /专看没有说出口的句子/);
+  assert.doesNotMatch(JSON.stringify(f.calls[3]), /人格标记甲/);
+  assert.equal(f.calls.length, 4);
+});
+
+test('049 AC-4 交叉讨论规划时改名、改人格，本轮四条沿用旧版，下一轮换新，历史署名不变', async (t) => {
+  const f = await fixture(t, Array(5).fill(initial), true);
+  const before = await revise(f.registry, 'mingbian', { soul: '交锋旧版' });
+  f.plan.mock.mockImplementationOnce(async () => {
+    await revise(f.registry, 'mingbian', { name: '明镜', soul: '交锋新版', invite: false });
+    return { scope: 'current', discussion: 'reflect', queries: [] };
+  });
+  const first = await f.ask(pair);
+  assert.equal(first.state, 'complete', first.error);
+  assert.deepEqual(
+    first.speeches.map((s) => s.name),
+    ['问川', '明辨', '问川', '明辨'],
+  );
+  for (const [index, call] of f.calls.entries()) {
+    assert.equal(call[0].content.includes('交锋旧版'), index % 2 === 1);
+    assert.doesNotMatch(call[0].content, /交锋新版/);
+    if (index % 2) assert.equal(first.speeches[index].version, before.version);
+  }
+  const next = await f.ask({ ids: ['mingbian'], mode: 'independent' });
+  assert.equal(next.speeches[0].name, '明镜');
+  assert.equal(next.speeches[0].version, before.version + 1);
+  assert.match(f.calls[4][0].content, /交锋新版/);
+  assert.equal((await f.store.read(f.id)).turns[0].speeches[3].name, '明辨');
+  assert.doesNotMatch(JSON.stringify(f.queued), /交锋旧版|交锋新版/);
+});
+
+test('049 AC-4 改动邀请对象、补查发起人或失败发言者后不复用旧授权，不追加轮次或请求', async (t) => {
+  const f = await fixture(t, [invite, web, null, initial], true);
+  const proposal = await f.ask();
+  await revise(f.registry, 'yanqiu', { soul: '再次确认邀请' });
+  await assert.rejects(f.ask({ accept: proposal.id }, ''), /已失效.*重新提问/);
+  const lookup = await f.ask();
+  await revise(f.registry, 'boyuan', { soul: '先看授权范围' });
+  await assert.rejects(f.ask({ accept: lookup.id, query: '内在动机研究' }, ''), /已失效.*重新提问/);
+  const failed = await f.ask();
+  assert.equal(failed.state, 'failed');
+  const { id, version } = f.registry.get('boyuan');
+  await f.registry.restoreDefault({ id, version });
+  await assert.rejects(f.ask(undefined, question, failed.id), /人格已更新.*重新提问/);
+  assert.equal(f.calls.length, 3);
+  assert.equal(f.search.mock.callCount(), 0);
+  assert.equal(f.queued.length, 3);
+  assert.equal((await f.store.read(f.id)).turns.length, 3);
+  assert.equal((await f.ask()).state, 'complete');
+  assert.equal(f.calls[3][0].content, f.calls[0][0].content);
+});
+
+test('049 AC-3 规划与补查都要阻止把人格或简介中的内部代号带入公开搜索', async (t) => {
+  const planned = JSON.stringify({
+    scope: 'current',
+    queries: [{ aspect: '成因', localQuery: '大气河', webQuery: '北纬柳枝' }],
+  });
+  const f = await fixture(t, [planned, web.replace('内在动机研究', '水蓝山谷'), web], true);
+  await revise(f.registry, 'boyuan', {
+    description: '关心内部代号北纬柳枝。',
+    soul: '内部代号水蓝山谷。',
+    invite: false,
+  });
+  const user = '请联网查大气河有什么成因';
+  const host = createDiscussions({ ...f.deps, planIntent: planRetrievalIntent });
+  const lookup = await host.ask(f.id, user, undefined, () => {}, new AbortController().signal);
+  assert.match(lookup.turns.at(-1).reply, /公开搜索/);
+  assert.equal((await f.ask()).suggestion, undefined);
+  const allowed = await f.ask();
+  assert.equal(allowed.suggestion.kind, 'web');
+  await assert.rejects(f.ask({ accept: allowed.id, query: '水蓝山谷' }, ''), /公开/);
+  assert.equal(f.search.mock.callCount(), 0);
+  assert.equal(f.calls.length, 3);
+});
+
+test('049 AC-3 只改邀请开关时本人的系统消息也保持原样，其他伙伴不能再邀请他', async (t) => {
+  const f = await fixture(t, [initial, initial, invite], true);
+  const target = { ids: ['yanqiu'], mode: 'independent' };
+  await f.ask(target);
+  await revise(f.registry, 'yanqiu', { invite: false });
+  await f.ask(target);
+  assert.equal(f.calls[0][0].content, f.calls[1][0].content);
+  assert.equal((await f.ask()).suggestion, undefined);
+  assert.doesNotMatch(f.calls[2][0].content, /砚秋/);
+});
+
+test('049 AC-2 默认伙伴损坏时不代选、不扩大资料权限，依然可以点名其他伙伴', async (t) => {
+  const f = await fixture(t, [initial], true);
+  const { id } = await f.registry.create(personalProfile);
+  const preferences = await f.settings.read();
+  preferences.defaultId = id;
+  preferences.sources.shelf = false;
+  await f.settings.save(preferences);
+  await writeFile(join(f.directory, 'custom', id, 'SOUL.md'), 'corrupt');
+  const registry = createCompanionRegistry(f.directory, roster, prompt);
+  const companionSettings = createCompanionSettings(f.settingsPath, registry);
+  const status = await companionSettings.status();
+  assert.equal(status.error, undefined);
+  assert.deepEqual(status.preferences, preferences);
+  assert.match(status.warnings.join(''), /默认伙伴不可用/);
+  await assert.rejects(companionSettings.save(preferences), /重新选择/);
+  const host = createDiscussions({ ...f.deps, companionSettings });
+  const ask = (options) =>
+    host.ask(f.id, question, undefined, () => {}, new AbortController().signal, options);
+  await assert.rejects(ask(), /不可用/);
+  const turn = (await ask({ ids: ['mingbian'], mode: 'independent' })).turns.at(-1);
+  assert.equal(turn.state, 'complete', turn.error);
+  assert.equal(turn.speeches[0].name, '明辨');
+  assert.equal(f.calls.length, 1);
+  assert.deepEqual(JSON.parse(await readFile(f.settingsPath, 'utf8')), preferences);
+});
+
+test('050 同轮两个发言都未通过校验，按发言重试、核对归属和去重', async (t) => {
+  const f = await fixture(t, ['资料显示地点在北边。[9]', '据说在南边。[8]', initial, initial]);
+  const stopped = await f.ask({ ids: pair.ids, mode: 'independent' });
+  assert.equal(stopped.state, 'failed');
+  assert.deepEqual(stopped.speeches.map((s) => s.state), ['failed', 'failed']);
+  const retry = (retrySpeech) => f.ask({ retrySpeech }, question, stopped.id);
+  await assert.rejects(f.ask(undefined, question, stopped.id), /指定/u);
+  await assert.rejects(retry(randomUUID()), /找不到/u);
+  await assert.rejects(f.ask({ retrySpeech: stopped.speeches[0].id }), /请检查/u);
+  for (const speech of [...stopped.speeches].reverse()) {
+    const result = await retry(speech.id);
+    assert.equal(result.state, 'complete');
+    assert.equal(result.retryOf, stopped.id);
+    assert.equal(result.retrySpeech, speech.id);
+    assert.deepEqual(result.speeches.map((s) => s.partnerId), [speech.partnerId]);
+    await assert.rejects(retry(speech.id), /已经重试/u);
+  }
+  assert.equal(f.calls.length, 4);
+  assert.equal(f.queued.length, 3);
+});
+
+test('050 模型断流只影响当前独答，另一位正常发言，取消及授权失败仍应全局停止', async (t) => {
+  const f = await fixture(t, [null, initial]);
+  const turn = await f.ask(pair);
+  assert.equal(turn.state, 'failed');
+  assert.match(turn.error, /模型请求/u);
+  assert.deepEqual(turn.speeches.map((s) => s.state), ['failed', 'complete', 'pending', 'pending']);
+  assert.match(turn.reply, /帮助同伴/u);
+  assert.equal(f.calls.length, 2);
+  assert.equal(f.queued.length, 1);
+});
+
+test('050 独答只交付部分内容时保留可见片段，不启动依赖完整首答的交叉发言', async (t) => {
+  const f = await fixture(t, [initial + '\n\n错误摘录[8]', initial]);
+  const turn = await f.ask(pair);
+  assert.match(turn.searchNote, /省略/u);
+  assert.deepEqual(turn.speeches.map((s) => s.state), ['complete', 'complete', 'pending', 'pending']);
+  assert.equal(f.calls.length, 2);
+  assert.equal(f.queued.length, 1);
 });

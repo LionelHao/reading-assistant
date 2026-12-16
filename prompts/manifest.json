@@ -761,13 +761,15 @@
     {
       "id": "discussion.web_answer",
       "file": "discussion/web_answer.md",
-      "version": 3,
+      "version": 4,
       "role": "system",
       "variables": [],
-      "sha256": "330284a4e0dbbec37de53452b241c91b77536f990be0b53a601ffa3e2bbdc998",
-      "contract": "只依据本轮相关原文作答。定义题有直接依据时首句解释并引用，省略无关候选，仅指出所问要点的证据缺口。",
+      "sha256": "e6dfcfa382798417d79f6de038185554c6b3c794cef8a563764ccde54aa82dcd",
+      "contract": "只依据本轮相关原文作答。定义题有直接依据时首句解释并引用，省略无关候选，仅指出所问要点的证据缺口。事实独立引用，直接引语逐字对应，概括不加引号。",
       "evaluations": [
-        "tests/discussion-web.test.js"
+        "tests/discussion-web.test.js",
+        "tests/delivery-units.test.js",
+        "tests/planned-web-search.test.js"
       ],
       "purpose": "桌面显式联网讨论",
       "platforms": [
@@ -793,14 +795,19 @@
     {
       "id": "discussion.retrieval_intent",
       "file": "discussion/retrieval_intent.md",
-      "version": 9,
+      "version": 15,
       "role": "system",
       "variables": [],
-      "sha256": "a82587c3a7a5e2dc630bce7f1b95d764958f33257f1bc8e95775df93052461cd",
-      "contract": "输出本轮受限的结构化检索计划或澄清，包含至多三个子问题和经核验的公开查询词。按独立问题分项，同一问题混合检索只列一项。选段提炼主体和属性，来源冲突时优先执行已授权的本地部分。选段只读本段，非澄清计划应提供检索词，纯联网计划沿用公开词。",
+      "sha256": "20ca92c1dfdd6eb75b8a2e621f8295eae465c8de605f268d8f7e48237b4e26ca",
+      "contract": "输出本轮受限的结构化检索计划或澄清，包含至多三个子问题和经核验的公开查询词。按独立问题分项，同一问题混合检索只列一项。选段提炼主体和属性，来源冲突时优先执行已授权的本地部分。选段只读本段，除澄清、普通直接讨论及仅凭获准选段讨论外按问题填写查询。纯联网计划沿用公开词。回答目的和检索方式分别填写，均不得扩大权限。 伙伴用 task 描述划线角色、检索方式、资料类型与主题，受宿主能力约束。",
       "evaluations": [
         "tests/retrieval-intent.test.js",
-        "tests/evaluation-intent-target.test.js"
+        "tests/evaluation-intent-target.test.js",
+        "tests/delivery-context.test.js",
+        "tests/plan-052.test.js",
+        "tests/project-inventory.test.js",
+        "tests/cross-book-anchor.test.js",
+        "tests/semantic-discussion.test.js"
       ],
       "purpose": "桌面检索前意图规划",
       "platforms": [
@@ -810,14 +817,15 @@
     {
       "id": "discussion.local_synthesis",
       "file": "discussion/local_synthesis.md",
-      "version": 4,
+      "version": 6,
       "role": "system",
       "variables": [],
-      "sha256": "479e32d2ebe3aeb487b327b8941fa552dca29dea2a0b4b980373a008497a03f9",
-      "contract": "按读者所问要点关联本地证据编号，说明缺口。 面试题保留原题、材料中的答案及对应出处。",
+      "sha256": "c9e0e14e57006f0b210e5f71cf721bd7360925e5c7f7a0f52701c61a623b6ee9",
+      "contract": "按读者所问要点关联本地证据编号，说明缺口。面试题保留原题、材料中的答案及对应出处。按划线主题查书时只引用他书证据，核对具体关系，缺证时单独说明。",
       "evaluations": [
         "tests/retrieval-local-context.test.js",
-        "tests/agent-workflow.test.js"
+        "tests/agent-workflow.test.js",
+        "tests/cross-book-anchor.test.js"
       ],
       "purpose": "桌面本地规划证据汇总",
       "platforms": [
@@ -826,7 +834,7 @@
     },
     {
       "id": "companions.boyuan",
-      "file": "companions/boyuan.md",
+      "file": "companions/boyuan/SOUL.md",
       "version": 2,
       "role": "fragment",
       "variables": [],
@@ -844,7 +852,7 @@
     },
     {
       "id": "companions.yanqiu",
-      "file": "companions/yanqiu.md",
+      "file": "companions/yanqiu/SOUL.md",
       "version": 2,
       "role": "fragment",
       "variables": [],
@@ -862,7 +870,7 @@
     },
     {
       "id": "companions.wenchuan",
-      "file": "companions/wenchuan.md",
+      "file": "companions/wenchuan/SOUL.md",
       "version": 2,
       "role": "fragment",
       "variables": [],
@@ -880,7 +888,7 @@
     },
     {
       "id": "companions.mingbian",
-      "file": "companions/mingbian.md",
+      "file": "companions/mingbian/SOUL.md",
       "version": 2,
       "role": "fragment",
       "variables": [],
@@ -898,7 +906,7 @@
     },
     {
       "id": "companions.zhixing",
-      "file": "companions/zhixing.md",
+      "file": "companions/zhixing/SOUL.md",
       "version": 2,
       "role": "fragment",
       "variables": [],
@@ -916,7 +924,7 @@
     },
     {
       "id": "companions.qiuzhen",
-      "file": "companions/qiuzhen.md",
+      "file": "companions/qiuzhen/SOUL.md",
       "version": 2,
       "role": "fragment",
       "variables": [],
@@ -935,20 +943,24 @@
     {
       "id": "companions.speak",
       "file": "companions/speak.md",
-      "version": 3,
+      "version": 6,
       "role": "system",
       "variables": [
         "participant",
         "persona",
         "contract"
       ],
-      "sha256": "bba32435bf7f6b729fa0e5103e469e6259fd900c81a68d668aacd16bbea8a457",
-      "contract": "受本轮资料范围约束。按本轮指定身份和阶段发言。区分署名、修正依据和个人倾向，遵守引用规则，不虚构经历。获准回看时区分读者和历史发言人，并用本轮编号标明出处。",
+      "sha256": "21847339070807ae6587fd12ac294db6594729de87cbfb273eb10380c776c314",
+      "contract": "受本轮资料范围约束。按本轮指定身份和阶段发言。区分署名、修正依据和个人倾向，遵守引用规则，不虚构经历。获准回看时区分读者和历史发言人，并用本轮编号标明出处。模型只复制本轮完整标识，历史编号不可作为证据。不虚构量化前提，问题和独立推论可分别成立。混合请求须分别核对事实并给出有理由的判断。",
       "evaluations": [
         "tests/companion-session.test.js",
         "tests/companion-graph.test.js",
         "tests/companion-personas.test.js",
-        "tests/recall-render.test.js"
+        "tests/recall-render.test.js",
+        "tests/delivery-context.test.js",
+        "tests/citations-052.test.js",
+        "tests/premises-052.test.js",
+        "tests/mixed-052.test.js"
       ],
       "purpose": "阅读伙伴署名发言与交叉回应",
       "platforms": [
@@ -958,14 +970,16 @@
     {
       "id": "companions.explore",
       "file": "companions/explore.md",
-      "version": 1,
+      "version": 3,
       "role": "fragment",
       "variables": [],
-      "sha256": "decad31b5fcf37dd60583bc544b5a54cb9ede57a293c87aee2a7f180e4aeaf69",
-      "contract": "受本轮资料范围约束。区分讨论中的观点和事实段落。",
+      "sha256": "6f3417d9b36f9f004c94626677a634b37ed64cda113e27e66880e7afa84b5341",
+      "contract": "独立推理和证据依赖分段，缺证不阻断独立判断。不虚构量化前提，问题和独立推论可分别成立。",
       "evaluations": [
         "tests/companion-session.test.js",
-        "tests/companion-graph.test.js"
+        "tests/companion-graph.test.js",
+        "tests/delivery-context.test.js",
+        "tests/premises-052.test.js"
       ],
       "purpose": "区分讨论中的观点和事实段落",
       "platforms": [
@@ -992,14 +1006,15 @@
     {
       "id": "companions.memory",
       "file": "companions/memory.md",
-      "version": 1,
+      "version": 2,
       "role": "fragment",
       "variables": [],
-      "sha256": "74f0cddae08c35dfda9e0ccfa156170184681d4a5f43c42a9f66c1b4cbfdc3ee",
-      "contract": "明确区分获准的历史讨论和书证，对照变化、假设和更正",
+      "sha256": "c636e9c4da75955335a0e8f7fc0774768317e3f1723eee67cf075ee310917aa6",
+      "contract": "明确区分获准的历史讨论和书证，对照变化、假设和更正模型只复制本轮完整标识，历史编号不可作为证据。",
       "evaluations": [
         "tests/recall-render.test.js",
-        "tests/reflection-flow.test.js"
+        "tests/reflection-flow.test.js",
+        "tests/citations-052.test.js"
       ],
       "purpose": "明确区分获准的历史讨论和书证，对照变化、假设和更正",
       "platforms": [
@@ -1086,6 +1101,276 @@
         "tests/research-graph.test.js"
       ],
       "purpose": "依据新增异议修正或停止",
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "id": "companions.identity",
+      "file": "companions/identity.md",
+      "version": 1,
+      "role": "fragment",
+      "variables": [
+        "name",
+        "soul"
+      ],
+      "sha256": "4637b7114aefbb7ac937bbb97c6e2c7fa5f96dea7fd6f651c2d1c285e6f142f9",
+      "contract": "仅本机编辑的思考和表达偏好，由宿主确定身份和证据边界。",
+      "evaluations": [
+        "tests/companion-session.test.js"
+      ],
+      "purpose": "组装自建或自定义阅读伙伴的人格",
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "id": "delivery.limited",
+      "file": "delivery/limited.md",
+      "version": 1,
+      "role": "fragment",
+      "variables": [],
+      "sha256": "28e565e39ce755135897e9fb073e0a5b46028deb6fe98592f248f454660cabdb",
+      "contract": "仅从限定材料推理，遵守宿主本轮证据映射。",
+      "evaluations": [
+        "tests/delivery-context.test.js"
+      ],
+      "purpose": "仅从限定材料推理",
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "id": "delivery.mixed",
+      "file": "delivery/mixed.md",
+      "version": 4,
+      "role": "fragment",
+      "variables": [],
+      "sha256": "51ccbca27e4c2b8e30bceaa3011f8489dcade91971154a418a7aac2f34c7f21e",
+      "contract": "混合取证与判断，遵守宿主本轮证据映射。混合请求须分别核对事实并给出有理由的判断。",
+      "evaluations": [
+        "tests/delivery-context.test.js",
+        "tests/mixed-052.test.js",
+        "tests/project-inventory.test.js"
+      ],
+      "purpose": "混合取证与判断",
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "id": "delivery.project_advice",
+      "file": "delivery/project_advice.md",
+      "version": 1,
+      "role": "fragment",
+      "variables": [],
+      "sha256": "4462abee53a796c263f635d31a1b344c3c24c3b8b7d2cd1ab626a22ae1d67ae1",
+      "contract": "先用本轮事实支持取舍，独立给出项目判断、理由和验证建议。",
+      "evaluations": [
+        "tests/project-inventory.test.js"
+      ],
+      "purpose": "桌面个人知识库项目推荐",
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "id": "delivery.judgment",
+      "file": "delivery/judgment.md",
+      "version": 1,
+      "role": "fragment",
+      "variables": [],
+      "sha256": "c18aabc2fd4834eec8c04e20a74bd2de78bc29cdeb6d86ad34ac0729da65953f",
+      "contract": "明确要求独立立场，遵守宿主本轮证据映射。",
+      "evaluations": [
+        "tests/delivery-context.test.js"
+      ],
+      "purpose": "明确要求独立立场",
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "id": "delivery.markers",
+      "file": "delivery/markers.md",
+      "version": 2,
+      "role": "fragment",
+      "variables": [],
+      "sha256": "c28a67b3beef268f34532ccc1de77e51f6e49226b389223c3a5747fce92d1d2e",
+      "contract": "隔离历史引用编号，遵守宿主本轮证据映射。模型只复制本轮完整标识，历史编号不可作为证据。",
+      "evaluations": [
+        "tests/delivery-context.test.js",
+        "tests/citations-052.test.js"
+      ],
+      "purpose": "隔离历史引用编号",
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "id": "delivery.records",
+      "file": "delivery/records.md",
+      "version": 3,
+      "role": "fragment",
+      "variables": [],
+      "sha256": "67c85192b71d731bb9c8fc1efff1096cd92ddd01b549191def9ac580b46974c4",
+      "contract": "每行一个事实、引语、判断、假设、追问或缺证记录，按本轮出处及依赖逐项核验。",
+      "evaluations": [
+        "tests/discussion-records.test.js",
+        "tests/discussion-retry.test.js",
+        "tests/record-stream.test.js",
+        "tests/semantic-discussion.test.js"
+      ],
+      "purpose": "桌面阅读伙伴逐项交付",
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "id": "agent.answer",
+      "file": "agent/answer.md",
+      "version": 1,
+      "role": "system",
+      "variables": [
+        "persona",
+        "rules"
+      ],
+      "sha256": "80a2d14e1a2d049d9d6e28eebac2d3288ecd7dc1901ad2bd3530e2e4b80534cc",
+      "contract": "单人直接作答或调用工具，多人独立回答和交叉回应。",
+      "evaluations": [
+        "tests/reading-agent.test.js"
+      ],
+      "purpose": "单人直接作答或调用工具，多人独立回答和交叉回应。",
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "id": "agent.rules",
+      "file": "agent/rules.md",
+      "version": 2,
+      "role": "fragment",
+      "variables": [],
+      "sha256": "692e6bfd0c13f305505dd7e7710c70c63fdf42061a85e62293e0e7d81ba034d8",
+      "contract": "统一阅读范围、追查与材料使用原则。",
+      "evaluations": [
+        "tests/reading-agent.test.js"
+      ],
+      "purpose": "统一阅读范围、追查与材料使用原则。",
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "id": "agent.shared",
+      "file": "agent/shared.md",
+      "version": 1,
+      "role": "system",
+      "variables": [
+        "rules"
+      ],
+      "sha256": "1819bb8423576c25e305ba91dbe9a4ef07932b1554ed90e5bf40d1daa0ccb990",
+      "contract": "多人共享取材，材料足够后交还发言。",
+      "evaluations": [
+        "tests/reading-agent.test.js"
+      ],
+      "purpose": "多人共享取材，材料足够后交还发言。",
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "id": "agent.compress",
+      "file": "agent/compress.md",
+      "version": 1,
+      "role": "system",
+      "variables": [],
+      "sha256": "c88828b122e775632794c91a83302c7186e951238e025842e2be3ab04bcd46ad",
+      "contract": "按轮次保留历史原意、条件、更正和资料线索。",
+      "evaluations": [
+        "tests/reading-agent.test.js"
+      ],
+      "purpose": "按轮次保留历史原意、条件、更正和资料线索。",
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "id": "tools.search",
+      "file": "tools/search.md",
+      "version": 1,
+      "role": "tool",
+      "variables": [],
+      "sha256": "854212025170e08760ae0029ff9c0c2cf444e692bc72c0cb3c86f7c3741ea6a9",
+      "contract": "按 query 搜索。current 为当前书或文章，shelf 为其他书架资料，work 为工作笔记，viewpoints 为归档观点，daily 为日记，inbox 为收件箱。",
+      "evaluations": [
+        "tests/reading-agent.test.js"
+      ],
+      "purpose": "按 query 搜索。current 为当前书或文章，shelf 为其他书架资料，work 为工作笔记，viewpoints 为归档观点，daily 为日记，inbox 为收件箱。",
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "id": "tools.list",
+      "file": "tools/list.md",
+      "version": 1,
+      "role": "tool",
+      "variables": [],
+      "sha256": "69c0dcb1c2e8a4126cf030badb74a548768df58508bb3d932511c31d183f7c50",
+      "contract": "浏览范围。work 返回项目目录和各项目简介，用于比较或盘点，query 可填写对比主题。shelf 列其他书目。current 查看本书章节线索。",
+      "evaluations": [
+        "tests/reading-agent.test.js"
+      ],
+      "purpose": "浏览范围。work 返回项目目录和各项目简介，用于比较或盘点，query 可填写对比主题。shelf 列其他书目。current 查看本书章节线索。",
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "id": "tools.read",
+      "file": "tools/read.md",
+      "version": 1,
+      "role": "tool",
+      "variables": [],
+      "sha256": "53893c2c1058110b11db1af0f50dc8169eb07d3eba05598e34daeb12766c1661",
+      "contract": "按上轮返回的 ref 与具体 query 继续检索该项目或书的相关原文。只接受本次返回的 ref。",
+      "evaluations": [
+        "tests/reading-agent.test.js"
+      ],
+      "purpose": "按上轮返回的 ref 与具体 query 继续检索该项目或书的相关原文。只接受本次返回的 ref。",
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "id": "tools.recall",
+      "file": "tools/recall.md",
+      "version": 1,
+      "role": "tool",
+      "variables": [],
+      "sha256": "68b5dad62de33c6079c50a2bb6c4255d9ee5574c4610b12f152250023adaf70e",
+      "contract": "只回读本场已保存的第 round 轮原话和当时摘录，不重新查库或打开文件。",
+      "evaluations": [
+        "tests/reading-agent.test.js"
+      ],
+      "purpose": "只回读本场已保存的第 round 轮原话和当时摘录，不重新查库或打开文件。",
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "id": "tools.web_search",
+      "file": "tools/web_search.md",
+      "version": 1,
+      "role": "tool",
+      "variables": [],
+      "sha256": "68a1112bfbe8d96bf67b35c63b6808ca64c6a909dd8bd1d343b6f38d8654bf8b",
+      "contract": "用公开的 query 搜索并读取网页，仅用于读者此次明确授权的公开查证。",
+      "evaluations": [
+        "tests/reading-agent.test.js"
+      ],
+      "purpose": "用公开的 query 搜索并读取网页，仅用于读者此次明确授权的公开查证。",
       "platforms": [
         "desktop"
       ]

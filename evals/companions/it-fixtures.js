@@ -169,7 +169,7 @@ export function payload(messages) {
 export function simulatedReply(id, messages) {
   const evidence = payload(messages).evidence ?? [];
   const find = (word) => evidence.find((s) => s.text.includes(word));
-  const cite = (s) => (s ? '[' + s.number + ']' : '');
+  const cite = (s) => (s ? s.number : '');
   const absent = '未取得可供回答的材料。';
   switch (id) {
     case 'I01':

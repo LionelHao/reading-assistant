@@ -10,6 +10,7 @@ import { writeEpub } from './fixtures/epub.js';
 
 const project = fileURLToPath(new URL('../', import.meta.url));
 const temporary = tmpdir();
+const captureEditor = process.argv.includes('--companion-screens');
 const fullTrace = process.argv.includes('--full-trace');
 async function freeBytes() {
   const { bavail, bsize } = await statfs(temporary, { bigint: true });
@@ -28,7 +29,13 @@ try {
   await mkdir(app);
   await mkdir(temp);
   await mkdir(join(home, 'Library/Mobile Documents/com~apple~CloudDocs'), { recursive: true });
-  for (const name of ['src', 'prompts', 'scripts/check-electron-main.js']) {
+  for (const name of [
+    'src',
+    'prompts',
+    'scripts/check-electron-main.js',
+    'scripts/fixtures/quality-window.js',
+    'scripts/fixtures/companion-window.js',
+  ]) {
     await cp(join(project, name), join(app, name), { recursive: true });
   }
   await symlink(join(project, 'node_modules'), join(app, 'node_modules'), 'junction');
@@ -78,6 +85,7 @@ try {
           WAYLAND_DISPLAY: process.env.WAYLAND_DISPLAY,
         }),
         READING_CHECK_ROOT: root,
+        ...(captureEditor && { READING_CHECK_COMPANIONS: '1' }),
         READING_ENTRY: pkg.main,
         DEVBRAIN_RAG_ENABLED: '0',
         READING_CHECK_TRACE: fullTrace ? 'full' : 'off',
@@ -99,6 +107,13 @@ try {
   });
   assert.equal(code, 0);
   assert.match(output, /ELECTRON_SMOKE_OK/);
+  if (captureEditor) {
+    await mkdir(join(project, '.companion-reports'), { recursive: true });
+    const out = await mkdtemp(join(project, '.companion-reports', 'editor-'));
+    for (const name of ['editor.png', 'preview.png', 'compact.png'])
+      await cp(join(root, name), join(out, name));
+    console.log('阅读伙伴验收画面', out);
+  }
 } finally {
   const before = await freeBytes();
   await rm(root, { recursive: true, force: true, maxRetries: 3 });

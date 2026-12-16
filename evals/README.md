@@ -1,6 +1,14 @@
 # 阅读问答评测
 
+## 讨论交付专项
+
+运行 `npm run eval:companions:delivery -- --strict`。52 道合成题比较请求、取证、逐单元校验、可见内容与终态。详见[执行、基线和盲评方法](delivery/README.md)及[模拟对照](../docs/validation/discussion-delivery/after/index.html)。
+
+[规格 052](../specs/052-discussion-contract/acceptance.md) 另有一组随 `npm run check` 执行的离线回归。运行 `node --import ./scripts/offline-env.js --test tests/*-052.test.js tests/delivery-{units,intent}.test.js` 可单独检查规划误填、实际发言消息、引用碰撞、漏核对、数量前提和流式交付。测试只在内存中改变合成用例的规划和原始输出，保留原题及独立判据。
+
 ## 阅读伙伴的 250 题综合卷
+
+审题请运行 `npm run eval:questions`，打开[离线题册](questions/README.md)阅读、批注、备份或导出交接单。
 
 运行 `npm run eval:companions:250`。复用原离线评测宿主，分别统计 200 道开发题与 50 道预留题。模拟结果只说明运行与校验，记忆题另列目标材料的覆盖情况。[运行与复核方法](companions/README.md#综合卷-040) · [模拟报告](../docs/validation/companion-suite/index.html) · [复核页](../docs/validation/companion-suite/review.html) · [执行记录](../specs/041-companion-suite/acceptance.md)
 

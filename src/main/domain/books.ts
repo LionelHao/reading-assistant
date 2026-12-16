@@ -8,6 +8,11 @@ function titleKey(text: string) {
     .replace(/[\s《》:：]/gu, '');
 }
 
+export function matchesBookTitle(title: string, requested: string) {
+  const key = titleKey(requested);
+  return key.length > 0 && (titleKey(title) === key || titleKey(title.split(/[:：]/u)[0]) === key);
+}
+
 /** 只把回复实际引用的外书作为旧会话的指代依据。 */
 function citedBooks(turn: PastTurn, origin: string) {
   const cited = citationNumbers(turn.reply);
@@ -36,9 +41,7 @@ export function resolveDiscussionBooks(
   for (const title of quoted) {
     const key = titleKey(title);
     const exact = items.filter((item) => titleKey(item.title) === key);
-    const matches = exact.length
-      ? exact
-      : items.filter((item) => titleKey(item.title.split(/[:：]/u)[0]) === key);
+    const matches = exact.length ? exact : items.filter((item) => matchesBookTitle(item.title, title));
     if (matches.length > 1)
       return {
         books: [],

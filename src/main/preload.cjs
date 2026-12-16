@@ -25,6 +25,15 @@ contextBridge.exposeInMainWorld('readingAssistant', {
   settings: {
     companions: () => libraryCall('settings:companions'),
     saveCompanions: input => libraryCall('settings:save-companions', input),
+    getCompanion: id => libraryCall('settings:get-companion', id),
+    createCompanion: input => libraryCall('settings:create-companion', input),
+    updateCompanion: input => libraryCall('settings:update-companion', input),
+    restoreCompanion: input => libraryCall('settings:restore-companion', input),
+    onCompanionsChanged: fn => {
+      const refresh = () => fn();
+      ipcRenderer.on('companions:changed', refresh);
+      return () => ipcRenderer.removeListener('companions:changed', refresh);
+    },
     vault: () => libraryCall('settings:vault'),
     saveVault: input => libraryCall('settings:save-vault', input),
     model: () => libraryCall('settings:model'),
@@ -46,12 +55,19 @@ contextBridge.exposeInMainWorld('readingAssistant', {
     preview: () => libraryCall('reflection:preview'),
     publish: token => libraryCall('reflection:publish', token),
   },
+  quality: {
+    read: owner => libraryCall('quality:read', owner),
+    change: (owner, command) => libraryCall('quality:change', owner, command),
+  },
   discussion: {
     create: (id, anchor) => libraryCall('discussion:create', id, anchor),
     list: id => libraryCall('discussion:list', id),
     get: id => libraryCall('discussion:get', id),
     remove: (id, choice) => libraryCall('discussion:remove', id, choice),
     cancel: id => libraryCall('discussion:cancel', id),
+    respondPermission: (id, token, allowed) => libraryCall('discussion:respond-permission', id, token, allowed),
+    resolveCitation: (id, turnId, speechId, number) =>
+      libraryCall('discussion:resolve-citation', id, turnId, speechId, number),
     indexStatus: () => libraryCall('discussion:index-status'),
     retryIndex: (...args) => args.length
       ? Promise.reject(new Error('只能重试当前书架的索引。'))

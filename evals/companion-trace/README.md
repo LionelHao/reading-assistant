@@ -4,9 +4,9 @@
 
 ## 从一个问题查到具体段落
 
-[9 题原生试点](../../docs/validation/companion-native/live/index.html) · LangSmith 实验（工作区内查看） · [逐题定位与对照](../../specs/035-native-companion-traces/acceptance.md#执行结果和逐题入口)
+[9 题原生试点](../../docs/validation/companion-native/live/index.html) · [LangSmith 实验](https://smith.langchain.com/o/9597b6cd-7a50-4508-80d3-c24625b2c789/a/-/datasets/48f810f4-9733-484e-b7e3-81f2615539f7/compare?selectedSessions=15eeabe0-2809-419e-a531-c408c8bfd593&source=15eeabe0-2809-419e-a531-c408c8bfd593) · [逐题定位与对照](../../specs/035-native-companion-traces/acceptance.md#执行结果和逐题入口)
 
-可以从 T10（工作区内查看） 开始。打开 `model.speech` 看模型写出了什么，再查 `citation.check` 和 `delivery`。这次两份材料都取到了，正确的 75% 在校验时被拦截。筛选 `badcase = 1` 可看自动检查发现的差异。也要查看 `needs_review = 1` 的记录，例如 P01 只有固定缺证提示，自动检查未把它判为回复合格。
+可以从 [T10](https://smith.langchain.com/o/9597b6cd-7a50-4508-80d3-c24625b2c789/projects/p/15eeabe0-2809-419e-a531-c408c8bfd593/r/01a26d76-b271-7691-8890-a75d6b7d7a00) 开始。打开 `model.speech` 看模型写出了什么，再查 `citation.check` 和 `delivery`。这次两份材料都取到了，正确的 75% 在校验时被拦截。筛选 `badcase = 1` 可看自动检查发现的差异。也要查看 `needs_review = 1` 的记录，例如 P01 只有固定缺证提示，自动检查未把它判为回复合格。
 
 打开本地报告，可按题号搜索或用 `#T10` 直达。左侧可筛选差异和待复核。选题后先看模型给出的文字、校验处置与读者实际看到的答复，再按需展开相应步骤。只有内容经过确切检查才下结论，召回效果、观点独立性和讨论价值仍需人工复核。
 

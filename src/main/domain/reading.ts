@@ -4,10 +4,25 @@ import type { CompanionSpeech, CompanionSuggestion } from './companions.ts';
 export type Scope = 'selection' | 'current' | 'other' | 'shelf' | 'projects' | 'all';
 export type Limit = Exclude<Scope, 'other' | 'all'> | null;
 export type Verification = 'document' | 'shelf' | 'projects' | 'all' | null;
+export type AnswerGoal = 'fact' | 'explain' | 'discussion' | 'mixed';
+export type EvidencePlan = 'none' | 'selection' | 'local' | 'web' | 'local_web';
+/** Per-turn, never persisted. Only the host supplies the permitted source set. */
+export interface DiscussionTask {
+  selection: 'none' | 'topic' | 'evidence';
+  operation: 'search' | 'inventory' | 'direct';
+  material?: 'books' | 'articles' | 'any';
+  subject?: string;
+  requiresJudgment: boolean;
+}
 export interface RetrievalPlan {
+  task?: DiscussionTask;
+  /** Proposed answer goal. Only the host can authorize sources or skip a lookup. */
+  goal?: AnswerGoal;
   discussion?: 'reflect' | 'explore';
   /** Host-derived local instruction. The persisted turn keeps the original question. */
   localQuestion?: string;
+  /** Local search topic derived from the selection. Cannot serve as evidence. */
+  lookupTopic?: string[];
   scope: Scope;
   queries: { aspect: string; localQuery: string; webQuery?: string }[];
   clarification?: string;
@@ -92,6 +107,7 @@ export interface PastTurn {
   focusDocuments?: string[];
 }
 export interface Turn extends PastTurn {
+  error?: string;
   suggestion?: CompanionSuggestion;
   bookLookups?: Lookup[];
   lookupVersion?: 2;

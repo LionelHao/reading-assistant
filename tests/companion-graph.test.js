@@ -166,7 +166,7 @@ test('第七位伙伴沿用注册提示词可参加独答，未明确交叉不�
   assert.ok(calls.every((messages) => !JSON.stringify(messages).includes('一个想法来自')));
 });
 
-test('一方只有缺证提示时保留另一位独答，不为无内容的交叉回应付费', async (t) => {
+test('一方发言全拦时标为失败并保留另一位独答，不为无内容的交叉回应付费', async (t) => {
   const { run, turn, calls } = fixture(
     t,
     ['【事实】没有支持材料的事实。[99]', '【推论】可以区分两种动力。'],
@@ -178,10 +178,12 @@ test('一方只有缺证提示时保留另一位独答，不为无内容的交�
   await runDiscussion(run);
   assert.equal(calls.length, 2);
   assert.doesNotMatch(turn.reply, /没有支持材料的事实/u);
+  assert.equal(turn.speeches[0].text, '');
+  assert.doesNotMatch(turn.reply, /原文不足/u);
   assert.match(turn.reply, /可以区分两种动力/u);
   assert.deepEqual(
     turn.speeches.map((s) => s.state),
-    ['complete', 'complete', 'pending', 'pending'],
+    ['failed', 'complete', 'pending', 'pending'],
   );
 });
 

@@ -11,7 +11,9 @@ import { createPortableRag } from '../src/main/portable-rag.js';
 import { createDiscussions } from '../src/main/discussion.js';
 import { createDiscussionStore } from '../src/main/discussion-store.js';
 import { createCompanionSettings } from '../src/main/infrastructure/companion-settings.ts';
+import { createCompanionRegistry } from '../src/main/infrastructure/companion-registry.ts';
 import { roster } from '../src/main/ai/prompts/companions.ts';
+import { prompt } from '../src/main/ai/prompts/index.ts';
 import { planRetrievalIntent } from '../src/main/ai/chains/retrieval-intent.ts';
 import { discussionRecord } from '../src/main/archive-format.js';
 import { speechTranscript } from '../src/main/domain/companions.ts';
@@ -48,7 +50,8 @@ async function setup(t, mode = 'off') {
     await rm(home, { recursive: true, force: true });
   });
   const store = createDiscussionStore(join(home, 'sessions'));
-  const settings = createCompanionSettings(join(home, 'prefs.json'), roster);
+  const registry = createCompanionRegistry(join(home, 'companions'), roster, prompt);
+  const settings = createCompanionSettings(join(home, 'prefs.json'), registry);
   const { id } = await store.create(idA, {
     text: '如果掌声消失，我们还愿意继续做这件事吗？',
     page: null,
@@ -318,6 +321,34 @@ test('026 AC-5,7 会话、身份、内容、时效、授权与版本都在发送
   assert.equal(f.requests.length + f.queue.length, 0);
 });
 
+test('049 AC-4 同一接收者改版后旧回看许可失效，未参与者的编辑不影响新许可', async (t) => {
+  const f = await setup(t);
+  const { registry } = f.settings;
+  async function edit(id, soul) {
+    const { name, description, invite, version } = registry.get(id);
+    return registry.update({ id, name, description, invite, version, soul });
+  }
+  const { recallOffer: earlier } = await f.send();
+  const updated = await edit('wenchuan', '新版问川先辨清问题。');
+  await assert.rejects(f.send(question, f.choice(earlier)), /失效/);
+  assert.equal(f.lookups.length, 1);
+  assert.equal(f.requests.length + f.queue.length + f.updates.length, 0);
+  assert.equal((await f.store.read(f.id)).turns.length, 0);
+
+  const { recallOffer: fresh } = await f.send();
+  assert.notEqual(fresh.token, earlier.token);
+  assert.deepEqual(fresh.partners, earlier.partners);
+  const other = await edit('boyuan', '新版博远比较不同情境。');
+  f.responses.push(plan, recalled);
+  const [turn] = (await f.send(question, f.choice(fresh))).turns;
+  assert.equal(turn.state, 'complete', turn.error);
+  assert.equal(turn.speeches[0].version, updated.version);
+  assert.equal(f.requests.length, 2);
+  assert.ok(f.requests[1][0].content.includes(updated.soul));
+  assert.ok(!JSON.stringify(f.requests).includes(other.soul));
+  assert.equal(JSON.parse(f.requests[1].at(-1).content).recalledDiscussion[0].question, first);
+});
+
 test('026 AC-2 禁止触发和一般问题不查过往讨论', () => {
   for (const text of [
     '只看选区，回忆当年聊过的事',
@@ -450,6 +481,21 @@ for (const mode of ['metrics', 'full']) {
     else assert.match(payload, /私人线索甲/);
   });
 }
+
+test('060 AC-15 跨场回看也重新检查未引用的本机摘录和间接复述依赖', async (t) => {
+  const f = await setup(t);
+  const old = await f.store.read(f.past.id);
+  const { recallOffer } = await f.send(direct);
+  assert.ok(recallOffer);
+  await f.store.update(old.id, () => {}, {
+    turnId: old.turns[0].id, sources: [], dependencies: ['daily'],
+  });
+  await assert.rejects(f.send(direct, f.choice(recallOffer)), /失效/);
+  const denied = await f.send(direct);
+  assert.equal(denied.recallOffer, undefined);
+  assert.equal(f.requests.length, 0);
+  assert.doesNotMatch(JSON.stringify(f.updates), /私人线索|dependencies/);
+});
 
 test('026 AC-5 旧讨论带有已撤销的日记引用，即使确为原件也不提示或转送', async (t) => {
   const f = await setup(t);

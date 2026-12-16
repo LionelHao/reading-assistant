@@ -3,9 +3,10 @@ import { z } from 'zod';
 import { speechTranscript, type CompanionSpeech } from '../../domain/companions.ts';
 import type { Evidence } from '../../domain/reading.ts';
 import type { AssistantMessage } from '../../types.ts';
-import type { AnswerRequest } from '../chains/answer.ts';
+import { ModelResponseError, type AnswerRequest } from '../chains/answer.ts';
 import { answerWithCitations } from '../chains/cited-answer.ts';
 import { prepareSpeech } from '../chains/companion.ts';
+import { evidencePlan } from './answer-policy.ts';
 import type { DiscussionRun } from './ports.ts';
 
 /** Clarifications and verbatim source extracts are shared once, never regenerated per participant. */
@@ -26,7 +27,7 @@ interface SharedAnswer {
   missingNotice?: string;
 }
 
-function approvedSpeakers(run: DiscussionRun) {
+export function approvedSpeakers(run: DiscussionRun) {
   const { companions, turn } = run;
   const speeches = turn.speeches;
   if (!companions || !speeches?.length) throw new Error('缺少本轮阅读伙伴。');
@@ -55,7 +56,7 @@ function approvedSpeakers(run: DiscussionRun) {
   });
 }
 
-function responseContext(run: DiscussionRun, speech: CompanionSpeech) {
+export function responseContext(run: DiscussionRun, speech: CompanionSpeech) {
   if (speech.phase === 'first') return [];
   const first = (run.companions?.firstRound ?? run.turn.speeches ?? []).filter((s) => s.phase === 'first');
   const other = first.find((s) => s.partnerId !== speech.partnerId);
@@ -95,6 +96,7 @@ async function speak(shared: SpeechRun, index: number) {
     firstRound,
     Boolean(web),
     Boolean(missingNotice) || !evidence.length,
+    evidence,
   );
   // Each call gets a fresh reply buffer, while source numbering, usage and
   // cancellation remain shared for the whole reader-initiated turn.
@@ -106,24 +108,63 @@ async function speak(shared: SpeechRun, index: number) {
     turn.searchNote = local.searchNote;
     return run.publish();
   };
-  const response = await answerWithCitations(
-    { ...run, turn: local, publish },
-    answer,
-    evidence,
-    web ? 'web_answer' : 'answer',
-    missingNotice,
-    output,
-  );
-  signal.throwIfAborted();
-  speech.state = 'complete';
+  const policy = { answerGoal: output.goal, evidencePlan: evidencePlan(run) };
+  let response;
+  try {
+    response = await answerWithCitations(
+      { ...run, turn: local, publish },
+      answer,
+      evidence,
+      web ? 'web_answer' : 'answer',
+      missingNotice,
+      output,
+    );
+    signal.throwIfAborted();
+  } catch (error) {
+    if (signal.aborted) run.tracing.event('reading.delivery', { ...policy, cancelledCount: 1 });
+    else if (error instanceof ModelResponseError) {
+      run.tracing.event('reading.delivery', { ...policy, modelFailureCount: 1 });
+      // Continue only explicitly allocated independent slots. Never replay the
+      // failed request, and never construct a response from an incomplete pair.
+      if (shared.speakers.length > 1 && speech.phase === 'first') {
+        speech.state = 'failed';
+        turn.error = '部分伙伴的模型请求未能完成。';
+        await publish();
+        return { response: undefined, skipResponses: run.companions?.mode === 'exchange' };
+      }
+    }
+    throw error;
+  }
+  const outcome = output.outcome();
+  if (!outcome) throw new Error('未收到发言校验结果。');
+  run.delivery?.push(outcome);
+  run.tracing.event('reading.delivery', {
+    ...policy,
+    generatedCount: Number(outcome.generated),
+    blockedCount: Number(outcome.status === 'blocked' || outcome.status === 'empty'),
+    partialCount: Number(outcome.status === 'partial'),
+    gapCount: Number(outcome.status === 'gap'),
+    missingJudgmentCount: Number(outcome.status === 'missing_judgment'),
+    missingVerificationCount: Number(outcome.status === 'missing_verification'),
+    staleCitationCount: outcome.stale,
+    recoveryCount: outcome.recovered,
+  });
+  const failed =
+    outcome.status === 'blocked' ||
+    outcome.status === 'empty' ||
+    outcome.status === 'missing_judgment' ||
+    outcome.status === 'missing_verification';
+  speech.state = failed ? 'failed' : 'complete';
   await publish();
+  if (failed)
+    return { response, skipResponses: speech.phase === 'first' && run.companions?.mode === 'exchange' };
   const proposal = response?.stopReason === 'stop' ? output.proposal() : undefined;
   if (proposal) turn.suggestion = proposal;
   // A citation-gap notice or truncated reply is not a position to debate.
   const skipResponses =
     speech.phase === 'first' &&
     run.companions?.mode === 'exchange' &&
-    (!output.hasAnswer() || response?.stopReason !== 'stop');
+    (outcome.status !== 'delivered' || !output.hasAnswer() || response?.stopReason !== 'stop');
   return { response, skipResponses };
 }
 

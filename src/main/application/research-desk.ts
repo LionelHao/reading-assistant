@@ -17,6 +17,7 @@ const published = z.object({
 type Row = z.infer<typeof published>;
 interface Ports {
   snapshot(): Snapshot;
+  partnerNames?(): readonly string[];
   enabled(): Promise<boolean>;
   published(): unknown[];
   visible(document: string, session: string): boolean;
@@ -88,12 +89,13 @@ export function researchDesk(ports: Ports) {
     );
     if (!projects?.length || !(await ports.enabled())) return [];
     const rows = observations(from, to);
+    const names = ports.partnerNames?.();
     const hits: Hit[] = [];
     const checks = new Map<string, Promise<boolean>>();
     for (const project of projects) {
       const question = state.questions.find((q) => q.id === project.questionId);
       if (!question) continue;
-      const ranked = rankResearch(project, question, state.reviews, rows);
+      const ranked = rankResearch(project, question, state.reviews, rows, names);
       if (!ranked.length || !(await readable(project, state.reviews))) continue;
       let displayed = 0;
       for (const candidate of ranked) {
@@ -166,11 +168,12 @@ export function researchDesk(ports: Ports) {
 
   async function daily(session: string, text: string) {
     const state = ports.snapshot();
+    const names = ports.partnerNames?.();
     const memory = { session, text, date: new Date().toISOString() };
     for (const project of state.research ?? []) {
       const question = state.questions.find((q) => q.id === project.questionId);
       if (!question) continue;
-      const ids = dailyResearch(project, question, state.reviews, memory);
+      const ids = dailyResearch(project, question, state.reviews, memory, names);
       if (ids.length && (await readable(project, state.reviews)))
         return { ids, key: project.questionId + '/' + project.revision };
     }

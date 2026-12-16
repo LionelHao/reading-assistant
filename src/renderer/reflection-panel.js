@@ -52,6 +52,21 @@ export function createReflectionPanel(api = window.readingAssistant, { getBooks,
   let waitingForModel = false;
   let generation = 0;
   let updateViewpoints;
+  let refreshPeople;
+  let rosterRevision = 0;
+  api.settings?.onCompanionsChanged?.(async () => {
+    if (!dialog.open) return;
+    const revision = ++rosterRevision;
+    try {
+      const settings = await api.settings.companions();
+      if (dialog.open && revision === rosterRevision) {
+        roster = settings;
+        refreshPeople?.();
+      }
+    } catch (error) {
+      if (dialog.open && revision === rosterRevision && !busy) report(error);
+    }
+  });
   const records = recordsUI({
     snapshot: () => state,
     page,
@@ -85,6 +100,7 @@ export function createReflectionPanel(api = window.readingAssistant, { getBooks,
 
   function page(active, title, ...children) {
     updateViewpoints = undefined;
+    refreshPeople = undefined;
     for (const key of nav.querySelectorAll('button')) {
       if (key.dataset.view === active) key.setAttribute('aria-current', 'page');
       else key.removeAttribute('aria-current');
@@ -225,11 +241,15 @@ export function createReflectionPanel(api = window.readingAssistant, { getBooks,
     end.value = to || '';
     dates.append(field('起始日期', start), field('结束日期', end));
     form.append(dates, note('日期留空时不限时段。只查找已获准、可检索的讨论。'));
-    const people = choices(
-      roster.profiles.map((p) => ({ id: p.id, label: p.name, detail: p.description })),
-      ids,
-    );
-    people.list.id = 'reflection-partners';
+    function partners(checked) {
+      const people = choices(
+        roster.profiles.map((p) => ({ id: p.id, label: p.name, detail: p.description })),
+        checked,
+      );
+      people.list.id = 'reflection-partners';
+      return people;
+    }
+    let people = partners(ids);
     const exchange = check('各自回答后，再互相回应一次', mode === 'exchange' && ids.length === 2);
     exchange.input.id = 'reflection-exchange';
     const budget = note('');
@@ -310,6 +330,13 @@ export function createReflectionPanel(api = window.readingAssistant, { getBooks,
       form,
       ...(!question && !parentId ? records.researchOverview() : []),
     );
+    // Refresh only the list so a draft, its date range and the exchange choice survive.
+    refreshPeople = () => {
+      const next = partners(people.values());
+      people.list.replaceWith(next.list);
+      people = next;
+      update();
+    };
   }
 
   function offer(input, data) {
@@ -562,6 +589,7 @@ export function createReflectionPanel(api = window.readingAssistant, { getBooks,
     generation++;
     state = origin = roster = undefined;
     updateViewpoints = undefined;
+    refreshPeople = undefined;
     busy = deciding = waitingForModel = false;
     selected = [];
     content.replaceChildren();
@@ -571,13 +599,14 @@ export function createReflectionPanel(api = window.readingAssistant, { getBooks,
     if (dialog.open) return;
     generation++;
     origin = session;
+    const revision = ++rosterRevision;
     dialog.showModal();
     return task(
       '正在读取本机记录…',
       () => Promise.all([dashboard(), api.settings.companions()]),
       ([data, settings]) => {
         state = data;
-        roster = settings;
+        if (!roster || revision === rosterRevision) roster = settings;
         selected = ids?.filter((id) => roster.profiles.some((p) => p.id === id)) || [];
         if (!selected.length) selected = [roster.preferences.defaultId];
         compose();

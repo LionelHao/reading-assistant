@@ -127,6 +127,9 @@ test('041 AC-4 与 AC-5 全卷经真实宿主离线执行，分组、失败证�
   assert.equal(r.suite.score, null);
   assert.equal(r.manual.totals.due, 746);
   assert.equal(r.suite.all.pass + r.suite.all.fail, 250);
+  assert.equal(r.suite.all.pass, 250);
+  assert.equal(r.summary.missing.length, 0);
+  assert.equal(r.summary.critical.length, 0);
   assert.equal(
     r.suite.processIndex,
     Number(r.suite.all.groups.reduce((sum, g) => sum + (g.weight * g.pass) / g.size, 0).toFixed(2)),

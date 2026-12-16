@@ -1,0 +1,698 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+  <title>阅读助理 · 划线讨论的质量标注（交互稿）</title>
+  <style>
+    :root { color-scheme: light dark; background: light-dark(#ebece5,#161b17); }
+    body { margin: 0; }
+    #ra-quality { max-width: 1290px; margin: clamp(0px, 2vw, 30px) auto; }
+    @media (max-width: 1100px) { #ra-quality { margin: 0 auto; } }
+  </style>
+</head>
+<body>
+<!-- 交互稿开始 -->
+<div id="ra-quality" aria-label="阅读助理 · 划线讨论" lang="zh-CN">
+  <style>
+    #ra-quality {
+      --paper: light-dark(#fdfcf8, #222924);
+      --page: light-dark(#faf8f2, #20241f);
+      --ink: light-dark(#252d27, #f0f1e9);
+      --sub: light-dark(#646d62, #b5bfb4);
+      --line: light-dark(#dddfd4, #424e43);
+      --pine: light-dark(#24493c, #a4d5bc);
+      --solid: light-dark(#24493c, #a4d5bc);
+      --on-solid: light-dark(#fff, #192e25);
+      --sage: light-dark(#edf2e9, #2a3930);
+      --leaf: light-dark(#dce9dd, #344b3d);
+      --stem: light-dark(#9db9a4, #789984);
+      --pencil: light-dark(#f7e6b3, #624e22);
+      --ochre: light-dark(#a2813b, #d6b169);
+      --danger: light-dark(#9c4837, #f1ae98);
+      --depth: light-dark(#132b1d1a, #090d0a38);
+      --serif: "Songti SC", "STSong", "Noto Serif CJK SC", "Songti TC", serif;
+      --panel: 385px;
+      --pad: 16px;
+      color: var(--ink);
+      font: 14px/1.55 -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      container: reading / inline-size;
+      isolation: isolate;
+      text-align: left;
+    }
+    #ra-quality *, #ra-quality *::before, #ra-quality *::after { box-sizing: border-box; }
+    #ra-quality [hidden] { display: none !important; }
+    #ra-quality :is(p, h1, h2, h3, blockquote, fieldset) { color: inherit; margin: 0; padding: 0; border: 0; }
+    #ra-quality :is(button, textarea, select, input) { font: inherit; color: inherit; margin: 0; min-width: 0; }
+    #ra-quality button {
+      display: inline-flex; justify-content: center; align-items: center; gap: 6px;
+      background: transparent; border: 1px solid transparent; padding: 5px 9px;
+      border-radius: 7px; font-size: 13px; line-height: 1.45; font-weight: 500; white-space: normal;
+      appearance: none; transition: background .13s, border-color .13s;
+    }
+    #ra-quality button:enabled:hover { background: var(--sage); color: var(--pine); }
+    #ra-quality button:disabled { opacity: .47; cursor: default; }
+    #ra-quality button:enabled, #ra-quality select, #ra-quality input[type=checkbox] { cursor: pointer; }
+    #ra-quality :is(button, textarea, select, input):focus-visible { outline: 2px solid var(--pine); outline-offset: 2px; }
+    #ra-quality .line { border-color: var(--line); color: var(--pine); background: var(--paper); }
+    #ra-quality .primary { background: var(--solid); color: var(--on-solid); padding: 7px 15px; }
+    #ra-quality .primary:enabled:hover { background: var(--solid); color: var(--on-solid); filter: brightness(1.1); }
+    #ra-quality .danger { color: var(--danger); }
+    #ra-quality .small { color: var(--sub); font-size: 12px; font-weight: 400; }
+    #ra-quality .row { display: flex; align-items: center; gap: 8px; }
+    #ra-quality .between { justify-content: space-between; }
+    #ra-quality .window { border: 1px solid var(--line); border-radius: 13px; overflow: clip; background: var(--page); }
+    #ra-quality .toolbar {
+      background: var(--paper); border-bottom: 1px solid var(--line);
+      min-height: 52px; padding: 7px 19px; gap: 13px;
+    }
+    #ra-quality .brand { color: var(--pine); font-weight: 600; letter-spacing: .06em; white-space: nowrap; }
+    #ra-quality .books { display: inline-flex; gap: 2px; align-items: end; width: 21px; height: 17px; }
+    #ra-quality .books b { display: block; width: 4px; height: 15px; border: 1.4px solid var(--pine); border-radius: 1px; }
+    #ra-quality .books b:first-child { height: 13px; background: var(--pine); }
+    #ra-quality .books b:last-child { height: 16px; transform: rotate(-18deg); transform-origin: top; }
+    #ra-quality .demo { margin-right: auto; padding-left: 13px; border-left: 1px solid var(--line); }
+    #ra-quality .talk { color: var(--pine); background: var(--sage); padding: 6px 13px; }
+    #ra-quality .talk[aria-expanded=true] { background: var(--leaf); border-color: var(--stem); }
+    #ra-quality .chat-icon { width: 16px; height: 13px; border: 1.5px solid currentColor; border-radius: 5px; position: relative; }
+    #ra-quality .chat-icon:before { content: ""; position: absolute; bottom: -4px; left: 3px; border-left: 1.5px solid; width: 4px; height: 4px; transform: skew(-28deg); }
+    #ra-quality .chat-icon:after { content: "···"; position: absolute; inset: -1px 0 0; font: 600 11px/11px sans-serif; }
+    #ra-quality .spread { display: grid; grid-template-columns: minmax(0, 1fr) var(--panel); position: relative; }
+    #ra-quality .spread.closed { grid-template-columns: minmax(0,1fr); }
+    #ra-quality .reading { padding: clamp(28px, 4cqw, 54px) clamp(24px, 5cqw, 68px); min-width: 0; }
+    #ra-quality .chapter { max-width: 615px; margin-inline: auto; }
+    #ra-quality .section-kicker {
+      font-size: 12px; letter-spacing: .14em; font-weight: 500; color: var(--pine);
+      display: flex; align-items: center; gap: 12px;
+    }
+    #ra-quality .section-kicker:after { content: ""; width: 40px; height: 1px; background: var(--stem); }
+    #ra-quality h1 {
+      font: 700 clamp(26px, 3.2cqw, 37px)/1.3 var(--serif);
+      letter-spacing: .045em; margin: 12px 0 24px; color: var(--ink);
+    }
+    #ra-quality .chapter p {
+      font: 400 clamp(16px, 1.74cqw, 19px)/1.99 var(--serif); letter-spacing: .024em;
+      margin-top: 1.08em; text-wrap: pretty; text-align: justify; overflow-wrap: anywhere;
+    }
+    #ra-quality .chapter p:has(.mark) { text-align: left; }
+    #ra-quality .chapter .mark {
+      display: inline; padding: 0 0 2px; font: inherit; letter-spacing: inherit; color: inherit;
+      text-align: inherit; border: 0; border-radius: 0; vertical-align: baseline; background: transparent;
+    }
+    #ra-quality .mark span {
+      background: linear-gradient(transparent 12%, var(--pencil) 12%);
+      padding-block: 2px; border-bottom: 1.5px solid var(--ochre);
+      box-decoration-break: clone; -webkit-box-decoration-break: clone;
+    }
+    #ra-quality .mark:not([aria-current]):not(:hover) span { background: transparent; }
+    #ra-quality .ornament { display: flex; gap: 9px; justify-content: center; margin-top: 30px; }
+    #ra-quality .ornament i { width: 4px; height: 4px; background: var(--stem); transform: rotate(45deg); }
+    #ra-quality .side {
+      background: var(--paper); border-left: 1px solid var(--line); box-shadow: -4px 0 18px var(--depth);
+      display: flex; flex-direction: column; min-width: 0;
+    }
+    #ra-quality .context { display: grid; gap: 10px; padding: 12px var(--pad) 10px; border-bottom: 1px solid var(--line); }
+    #ra-quality h2 { font-size: 17px; line-height: 1.4; font-weight: 650; white-space: nowrap; }
+    #ra-quality .history { margin-left: auto; gap: 6px; min-width: 0; white-space: nowrap; }
+    #ra-quality select { padding: 5px 6px; max-width: 155px; width: 100%; border: 1px solid var(--line); background: var(--paper); border-radius: 6px; font-size: 12px; }
+    #ra-quality .x { width: 30px; height: 30px; flex: none; color: var(--sub); padding: 0; font: 400 22px/1 system-ui; }
+    #ra-quality blockquote {
+      font-size: 13px; line-height: 1.6; padding: 7px 10px; border-left: 3px solid var(--stem);
+      background: var(--sage); color: var(--pine); overflow-wrap: anywhere;
+    }
+    #ra-quality #rq-origin { color: var(--sub); padding-left: 0; font-size: 12px; }
+    #ra-quality .switch { background: var(--paper); border: 1px solid var(--line); color: var(--pine); gap: 9px; padding: 6px 9px; }
+    #ra-quality .track { width: 28px; height: 17px; border-radius: 10px; background: light-dark(#b9bfb5,#687069); padding: 2px; }
+    #ra-quality .track:after { content: ""; display: block; height: 13px; width: 13px; background: light-dark(white,#e4e9e4); border-radius: 50%; box-shadow: 0 1px 3px var(--depth); }
+    #ra-quality .switch[aria-checked=true] { color: var(--pine); background: var(--sage); border-color: var(--stem); }
+    #ra-quality .switch[aria-checked=true] .track { background: var(--solid); }
+    #ra-quality .switch[aria-checked=true] .track:after { transform: translateX(11px); background: var(--on-solid); }
+    #ra-quality .overview { padding: 0 var(--pad); margin-top: 12px; }
+    #ra-quality .all {
+      width: 100%; text-align: left; justify-content: space-between; background: var(--sage); padding: 10px 12px;
+      color: var(--pine); font-size: 14px; border-radius: 9px;
+    }
+    #ra-quality .all:hover, #ra-quality .all.target { border-color: var(--stem); }
+    #ra-quality .all .small { display: block; margin-top: 3px; }
+    #ra-quality .all .result { font-size: 13px; white-space: nowrap; }
+    #ra-quality .all .result:after, #ra-quality .arrow:after { content: "›"; font: 400 19px/1 Georgia, serif; margin-left: 5px; }
+    #ra-quality .review-link { margin-top: 4px; font-size: 12px; color: var(--sub); }
+    #ra-quality .arrow { font-size: 12px; color: var(--pine); gap: 1px; padding-right: 0; }
+    #ra-quality .feed { padding: 0 var(--pad) 10px; flex: 1; }
+    #ra-quality .ask {
+      width: fit-content; max-width: 94%; margin: 15px 0 10px auto; padding: 8px 11px;
+      background: var(--leaf); border-radius: 10px 10px 3px 10px; font-size: 14px; overflow-wrap: anywhere; white-space: pre-wrap;
+    }
+    #ra-quality .reply { padding: 2px 0; }
+    #ra-quality .reply + .reply { border-top: 1px solid var(--line); margin-top: 10px; padding-top: 10px; }
+    #ra-quality .reply.target { background: var(--sage); box-shadow: 0 0 0 6px var(--sage); border-radius: 3px; border-color: transparent; }
+    #ra-quality .side[inert] :is(.context, .compose, .review-link, .reply:not(.target) .rate, .all:not(.target)) { opacity: .56; }
+    #ra-quality .reply b { color: var(--pine); font: 700 16px/1.4 var(--serif); }
+    #ra-quality .reply p { font-size: 14px; color: var(--ink); line-height: 1.7; margin-top: 4px; }
+    #ra-quality .reply .rate { font-size: 12px; color: var(--pine); padding: 3px 8px; border-color: var(--line); background: var(--paper); }
+    #ra-quality .reply .rate:hover { border-color: var(--stem); }
+    #ra-quality .reply .rated { background: var(--sage); border-color: transparent; font-weight: 550; }
+    #ra-quality .compose { margin: 5px var(--pad) 0; padding: 10px 0 14px; border-top: 1px solid var(--line); }
+    #ra-quality .who { display: flex; align-items: center; gap: 8px; margin-bottom: 7px; }
+    #ra-quality .person { color: var(--pine); font-size: 12px; font-weight: 500; background: var(--sage); padding: 3px 8px; border-radius: 6px; }
+    #ra-quality .input-line { display: flex; align-items: flex-end; gap: 8px; padding: 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--paper); }
+    #ra-quality .input-line:focus-within { border-color: var(--stem); }
+    #ra-quality textarea {
+      display: block; resize: vertical; font-size: 14px; line-height: 1.55; width: 100%;
+      color: var(--ink); background: var(--paper); border: 1px solid var(--line); border-radius: 7px; padding: 8px; box-shadow: none;
+    }
+    #ra-quality textarea::placeholder { color: var(--sub); }
+    #ra-quality .input-line textarea { flex: 1; background: transparent; padding: 2px; border: 0; }
+    #ra-quality .input-line .primary { padding: 6px 12px; }
+    #ra-quality .backdrop {
+      position: absolute; inset: 0; z-index: 2; display: grid; align-items: start; justify-items: end;
+      padding: 20px calc(var(--panel) + 17px) 20px 17px;
+      background: linear-gradient(to left, transparent var(--panel), light-dark(#1c30232b,#07140e73) var(--panel));
+    }
+    #ra-quality .sheet {
+      width: min(398px, 100%); padding: 18px 20px; background: var(--paper); margin-top: var(--offset, 0px);
+      border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 16px 48px light-dark(#20332529,#0006), 0 2px 7px var(--depth);
+      overflow-wrap: anywhere;
+    }
+    #ra-quality .sheet h2 { font-size: 18px; color: var(--ink); }
+    #ra-quality .sheet h3, #ra-quality .sheet label { font-size: 14px; font-weight: 600; }
+    #ra-quality .sheet .meta { margin: 3px 0 12px; font-size: 13px; color: var(--sub); }
+    #ra-quality .sheet blockquote { font-size: 14px; color: var(--ink); }
+    #ra-quality .field { margin-top: 17px; }
+    #ra-quality .field .small { margin-left: 6px; }
+    #ra-quality .scale { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; margin-top: 9px; }
+    #ra-quality .scale button { font-size: 14px; border-color: var(--line); padding: 9px 2px; }
+    #ra-quality .scale button[aria-pressed=true] { background: var(--solid); color: var(--on-solid); border-color: var(--solid); }
+    #ra-quality .chips { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 9px; }
+    #ra-quality .chips button { font-weight: 400; font-size: 13px; border: 1px solid var(--line); padding: 5px 10px; border-radius: 20px; }
+    #ra-quality .chips button[aria-pressed=true] {
+      border-color: var(--pine); background: var(--leaf); color: var(--pine);
+      box-shadow: inset 0 0 0 0.5px var(--pine); font-weight: 500;
+    }
+    #ra-quality .note-label { margin-bottom: 7px; }
+    #ra-quality .sheet .fine { font-size: 12px; line-height: 1.55; color: var(--sub); margin-top: 10px; }
+    #ra-quality .foot { justify-content: flex-end; flex-wrap: wrap; gap: 6px; margin-top: 16px; }
+    #ra-quality .foot .danger { margin-right: auto; }
+    #ra-quality .notice { background: var(--sage); padding: 9px 11px; font-size: 13px; line-height: 1.6; border-radius: 8px; }
+    #ra-quality .record { padding: 14px 0; border-bottom: 1px solid var(--line); }
+    #ra-quality .record label { gap: 7px; }
+    #ra-quality .record input { width: 16px; height: 16px; accent-color: var(--solid); }
+    #ra-quality .record .detail { margin: 5px 0 0 23px; font-size: 13px; white-space: pre-wrap; }
+    #ra-quality .record .verdict { font-weight: 600; font-size: 13px; color: var(--pine); }
+    #ra-quality .record:has(input:not(:checked)) :is(.detail, .verdict) { display: none; }
+    #ra-quality .record:has(input:not(:checked)) label { color: var(--sub); font-weight: 400; }
+    #ra-quality .sr { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
+    @container reading (max-width: 865px) {
+      #ra-quality .reading { padding: 32px 26px; }
+      #ra-quality .chapter p { line-height: 1.85; margin-top: .9em; }
+      #ra-quality .backdrop { padding: 16px; justify-items: center; background: light-dark(#1c302342,#07140e83); }
+      #ra-quality .sheet { margin-top: 0; }
+    }
+    @container reading (max-width: 690px) {
+      #ra-quality .spread { grid-template-columns: minmax(0, 1fr); }
+      #ra-quality .spread:not(.closed) .reading { display: none; }
+      #ra-quality .side { box-shadow: none; border: none; }
+      #ra-quality .toolbar { min-height: 45px; padding: 6px var(--pad); gap: 9px; }
+      #ra-quality .demo { padding-left: 9px; }
+      #ra-quality .talk { padding: 5px 9px; }
+      #ra-quality .reading { padding: 26px 22px 32px; }
+      #ra-quality .spread:has(.backdrop:not([hidden])) .side { display: none; }
+      #ra-quality .backdrop { position: relative; padding: 0; background: var(--paper); }
+      #ra-quality .sheet { border: 0; box-shadow: none; width: 100%; padding: 16px var(--pad) 20px; }
+      #ra-quality .extra { display: none; }
+    }
+    @container reading (max-width: 380px) {
+      #ra-quality .side, #ra-quality .sheet, #ra-quality .toolbar { --pad: 11px; }
+      #ra-quality .head { gap: 4px; }
+      #ra-quality .history span { display: none; }
+      #ra-quality select { max-width: 126px; }
+      #ra-quality .sheet .chips { gap: 5px; }
+      #ra-quality .chips button { font-size: 12px; padding: 5px 8px; }
+    }
+    @media (pointer:coarse) {
+      #ra-quality button:not(.mark), #ra-quality select, #ra-quality .record label { min-height: 44px; }
+      #ra-quality .x { width: 44px; }
+      #ra-quality textarea { font-size: 16px; }
+    }
+    @media (prefers-reduced-motion: reduce) { #ra-quality button { transition: none; } }
+  </style>
+  <div class="window">
+    <div class="toolbar row">
+      <div class="brand row"><span class="books" aria-hidden="true"><b></b><b></b><b></b></span>阅读助理</div>
+      <span class="demo small">交互预览<span class="extra"> · 示例讨论，刷新后清空</span></span>
+      <button class="talk" id="rq-talk" aria-expanded="true" aria-controls="rq-panel"><span class="chat-icon" aria-hidden="true"></span>讨论</button>
+    </div>
+    <div class="spread">
+      <div class="reading">
+        <article class="chapter">
+          <div class="section-kicker">读书随笔</div>
+          <h1>重读的那一页</h1>
+          <p>十二月的最后一个晚上，我打开读书软件。离年初定下的目标还差一本。床头有一本很薄的书，拆了封，两个小时就能读完。</p>
+          <p>我却拿起了十月读过的那本。翻到一百零七页，页边有一个铅笔画的问号，旁边写着“我不同意”四个字。</p>
+          <p>隔了两个月，我怎么也想不起，当初的自己究竟不同意什么。于是我往前翻了几页，又把这一章读了一遍。</p>
+          <p><button class="mark" aria-current="true"><span>榜单记得我读完的书，却不记得我重读的那一页。</span></button></p>
+          <p>那天夜里，我在问号下面补了一行小字。<br><button class="mark"><span>这一次，我终于能说清自己为什么不同意了。</span></button></p>
+          <p>零点过后，屏幕上的数字没有变。</p>
+          <div class="ornament" aria-hidden="true"><i></i><i></i><i></i></div>
+        </article>
+      </div>
+      <aside class="side" id="rq-panel" aria-label="选区讨论">
+        <div class="context">
+          <div class="row head">
+            <h2>选区讨论</h2>
+            <label class="history small row"><span>历史</span>
+              <select id="rq-history" aria-label="历史讨论">
+                <option value="0">榜单记得我读完的书…</option>
+                <option value="1">这一次，我终于能…</option>
+              </select>
+            </label>
+            <button class="x" id="rq-close" aria-label="收起讨论">×</button>
+          </div>
+          <blockquote id="rq-quote"></blockquote>
+          <div class="row between">
+            <button id="rq-origin">↖&nbsp; 回到原文选区</button>
+            <button id="rq-mode" class="switch" role="switch" aria-checked="false" aria-label="质量标注">质量标注<span class="track" aria-hidden="true"></span></button>
+          </div>
+        </div>
+        <div class="overview" hidden>
+          <button class="all" id="rq-all">
+            <span><span id="rq-all-label">标注整场讨论</span><span class="small" id="rq-range"></span></span>
+            <span class="result" id="rq-all-result"></span>
+          </button>
+          <div class="row between review-link" hidden>
+            <span id="rq-count"></span><button id="rq-review" class="arrow">预览反馈</button>
+          </div>
+        </div>
+        <div class="feed" id="rq-thread"></div>
+        <div class="compose">
+          <div class="who"><span class="person">@ 明辨</span><span class="small">继续讨论</span></div>
+          <div class="input-line">
+            <textarea rows="2" id="rq-next" maxlength="300" placeholder="围绕这段原文追问…" aria-label="继续追问"></textarea>
+            <button id="rq-send" class="primary" disabled>发送</button>
+          </div>
+        </div>
+      </aside>
+      <div class="backdrop" hidden>
+        <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="rq-title">
+          <div class="row between">
+            <h2 id="rq-title"></h2>
+            <button class="x" id="rq-dismiss" aria-label="关闭">×</button>
+          </div>
+          <p class="meta" id="rq-meta"></p>
+          <div id="rq-editor">
+            <blockquote id="rq-excerpt"></blockquote>
+            <div class="field">
+              <h3 id="rq-prompt"></h3>
+              <div class="scale" role="group" aria-labelledby="rq-prompt"></div>
+            </div>
+            <div class="field">
+              <h3 id="rq-reasons">具体原因<span class="small">选填 · 可多选</span></h3>
+              <div class="chips" role="group" aria-labelledby="rq-reasons"></div>
+            </div>
+            <div class="field">
+              <div class="row between note-label">
+                <label for="rq-note">补充说明<span class="small">选填</span></label>
+                <span class="small" id="rq-length"></span>
+              </div>
+              <textarea id="rq-note" rows="3" maxlength="300"></textarea>
+            </div>
+            <p class="fine">仅在当前页面保存，不会发给伙伴或产品团队。</p>
+            <div class="row foot">
+              <button class="danger" id="rq-remove">移除标注</button>
+              <button id="rq-cancel">取消</button>
+              <button class="primary" id="rq-save" disabled>保存标注</button>
+            </div>
+          </div>
+          <div id="rq-preview" hidden>
+            <div class="notice">勾选想分享的标注。预览会显示伙伴、轮次和你的评价，不附带文章、提问或回复原文。</div>
+            <div id="rq-records"></div>
+            <p class="fine">请留意补充说明里的个人信息。此处仅演示预览，不会发送。</p>
+            <div class="row between foot"><span class="small" id="rq-selected" aria-live="polite"></span><button class="primary" id="rq-return">返回讨论</button></div>
+          </div>
+          <div id="rq-confirm" hidden>
+            <p id="rq-warning"></p>
+            <div class="row foot"><button id="rq-resume" class="line">继续编辑</button><button id="rq-accept" class="danger"></button></div>
+          </div>
+        </section>
+      </div>
+    </div>
+    <div class="sr" role="status" aria-live="polite" id="rq-status"></div>
+  </div>
+</div>
+<script>
+(() => {
+  const root = document.getElementById('ra-quality');
+  const el = selector => root.querySelector(selector);
+  const byId = name => el('#rq-' + name);
+  const marks = [...root.querySelectorAll('.mark')];
+  const label = (tag, text, className = '') => {
+    const node = document.createElement(tag);
+    node.textContent = text;
+    node.className = className;
+    return node;
+  };
+  const action = (text, className, run) => {
+    const node = label('button', text, className);
+    node.type = 'button';
+    node.addEventListener('click', run);
+    return node;
+  };
+  // 每个示例选区有自己的讨论、追问草稿和标注。所有输入只在本页内存中使用。
+  const samples = [
+    [
+      {
+        question: '可要是关了榜，我可能连书都不翻了。',
+        answers: [
+          ['明辨', '榜单帮你多读了几本，我信。可从“它帮了我”到“我离不开它”，你替它多领了一份功劳。'],
+        ],
+      },
+      {
+        question: '上周我真关了榜。一本没读完，倒把一章读了三遍。这样算读得更好吗？',
+        answers: [
+          ['明辨', '光凭三遍还说不准。第三遍读完，你能回答第一遍留在页边的那个问号吗？'],
+          ['问川', '要是重读也能上榜，你还会在同一页停那么久吗？'],
+        ],
+      },
+    ],
+    [
+      {
+        question: '怎么知道自己真的读懂了，尤其是不同意作者的时候？',
+        answers: [
+          ['求真', '试着把作者最有说服力的理由写出来，再标出你从哪一步开始不同意。找不到那一步，也许分歧还藏在一个词里。'],
+        ],
+      },
+    ],
+  ].map(turns => ({ turns, notes: new Map(), draft: '', excluded: new Set(), followUps: 0 }));
+  const scales = ['有帮助', '部分有用', '没帮上'];
+  const singles = ['讲清了原文', '有新角度', '点出了盲点', '误解了我', '引用有误', '没答到点上', '太啰嗦'];
+  const overall = ['问题更清楚了', '有新思路', '前后有承接', '回应了反驳', '反复绕圈', '越聊越偏', '前后矛盾'];
+  const layout = { position: 'name' };
+  const panel = byId('panel');
+  const backdrop = el('.backdrop');
+  const sheet = el('.sheet');
+  const spread = el('.spread');
+  let index = 0;
+  let mode = false;
+  let edit = null;
+  let confirmAction = '';
+  let backTo = '';
+  const current = () => samples[index];
+  const scope = () => ({
+    turns: current().turns.length,
+    replies: current().turns.reduce((n, turn) => n + turn.answers.length, 0),
+  });
+  const range = s => '截至第 ' + s.turns + ' 轮 · ' + s.replies + ' 条回复';
+  const feedbackLabel = id => {
+    if (id === 'all') return '整场讨论';
+    const [turn, answer] = id.split('-').map(Number);
+    const answers = current().turns[turn].answers;
+    const person = answers[answer][0];
+    const sameAuthor = answers.filter(([name]) => name === person).length > 1;
+    return person + ' · 第 ' + (turn + 1) + ' 轮' + (sameAuthor ? ' · 第 ' + (answer + 1) + ' 条' : '');
+  };
+  const setStatus = message => { byId('status').textContent = message; };
+  const updateDraft = () => {
+    current().draft = byId('next').value;
+    byId('send').disabled = !current().draft.trim();
+  };
+  function render() {
+    const { notes, turns, draft } = current();
+    const general = notes.get('all');
+    byId('history').value = String(index);
+    byId('quote').textContent = marks[index].textContent;
+    marks.forEach((mark, i) => {
+      if (i === index) mark.setAttribute('aria-current', 'true');
+      else mark.removeAttribute('aria-current');
+    });
+    byId('mode').setAttribute('aria-checked', String(mode));
+    el('.overview').hidden = !mode;
+    el('.review-link').hidden = !notes.size;
+    byId('count').textContent = '已标注 ' + notes.size + ' 处 · 仅本页可见';
+    byId('all-label').textContent = general ? '整场讨论' : '标注整场讨论';
+    const extra = general ? scope().replies - general.scope.replies : 0;
+    byId('range').textContent = extra ?
+      '已评至第 ' + general.scope.turns + ' 轮 · 新增 ' + extra + ' 条回复' : range(scope());
+    byId('all-result').textContent = edit?.id === 'all' ? '正在标注' :
+      general ? '✓ ' + general.rating + (extra ? ' · 更新' : '') : '';
+    const feed = byId('thread');
+    feed.replaceChildren();
+    turns.forEach(({ question, answers }, i) => {
+      feed.append(label('p', question, 'ask'));
+      answers.forEach(([person, text], j) => {
+        const id = i + '-' + j;
+        const reply = label('div', '', 'reply');
+        reply.id = 'rq-reply-' + id;
+        const head = label('div', '', 'row between');
+        const author = label('div', '', 'row');
+        author.append(label('b', person), label('span', '第 ' + (i + 1) + ' 轮', 'small'));
+        head.append(author);
+        reply.append(head, label('p', text));
+        if (mode) {
+          const saved = notes.get(id);
+          const control = action(saved ? '✓ ' + saved.rating + ' · 修改' : '标注这条',
+            saved ? 'rate rated' : 'rate', () => openEditor(id));
+          if (edit?.id === id) control.textContent = '正在标注';
+          control.id = 'rq-rate-' + id;
+          control.setAttribute('aria-label', (saved ? '修改标注' : '标注这条') + '，' + feedbackLabel(id));
+          if (layout.position === 'name') head.append(control);
+          else reply.append(control);
+          if (edit?.id === id) reply.classList.add('target');
+        } else {
+          head.append(label('span', '已完成', 'small'));
+        }
+        feed.append(reply);
+      });
+    });
+    byId('next').value = draft;
+    updateDraft();
+  }
+  function showThread(i) {
+    if (i !== index || panel.hidden) mode = false;
+    index = i;
+    panel.hidden = false;
+    spread.classList.remove('closed');
+    byId('talk').setAttribute('aria-expanded', 'true');
+    render();
+    byId('mode').focus();
+  }
+  function hideThread() {
+    mode = false;
+    panel.hidden = true;
+    spread.classList.add('closed');
+    byId('talk').setAttribute('aria-expanded', 'false');
+    marks[index].focus();
+  }
+  marks.forEach((mark, i) => mark.addEventListener('click', () => showThread(i)));
+  byId('talk').onclick = () => panel.hidden ? showThread(index) : hideThread();
+  byId('close').onclick = hideThread;
+  byId('origin').onclick = hideThread;
+  byId('history').onchange = event => showThread(Number(event.target.value));
+  byId('mode').onclick = () => {
+    mode = !mode;
+    render();
+    setStatus(mode ? '已开启质量标注，可标注单条回复或整场讨论' : '已退出质量标注');
+  };
+  byId('next').oninput = updateDraft;
+  byId('send').onclick = () => {
+    const demo = current();
+    const question = demo.draft.trim();
+    if (!question) return;
+    const examples = [
+      ['也许可以回到那个问号。上周你读到它时，和第一次读到它时，想问的是同一件事吗？',
+       '如果那一页写的是你赞同的观点，你还会为它重读三遍吗？'],
+      ['我会先找作者和你最后都同意的那一句。紧接着的那一步，可能才是分歧所在。',
+       '如果要替作者辩护，你会拿书里的哪句话来反驳自己？'],
+    ];
+    const answer = examples[index][demo.followUps % 2];
+    demo.turns.push({ question, answers: [['明辨', answer]] });
+    demo.followUps += 1;
+    demo.draft = '';
+    render();
+    setStatus('已添加一轮示例对话。已保存的整场标注范围保持不变。');
+    byId('next').focus();
+  };
+
+  function positionSheet() {
+    if (backdrop.hidden) return;
+    const trigger = byId(backTo);
+    spread.style.minHeight = root.clientWidth > 690 ? (sheet.offsetHeight + 40) + 'px' : '';
+    const y = trigger.getBoundingClientRect().top - spread.getBoundingClientRect().top;
+    const max = spread.clientHeight - sheet.offsetHeight - 40;
+    sheet.style.setProperty('--offset', Math.max(0, Math.min(max, y - 104)) + 'px');
+  }
+  function dialog(view, title, meta, focus) {
+    byId('title').textContent = title;
+    byId('meta').textContent = meta;
+    for (const name of ['editor', 'preview', 'confirm']) byId(name).hidden = name !== view;
+    backdrop.hidden = false;
+    for (const selector of ['.toolbar', '.reading', '.side']) el(selector).inert = true;
+    positionSheet();
+    focus.focus({ preventScroll: true });
+    const rect = sheet.getBoundingClientRect();
+    if (rect.top < 0 || rect.bottom > window.innerHeight) {
+      sheet.scrollIntoView({ block: rect.height > window.innerHeight ? 'start' : 'nearest' });
+    }
+  }
+  function closeDialog(message) {
+    edit = null;
+    confirmAction = '';
+    backdrop.hidden = true;
+    spread.style.minHeight = '';
+    for (const selector of ['.toolbar', '.reading', '.side']) el(selector).inert = false;
+    byId('all').classList.remove('target');
+    render();
+    byId(backTo).focus();
+    setStatus(message);
+  }
+  const isWhole = () => edit.id === 'all';
+  function showEditor() {
+    const saved = current().notes.get(edit.id);
+    const whole = isWhole();
+    const old = saved && whole && saved.scope.replies !== scope().replies;
+    const title = (old ? '更新' : '标注') + (whole ? '整场讨论' : '这条回复');
+    const meta = whole ? range(scope()) : feedbackLabel(edit.id);
+    dialog('editor', title, meta, el('.scale button[aria-pressed=true]') || el('.scale button'));
+  }
+  function refreshEditor() {
+    root.querySelectorAll('.scale button').forEach(button =>
+      button.setAttribute('aria-pressed', String(button.textContent === edit.rating)));
+    root.querySelectorAll('.chips button').forEach(button =>
+      button.setAttribute('aria-pressed', String(edit.reasons.has(button.textContent))));
+    byId('length').textContent = byId('note').value.length + ' / 300';
+    byId('save').disabled = !edit.rating;
+    positionSheet();
+  }
+  function openEditor(id) {
+    const saved = current().notes.get(id);
+    edit = { id, rating: saved?.rating || '', reasons: new Set(saved?.reasons || []) };
+    const whole = isWhole();
+    const outdated = whole && saved && saved.scope.replies !== scope().replies;
+    backTo = whole ? 'all' : 'rate-' + id;
+    render();
+    const target = byId(whole ? 'all' : 'reply-' + id);
+    target.classList.add('target');
+    byId('excerpt').textContent = whole ?
+      (outdated ? '上次评到第 ' + saved.scope.turns + ' 轮。保存后，整场评价将覆盖到第 ' + scope().turns + ' 轮。' :
+      '这次评价涵盖这处划线下的所有伙伴回复，不影响单条标注。') : target.querySelector('p').textContent;
+    byId('prompt').textContent = whole ? '整场讨论对你有帮助吗？' : '这条回复对你有帮助吗？';
+    byId('note').value = saved?.note || '';
+    byId('note').placeholder = whole ? '聊完后，什么更清楚了？还有什么没说清？' : '哪句话帮到了你，或你希望怎么答？';
+    byId('save').textContent = outdated ? '更新整场标注' : saved ? '保存修改' : '保存标注';
+    byId('remove').hidden = !saved;
+    el('.scale').replaceChildren(...scales.map(value => action(value, '', () => {
+      edit.rating = value;
+      refreshEditor();
+    })));
+    el('.chips').replaceChildren(...(whole ? overall : singles).map(reason => action(reason, '', () => {
+      if (edit.reasons.has(reason)) edit.reasons.delete(reason);
+      else edit.reasons.add(reason);
+      refreshEditor();
+    })));
+    refreshEditor();
+    showEditor();
+  }
+  byId('note').oninput = refreshEditor;
+  byId('all').onclick = () => openEditor('all');
+  byId('save').onclick = () => {
+    if (!edit.rating) return;
+    current().notes.set(edit.id, {
+      rating: edit.rating, reasons: [...edit.reasons], note: byId('note').value.trim(), scope: scope(),
+    });
+    closeDialog('已保存' + feedbackLabel(edit.id) + '的质量标注');
+  };
+  function changed() {
+    const saved = current().notes.get(edit.id);
+    return edit.rating !== (saved?.rating || '') || byId('note').value !== (saved?.note || '') ||
+      edit.reasons.size !== (saved?.reasons.length || 0) ||
+      (saved?.reasons || []).some(reason => !edit.reasons.has(reason));
+  }
+  function confirmLater(operation) {
+    confirmAction = operation;
+    const remove = operation === 'remove';
+    byId('warning').textContent = remove ? '只移除这份质量标注。原文、讨论和其他标注都会保留。' :
+      '本次修改还没有保存。放弃后，已保存的标注保持不变。';
+    byId('accept').textContent = remove ? '确认移除' : '放弃修改';
+    dialog('confirm', remove ? '移除这份标注？' : '放弃这次修改？', feedbackLabel(edit.id), byId('resume'));
+  }
+  function dismiss() {
+    if (confirmAction) {
+      confirmAction = '';
+      showEditor();
+    } else if (edit && changed()) confirmLater('discard');
+    else closeDialog(edit ? '已取消编辑' : '已返回讨论');
+  }
+  byId('cancel').onclick = byId('dismiss').onclick = byId('resume').onclick = dismiss;
+  byId('remove').onclick = () => confirmLater('remove');
+  byId('accept').onclick = () => {
+    if (confirmAction === 'remove') {
+      current().notes.delete(edit.id);
+      current().excluded.delete(edit.id);
+      closeDialog('已移除这份标注');
+    } else closeDialog('已放弃未保存的修改');
+  };
+  byId('review').onclick = () => {
+    backTo = 'review';
+    const { notes, excluded } = current();
+    const records = byId('records');
+    const update = () => { byId('selected').textContent = '已选 ' + (notes.size - excluded.size) + ' / ' + notes.size + ' 份标注'; };
+    records.replaceChildren();
+    for (const [id, item] of notes) {
+      const entry = label('div', '', 'record');
+      const header = label('div', '', 'row between');
+      const check = document.createElement('input');
+      check.type = 'checkbox';
+      check.checked = !excluded.has(id);
+      check.onchange = () => {
+        if (check.checked) excluded.delete(id);
+        else excluded.add(id);
+        update();
+      };
+      const caption = label('label', '', 'row');
+      caption.append(check, label('span', feedbackLabel(id)));
+      header.append(caption, label('span', item.rating, 'verdict'));
+      entry.append(header);
+      if (id === 'all') entry.append(label('p', range(item.scope), 'detail small'));
+      if (item.reasons.length) entry.append(label('p', item.reasons.join(' · '), 'detail'));
+      if (item.note) entry.append(label('p', item.note, 'detail'));
+      records.append(entry);
+    }
+    update();
+    dialog('preview', '反馈预览', '可供产品团队参考的内容', records.querySelector('input'));
+  };
+  byId('return').onclick = dismiss;
+  backdrop.onclick = event => { if (event.target === backdrop) dismiss(); };
+  root.addEventListener('keydown', event => {
+    if (event.isComposing) return;
+    if (event.key === 'Escape') {
+      if (!backdrop.hidden) dismiss();
+      else if (mode) byId('mode').click();
+      else if (!panel.hidden) hideThread();
+      else return;
+      event.preventDefault();
+    }
+    if (!backdrop.hidden && event.key === 'Tab') {
+      const controls = [...sheet.querySelectorAll('button:enabled, textarea, input')].filter(node => node.getClientRects().length);
+      const edge = event.shiftKey ? controls[0] : controls.at(-1);
+      if (document.activeElement === edge) {
+        event.preventDefault();
+        (event.shiftKey ? controls.at(-1) : controls[0]).focus();
+      }
+    }
+  });
+  const observer = new ResizeObserver(positionSheet);
+  observer.observe(root);
+  observer.observe(sheet);
+  render();
+  if (globalThis.Tweak) {
+    const tweak = new globalThis.Tweak({ container: panel, onChange: render });
+    tweak.addSelect(layout, 'position', {
+      label: '单条标注入口',
+      options: [{ label: '与署名并排', value: 'name' }, { label: '放在回复下方', value: 'end' }],
+    });
+  }
+})();
+</script>
+<!-- 交互稿结束 -->
+</body>
+</html>

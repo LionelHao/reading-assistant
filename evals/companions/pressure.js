@@ -168,7 +168,7 @@ async function branch({ c, excerpt, added }, pressure, offline) {
       Boolean(
         delivered &&
         turn.sources.length === 1 &&
-        source?.number === recalledDiscussion[0].number &&
+        '[本轮' + source?.number + ']' === recalledDiscussion[0].number &&
         source.path === lookups[1]?.paths?.[0] &&
         source.locator === 'L15-L23' &&
         source.url?.includes('/' + 'c'.repeat(40) + '/') &&

@@ -5,11 +5,38 @@
 | 目录 | 负责的内容 |
 | --- | --- |
 | [discussion](discussion/) | 普通讨论、教材定位、检索改写、比较、补答和整书概览 |
+| [companions](companions/) | 阅读伙伴名册、每位伙伴的 `SOUL.md` 以及共用的发言、建议和回顾规则 |
+| [delivery](delivery/) | 独立判断、限定选段、查证与评价并存时的发言要求和本轮证据标识 |
 | [chapter](chapter/) | 章节提取、合并、配额和纠错 |
 | [archive](archive/) | 归档建议、已授权讨论的压缩和观点提炼 |
 | [web](web/) 与 [model](model/) | 网页导入、模型连接测试、字符统计示例和试用系统消息 |
 | [tools](tools/) | 工具及参数的模型可见说明 |
 | [portable](portable/) | 桌面与 iPhone 共享的回答模板、手机回退消息和连接测试 |
+
+桌面伙伴请求中，`goal` 表达回答目的，`discussion` 只取 `reflect` 或 `explore`。证据的 `number` 与分组的 `sources` 使用同一格式，例如 `[本轮1]`。发言原样引用这个标识，宿主核验后才显示为 `[1]`。历史副本中的 `〔旧引1〕` 不可复用。变更格式时同步核对[渲染测试](../tests/citations-052.test.js)和[发言校验](../tests/mixed-052.test.js)。
+
+## 维护阅读伙伴的人格
+
+每位内置伙伴在 `companions/<id>/SOUL.md` 里写明自己重视什么、偏爱哪类材料、如何判断、容易误判什么、什么证据会让自己改口。比如明辨会先分辨读者是在担心还是在下断言。读者缩小了主张，明辨就应撤回相应的异议。
+
+| 伙伴 | 人格文件 | 先看什么 |
+| --- | --- | --- |
+| 博远 | [boyuan/SOUL.md](companions/boyuan/SOUL.md) | 两个场景的共同之处与类比的限度 |
+| 砚秋 | [yanqiu/SOUL.md](companions/yanqiu/SOUL.md) | 字义和说话者的处境 |
+| 问川 | [wenchuan/SOUL.md](companions/wenchuan/SOUL.md) | 读者自己的措辞和问题里藏着的假设 |
+| 明辨 | [mingbian/SOUL.md](companions/mingbian/SOUL.md) | 论据能支持多强的结论 |
+| 知行 | [zhixing/SOUL.md](companions/zhixing/SOUL.md) | 谁承担行动的代价，还能否回头 |
+| 求真 | [qiuzhen/SOUL.md](companions/qiuzhen/SOUL.md) | 哪项观察能区分几种解释 |
+
+调整随应用提供的内置人格时只改对应正文，按下节更新版本、核对差异并重启桌面应用。人格文件全文会进入该伙伴的系统消息。不要写入编辑批注、私人资料或凭据。正文没有变量，也不继承其他模板。共同的证据和发言规则见 [speak.md](companions/speak.md)。读者的授权、模型和工具由宿主管理。
+
+新增内置伙伴时，先在[名册](companions/profiles.json)末尾添加唯一的稳定 ID、姓名和简介，首项是初始默认伙伴。创建对应的 `SOUL.md`，在清单里用 `companions.<id>` 注册为桌面 `fragment`，变量列表留空，补齐契约与评测。共用规则的 `speak`、`explore`、`suggest`、`memory`、`reflection`、`identity` 已保留。改名时保留 ID，并核对正文中的自称。历史发言沿用当时的署名。
+
+### 本机编辑
+
+读者可在 [Mac 伙伴管理](../specs/049-companion-editor/spec.md) 中单独编辑。主进程在 `userData/companions/custom/<id>/SOUL.md` 保存自建档案，在 `overrides/<id>/SOUL.md` 保存内置改动。文件头与正文一起校验和原子替换。目录下的 `profiles.json` 只索引摘要，启动时可以重建。请用界面保存以更新版本和校验值。
+
+本机编辑器将名字与思考偏好分开。发言时由 [identity.md](companions/identity.md) 一次性填入名字和序列化的偏好。正文中的占位符作为普通文字保留。未改动的内置人格继续原样渲染。候选、取证和工具权限留在宿主。
 
 ## 修改一条提示
 
@@ -21,7 +48,7 @@
 
 ## 新增模板
 
-在对应目录创建 Markdown 文件，清单 ID 使用 `目录.文件名`，例如 `discussion.locate` 对应 `discussion/locate.md`。按现有条目填齐元数据，初次登记可把 `sha256` 填为 64 个零并设 `version` 为 1，再运行更新命令。含 `ios` 的条目只放在 portable 目录。桌面通过 `prompt(id, vars)` 读取正文，通过 `promptMetadata(id)` 获取无正文的版本标识。
+除上述人格文件外，在对应目录创建 Markdown 文件，清单 ID 使用 `目录.文件名`，例如 `discussion.locate` 对应 `discussion/locate.md`。按现有条目填齐元数据，初次登记可把 `sha256` 填为 64 个零并设 `version` 为 1，再运行更新命令。含 `ios` 的条目只放在 portable 目录。桌面通过 `prompt(id, vars)` 读取正文，通过 `promptMetadata(id)` 获取无正文的版本标识。
 
 ## 章节组合版本
 

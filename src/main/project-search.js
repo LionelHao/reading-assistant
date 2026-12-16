@@ -1,5 +1,6 @@
 import { childEnvironment } from './infrastructure/child-environment.ts';
 import { preferencesSchema } from './application/companion-input.ts';
+import { hasNotes } from './domain/companion-context.ts';
 import { execFile } from 'node:child_process';
 import { mkdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
@@ -8,9 +9,38 @@ import { homedir } from 'node:os';
 import { delimiter, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
+import { z } from 'zod';
 
 const run = promisify(execFile);
 const script = fileURLToPath(new URL('./dev-brain-search.py', import.meta.url));
+
+// Python slices excerpts by Unicode characters, not JavaScript UTF-16 units.
+const excerpt = (limit) => z.string().min(1).refine((text) => Array.from(text).length <= limit);
+const snapshotHit = z.strictObject({
+  kind: z.literal('project'),
+  title: z.string(),
+  path: z.string().min(1),
+  locator: z.string().min(1),
+  url: z.string().url(),
+  text: excerpt(1000),
+});
+const snapshotResult = z.strictObject({
+  note: z.string().min(1).optional(),
+  hits: z.array(snapshotHit).max(4),
+});
+const inventoryResult = snapshotResult.extend({
+  projectCount: z.number().int().nonnegative(),
+  projectIds: z.array(z.string().regex(/^[^/\\\p{Cc}]+$/u)).optional(),
+  hits: z.array(snapshotHit.extend({
+    path: z.string().regex(/^10-Projects\/[^/]+\/(?!观点\/|讨论\/).+/u),
+    text: excerpt(850),
+  })).max(24),
+}).refine(({ hits, projectCount, projectIds }) => {
+  const preview = hits.map((hit) => hit.path.split('/')[1]);
+  const ids = projectIds ?? preview;
+  return hits.length === Math.min(projectCount, 24) && ids.length === projectCount &&
+    new Set(ids).size === ids.length && preview.every((name, i) => ids[i] === name);
+});
 
 /** 连接现有的只读 dev-brain 检索，应用使用独立索引。 */
 export function createProjectSearch(database, { queryEmbedding = true } = {}) {
@@ -19,6 +49,7 @@ export function createProjectSearch(database, { queryEmbedding = true } = {}) {
   const python = join(root, '.venv', 'bin', 'python');
   const available = () => process.env.DEVBRAIN_RAG_ENABLED !== '0' && existsSync(python);
   const shutdown = new AbortController();
+  const connected = () => !shutdown.signal.aborted && available() && existsSync(database);
   const preferencesFile = join(dirname(database), 'dev-brain-preferences.json');
   const emptyPreferences = { daily: false, inbox: false };
   const paths = [...(process.env.PATH || '').split(delimiter), '/opt/homebrew/bin', '/usr/local/bin', '/usr/bin', '/bin'].filter(Boolean);
@@ -159,19 +190,39 @@ export function createProjectSearch(database, { queryEmbedding = true } = {}) {
   }
 
   /** 查询项目或全库，证据以实际 GitHub 提交与行位置返回。 */
-  async function search(query, project, overview, signal, hint = '', sources) {
+  async function search(query, project, overview, signal, hint = '', sources, inventory = false, options) {
+    signal?.throwIfAborted();
     if (!available()) return { hits: [], note: '个人知识库尚未连接。' };
-    const scope = typeof project === 'string' && /^[\w-]{1,70}$/.test(project) ? project : '';
+    const local = options?.allowStale === true;
+    const permitted = sources === undefined ? undefined : preferencesSchema.shape.sources.parse(sources);
+    if ((local && (!permitted || !hasNotes(permitted))) || (inventory && permitted && !permitted.work))
+      return { hits: [], note: '本轮尚未获得查阅权限。' };
     if (!existsSync(database)) {
+      if (local) return { hits: [], note: '知识库还没有可用的完整本地副本。' };
       void refresh();
       return { hits: [], note: '个人知识库正在更新索引，稍后可重新查找。' };
     }
-    const args = [query.slice(0, 500), scope, String(overview === true), hint.slice(0, 500)];
-    if (sources !== undefined) args.push(JSON.stringify(preferencesSchema.shape.sources.parse(sources)));
+    const topic = query.slice(0, 500);
     try {
+      if (local) {
+        const args = [
+          topic, project ?? '', String(overview === true), JSON.stringify(permitted),
+          String(inventory === true), String(queryEmbedding === true),
+        ];
+        const result = await execute('snapshot-search', args, { timeout: 20_000, signal });
+        signal?.throwIfAborted();
+        if (!connected()) return { hits: [], note: '个人知识库已断开。' };
+        return (inventory ? inventoryResult : snapshotResult).parse(result);
+      }
+      const scope = typeof project === 'string' && /^[\w-]{1,70}$/.test(project) ? project : '';
+      if (inventory === true && !scope)
+        return inventoryResult.parse(await execute('project-inventory', [topic], { timeout: 20_000, signal }));
+      const args = [topic, scope, String(overview === true), hint.slice(0, 500)];
+      if (permitted) args.push(JSON.stringify(permitted));
       return { hits: await execute('search', args, { timeout: 20_000, signal }) };
     } catch {
       signal?.throwIfAborted();
+      if (local) return { hits: [], note: '这次无法读取仍获授权的完整本地副本，未能核对最新资料。' };
       void refresh();
       return { hits: [], note: '本轮未取得最新的知识库证据，正在检查索引。' };
     }
@@ -202,7 +253,7 @@ export function createProjectSearch(database, { queryEmbedding = true } = {}) {
   }
   const exportSnapshot = () => execute('export-projects', [], {timeout:30000, maxBuffer:64 * 1024 * 1024});
   return {
-    start, refresh, search, recall, verifyReview, snapshotVersion, exportSnapshot, vaultStatus, readPreferences, savePreferences, status: () => state,
+    start, refresh, search, connected, recall, verifyReview, snapshotVersion, exportSnapshot, vaultStatus, readPreferences, savePreferences, status: () => state,
     checkDependency, close() { clearInterval(timer); shutdown.abort(); },
   };
 }

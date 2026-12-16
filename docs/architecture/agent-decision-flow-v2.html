@@ -1,0 +1,3513 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'"
+    />
+    <title>从单次问答到伙伴讨论 · 桌面决策流程对照图</title>
+    <style>
+      :root {
+        --ink: #14283c;
+        --sub: #526478;
+        --quiet: #647588;
+        --paper: #f6f7f9;
+        --line: #d7dfe7;
+        --soft: #edf2f7;
+        --blue: #1a52bc;
+        --bluep: #edf4ff;
+        --green: #087667;
+        --greenp: #e8f6f0;
+        --amber: #a04c19;
+        --goldp: #fff0df;
+        --mono: 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
+        --serif: 'Songti SC', 'STSong', 'Noto Serif CJK SC', serif;
+        font:
+          16px/1.7 -apple-system,
+          BlinkMacSystemFont,
+          'PingFang SC',
+          'Microsoft YaHei',
+          'Noto Sans CJK SC',
+          sans-serif;
+        background: var(--paper);
+        color: var(--ink);
+        scroll-padding-top: 20px;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body,
+      h1,
+      h2,
+      h3,
+      h4,
+      p,
+      ol,
+      ul,
+      figure {
+        margin: 0;
+      }
+      button,
+      select {
+        font: inherit;
+        color: inherit;
+        cursor: pointer;
+      }
+      button {
+        background: none;
+        border: 0;
+        padding: 0;
+      }
+      a {
+        color: var(--blue);
+        text-decoration: none;
+      }
+      a:hover {
+        text-decoration: underline;
+        text-underline-offset: 4px;
+      }
+      :focus-visible {
+        outline: 3px solid #da7d2e;
+        outline-offset: 4px;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      .ic {
+        width: 1.22em;
+        height: 1.22em;
+        flex: none;
+        vertical-align: -0.22em;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.7;
+        stroke-linejoin: round;
+        stroke-linecap: round;
+      }
+      .wrap {
+        width: min(1248px, 92%);
+        margin: auto;
+      }
+      header {
+        background: #fff;
+        border-bottom: 1px solid var(--line);
+      }
+      .bar,
+      .brand,
+      .tools,
+      nav,
+      .row,
+      .labTop,
+      .selectRow,
+      .pills,
+      .foot,
+      .byline {
+        display: flex;
+        align-items: center;
+      }
+      .bar {
+        height: 70px;
+        gap: 36px;
+      }
+      .brand {
+        gap: 11px;
+        font-weight: 700;
+        white-space: nowrap;
+        letter-spacing: 0.02em;
+      }
+      .brand svg {
+        width: 34px;
+        height: 34px;
+      }
+      .brand span {
+        border-left: 1px solid var(--line);
+        padding-left: 13px;
+        font-size: 14px;
+        letter-spacing: 0.05em;
+        color: var(--sub);
+        font-weight: 500;
+      }
+      .tools {
+        gap: 22px;
+        margin-left: auto;
+      }
+      .tools a,
+      .tools button,
+      nav a {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        font-size: 14px;
+        color: var(--sub);
+        white-space: nowrap;
+      }
+      .tools button {
+        border: 1px solid #c7d2e0;
+        border-radius: 7px;
+        padding: 6px 13px;
+        background: white;
+      }
+      nav {
+        gap: 26px;
+      }
+      nav a:hover,
+      .tools :is(a, button):hover,
+      .stepper button:hover {
+        color: var(--blue);
+        border-color: #a8bae1;
+      }
+      .hero {
+        display: flex;
+        gap: 26px;
+        align-items: center;
+        justify-content: space-between;
+        padding: 38px 0 32px;
+      }
+      .byline,
+      .code,
+      .no,
+      .cap,
+      .stamp {
+        font: 600 12px/1.5 var(--mono);
+        letter-spacing: 0.065em;
+      }
+      .byline {
+        color: var(--blue);
+        gap: 10px;
+        letter-spacing: 0.08em;
+      }
+      .byline i {
+        width: 29px;
+        height: 2px;
+        background: currentColor;
+      }
+      .byline span {
+        font:
+          500 13px/1.6 -apple-system,
+          'PingFang SC',
+          sans-serif;
+        color: var(--sub);
+        letter-spacing: 0.03em;
+      }
+      h1 {
+        font: 700 clamp(32px, 3.45vw, 51px)/1.28 var(--serif);
+        letter-spacing: 0.025em;
+        margin: 11px 0 12px;
+      }
+      .lead {
+        font-size: 16px;
+        color: var(--sub);
+        max-width: 820px;
+        text-wrap: pretty;
+      }
+      .heroArt {
+        width: 252px;
+        flex: none;
+        margin: 0 10px;
+      }
+      section {
+        margin-bottom: 42px;
+      }
+      .row {
+        gap: 13px;
+        margin-bottom: 15px;
+        flex-wrap: wrap;
+      }
+      .no {
+        font-size: 14px;
+        color: var(--blue);
+        border-top: 2px solid;
+        padding-top: 1px;
+        letter-spacing: 0.02em;
+      }
+      h2 {
+        font-size: 23px;
+        letter-spacing: 0.02em;
+        font-weight: 660;
+        line-height: 1.5;
+      }
+      .hint {
+        font-size: 13px;
+        color: var(--sub);
+        margin-left: auto;
+      }
+      .hint .ic {
+        margin-right: 5px;
+      }
+      .board {
+        background: #fff;
+        border: 1px solid var(--line);
+        border-radius: 15px;
+        overflow: hidden;
+        box-shadow: 0 4px 10px #172f5404;
+      }
+      .compare {
+        padding: 22px 26px 20px;
+        display: grid;
+        grid-template-columns: 74px repeat(6, minmax(0, 1fr));
+        gap: 18px;
+        align-items: stretch;
+      }
+      .axis,
+      .pair {
+        display: grid;
+        grid-template-rows: 30px 48px 28px 66px;
+        text-align: center;
+        align-items: center;
+        position: relative;
+      }
+      .axis {
+        color: var(--quiet);
+        font-size: 13px;
+        font-weight: 600;
+      }
+      .axis b {
+        color: var(--blue);
+      }
+      .pair {
+        font-size: 15px;
+        transition: color 0.15s;
+      }
+      .pair .cap {
+        font-family: inherit;
+        font-weight: 500;
+        letter-spacing: 0.04em;
+        color: var(--sub);
+        margin-bottom: 8px;
+      }
+      .pair .cap b {
+        font: 500 11px var(--mono);
+        margin-right: 6px;
+      }
+      .prior,
+      .now {
+        border: 1px solid var(--line);
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        border-radius: 8px;
+        line-height: 1.35;
+        padding: 3px;
+        font-size: 14px;
+        background: #f7f9fb;
+        color: var(--sub);
+        position: relative;
+      }
+      .drop {
+        width: 1px;
+        height: 100%;
+        border-left: 1px dashed #b1bfcd;
+        margin: auto;
+        position: relative;
+      }
+      .drop:after {
+        content: '';
+        position: absolute;
+        width: 6px;
+        height: 6px;
+        bottom: 6px;
+        left: -4.5px;
+        border: solid #8c9cac;
+        border-width: 0 1px 1px 0;
+        transform: rotate(45deg);
+      }
+      .now {
+        font-weight: 650;
+        font-size: 15px;
+        border-color: #bfd0ef;
+        background: #f5f8ff;
+        color: #194b9e;
+        flex-direction: column;
+        gap: 5px;
+      }
+      .now .ic {
+        font-size: 17px;
+      }
+      .pair:not(:last-child) :is(.prior, .now):after {
+        content: '';
+        position: absolute;
+        left: calc(100% + 4px);
+        width: 12px;
+        height: 8px;
+        background: #aebdcb;
+        clip-path: polygon(0 42%, 59% 42%, 59% 0, 100% 50%, 59% 100%, 59% 58%, 0 58%);
+      }
+      .pair:not(:last-child) .now:after {
+        background: #6e95d9;
+      }
+      .pair[aria-pressed='true'] .now {
+        background: var(--blue);
+        border-color: var(--blue);
+        color: white;
+        box-shadow: 0 3px 6px #1a52bc1a;
+      }
+      .pair[aria-pressed='true'] .cap {
+        color: var(--blue);
+        font-weight: 650;
+      }
+      .pair:hover .now {
+        border-color: var(--blue);
+      }
+      .explain {
+        display: grid;
+        grid-template-columns: 1.1fr 1fr;
+        gap: 20px 42px;
+        padding: 22px 30px 24px;
+        background: linear-gradient(105deg, #f0f5fe, #f9fbfe);
+        border-top: 1px solid var(--line);
+        position: relative;
+      }
+      .explain header {
+        background: none;
+        border: 0;
+        grid-column: 1/-1;
+        display: flex;
+        gap: 10px;
+        align-items: center;
+      }
+      h3 {
+        font-size: 19px;
+        line-height: 1.55;
+      }
+      .tag {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        color: var(--blue);
+        font-size: 12px;
+        line-height: 21px;
+        background: #dfebff;
+        border-radius: 5px;
+        padding: 1px 9px;
+        white-space: nowrap;
+        font-weight: 600;
+      }
+      .tag.new {
+        color: var(--green);
+        background: #d9f0e8;
+      }
+      .stepper {
+        margin-left: auto;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .stamp {
+        font-weight: 500;
+        color: var(--sub);
+        margin-right: 3px;
+      }
+      .stepper button,
+      .square {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border: 1px solid #cbd6e6;
+        background: #fff;
+        border-radius: 7px;
+        width: 32px;
+        height: 32px;
+        flex: none;
+      }
+      .stepper button {
+        font-size: 14px;
+      }
+      .explain p,
+      .notes p,
+      .guide p,
+      .trace p,
+      .copy,
+      .mobile p {
+        font-size: 14px;
+        line-height: 1.8;
+        color: #43576d;
+      }
+      .explain p + p {
+        margin-top: 6px;
+      }
+      .em {
+        font-weight: 650;
+        color: var(--ink);
+        margin-right: 6px;
+      }
+      .em.blue {
+        color: var(--blue);
+      }
+      .basis {
+        border-left: 1px solid #cdd9ea;
+        padding-left: 28px;
+      }
+      .basis h4 {
+        font-size: 14px;
+        margin-bottom: 4px;
+      }
+      .refs {
+        display: flex;
+        gap: 5px 15px;
+        flex-wrap: wrap;
+        margin-top: 11px;
+        align-items: center;
+      }
+      .refs a,
+      .mono,
+      code {
+        font: 12px/1.55 var(--mono);
+        letter-spacing: 0;
+        overflow-wrap: anywhere;
+      }
+      .refs a {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        max-width: 100%;
+        border-bottom: 1px solid #c8d7f1;
+      }
+      .refs a .ic {
+        width: 14px;
+      }
+      .anchor {
+        color: var(--blue);
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        font-size: 13px;
+        font-weight: 600;
+        margin-top: 8px;
+      }
+      .labTop {
+        padding: 18px 23px;
+        gap: 19px;
+        justify-content: space-between;
+        border-bottom: 1px solid var(--line);
+        flex-wrap: wrap;
+      }
+      .selectRow {
+        gap: 10px;
+      }
+      .selectRow label,
+      .labTop button {
+        font-size: 14px;
+        font-weight: 550;
+      }
+      select {
+        appearance: none;
+        border: 1px solid #bacde4;
+        border-radius: 7px;
+        background: #fff;
+        padding: 8px 36px 8px 14px;
+        max-width: 100%;
+        font-size: 14px;
+        color: var(--blue);
+        font-weight: 550;
+      }
+      .selectWrap {
+        position: relative;
+      }
+      .selectWrap svg {
+        position: absolute;
+        right: 12px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: var(--blue);
+        pointer-events: none;
+      }
+      .pills {
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+      .pills button {
+        padding: 6px 11px;
+        border-radius: 7px;
+        border: 1px solid transparent;
+        font-weight: 500;
+        color: var(--sub);
+        font-size: 13px;
+      }
+      .pills button:hover {
+        background: var(--soft);
+      }
+      .pills button[aria-pressed='true'] {
+        color: var(--blue);
+        border-color: #b9cef3;
+        background: var(--bluep);
+      }
+      .lab {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 354px;
+        align-items: stretch;
+      }
+      .map {
+        padding: 14px;
+        background:
+          radial-gradient(#d7e2ef 0.65px, transparent 0.8px) 0 0/15px 15px,
+          #fafcff;
+      }
+      .map > svg {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+      .inspector {
+        padding: 24px 23px;
+        border-left: 1px solid var(--line);
+        background: #fff;
+      }
+      .inspector h3 {
+        margin: 9px 0 13px;
+      }
+      .inspector h4,
+      .notes h4,
+      .guide h4 {
+        font-size: 15px;
+        margin-bottom: 4px;
+        font-weight: 650;
+      }
+      .inspector ul,
+      .trace ol {
+        list-style: none;
+        padding: 0;
+      }
+      .trace ol {
+        margin: 17px 0 14px;
+        counter-reset: item;
+      }
+      .trace li,
+      .guide li {
+        position: relative;
+        padding: 0 0 16px 32px;
+        counter-increment: item;
+      }
+      .trace li:before,
+      .guide li:before {
+        content: counter(item, decimal-leading-zero);
+        position: absolute;
+        left: 0;
+        top: 4px;
+        color: var(--blue);
+        font: 600 12px var(--mono);
+      }
+      .trace li:last-child,
+      .guide li:last-child {
+        padding-bottom: 0;
+      }
+      .metrics {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        margin: 17px 0 9px;
+        border-block: 1px solid var(--line);
+        padding: 13px 0;
+      }
+      .metrics div + div {
+        border-left: 1px solid var(--line);
+        padding-left: 15px;
+      }
+      .metrics b {
+        font: 600 22px var(--mono);
+        display: block;
+        color: var(--blue);
+        line-height: 1.3;
+      }
+      .metrics span {
+        font-size: 12px;
+        color: var(--sub);
+      }
+      .tiny,
+      .trace p.tiny,
+      .guide p.tiny {
+        font-size: 12px;
+        color: #5c6f83;
+        line-height: 1.7;
+      }
+      .insight {
+        padding: 12px 14px;
+        background: #f0f8f5;
+        border-left: 3px solid #43967e;
+        margin: 14px 0 9px;
+      }
+      .insight p {
+        color: #286457;
+      }
+      .trace .back {
+        font-size: 13px;
+        display: block;
+        margin-top: 19px;
+        color: var(--blue);
+      }
+      .guide ul {
+        counter-reset: item;
+        margin-top: 16px;
+      }
+      .guide .sample {
+        padding-top: 17px;
+        margin-top: 18px;
+        border-top: 1px solid var(--line);
+      }
+      .guide .sample button {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        width: 100%;
+        color: var(--blue);
+        text-align: left;
+        padding: 7px 0;
+        font-size: 14px;
+      }
+      .key {
+        font-size: 12px;
+        display: flex;
+        align-items: center;
+        gap: 8px 16px;
+        flex-wrap: wrap;
+        padding: 11px 20px;
+        border-top: 1px solid var(--line);
+        color: var(--sub);
+      }
+      .key i {
+        width: 9px;
+        height: 9px;
+        border-radius: 2px;
+        display: inline-block;
+        margin-right: 5px;
+      }
+      .key small {
+        margin-left: auto;
+        font-size: 12px;
+      }
+      .graph text {
+        font-family: -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+        fill: #172f47;
+      }
+      .graph text.tech {
+        font-family: var(--mono);
+        font-size: 12px;
+        fill: #51657b;
+      }
+      .graph text.zone {
+        font-weight: 650;
+        letter-spacing: 0.4px;
+        font-size: 15px;
+      }
+      .graph .zoneCode {
+        font: 12px var(--mono);
+        fill: #536d88;
+      }
+      .graph .node,
+      .graph .edge {
+        transition: opacity 0.18s;
+      }
+      .graph .muted {
+        opacity: 0.36;
+      }
+      .graph .lit rect {
+        stroke-width: 2.3;
+      }
+      .graph .lit text.main {
+        font-weight: 700;
+      }
+      .graph .edge.lit path {
+        stroke: var(--blue);
+        stroke-width: 2.15;
+        marker-end: url(#arrowLit);
+      }
+      .graph .lbl {
+        fill: #4a6484;
+        font-size: 12px;
+        font-weight: 500;
+        paint-order: stroke;
+        stroke-width: 5px;
+        stroke-linejoin: round;
+        stroke: #f6f9fd;
+      }
+      .mobile,
+      .printOnly {
+        display: none;
+      }
+      .notes {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 14px;
+        align-items: start;
+      }
+      .notes details {
+        background: #fff;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 0 20px;
+      }
+      summary {
+        cursor: pointer;
+        list-style: none;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        font-size: 16px;
+        font-weight: 600;
+        padding: 17px 0;
+      }
+      summary::-webkit-details-marker {
+        display: none;
+      }
+      summary .ic {
+        color: var(--blue);
+      }
+      summary:after {
+        content: '+';
+        margin-left: auto;
+        color: var(--sub);
+        font-size: 21px;
+        font-weight: 400;
+        line-height: 1;
+      }
+      details[open] summary:after {
+        content: '−';
+      }
+      .notes .content {
+        padding: 0 1px 18px;
+      }
+      .notes p + p {
+        margin-top: 10px;
+      }
+      .notes b {
+        color: var(--ink);
+      }
+      .foot {
+        border-top: 1px solid var(--line);
+        padding: 21px 0 38px;
+        align-items: start;
+        justify-content: space-between;
+        gap: 25px;
+        color: var(--sub);
+        font-size: 13px;
+      }
+      .foot p {
+        max-width: 850px;
+      }
+      .foot .mono {
+        display: inline-block;
+        font-size: 11px;
+      }
+      .foot a {
+        white-space: nowrap;
+      }
+      .linkbtn {
+        color: var(--blue);
+        font-size: 13px;
+        white-space: nowrap;
+      }
+      @media (max-width: 1130px) {
+        .wrap {
+          width: 94%;
+        }
+        .lab {
+          grid-template-columns: minmax(0, 1fr) 305px;
+        }
+        .compare {
+          padding-inline: 17px;
+          grid-template-columns: 54px repeat(6, minmax(0, 1fr));
+          gap: 15px;
+        }
+        .prior {
+          font-size: 13px;
+        }
+        .now {
+          font-size: 14px;
+        }
+        .bar {
+          gap: 25px;
+        }
+        nav {
+          gap: 16px;
+        }
+        .heroArt {
+          width: 208px;
+        }
+        .map {
+          padding: 5px;
+          align-self: start;
+        }
+        .inspector {
+          padding: 20px 17px;
+        }
+        .pills button {
+          padding: 4px 8px;
+        }
+        .hero {
+          padding-block: 29px;
+        }
+        .pair:not(:last-child) :is(.prior, .now):after {
+          width: 10px;
+        }
+      }
+      @media (max-width: 960px) {
+        .lab {
+          display: flex;
+          flex-direction: column;
+        }
+        .inspector {
+          border: 0;
+          border-top: 1px solid var(--line);
+        }
+        .trace ol,
+        .guide ul {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 0 24px;
+        }
+        .metrics {
+          max-width: 420px;
+        }
+        .guide .sample {
+          display: flex;
+          align-items: center;
+          gap: 14px;
+          flex-wrap: wrap;
+        }
+        .guide .sample button {
+          width: auto;
+        }
+        .compare {
+          grid-template-columns: repeat(3, 1fr);
+          gap: 14px 18px;
+        }
+        .axis {
+          display: none;
+        }
+        .pair:nth-child(4) :is(.prior, .now):after {
+          display: none;
+        }
+        .pair {
+          grid-template-rows: 25px 36px 19px 44px;
+        }
+        .now {
+          flex-direction: row;
+        }
+        .pair .cap {
+          margin-bottom: 4px;
+        }
+        .explain {
+          padding: 18px;
+          gap: 15px 22px;
+        }
+        .basis {
+          padding-left: 20px;
+        }
+        .heroArt {
+          width: 160px;
+          margin: 0;
+        }
+        .labTop {
+          gap: 12px;
+        }
+        .brand span {
+          display: none;
+        }
+        .tools {
+          gap: 13px;
+        }
+        .hint {
+          font-size: 12px;
+        }
+        .map {
+          width: 100%;
+        }
+      }
+      @media (max-width: 735px) {
+        .wrap {
+          width: calc(100% - 32px);
+        }
+        .bar {
+          height: 60px;
+          gap: 12px;
+        }
+        nav,
+        .heroArt {
+          display: none;
+        }
+        .tools button {
+          padding: 6px 9px;
+        }
+        .hero {
+          padding: 26px 0;
+        }
+        .byline {
+          white-space: nowrap;
+          gap: 7px;
+        }
+        .byline i {
+          width: 18px;
+        }
+        .lead {
+          font-size: 15px;
+        }
+        .brand {
+          font-size: 15px;
+          gap: 6px;
+        }
+        .brand svg {
+          width: 29px;
+        }
+        .tools a,
+        .tools button {
+          font-size: 13px;
+        }
+        .byline {
+          font-size: 11px;
+        }
+        .byline span {
+          font-size: 12px;
+        }
+        .hint {
+          width: 100%;
+          margin: 0;
+        }
+        .row {
+          gap: 7px 10px;
+          margin-bottom: 12px;
+        }
+        h2 {
+          font-size: 20px;
+        }
+        .compare {
+          display: flex;
+          flex-direction: column;
+          gap: 7px;
+          padding: 12px;
+        }
+        .pair {
+          display: grid;
+          grid-template-columns: 65px 1fr 17px 1.05fr;
+          grid-template-rows: 39px;
+          gap: 3px;
+        }
+        .drop {
+          transform: rotate(-90deg);
+          height: 19px;
+        }
+        .drop:after {
+          bottom: 0;
+        }
+        .now,
+        .prior {
+          font-size: 13px;
+          background: transparent;
+          line-height: 1.4;
+        }
+        .now {
+          background: #f6f9ff;
+        }
+        .pair .cap {
+          margin: 0;
+          font-size: 12px;
+          text-align: left;
+          letter-spacing: 0;
+        }
+        .pair .cap b {
+          display: none;
+        }
+        .pair :is(.prior, .now):after,
+        .now .ic {
+          display: none;
+        }
+        .compare:before {
+          content: '旧图　→　现在';
+          font-size: 12px;
+          color: var(--sub);
+          text-align: center;
+          padding-left: 13%;
+        }
+        .explain,
+        .notes {
+          grid-template-columns: 1fr;
+        }
+        .explain {
+          padding: 16px;
+          gap: 12px;
+        }
+        .basis {
+          padding: 11px 0 0;
+          border-top: 1px solid #d7e1ef;
+          border-left: 0;
+        }
+        .explain header {
+          flex-wrap: wrap;
+          gap: 8px;
+        }
+        .explain h3 {
+          width: 100%;
+          order: 3;
+          font-size: 17px;
+        }
+        .graph {
+          display: none !important;
+        }
+        .mobile {
+          display: block;
+          padding: 10px;
+        }
+        .mobile h4 {
+          color: var(--blue);
+          margin: 13px 0 7px;
+          font-size: 14px;
+        }
+        .mobile h4:first-child {
+          margin-top: 0;
+        }
+        .mobile div {
+          margin: 6px 0;
+          padding: 9px 12px;
+          border-left: 2px solid var(--blue);
+          background: #fff;
+          font-size: 14px;
+        }
+        .mobile code {
+          background: var(--soft);
+          padding: 1px 4px;
+          margin-left: 6px;
+          color: var(--sub);
+        }
+        .mobile p {
+          font-size: 13px;
+        }
+        .labTop {
+          padding: 13px;
+          gap: 10px;
+        }
+        .pills {
+          gap: 3px;
+        }
+        .pills button {
+          font-size: 12px;
+          padding: 4px 7px;
+        }
+        .selectRow {
+          width: 100%;
+          gap: 6px;
+        }
+        .selectRow label {
+          display: none;
+        }
+        .selectWrap {
+          flex: 1;
+          min-width: 0;
+        }
+        select {
+          width: 100%;
+          padding-left: 9px;
+        }
+        .trace ol,
+        .guide ul {
+          display: block;
+        }
+        .notes summary {
+          font-size: 14px;
+        }
+        .notes details {
+          padding-inline: 14px;
+        }
+        .foot {
+          flex-direction: column;
+        }
+        .key {
+          display: none;
+        }
+        .notes {
+          gap: 9px;
+        }
+        section {
+          margin-bottom: 28px;
+        }
+        .guide .sample {
+          display: block;
+        }
+        .guide .sample button {
+          width: 100%;
+        }
+        .lab.showing .inspector {
+          order: -1;
+          border: 0;
+          border-bottom: 1px solid var(--line);
+        }
+        .linkbtn {
+          margin-left: auto;
+        }
+      }
+      @media (max-width: 420px) {
+        .byline {
+          letter-spacing: 0.015em;
+          font-size: 10px;
+        }
+        .byline i {
+          display: none;
+        }
+        .byline span {
+          font-size: 11px;
+          letter-spacing: 0;
+        }
+        .tools span {
+          display: none;
+        }
+        .tools button {
+          padding: 7px;
+        }
+        .pair {
+          grid-template-columns: 48px 1fr 13px 1.1fr;
+        }
+        .pair .cap {
+          font-size: 11px;
+        }
+        .now,
+        .prior {
+          font-size: 12px;
+        }
+        .pills button {
+          font-size: 12px;
+        }
+        .hint {
+          line-height: 1.5;
+        }
+        .metrics div + div {
+          padding-left: 11px;
+        }
+        .notes summary {
+          gap: 7px;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          transition: none !important;
+        }
+      }
+      .reader {
+        padding: 20px 24px 24px;
+        border-top: 1px solid var(--line);
+        background: #f8fafc;
+        min-width: 0;
+      }
+      .codeBar,
+      .codeBar div,
+      .reading,
+      #nodeDialog header {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      .codeBar strong,
+      .readhint {
+        font-size: 14px;
+        color: var(--blue);
+        margin-right: 12px;
+      }
+      .codeBar .ic {
+        vertical-align: middle;
+      }
+      .codeBar div {
+        gap: 5px;
+      }
+      .codeBar button,
+      #nodeDialog form button,
+      .mobileCode {
+        border: 1px solid var(--line);
+        background: white;
+        font: inherit;
+        font-size: 13px;
+        padding: 4px 10px;
+        border-radius: 6px;
+        color: var(--sub);
+        cursor: pointer;
+      }
+      .codeBar button:hover,
+      .mobileCode:hover {
+        border-color: var(--blue);
+      }
+      .codeBar [aria-pressed='true'] {
+        background: var(--blue);
+        border-color: var(--blue);
+        color: white;
+      }
+      .reading {
+        justify-content: space-between;
+        gap: 6px;
+        margin: 12px 0;
+      }
+      .reading p {
+        margin: 0;
+        font-size: 14px;
+      }
+      .reading a {
+        font: 12px/1.6 var(--mono);
+        color: var(--blue);
+        overflow-wrap: anywhere;
+      }
+      .reader pre,
+      #printCode pre {
+        margin: 0;
+        border-radius: 9px;
+        overflow: auto;
+        background: #132336;
+        color: #e6effb;
+        padding: 13px 0;
+        font: 13px/1.78 var(--mono);
+        tab-size: 2;
+      }
+      .reader pre code,
+      #printCode pre code {
+        display: block;
+        font: inherit;
+        min-width: 100%;
+        width: max-content;
+        background: none;
+        padding: 0;
+        color: inherit;
+      }
+      [data-line] {
+        display: inline-block;
+        width: 100%;
+        padding: 0 16px 0 0;
+        border-left: 3px solid transparent;
+        vertical-align: top;
+      }
+      [data-line]::before {
+        content: attr(data-line);
+        display: inline-block;
+        width: 3.2em;
+        text-align: right;
+        color: #95acc4;
+        margin-right: 1.6em;
+        user-select: none;
+      }
+      .hot {
+        background: #203f58;
+        border-color: #5bdfc9;
+      }
+      .hot::before,
+      .literal {
+        color: #8febd6;
+      }
+      .keyword {
+        color: #ffb588;
+      }
+      .comment {
+        color: #a4bad0;
+      }
+      .readhint {
+        padding: 10px 20px;
+        background: var(--bluep);
+        margin: 0;
+        font-size: 13px;
+      }
+      .node {
+        cursor: pointer;
+      }
+      .graph .node:is(:hover, :focus) {
+        opacity: 1;
+      }
+      .node:is(:hover, :focus) rect {
+        stroke: var(--blue);
+        stroke-width: 3px;
+      }
+      .mobileCode {
+        color: var(--blue);
+        font-weight: 650;
+        padding: 3px 7px;
+        margin-right: 6px;
+      }
+      #nodeDialog {
+        width: min(980px, 96vw);
+        max-width: 96vw;
+        max-height: 90vh;
+        margin: auto;
+        border: none;
+        border-radius: 14px;
+        padding: 0;
+        color: var(--ink);
+        box-shadow: 0 20px 100px #061a3440;
+      }
+      #nodeDialog::backdrop {
+        background: #0a203c88;
+      }
+      #nodeDialog header {
+        padding: 12px 20px;
+        justify-content: space-between;
+        background: white;
+        position: sticky;
+        top: 0;
+        z-index: 1;
+      }
+      #nodeDialog strong {
+        overflow-wrap: anywhere;
+      }
+      @media (max-width: 735px) {
+        .reader {
+          padding: 14px 10px;
+        }
+        .reader pre {
+          font-size: 12px;
+        }
+        .reader pre code {
+          width: 100%;
+        }
+        .reader [data-line] {
+          white-space: pre-wrap;
+          overflow-wrap: anywhere;
+          padding-left: 3.8em;
+          padding-right: 5px;
+          position: relative;
+        }
+        .reader [data-line]::before {
+          position: absolute;
+          left: 0;
+          width: 3em;
+        }
+        .codeBar button {
+          padding: 5px 7px;
+        }
+      }
+      @media print {
+        .reader,
+        .readhint,
+        #nodeDialog {
+          display: none !important;
+        }
+        #printCode article {
+          break-inside: avoid;
+          margin-bottom: 5mm;
+        }
+        #printCode article:nth-child(odd) {
+          break-before: page;
+        }
+        #printCode pre {
+          background: white;
+          color: #152438;
+          font-size: 8pt;
+          line-height: 1.4;
+          padding: 0;
+        }
+        #printCode pre code {
+          width: 100%;
+          white-space: pre-wrap;
+          overflow-wrap: anywhere;
+        }
+        #printCode .hot {
+          background: #eaf3ff;
+          border-color: #245fc0;
+        }
+        #printCode .keyword {
+          color: #8e4014;
+        }
+        #printCode .literal,
+        #printCode .comment,
+        #printCode [data-line]::before {
+          color: #086258;
+        }
+        #printCode .reading {
+          margin: 2mm 0;
+        }
+      }
+    </style>
+    <style>
+      @page {
+        size: A4 portrait;
+        margin: 12mm;
+      }
+      @media print {
+        * {
+          box-shadow: none !important;
+          print-color-adjust: exact;
+          -webkit-print-color-adjust: exact;
+        }
+        :root {
+          background: white;
+          font-size: 11px;
+        }
+        .wrap {
+          width: 100%;
+        }
+        body > header,
+        .heroArt,
+        .tools,
+        .axis,
+        .hint,
+        .explain,
+        .labTop,
+        .inspector,
+        .mobile,
+        .key,
+        .foot a,
+        .linkbtn,
+        .compare,
+        .pills,
+        .anchor,
+        summary:after {
+          display: none !important;
+        }
+        .printOnly {
+          display: block;
+        }
+        section {
+          margin: 0;
+        }
+        .hero {
+          padding: 0 0 15px;
+        }
+        h1 {
+          font-size: 27px;
+        }
+        .lead {
+          font-size: 13px;
+          max-width: none;
+        }
+        h2 {
+          font-size: 18px;
+        }
+        .row {
+          margin-bottom: 9px;
+        }
+        .board {
+          border: 0;
+          overflow: visible;
+        }
+        #architecture,
+        #details,
+        #examples {
+          break-before: page;
+        }
+        .graph {
+          display: block !important;
+        }
+        .graph .muted {
+          opacity: 1 !important;
+        }
+        .map {
+          width: 100%;
+          max-width: 697px;
+          margin: 0 auto;
+          background: white;
+          padding: 0;
+        }
+        .lab,
+        .notes {
+          display: block;
+        }
+        .notes details {
+          margin-bottom: 5px;
+          padding: 0 12px;
+          break-inside: avoid;
+        }
+        .notes details .content {
+          display: block !important;
+          padding: 0 0 4px;
+        }
+        .notes summary {
+          font-size: 14px;
+          padding: 4px 0 2px;
+        }
+        .notes p,
+        .notes p + p,
+        .printOnly p {
+          font-size: 11.5px;
+          line-height: 1.55;
+          margin: 3px 0;
+        }
+        .notes .refs,
+        .refs {
+          margin: 4px 0;
+          gap: 3px 13px;
+        }
+        .refs a {
+          font-size: 10px;
+        }
+        .printOnly article {
+          padding: 9px 0;
+          border-top: 1px solid #cbd6e7;
+          break-inside: avoid;
+        }
+        .printOnly h3 {
+          font-size: 14px;
+          color: var(--blue);
+        }
+        .notes p,
+        .notes p + p {
+          font-size: 11px;
+          line-height: 1.4;
+          margin: 2px 0;
+        }
+        .notes .refs {
+          margin: 2px 0;
+        }
+        .notes .refs a {
+          font-size: 9px;
+        }
+        .foot p {
+          font-size: 10px;
+          line-height: 1.5;
+        }
+        #examples article {
+          padding: 3px 0;
+        }
+        #examples h3 {
+          font-size: 12px;
+        }
+        #examples article p {
+          font-size: 11px;
+          line-height: 1.37;
+          margin: 2px 0;
+        }
+        .foot {
+          padding: 8px 0;
+          font-size: 11px;
+        }
+      }
+      .reader {
+        padding: 20px 24px 24px;
+        border-top: 1px solid var(--line);
+        background: #f8fafc;
+        min-width: 0;
+      }
+      .codeBar,
+      .codeBar div,
+      .reading,
+      #nodeDialog header {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      .codeBar strong,
+      .readhint {
+        font-size: 14px;
+        color: var(--blue);
+        margin-right: 12px;
+      }
+      .codeBar .ic {
+        vertical-align: middle;
+      }
+      .codeBar div {
+        gap: 5px;
+      }
+      .codeBar button,
+      #nodeDialog form button,
+      .mobileCode {
+        border: 1px solid var(--line);
+        background: white;
+        font: inherit;
+        font-size: 13px;
+        padding: 4px 10px;
+        border-radius: 6px;
+        color: var(--sub);
+        cursor: pointer;
+      }
+      .codeBar button:hover,
+      .mobileCode:hover {
+        border-color: var(--blue);
+      }
+      .codeBar [aria-pressed='true'] {
+        background: var(--blue);
+        border-color: var(--blue);
+        color: white;
+      }
+      .reading {
+        justify-content: space-between;
+        gap: 6px;
+        margin: 12px 0;
+      }
+      .reading p {
+        margin: 0;
+        font-size: 14px;
+      }
+      .reading a {
+        font: 12px/1.6 var(--mono);
+        color: var(--blue);
+        overflow-wrap: anywhere;
+      }
+      .reader pre,
+      #printCode pre {
+        margin: 0;
+        border-radius: 9px;
+        overflow: auto;
+        background: #132336;
+        color: #e6effb;
+        padding: 13px 0;
+        font: 13px/1.78 var(--mono);
+        tab-size: 2;
+      }
+      .reader pre code,
+      #printCode pre code {
+        display: block;
+        font: inherit;
+        min-width: 100%;
+        width: max-content;
+        background: none;
+        padding: 0;
+        color: inherit;
+      }
+      [data-line] {
+        display: inline-block;
+        width: 100%;
+        padding: 0 16px 0 0;
+        border-left: 3px solid transparent;
+        vertical-align: top;
+      }
+      [data-line]::before {
+        content: attr(data-line);
+        display: inline-block;
+        width: 3.2em;
+        text-align: right;
+        color: #95acc4;
+        margin-right: 1.6em;
+        user-select: none;
+      }
+      .hot {
+        background: #203f58;
+        border-color: #5bdfc9;
+      }
+      .hot::before,
+      .literal {
+        color: #8febd6;
+      }
+      .keyword {
+        color: #ffb588;
+      }
+      .comment {
+        color: #a4bad0;
+      }
+      .readhint {
+        padding: 10px 20px;
+        background: var(--bluep);
+        margin: 0;
+        font-size: 13px;
+      }
+      .node {
+        cursor: pointer;
+      }
+      .graph .node:is(:hover, :focus) {
+        opacity: 1;
+      }
+      .node:is(:hover, :focus) rect {
+        stroke: var(--blue);
+        stroke-width: 3px;
+      }
+      .mobileCode {
+        color: var(--blue);
+        font-weight: 650;
+        padding: 3px 7px;
+        margin-right: 6px;
+      }
+      #nodeDialog {
+        width: min(980px, 96vw);
+        max-width: 96vw;
+        max-height: 90vh;
+        margin: auto;
+        border: none;
+        border-radius: 14px;
+        padding: 0;
+        color: var(--ink);
+        box-shadow: 0 20px 100px #061a3440;
+      }
+      #nodeDialog::backdrop {
+        background: #0a203c88;
+      }
+      #nodeDialog header {
+        padding: 12px 20px;
+        justify-content: space-between;
+        background: white;
+        position: sticky;
+        top: 0;
+        z-index: 1;
+      }
+      #nodeDialog strong {
+        overflow-wrap: anywhere;
+      }
+      @media (max-width: 735px) {
+        .reader {
+          padding: 14px 10px;
+        }
+        .reader pre {
+          font-size: 12px;
+        }
+        .reader pre code {
+          width: 100%;
+        }
+        .reader [data-line] {
+          white-space: pre-wrap;
+          overflow-wrap: anywhere;
+          padding-left: 3.8em;
+          padding-right: 5px;
+          position: relative;
+        }
+        .reader [data-line]::before {
+          position: absolute;
+          left: 0;
+          width: 3em;
+        }
+        .codeBar button {
+          padding: 5px 7px;
+        }
+      }
+      @media print {
+        .reader,
+        .readhint,
+        #nodeDialog {
+          display: none !important;
+        }
+        #printCode article {
+          break-inside: avoid;
+          margin-bottom: 5mm;
+        }
+        #printCode article:nth-child(odd) {
+          break-before: page;
+        }
+        #printCode pre {
+          background: white;
+          color: #152438;
+          font-size: 8pt;
+          line-height: 1.4;
+          padding: 0;
+        }
+        #printCode pre code {
+          width: 100%;
+          white-space: pre-wrap;
+          overflow-wrap: anywhere;
+        }
+        #printCode .hot {
+          background: #eaf3ff;
+          border-color: #245fc0;
+        }
+        #printCode .keyword {
+          color: #8e4014;
+        }
+        #printCode .literal,
+        #printCode .comment,
+        #printCode [data-line]::before {
+          color: #086258;
+        }
+        #printCode .reading {
+          margin: 2mm 0;
+        }
+      }
+    </style>
+  </head>
+  <body id="top">
+    <svg width="0" height="0" aria-hidden="true" style="position: absolute">
+      <defs>
+        <symbol id="people" viewBox="0 0 24 24">
+          <circle cx="9" cy="7" r="3.5" />
+          <path d="M2 21v-2a7 6 0 0 1 14 0v2M15 4a3.5 3.5 0 0 1 0 6.6M22 21v-2q0-4-5-6" />
+        </symbol>
+        <symbol id="memory" viewBox="0 0 24 24"><path d="M3 5v5h5M3 10a9 9 0 1 1 1 7M12 7v5l4 2" /></symbol>
+        <symbol id="fork" viewBox="0 0 24 24">
+          <rect x="9" y="2" width="6" height="5" rx="1" />
+          <path d="M12 7v5M5 16v-4h14v4" />
+          <rect x="2" y="16" width="6" height="5" rx="1" />
+          <rect x="16" y="16" width="6" height="5" rx="1" />
+        </symbol>
+        <symbol id="search" viewBox="0 0 24 24">
+          <circle cx="10.5" cy="10.5" r="7.5" />
+          <path d="m16 16 5 5M7 9h7m-7 3h4" />
+        </symbol>
+        <symbol id="speech" viewBox="0 0 24 24">
+          <path d="M5 3h10a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H8l-5 4V5q0-2 2-2ZM8 18h7l6 4V9M7 7h6m-6 3h3" />
+        </symbol>
+        <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7" /></symbol>
+        <symbol id="left" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7" /></symbol>
+        <symbol id="right" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7" /></symbol>
+        <symbol id="down" viewBox="0 0 24 24"><path d="m5 9 7 7 7-7" /></symbol>
+        <symbol id="check" viewBox="0 0 24 24">
+          <path d="M7 13l3 3 7-8M3 12V5l9-3 9 3v7q0 6-9 10-9-4-9-10Z" />
+        </symbol>
+        <symbol id="out" viewBox="0 0 24 24"><path d="M10 5H4v15h15v-6M13 3h8v8m0-8L10 14" /></symbol>
+        <symbol id="print" viewBox="0 0 24 24">
+          <path d="M6 9V3h12v6M6 17H2V9h20v8h-4M6 14h12v7H6zM18 12h1" />
+        </symbol>
+        <symbol id="code" viewBox="0 0 24 24"><path d="m7 7-5 5 5 5M17 7l5 5-5 5m-3-14-4 18" /></symbol>
+        <symbol id="cursor" viewBox="0 0 24 24"><path d="m6 5 4 15 3-7 7-3zM7 1v1m-5 6h1m-2-7 2 2" /></symbol>
+        <symbol id="again" viewBox="0 0 24 24">
+          <path d="M4 10a8 8 0 1 1 1 7M4 4v6h6" />
+          <path d="m11 9 4 3-4 3z" />
+        </symbol>
+      </defs>
+    </svg>
+    <header>
+      <div class="wrap bar">
+        <div class="brand">
+          <svg viewBox="0 0 36 36" aria-hidden="true">
+            <rect fill="#1a52bc" width="36" height="36" rx="9" />
+            <path
+              d="M7 10c5 0 8 1 11 4 3-3 6-4 11-4v14c-5 0-8 1-11 4-3-3-6-4-11-4ZM18 14v14"
+              fill="none"
+              stroke="white"
+              stroke-linejoin="round"
+              stroke-width="1.8"
+            />
+            <circle cx="18" cy="8" r="2" fill="#a5dcff" /></svg
+          >阅读助理<span>架构手册</span>
+        </div>
+        <nav aria-label="文档章节">
+          <a href="#changes">流程变化</a><a href="#architecture">架构与案例</a
+          ><a href="#details">规则与源码</a>
+        </nav>
+        <div class="tools">
+          <a href="agent-decision-flow.html" target="_blank" rel="noopener"
+            >打开旧图<svg class="ic"><use href="#out" /></svg></a
+          ><button id="print" aria-label="打印完整文档或另存为 PDF">
+            <svg class="ic"><use href="#print" /></svg><span>打印 / PDF</span>
+          </button>
+        </div>
+      </div>
+    </header>
+    <main class="wrap">
+      <div class="hero">
+        <div>
+          <div class="byline">
+            <i></i>DECISION FLOW &nbsp; / &nbsp; 02 <span>桌面端 · 2026.12.11 工作区快照</span>
+          </div>
+          <h1>从单次问答到伙伴讨论</h1>
+          <p class="lead">
+            旧图主要解释“去哪里查、怎样引用”。现在，一轮讨论还要决定谁来发言、能否接续旧讨论、是否需要查证，以及什么时候该停下来等读者选择。
+          </p>
+        </div>
+        <svg
+          class="heroArt"
+          viewBox="0 0 274 146"
+          role="img"
+          aria-label="同一份材料分给两位独立发言者，双方再交流"
+        >
+          <defs>
+            <pattern id="dots" width="12" height="12" patternUnits="userSpaceOnUse">
+              <circle cx="6" cy="6" r=".85" fill="#b9cadf" />
+            </pattern>
+          </defs>
+          <rect width="274" height="146" fill="url(#dots)" />
+          <g fill="none" stroke="#6892cb" stroke-width="1.6" stroke-dasharray="3 4">
+            <path
+              d="M59 73H96Q112 73 112 57V38Q112 26 124 26H165M76 73H96Q112 73 112 89V108Q112 120 124 120H165"
+            />
+          </g>
+          <circle cx="109" cy="73" r="4.7" fill="#1a52bc" />
+          <g stroke="#1a52bc" stroke-width="1.7" stroke-linejoin="round">
+            <path d="M17 55q17-2 32 6 15-8 32-6v45q-16-2-32 6-15-8-32-6Z" fill="#dae8fd" />
+            <path d="M21 49q15-2 28 7 13-9 28-7v46q-16-1-28 6-12-7-28-6Z" fill="white" />
+            <path
+              d="M49 56v45m-22-40q7 0 15 4m-15 6q7 0 15 4m-15 6q7 0 15 4m14-20q8-4 15-4m-15 14q8-4 15-4m-15 14q8-4 15-4"
+              fill="none"
+            />
+            <path
+              d="M151 13h52a7 7 0 0 1 7 7v26a7 7 0 0 1-7 7h-7v11l-14-11h-31a7 7 0 0 1-7-7V20a7 7 0 0 1 7-7Z"
+              fill="#245abd"
+            />
+            <path d="M158 28h37m-37 10h24" stroke="white" stroke-linecap="round" />
+            <path
+              d="M169 95h14l14-11v11h6a7 7 0 0 1 7 7v23a7 7 0 0 1-7 7h-52a7 7 0 0 1-7-7v-23a7 7 0 0 1 7-7Z"
+              fill="#f7fffc"
+              stroke="#087667"
+            />
+            <path d="M158 109h37m-37 10h24" stroke="#087667" stroke-linecap="round" />
+            <path d="M222 38c25 5 34 29 26 49m-6-5 5 7 8-5" fill="none" />
+            <path d="M237 107q-18-6-14-33m-7 6 8-8 6 8" stroke="#087667" fill="none" />
+          </g>
+        </svg>
+      </div>
+      <noscript>此文件使用内嵌脚本绘制流程。请在允许本地 JavaScript 的浏览器中打开。无需联网。</noscript>
+      <section id="changes">
+        <div class="row">
+          <span class="no">01</span>
+          <h2>哪些决策变了？</h2>
+          <span class="hint"
+            ><svg class="ic"><use href="#cursor" /></svg>选择环节，对照新旧规则与源码</span
+          >
+        </div>
+        <div class="board">
+          <div
+            class="compare"
+            id="compare"
+            role="group"
+            aria-label="每个环节上方或左边是旧图，下方或右边是现行实现"
+          >
+            <div class="axis"><span></span><span>旧图</span><span></span><b>现在</b></div>
+          </div>
+          <div class="explain" id="explain">
+            <header>
+              <span class="tag" id="delta"></span>
+              <h3 id="deltaTitle"></h3>
+              <div class="stepper">
+                <span class="stamp" id="position"></span
+                ><button data-step="-1" aria-label="上一个决策">
+                  <svg class="ic"><use href="#left" /></svg></button
+                ><button data-step="1" aria-label="下一个决策">
+                  <svg class="ic"><use href="#right" /></svg>
+                </button>
+              </div>
+            </header>
+            <div id="deltaBody" aria-live="polite"></div>
+            <div class="basis" id="deltaEvidence"></div>
+          </div>
+          <div class="reader" id="decisionCode"></div>
+          <div class="printOnly" id="printChanges"></div>
+        </div>
+      </section>
+      <section id="architecture">
+        <div class="row">
+          <span class="no">02</span>
+          <h2>当前架构与执行路径</h2>
+          <span class="hint">切换 19 个案例查看分支 · 静态推演，不调用模型</span>
+        </div>
+        <div class="board">
+          <div class="labTop">
+            <div class="selectRow">
+              <label for="case">问题示例</label>
+              <div class="selectWrap">
+                <select id="case" aria-label="查看全部分支或选择一个问题示例"></select
+                ><svg class="ic"><use href="#down" /></svg>
+              </div>
+              <button class="square" id="prevCase" aria-label="上一个案例">
+                <svg class="ic"><use href="#left" /></svg>
+              </button>
+              <button class="square" id="nextCase" aria-label="下一个案例">
+                <svg class="ic"><use href="#right" /></svg>
+              </button>
+            </div>
+            <div class="pills" id="quick" role="group" aria-label="快速切换路径"></div>
+          </div>
+          <div class="readhint">点击流程节点查看对应源码，切换案例可在图下对照关键判断。</div>
+          <div class="lab" id="lab">
+            <figure class="map" aria-label="桌面讨论主图与发言子图">
+              <svg
+                class="graph"
+                id="graph"
+                viewBox="0 0 804 882"
+                role="group"
+                aria-label="宿主先核对讨论资格。主图规划及获取材料，发言子图串行生成。固定结果绕开发言，状态由宿主保存。"
+              ></svg>
+              <div class="mobile" id="mobile"></div>
+            </figure>
+            <aside class="inspector" id="inspector" aria-live="polite"></aside>
+          </div>
+          <div class="key">
+            <span><i style="background: #245fc0"></i>宿主与主图</span
+            ><span><i style="background: #13816c"></i>发言与校验</span
+            ><span><i style="background: #b66121"></i>需选择或提前结束</span
+            ><small>虚线标出部分条件分支。固定结果可以跳过发言模型。</small>
+          </div>
+          <div class="reader" id="caseCode"></div>
+        </div>
+        <div class="printOnly">
+          <p>
+            示意图按职责归并节点。每次发言均单独检查并保存，只有满足条件才运行第二阶段。图中“固定结果”概括多处直接返回，澄清走
+            END，原题直引与网页无证据走 finalize。异常可从执行中的任一步退出。
+          </p>
+        </div>
+      </section>
+      <section id="examples" class="printOnly">
+        <div class="row"><h2>案例路径与调用次数</h2></div>
+        <p>按下列条件推演，仅统计所选轮次的规划模型、回答模型与公开搜索次数。归档判断和资料页读取另计。</p>
+        <div id="printCases"></div>
+      </section>
+      <section id="details">
+        <div class="row">
+          <span class="no">03</span>
+          <h2>关键规则与源码</h2>
+          <button id="toggle" class="linkbtn" aria-expanded="false">全部展开 ＋</button>
+        </div>
+        <div id="notes" class="notes"></div>
+      </section>
+      <div class="printOnly" id="printCode"></div>
+      <footer class="foot">
+        <p>
+          对照基准为 <a href="agent-decision-flow.html">原始 HTML</a> 与 2026 年 12 月 11 日的 Mac
+          工作区源码，二者日期相同。工作区包含未提交改动，不能只按
+          <span class="mono">95f3ce8</span> 还原。案例是条件推演，未使用个人记录。<br />产品取舍见
+          <a href="../../PRODUCT.md">PRODUCT.md</a>。工程依据见
+          <a href="../../specs/024-reading-companions/spec.md">024 阅读伙伴</a>、<a
+            href="../../specs/026-discussion-recall/spec.md"
+            >026 讨论回看</a
+          >
+          与
+          <a href="../../specs/028-decision-map/acceptance.md">本文档验收</a>。内嵌代码摘自 2026 年 12 月 12
+          日的工作区，行号对应摘录时的文件。源码链接需在仓库内打开。
+        </p>
+        <a href="#top">回到顶部 ↑</a>
+      </footer>
+    </main>
+    <dialog id="nodeDialog" aria-labelledby="nodeTitle">
+      <header>
+        <strong id="nodeTitle"></strong>
+        <form method="dialog"><button aria-label="关闭源码">关闭 ×</button></form>
+      </header>
+      <div class="reader" id="nodeCode"></div>
+    </dialog>
+    <script>
+      'use strict';
+      const $ = (id) => document.getElementById(id);
+      const ic = (name) => '<svg class="ic" aria-hidden="true"><use href="#' + name + '"/></svg>';
+      const source = {
+        lookup: ['ai/graphs/context.ts', 173],
+        notesQuery: ['ai/graphs/context.ts', 213],
+        allow: ['ai/graphs/intent-policy.ts', 226],
+        overview: ['ai/graphs/context.ts', 138],
+        selection: ['ai/graphs/routing.ts', 105],
+        card: ['application/discussion-recall.ts', 253],
+        credit: ['ai/chains/companion.ts', 100],
+        empty: ['ai/chains/companion.ts', 125],
+        gap: ['ai/chains/cited-answer.ts', 37],
+        serial: ['ai/graphs/companions.ts', 143],
+
+        host: ['bootstrap/services.js', 67],
+        input: ['application/companion-input.ts', 21],
+        picker: ['../renderer/companion-picker.js', 216],
+        request: ['discussion.js', 351],
+        alerts: ['discussion.js', 381],
+        gate: ['discussion.js', 417],
+        persist: ['discussion.js', 284],
+        finish: ['discussion.js', 518],
+        accept: ['domain/companion-turn.ts', 63],
+        slots: ['domain/companion-turn.ts', 83],
+        retry: ['domain/companion-turn.ts', 33],
+        consent: ['application/discussion-recall.ts', 181],
+        intent: ['domain/discussion-recall.ts', 13],
+        guard: ['domain/companion-context.ts', 38],
+        window: ['domain/companion-context.ts', 119],
+        sources: ['ai/graphs/intent-policy.ts', 165],
+        scope: ['domain/companion-context.ts', 29],
+        settings: ['infrastructure/companion-settings.ts', 9],
+        permit: ['ai/graphs/intent-policy.ts', 182],
+        bounds: ['ai/graphs/intent-policy.ts', 193],
+        approval: ['ai/graphs/intent-policy.ts', 270],
+        interpret: ['ai/graphs/intent-policy.ts', 260],
+        planning: ['ai/chains/retrieval-intent.ts', 107],
+        route: ['ai/graphs/routing.ts', 21],
+        graph: ['ai/graphs/discussion.ts', 220],
+        local: ['ai/graphs/context.ts', 290],
+        prompt: ['../../prompts/discussion/retrieval_intent.md', 10],
+        attach: ['ai/graphs/discussion-recall.ts', 23],
+        recall: ['ai/graphs/discussion.ts', 77],
+        extract: ['ai/graphs/discussion.ts', 130],
+        web: ['ai/graphs/public-web.ts', 19],
+        webans: ['ai/graphs/public-web.ts', 125],
+        speak: ['ai/graphs/companions.ts', 78],
+        exchange: ['ai/graphs/companions.ts', 58],
+        loop: ['ai/graphs/companions.ts', 120],
+        cite: ['ai/chains/cited-answer.ts', 37],
+        reason: ['ai/chains/companion.ts', 52],
+        propose: ['ai/chains/companion.ts', 180],
+        test: ['../../tests/companion-graph.test.js', 112],
+        missing: ['../../tests/companion-graph.test.js', 372],
+        rtc: ['../../tests/recall-session.test.js', 194],
+        session: ['../../tests/companion-session.test.js', 76],
+        archive: ['discussion.js', 312],
+        history: ['../../tests/companion-context.test.js', 169],
+        abort: ['../../tests/companion-graph.test.js', 303],
+        old: ['../../docs/architecture/agent-decision-flow.html', 1887],
+        oldQuiz: ['../../docs/architecture/agent-decision-flow.html', 2269],
+      };
+      const excerpts = {
+        input: [
+          21,
+          '点名校验',
+          '名单不能重复。只有交叉模式要求恰好两人，选两人本身不会开启交叉。',
+          [27, 31],
+          "export const companionRequest = z.union([\n  z\n    .strictObject({\n      ids: z\n        .array(identifier)\n        .min(1)\n        .refine((ids) => new Set(ids).size === ids.length),\n      mode: z.enum(['independent', 'exchange']),\n      recall: z.strictObject({ token: z.uuid(), approved: z.boolean() }).optional(),\n    })\n    .refine(({ ids, mode }) => mode !== 'exchange' || ids.length === 2),",
+        ],
+        request: [
+          403,
+          '读取选择',
+          '宿主读取名单和模式，再分配发言。中间的 suggest 只决定本轮能否提建议。',
+          [405, 414],
+          "          if (request && 'ids' in request) {\n            ids = request.ids;\n            companions.mode = request.mode;\n          }\n          companions.suggest =\n            !retry &&\n            ids.length === 1 &&\n            prior.document !== selectionOnlyDocument &&\n            !limitsHistory(text) &&\n            !webRequested;\n        }\n        turn.speeches = allocateSpeeches(companions, ids, randomUUID);",
+        ],
+        slots: [
+          98,
+          '发言顺序',
+          '普通新轮先为每人安排一次首答，只有 exchange 追加回应。已有首答的重试分支会提前返回。',
+          [98, 100],
+          "  if (run.firstRound) return run.profiles.map((p) => slot(p, 'response'));\n  const first = run.profiles.map((p) => slot(p, 'first'));\n  return run.mode === 'exchange' ? [...first, ...run.profiles.map((p) => slot(p, 'response'))] : first;\n}",
+        ],
+        gate: [
+          435,
+          '先等确认',
+          '返回 recallOffer 时还没执行下方的 publish()，因此等待读者决定时不会留下空轮次。',
+          [437, 452],
+          "        if (decision.recallOffer) {\n          offers.delete(id);\n          return { ...prior, recallOffer: decision.recallOffer };\n        }\n        if (decision.note) turn.searchNote = decision.note;\n        unavailable = decision.unavailable;\n        if (decision.approved) {\n          approvedRecall = decision.approved;\n          recallVersion = prior.updatedAt;\n          turn.action = 'recall';\n          companions.suggest = false;\n        }\n      } else {\n        recall?.dismiss(id);\n        if (request?.recall) throw new Error('这次回看已失效，请重新提问。');\n      }\n      tracing = telemetry?.start(Boolean(retryOf)) ?? noDiscussionTrace;\n      const session = await publish();",
+        ],
+        card: [
+          253,
+          '确认卡',
+          '原记录保留在待确认列表里。卡片只返回令牌、标题、接收伙伴、轮次与日期。',
+          [255, 261],
+          '    const token = ports.nonce();\n    for (const [key, entry] of pending) if (entry.expires <= Date.now()) pending.delete(key);\n    pending.set(id, { token, expires: Date.now() + 300_000, fingerprint, rows });\n    return {\n      recallOffer: {\n        token,\n        title,\n        partners: companions.profiles.map((p) => p.name),\n        rounds: rows.map((row) => ({ round: Number(pathPattern.exec(row.path)?.[4]), date: row.date })),\n      },\n    };',
+        ],
+        consent: [
+          195,
+          '校验同意',
+          '先核对令牌、有效期和请求指纹。读者拒绝时只返回提示，本次不带入原话。',
+          [199, 200, 201, 204, 206],
+          "    if (choice) {\n      if (\n        !intent ||\n        !offer ||\n        choice.token !== offer.token ||\n        offer.expires <= Date.now() ||\n        fingerprint !== offer.fingerprint\n      )\n        throw new Error(expired);\n      if (!choice.approved) {\n        skipped.set(id, offer.rows[0].path.split('/').slice(0, -1).join('/') + '/');\n        return { note: '本次未回看过往讨论。' };\n      }\n    }",
+        ],
+        window: [
+          142,
+          '本场历史',
+          '预算足够就保留全部可读轮次。装不下时按相关性选择，记录被节选的轮次。',
+          [145, 148, 155],
+          '  const budget = Math.max(0, inputBudget - reserved - bytes(fixedInput));\n  const history: Exchange[] = [];\n  const excerpts: number[] = [];\n  if (bytes(rows) <= budget) history.push(...rows);\n  else {\n    let left = budget;\n    for (const { row, requested } of relevance(question, rows)) {\n      let selection = row;\n      if (requested && bytes(row) + 1 > left && left > 1024) {\n        const length = Math.floor((left - 512) / 24);\n        selection = { ...row, question: excerpt(row.question, length), reply: excerpt(row.reply, length) };\n      }\n      const size = bytes(selection) + 1;\n      if (size > left) continue;\n      history.push(selection);\n      if (selection !== row) excerpts.push(row.round);\n      left -= size;\n    }',
+        ],
+        guard: [
+          45,
+          '下轮隔离',
+          '回看轮次不会进入普通历史。引用无法对应到来源的旧回答也会被排除。',
+          [45, 49],
+          "  if (turn.action === 'recall') return false;\n  if (turn.focusDocuments?.some((id) => (id === origin ? !sources.current : !sources.shelf || !visible(id))))\n    return false;\n  const evidence = turn.sources ?? [];\n  if ([...citationNumbers(turn.reply)].some((n) => !evidence.some((source) => source.number === n)))\n    return false;",
+        ],
+        intent: [
+          13,
+          '识别回看',
+          '明确回看与话题相关分开识别。命中 related 仅表示可以寻找候选讨论。',
+          [21, 29],
+          "export function recallIntent(text: string, scope: Scope | null) {\n  const question = text.normalize('NFKC').replace(/“[^”]*”|「[^」]*」|《[^》]*》|\"[^\"]*\"|`[^`]*`/gu, ' ');\n  if (\n    (scope && scope !== 'projects' && scope !== 'all') ||\n    blocked.test(question) ||\n    /(?:本次|当前|这场|这次|刚才).{0,6}(?:讨论|对话)|第.{1,8}轮/u.test(question)\n  )\n    return;\n  if (asksForPast.test(question)) return 'explicit';\n  if (\n    scope ||\n    /原文|查证|核实|核查|页码|第几页|哪一?页|哪一?章|怎么读|读音|拼音|释义|词义|翻译|出处|原题|面试题|定义|逐字|总结|概述|目录|这句话是什么意思|\\b(?:define|translate|page|pronounce)\\b/iu.test(\n      question,\n    )\n  )\n    return;\n  if (question.trim().length >= 6) return 'related';\n}",
+        ],
+        attach: [
+          24,
+          '原话入场',
+          '进入本地回答时校验授权，给旧讨论分配证据编号，再把原话交给发言伙伴。',
+          [27, 34, 38],
+          "export function forLocalAnswer(run: DiscussionRun) {\n  if (!run.recall) return { local: run, evidence: run.turn.sources };\n  const { companions, turn, recall } = run;\n  if (!companions || turn.action !== 'recall' || !recall.material.length || run.webIntent?.kind === 'search')\n    throw new Error('过往讨论授权无效。');\n  const evidence = [...turn.sources];\n  const records = recall.material.map(({ record, source }) => {\n    const [card] = addSources(turn, [source]);\n    evidence.push({\n      ...card,\n      text: [record.date, record.question, ...record.replies.map((reply) => reply.text)].join('\\n'),\n    });\n    return { ...record, number: card.number };\n  });\n  return { local: { ...run, companions: { ...companions, recall: records } }, evidence };\n}",
+        ],
+        credit: [
+          100,
+          '说明参与者',
+          '若问川没有参与旧讨论，就不能自称在场。首次引用须提到当时的伙伴。',
+          [103, 104],
+          "  const replies = cited.flatMap((row) => row.replies);\n  const own = replies.filter((reply) => reply.partnerId === speaker);\n  if (!own.length) {\n    if (participated.test(statement)) return false;\n    if (!introduced && !replies.some((r) => statement.includes(r.partnerId ? r.name : '当时的助理')))\n      return false;\n  }",
+        ],
+        interpret: [
+          285,
+          '规划校验',
+          '模型提出计划后，程序检查能否直接讨论。选择 reflect 却仍带查询会触发错误。',
+          [288, 293, 294, 296],
+          "  if (!run.planIntent) throw new Error('缺少意图规划模型。');\n  run.progress('正在结合问题和上下文确定资料范围与检索词…');\n  const localQuestion = prioritizedQuestion(run.turn.question, bounds);\n  const plan = await run.planIntent(run, bounds, localQuestion);\n  run.signal.throwIfAborted();\n  const subject = localQuestion && plan.clarification ? localSubject(localQuestion) : undefined;\n  if (plan.clarification && !subject) return stop(plan.clarification);\n  const discussion = permitsDiscussion(run, bounds) ? plan.discussion : undefined;\n  if (plan.discussion === 'reflect' && (!discussion || plan.queries.length))\n    throw new Error('当前问题需要按授权范围查证，不能将检索计划改为直接讨论。');\n  const proposed = bounds.locked ? bounds.scope : plan.scope;\n  const scope = narrowScope(proposed, automaticSources(run));\n  if (proposed === 'selection' && !run.anchor.text.trim() && discussion !== 'reflect')\n    return stop('请先选中要查阅的段落，或说明要查哪份资料。');",
+        ],
+        graph: [
+          220,
+          '主图分支',
+          '明确回看在 interpret 之后直接去 recall。其余计划交给 route，澄清分支到 END 即结束。',
+          [221, 223, 229],
+          "  .addConditionalEdges(START, (s) => (s.planning ? 'interpret' : 'route'), ['interpret', 'route'])\n  .addConditionalEdges('interpret', (s) => (s.recallOnly ? 'recall' : 'route'), ['recall', 'route'])\n  .addEdge('recall', 'answer')\n  .addConditionalEdges('route', (s) => s.policy.kind, {\n    clarification: 'clarification',\n    portable: 'portable',\n    desktop: 'desktop',\n    web_only: 'web_search',\n  })\n  .addEdge('clarification', END)\n  .addConditionalEdges('portable', afterLocalContext, ['web_search', 'answer'])\n  .addConditionalEdges('desktop', afterLocalContext, ['web_search', 'answer'])\n  .addConditionalEdges('web_search', (s) => (s.followup ? 'web_answer' : 'finalize'), [",
+        ],
+        route: [
+          24,
+          '路由判断',
+          '有澄清请求就提前返回。确定范围时先取硬限制，再看计划和默认值。',
+          [27, 33],
+          "  const hardScope = item.id === selectionOnlyDocument ? 'selection' : explicitLocalScope(run.turn.question);\n  const limit = hardScope === 'other' ? 'shelf' : hardScope === 'all' ? null : hardScope;\n  const plan = run.retrievalPlan;\n  if (plan?.clarification) return { kind: 'clarification' as const, reply: plan.clarification };\n  if (run.companions && !plan) throw new Error('伙伴讨论缺少可执行的计划。');\n  const reflect = plan?.discussion === 'reflect';\n  if (reflect && (!permitsDiscussion(run, retrievalBounds(run)) || plan.queries.length))\n    throw new Error('本轮不能跳过原文查证。');\n  const sources = automaticSources(run);\n  const mode = narrowScope(hardScope ?? plan?.scope ?? desktopScope(text), sources);\n  const selectionOnly = mode === 'selection';\n  const verification = limit === 'current' ? 'document' : factCheckScope(text);",
+        ],
+        local: [
+          290,
+          '直接思考',
+          'reflect 用问题、可用选段和允许的历史构造请求，提前返回，跳过下方的计划检索。',
+          [296, 301, 304],
+          "  if (run.companions && run.retrievalPlan?.discussion === 'reflect') {\n    const input = {\n      question: text,\n      discussion: 'reflect',\n      ...(anchor.text && { selection: anchor.text }),\n    };\n    const messages = route.restrictHistory ? [] : companionMessages(run, input);\n    const data = { ...input, ...(turn.searchNote && { searchNote: turn.searchNote }) };\n    return {\n      history: messages,\n      input: data,\n      request: withEvidence('discussion.local_synthesis', messages, data),\n    };\n  }\n  if (run.retrievalPlan) return preparePlanned(run, route, run.retrievalPlan, history);",
+        ],
+        approval: [
+          270,
+          '批准的查询',
+          '已批准的公开词通过检查后直接组成单条计划并返回，规划模型没有机会改写关键词。',
+          [272, 280, 283],
+          "  const approved = run.companions?.approvedQuery;\n  if (approved !== undefined || run.turn.action === 'web') {\n    if (!bounds.allowWeb || !bounds.onlyWeb || !approved) return stop('本轮没有获得可用的联网授权。');\n    const context = publicQueryGuards(run.item.title, run.anchor.text, run.history, run.turn);\n    if (!isSafePublicQuery(approved, context, run.turn.question))\n      return stop('请给出本轮可以公开搜索的关键词。');\n    // The host already validated and consumed this one action. Planning again\n    // could replace the reader-approved keywords or expand a single lookup.\n    const retrievalPlan: RetrievalPlan = {\n      scope: bounds.scope,\n      queries: [{ aspect: run.turn.question, localQuery: approved, webQuery: approved }],\n    };\n    run.tracing.event('reading.intent', { scope: bounds.scope, queryCount: 1, externalAllowed: true });\n    return { retrievalPlan, webIntent: { kind: 'search' as const, query: approved, onlyWeb: true as const } };\n  }",
+        ],
+        bounds: [
+          215,
+          '限制来源',
+          '接受伙伴邀请不产生联网授权。仅联网、明确限定来源等情况还会排除历史。',
+          [216, 220, 222],
+          '  const web =\n    run.turn.action === \'invite\' ? { requested: false, onlyWeb: false } : webSearchPermission(question);\n  const commands = localCommands(question);\n  const positiveOnly = positiveLocalScope(commands);\n  // A positive local-only instruction wins. A bare exclusion such as "不要查书架" can coexist with web-only.\n  const onlyWeb = Boolean(!pilot && run.publicWeb && web.requested && web.onlyWeb && !positiveOnly);\n  const localOnly = positiveOnly ?? ReadingRAG.explicitScope(commands);\n  const omitHistory = pilot || onlyWeb || explicit !== null;',
+        ],
+        sources: [
+          165,
+          '主动查阅',
+          '读者明确指定非当前书的来源时，退出主动偏好计算。设备与索引权限仍需另行检查。',
+          [169, 171, 172],
+          "export function automaticSources(run: DiscussionRun) {\n  if (!run.companions) return;\n  const text = localCommands(run.turn.question);\n  const explicit = explicitLocalScope(run.turn.question);\n  if (explicit && explicit !== 'current') return;\n  const sources = run.companions.preferences.sources;\n  if (positiveLocalScope(text) === 'current' || currentRequest.test(text))\n    return { ...sources, current: true };\n  if (\n    !explicit &&\n    (/《[^》]+》/u.test(text) ||\n      /(?:查阅|查询|检索|查找|找找|搜索|看看).{0,8}(?:其他|另外|别的)(?:书|文章|资料)/u.test(text))\n  )\n    return { ...sources, shelf: true };\n  return sources;",
+        ],
+        settings: [
+          9,
+          '默认开关',
+          '初始只开启当前书和书架。个人资料的四项主动查阅开关均关闭。',
+          [11],
+          '  const defaults: CompanionPreferences = {\n    defaultId: profiles[0].id,\n    sources: { current: true, shelf: true, work: false, viewpoints: false, daily: false, inbox: false },\n  };',
+        ],
+        scope: [
+          29,
+          '收窄范围',
+          '选区直接保留。计划为 all 且没有开放笔记时，默认配置会在第 34 行收窄到书架。',
+          [30, 33, 34],
+          "export function narrowScope(scope: Scope, sources?: CompanionSources): Scope {\n  if (!sources || scope === 'selection') return scope;\n  if (scope === 'projects') return hasNotes(sources) ? scope : 'selection';\n  if (scope === 'other') return sources.shelf ? scope : 'selection';\n  if (scope === 'all' && hasNotes(sources)) return sources.shelf || sources.current ? 'all' : 'projects';\n  if (scope !== 'current' && sources.shelf) return sources.current ? 'shelf' : 'other';\n  return sources.current ? 'current' : 'selection';\n}",
+        ],
+        selection: [
+          105,
+          '选段路径',
+          '满足格式与能力条件时，限定选段或当前书的选段查阅进入 portable 分支。',
+          [111, 114],
+          "  if (\n    !reflect &&\n    !(run.companions && selectionOnly && !anchor.text) &&\n    portable &&\n    ['pdf', 'txt', 'web'].includes(item.kind) &&\n    item.id !== selectionOnlyDocument &&\n    (selectionOnly || (mode === 'current' && selectedLookup))\n  ) {\n    tracing.event('reading.route', { route: 'portable', scope: mode, selectionOnly });\n    return { kind: 'portable' as const, mode, limit, webQuery };\n  }",
+        ],
+        lookup: [
+          173,
+          '书架检索',
+          '先查已检索的同一组书和查询词。未命中缓存时，选区、书架、指定书和当前书分别处理。',
+          [177, 178, 180, 186],
+          "      const cacheKey = JSON.stringify([queryKey(localQuery), books.map((book) => book.id)]);\n      let found = searched.get(cacheKey);\n      if (!found) {\n        let hits: Source[] = [];\n        if (mode === 'selection') hits.push(...selected);\n        else if (shelfScope && mode !== 'projects') {\n          const documents = focused ? books.map((book) => book.id) : shelfScope.allowedDocuments;\n          hits.push(...(await shelfEvidence(run, documents, shelfScope.excludeOrigin, localQuery)));\n        } else if (focused) {\n          for (const book of books) hits.push(...(await namedBook(run, book, undefined, localQuery)));\n          if (route.useOrigin && !books.some((book) => book.id === item.id) && !narrow.length)\n            hits.push(...(await currentDocument(run, localQuery)));\n        } else if (mode === 'current') {\n          hits.push(...(await currentDocument(run, localQuery)));",
+        ],
+        notesQuery: [
+          213,
+          '查知识库',
+          '只有 projects 和 all 会在这里查询个人笔记。结果与已有命中一起排序，再为子问题记录证据编号。',
+          [216, 217, 226],
+          "        const shelfMatches = mode === 'projects' || mode === 'selection' ? null : hits.length;\n        let projectUnavailable = false;\n        let projectMatches: number | null = null;\n        if (mode === 'projects' || mode === 'all') {\n          const result = await projectNotes(run, localQuery);\n          projectUnavailable = Boolean(result.note);\n          projectMatches = projectUnavailable ? null : result.hits.length;\n          hits = rankCollection(hits, result.hits);\n          if (result.note) turn.searchNote = result.note;\n        }\n        found = { hits, shelfMatches, projectMatches, projectUnavailable };\n        searched.set(cacheKey, found);\n      }\n      aspectEvidence[i].sources = [...new Set(addSources(turn, found.hits).map((s) => s.number))];",
+        ],
+        allow: [
+          226,
+          '联网权限',
+          '明确要求只查本地时，onlyWeb 为假且 localOnly 有值，第 238 行因此不会放行联网。面试原题还可能触发初始联合范围。',
+          [230, 235, 238],
+          "  const publicRequest = web.requested && explicit === null;\n  const fallback = publicRequest ? 'current' : ReadingRAG.scope(commands);\n  const interview =\n    !publicRequest && !named && !explicitCurrent && fallback === 'current' && isInterviewLookup(commands);\n  const scope = pilot ? 'selection' : (explicit ?? (interview ? 'all' : fallback));\n  const excludedOrigin =\n    scope === 'other' && /其[他它]|别的|另外|另一本|other (?:books|articles)/iu.test(question);\n  return {\n    scope,\n    locked: omitHistory || named || excludedOrigin || explicitCurrent || publicRequest || interview,\n    onlyWeb,\n    omitHistory,\n    allowWeb: Boolean(run.publicWeb && !pilot && web.requested && (onlyWeb || !localOnly)),\n  };",
+        ],
+        overview: [
+          138,
+          '全书证据',
+          '对每个子问题合并检索命中和适用的章节证据，按来源编号去重。',
+          [139, 145, 148],
+          "    const bookQueries = [...distinct.values()];\n    const groups = await searchBook(run, bookQueries, 'initial');\n    const lookups = recordBookLookups(turn, bookQueries, groups);\n    const numbers = new Map(lookups.map((g) => [queryKey(g.query), g.sources]));\n    for (const [i, { localQuery, aspect }] of queries.entries()) {\n      const retained = numbers.get(queryKey(localQuery)) ?? [];\n      const overview =\n        chapterContext && (queries.length === 1 || isBookOverview(aspect + ' ' + localQuery))\n          ? chapterContext.flatMap((c) => c.sources)\n          : [];\n      aspectEvidence[i].sources = [...new Set([...retained, ...overview])];",
+        ],
+        extract: [
+          132,
+          '原题直引',
+          '找到合格原题后直接保存固定回复并返回，跳过后续生成。',
+          [137, 139, 141],
+          "          const [aspect] = prepared.aspectEvidence;\n          const originals = interviewAnswer(\n            run.retrievalPlan.localQuestion ?? run.turn.question,\n            run.turn.sources.filter((source) => aspect.sources.includes(source.number)),\n          );\n          if (originals) {\n            run.signal.throwIfAborted();\n            fixedReply(run, originals);\n            await run.publish();\n            return { draft: '' };\n          }\n        }",
+        ],
+        web: [
+          19,
+          '联网前复核',
+          '接受建议时，执行词必须和批准词一致。一般联网请求也要通过授权与查询数量检查。',
+          [24, 27, 30, 33],
+          "  const approved = run.companions?.approvedQuery;\n  const confirmed = Boolean(\n    approved &&\n    turn.action === 'web' &&\n    policy.kind === 'web_only' &&\n    policy.webQuery === approved &&\n    plan?.queries.length === 1 &&\n    plan.queries[0].webQuery === approved &&\n    retrievalBounds(run).allowWeb,\n  );\n  if (\n    (approved ? !confirmed : !permission.requested) ||\n    turn.action === 'invite' ||\n    run.item.id === run.selectionOnlyDocument ||\n    (plan && (!plan.queries.length || plan.queries.length > 3 || plan.clarification))\n  )\n    throw new Error('本轮没有可执行的公开检索计划。');",
+        ],
+        webans: [
+          125,
+          '网页结果',
+          '先检查本轮合并后的证据。全空就返回提示，仍有材料时带着原问题组织回答。',
+          [125, 127, 131],
+          "  if (!evidence.length) {\n    turn.reply = [status, missingNotice].filter(Boolean).join(' ');\n    return { evidence };\n  }\n  const history = onlyWeb ? [] : (prepared?.request.messages.slice(1, -1) ?? []);\n  const request = withEvidence('discussion.web_answer', history, {\n    question: turn.question,\n    ...(confirmed && run.companions?.previousAnswer && { previousAnswer: run.companions.previousAnswer }),\n    searchNote: turn.searchNote,\n    ...(plan && { aspectEvidence: aspects }),\n    evidence: serializeEvidence(evidence, 1600),\n  });\n  return { evidence, request: { ...request, missingNotice } };",
+        ],
+        speak: [
+          78,
+          '伙伴首答',
+          '每次从共享输入取出当前伙伴及发言，单独准备上下文。回看授权在发言前再次校验。',
+          [81, 83, 88],
+          "async function speak(shared: SpeechRun, index: number) {\n  const { run, request, evidence, web, missingNotice } = shared;\n  const { turn, signal } = run;\n  const { profile, speech } = shared.speakers[index];\n  signal.throwIfAborted();\n  const firstRound = responseContext(run, speech);\n  speech.state = 'streaming';\n  turn.reply = speechTranscript(turn.speeches ?? []);\n  await run.publish();\n  signal.throwIfAborted();\n  if (run.recall) await run.recall.validate();\n  signal.throwIfAborted();",
+        ],
+        exchange: [
+          58,
+          '互相可见',
+          '首答拿到空数组。回应只读取两份完成的首答，因此第二位不会看到第一位刚写的回应。',
+          [59, 60, 70],
+          "function responseContext(run: DiscussionRun, speech: CompanionSpeech) {\n  if (speech.phase === 'first') return [];\n  const first = (run.companions?.firstRound ?? run.turn.speeches ?? []).filter((s) => s.phase === 'first');\n  const other = first.find((s) => s.partnerId !== speech.partnerId);\n  if (\n    first.length !== 2 ||\n    !other ||\n    !first.some((s) => s.partnerId === speech.partnerId) ||\n    first.some((s) => s.state !== 'complete' || !s.text.trim())\n  )\n    throw new Error('双方独答完成后才能互相回应。');\n  speech.replyTo = other.id;\n  return first;\n}",
+        ],
+        loop: [
+          120,
+          '跳过回应',
+          '交叉模式下，首答没有有效内容或未正常结束，都会触发 skipResponses。',
+          [123, 126],
+          "  const proposal = response?.stopReason === 'stop' ? output.proposal() : undefined;\n  if (proposal) turn.suggestion = proposal;\n  // A citation-gap notice or truncated reply is not a position to debate.\n  const skipResponses =\n    speech.phase === 'first' &&\n    run.companions?.mode === 'exchange' &&\n    (!output.hasAnswer() || response?.stopReason !== 'stop');\n  return { response, skipResponses };\n}",
+        ],
+        serial: [
+          143,
+          '串行调度',
+          '跳过回应时把总数缩到首答数，尚未完成的首答仍继续。每次发言后检查是否还有下一位。',
+          [146, 147, 153],
+          "    const { response, skipResponses } = await speak(shared, s.index);\n    return {\n      index: s.index + 1,\n      count: skipResponses\n        ? shared.speakers.filter(({ speech }) => speech.phase === 'first').length\n        : s.count,\n      response: s.response?.stopReason === 'length' ? s.response : response,\n    };\n  })\n  .addEdge(START, 'speak')\n  .addConditionalEdges('speak', (s) => (s.index < s.count ? 'speak' : END), ['speak', END])\n  .compile({ name: 'reading.companions' });",
+        ],
+        cite: [
+          69,
+          '引用过滤',
+          '无引用且不属于思考段、编号不存在或归属不符，都会让这一段被过滤。',
+          [71, 72, 73],
+          '    if (\n      addsLink ||\n      (!numbers.size && !parsed?.thought) ||\n      [...numbers].some((number) => !known.has(number)) ||\n      (output && !output.attributed(text, numbers)) ||\n      (output &&\n        numbers.size &&\n        !supportedDetails(\n          text,\n          evidence.filter((s) => numbers.has(s.number)),\n        ))\n    ) {\n      omitted = true;\n      return;\n    }',
+        ],
+        empty: [
+          125,
+          '允许空证据',
+          '探索讨论或允许建议联网时，可以在没有证据的情况下继续。事实段仍受引用规则约束。',
+          [129],
+          '  let trailer: string | undefined;\n  let visible = false;\n  let introduced = false;\n  return {\n    allowEmptyEvidence: explore || webAllowed,\n    parse(paragraph: string) {',
+        ],
+        gap: [
+          37,
+          '材料不足',
+          '没有证据且不允许空证据时，保存缺口提示并直接返回。',
+          [37, 40],
+          '  if (!evidence.length && !output?.allowEmptyEvidence) {\n    turn.reply = missingNotice || insufficient;\n    await run.publish();\n    return;\n  }',
+        ],
+        persist: [
+          284,
+          '保存提问',
+          '先等待会话更新完成，再通知窗口。已存在的轮次按 ID 更新，新轮次追加。',
+          [285, 298, 301],
+          "    async function publish() {\n      const session = await store.update(id, (current) => {\n        const index = current.turns.findIndex((item) => item.id === turn.id);\n        if (index >= 0) current.turns[index] = turn;\n        else {\n          if (recallVersion && current.updatedAt !== recallVersion)\n            throw new Error('讨论已更新，请重新提问。');\n          if (accepting) {\n            if (!offer || offer !== offers.get(id)) throw new Error('这项建议已失效。');\n            checkOffer(offer, current.turns, request);\n          }\n          if (retry?.speeches && current.turns.some((item) => item.retryOf === retry.id))\n            throw new Error('该发言已经重试过了。');\n          offers.delete(id);\n          current.turns.push(turn);\n        }\n      });\n      notify({ type: 'turn', turn });",
+        ],
+        finish: [
+          518,
+          '完成检查',
+          '没有最终生成结果时直接保存。否则等完成写入后，检查建议是否仍属于最后一轮。',
+          [522, 527, 529],
+          "      const suggestion = turn.suggestion;\n      delete turn.suggestion;\n      if (!final) {\n        turn.state = 'complete';\n        return await publish();\n      }\n      const originInEvidence = turn.sources.some(\n        (source) => source.kind === 'library' && source.document === item.id,\n      );\n      const saved = await finish(final, !planIntent || originInEvidence ? item.title : '');\n      const last = saved.turns.at(-1);\n      if (!companions?.suggest || !suggestion || last.id !== turn.id || signal.aborted) return saved;",
+        ],
+        propose: [
+          180,
+          '建议资格',
+          '单人本地首答才有机会提建议。邀请还要求开放讨论，联网另看材料、问题和设备开关。',
+          [188, 190, 192],
+          "  const recall = !web && turn.action === 'recall' && companions.recall?.length ? companions.recall : [];\n  const explore = !web && Boolean(run.retrievalPlan?.discussion);\n  const suggest =\n    !web &&\n    !turn.action &&\n    !limitsHistory(turn.question) &&\n    run.item.id !== run.selectionOnlyDocument &&\n    companions.suggest &&\n    companions.profiles.length === 1 &&\n    speech.phase === 'first';\n  const candidates = suggest && explore ? companions.roster.filter((c) => c.id !== profile.id) : [];\n  const webAllowed = Boolean(\n    suggest && (explore || missing) && maySuggestWeb(turn.question) && (await run.publicWeb?.enabled()),\n  );",
+        ],
+        alerts: [
+          385,
+          '接受建议',
+          '两条路径都沿用原问题。邀请只安排新伙伴，联网由原伙伴按读者确认的词继续。',
+          [385, 390, 399],
+          "          text = turn.question = last.question;\n          turn.action = proposal.kind;\n          turn.acceptedFrom = last.id;\n          companions.originalQuestion = text;\n          if (proposal.kind === 'invite') {\n            ids = [proposal.partnerId];\n            companions.invitationReason = proposal.reason;\n          } else {\n            if (!maySuggestWeb(text) || !(await publicWeb?.enabled()))\n              throw new Error('本轮不能联网，请检查资料范围和设备设置。');\n            const title = (await library.info(prior.document)).title;\n            if (!isSafePublicQuery(request.query, publicQueryGuards(title, prior.anchor.text, history), text))\n              throw new Error('请使用可公开的关键词，勿包含个人信息、原文或位置。');\n            ids = [speaker];\n            companions.approvedQuery = request.query;\n            companions.previousAnswer = last.reply;\n          }",
+        ],
+        archive: [
+          312,
+          '归档判断',
+          '先保存完成状态。回看轮次、已有归档提议或已取消时直接返回，避免再次询问。',
+          [316, 318, 323],
+          "    async function finish(final, title) {\n      if (!turn.reply.trim()) throw new Error('模型未返回可显示的回复。');\n      turn.state = 'complete';\n      if (final.stopReason === 'length') turn.truncated = true;\n      const saved = await publish();\n      if (\n        turn.action === 'recall' ||\n        !suggestArchive ||\n        saved.proposal?.state === 'offered' ||\n        signal.aborted\n      )\n        return saved;\n      // 额外判断只返回是否提议保存。实际提炼只由受授权的同步任务触发。",
+        ],
+      };
+      const decisions = [
+        'slots input request',
+        'gate window card consent attach credit guard',
+        'interpret local graph approval',
+        'scope settings sources bounds allow',
+        'exchange speak loop serial cite',
+        'propose alerts approval finish archive',
+      ];
+      const nodeSources = {
+        ask: decisions[0],
+        gate: 'gate intent card consent',
+        save: 'persist gate',
+        plan: 'interpret approval graph',
+        route: 'route bounds scope selection',
+        clarify: 'graph interpret route',
+        recall: 'attach credit guard graph',
+        reflect: 'local interpret',
+        local: 'lookup notesQuery overview selection scope sources',
+        web: 'web webans approval',
+        answer: 'cite empty gap attach',
+        fixed: 'extract gap webans',
+        first: 'speak exchange cite',
+        cross: 'exchange loop serial',
+        end: 'finish persist archive',
+        follow: 'propose alerts approval',
+        archive: 'archive finish',
+      };
+      const examples = {
+        all: 'graph interpret serial',
+        l4: 'exchange loop serial slots',
+        independent: 'slots speak exchange',
+        reflect: 'local interpret empty',
+        pause: 'gate card consent',
+        recall: 'attach credit graph guard',
+        related: 'intent graph attach',
+        decline: 'consent gate guard',
+        suggest: 'propose empty gap finish',
+        approved: 'approval alerts web webans',
+        invite: 'alerts bounds propose',
+        selection: 'selection route scope',
+        book: 'overview route',
+        private: 'allow bounds notesQuery sources scope',
+        quiz: 'extract allow scope settings',
+        mixed: 'web webans allow bounds',
+        web: 'web allow bounds webans',
+        ambiguous: 'interpret route graph',
+        gap: 'gap empty propose',
+        webgap: 'webans graph',
+      };
+      function tint(line) {
+        return line
+          .split(
+            /(\/\/.*|'[^']*'|\b(?:return|if|else|await|const|async|export|function|throw|let|for|continue|true|false|undefined|null|new|of)\b)/g,
+          )
+          .map((part, i) => {
+            const safe = part.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+            return i % 2
+              ? '<span class="' +
+                  (part.startsWith('//') ? 'comment' : part.startsWith("'") ? 'literal' : 'keyword') +
+                  '">' +
+                  safe +
+                  '</span>'
+              : safe;
+          })
+          .join('');
+      }
+      function listing(key) {
+        const [start, , note, hot, body] = excerpts[key],
+          lines = body.split('\n'),
+          file = source[key][0];
+        return `<div class="reading"><p>${note}</p><a href="../../src/main/${file}#L${start}" target="_blank" rel="noopener">src/main/${file} · L${start}–${start + lines.length - 1} ↗</a></div><pre tabindex="0" aria-label="${file} 源码"><code>${lines.map((line, i) => `<span data-line="${i + start}" class="${hot.includes(i + start) ? 'hot' : ''}">${tint(line)}</span>`).join('\n')}</code></pre>`;
+      }
+      function renderCode(id, keys, label = '') {
+        const box = $(id);
+        const list = keys.split(' ');
+        box.innerHTML = `<div class="codeBar"><strong>${ic('code')} 源码对照${label ? ' · ' + label : ''}</strong><div role="group" aria-label="选择代码片段">${list.map((key, i) => `<button type="button" data-code="${key}" aria-pressed="${i === 0}">${excerpts[key][1]}</button>`).join('')}</div></div><div class="listing" aria-live="polite">${listing(list[0])}</div>`;
+      }
+      function inspectNode(target) {
+        const key = target.dataset.node || target.dataset.open;
+        $('nodeTitle').textContent = nodes[key][3] + ' · ' + nodes[key][4];
+        renderCode('nodeCode', nodeSources[key]);
+        $('nodeDialog').showModal();
+        $('nodeDialog').scrollTop = 0;
+      }
+      document.addEventListener('click', (e) => {
+        const target = e.target.closest('[data-node],[data-open],[data-code]');
+        if (!target) return;
+        if (!target.dataset.code) return inspectNode(target);
+        const box = target.closest('.reader');
+        box
+          .querySelectorAll('[data-code]')
+          .forEach((b) => b.setAttribute('aria-pressed', String(b === target)));
+        box.querySelector('.listing').innerHTML = listing(target.dataset.code);
+      });
+      $('graph').addEventListener('keydown', (e) => {
+        const node = e.target.closest('[data-node]');
+        if (node && ['Enter', ' '].includes(e.key)) {
+          e.preventDefault();
+          inspectNode(node);
+        }
+      });
+
+      function refs(keys) {
+        return (
+          '<div class="refs">' +
+          keys
+            .split(' ')
+            .map((k) => {
+              const [path, n] = source[k],
+                rel = path.startsWith('../../') ? path : '../../src/main/' + path;
+              return (
+                '<a title="' +
+                path +
+                ' · 第 ' +
+                n +
+                ' 行" href="' +
+                rel +
+                '#L' +
+                n +
+                '" target="_blank" rel="noopener">' +
+                ic('code') +
+                path.split('/').pop() +
+                ':' +
+                n +
+                '</a>'
+              );
+            })
+            .join('') +
+          '</div>'
+        );
+      }
+      const changes = [
+        [
+          'people',
+          '发起讨论',
+          '保存提问',
+          '先确定发言人',
+          '新增判断',
+          '发送前，先确定谁有权发言',
+          '校验问题与会话后，保存一条正在生成的提问，再进入讨论图。',
+          '桌面宿主先核对默认伙伴或点名名单、发言模式和来源权限。发言顺序与次数在调用模型前就定好。遇到相关旧讨论，还可以先停下来等确认。',
+          '点了两位伙伴，就会辩论吗？',
+          '默认各答一次。只有恰好两人且主动开启交叉模式，才会预留两条回应。引文里的 @ 无法邀请任何人。',
+          'request slots',
+          'l4',
+        ],
+        [
+          'memory',
+          '上下文',
+          '最近几轮',
+          '本场与旧讨论',
+          '新增判断',
+          '刚加入的伙伴能看到什么？',
+          '规划最多取最近 4 轮，回答最多带 8 轮，长消息还会截短。',
+          '本场按来源权限、原轮次与字节预算回读。另一场讨论需先在本机找到，展示书名、日期、轮次和接收人，读者同意才在回答阶段使用原话。',
+          '同意只对这一次有效',
+          '确认前没有生成调用，也没有空轮次。新伙伴要说明原参与者。下一轮不能借上一轮的回复自动读到旧话。',
+          'window consent attach',
+          'recall',
+        ],
+        [
+          'fork',
+          '意图规划',
+          '规划怎么查',
+          '先判断要不要查',
+          '分支调整',
+          '一次规划，可以决定不检索',
+          '日常桌面提问由模型拟定查询或要求澄清。已有选段可直接作为证据。',
+          '开放讨论还可选择 reflect 直接思考，或 explore 取证后讨论。查原文、页码、原题、整书综述、限定来源及联网仍按严格路径处理。',
+          '没有查资料，也可能有模型调用',
+          '直接思考仍先规划。接受一条公开搜索建议恰好相反，宿主固定已批准词，跳过规划模型。',
+          'permit planning approval',
+          'reflect',
+        ],
+        [
+          'search',
+          '资料范围',
+          '按问题定范围',
+          '叠加来源偏好',
+          '边界收紧',
+          '“可以主动查”与“我要求查”分开判断',
+          '旧图的相似面试题示例默认联合查询书架和个人知识库。',
+          '普通联想按来源开关收窄。初始只开当前书、书架。明确要求查库时，走设备和索引权限。选区、本书等硬限制继续优先。',
+          '同一个例题，结果可能不同',
+          '默认设置下，未指定来源时，相似题检索会收窄到书架。允许相应笔记且命中合格原题后，仍可直接摘录。',
+          'oldQuiz sources scope',
+          'quiz',
+        ],
+        [
+          'speech',
+          '组织回答',
+          '一份有据回答',
+          '共享证据，独立答',
+          '分支调整',
+          '一轮共用资料，每人独立判断',
+          '回答模型按证据生成一份答复，逐段缺引用就过滤。没有可用证据时直接提示缺口。',
+          '主图只准备一份材料。发言子图按顺序加载各自人格并逐段检查。探索中合规的推论、假设与追问可以不带引用，事实仍要核对。',
+          '两人交叉时，谁能看到什么？',
+          '首答互不可见。双方首答完成且可用时，各读同一对首答并回应一次。第二位看不到第一位刚写出的回应。',
+          'exchange loop cite',
+          'l4',
+        ],
+        [
+          'check',
+          '回答之后',
+          '保存与归档',
+          '建议与单独授权',
+          '新增判断',
+          '回答可以提出下一步，决定权留给读者',
+          '完成后按设置逐轮同步。需要提炼观点时，另行征得同意。',
+          '符合条件的单人本地首答还可附一项建议。接受后另开一轮，让指定伙伴回应一次，或由原伙伴按确认词查网。拒绝或忽略都没有后续调用。',
+          '三种同意互不替代',
+          '同意回看决定本轮能读什么。接受邀请或公开查证开启新一轮。观点归档仍需单独批准冻结的范围。',
+          'propose alerts archive',
+          'approved',
+        ],
+      ];
+      $('printCode').innerHTML = decisions
+        .map(
+          (keys, i) =>
+            '<article><h3>' +
+            changes[i][1] +
+            ' · ' +
+            excerpts[keys.split(' ')[0]][1] +
+            '</h3>' +
+            listing(keys.split(' ')[0]) +
+            '</article>',
+        )
+        .join('');
+      let current = 0;
+      const pad = (n) => String(n).padStart(2, '0');
+      function change(i) {
+        current = (i + changes.length) % changes.length;
+        const [, , , , tag, title, prior, now, why, answer, links, example] = changes[current];
+        document
+          .querySelectorAll('.pair')
+          .forEach((b, j) => b.setAttribute('aria-pressed', String(j === current)));
+        renderCode('decisionCode', decisions[current]);
+        $('delta').textContent = tag;
+        $('delta').className = 'tag' + (tag === '新增判断' ? ' new' : '');
+        $('position').textContent = pad(current + 1) + ' / 06';
+        $('deltaTitle').textContent = title;
+        $('deltaBody').innerHTML =
+          '<p><span class="em">旧图</span>' +
+          prior +
+          '</p><p><span class="em blue">现在</span>' +
+          now +
+          '</p>' +
+          refs(links);
+        $('deltaEvidence').innerHTML =
+          '<h4>' +
+          why +
+          '</h4><p>' +
+          answer +
+          '</p><a class="anchor" data-case="' +
+          example +
+          '" href="#architecture">用案例查看路径 ' +
+          ic('arrow') +
+          '</a>';
+      }
+      changes.forEach(([icon, phase, prior, now, tag, title, oldText, newText, why, answer, links], i) => {
+        const button = document.createElement('button');
+        button.className = 'pair';
+        button.setAttribute('aria-label', phase + '。旧图' + prior + '，现在' + now);
+        button.innerHTML =
+          '<span class="cap"><b>' +
+          pad(i + 1) +
+          '</b>' +
+          phase +
+          '</span><span class="prior">' +
+          prior +
+          '</span><i class="drop"></i><span class="now">' +
+          ic(icon) +
+          now +
+          '</span>';
+        button.onclick = () => change(i);
+        $('compare').append(button);
+        $('printChanges').insertAdjacentHTML(
+          'beforeend',
+          '<article><h3>' +
+            pad(i + 1) +
+            '　' +
+            title +
+            '</h3><p><b>旧图　</b>' +
+            oldText +
+            '</p><p><b>现在　</b>' +
+            newText +
+            '</p><p>' +
+            answer +
+            '</p>' +
+            refs(links) +
+            '</article>',
+        );
+      });
+      document
+        .querySelectorAll('[data-step]')
+        .forEach((b) => (b.onclick = () => change(current + Number(b.dataset.step))));
+      change(0);
+
+      // Nodes are decision groups. Implementation names stay visible for code review.
+      const nodes = {
+        ask: [
+          36,
+          57,
+          190,
+          '点名与发言模式',
+          'ids · mode',
+          'b',
+          '默认博远，或点名一位、多位。宿主核验设置和发言次数。',
+        ],
+        gate: [
+          305,
+          57,
+          194,
+          '判断能否回看',
+          'recall.prepare',
+          'a',
+          '有候选先等确认。无候选、拒绝或不适用时按本题继续。',
+        ],
+        save: [577, 57, 190, '写入新轮次', 'publish · streaming', 'b', '通过前置核对后落盘，再通知窗口。'],
+        plan: [
+          36,
+          216,
+          190,
+          '约束与意图规划',
+          'interpret',
+          'b',
+          '锁定范围。通常调用一次规划模型，接受查网建议时由宿主构造计划。',
+        ],
+        route: [305, 216, 194, '校验计划并分流', 'route', 'b', '应用决定可执行范围，也可以直接请求澄清。'],
+        clarify: [
+          577,
+          216,
+          190,
+          '澄清或设置提示',
+          'clarification → END',
+          'a',
+          '无需回答模型，宿主仍会保存完成状态。',
+        ],
+        recall: [36, 332, 154, '指定旧讨论', 'recall', 'b', '明确询问且已批准时，不重复查库。'],
+        reflect: [
+          224,
+          332,
+          156,
+          '直接讨论',
+          'desktop · reflect',
+          'b',
+          '保留本题和允许的上下文，跳过正文检索。',
+        ],
+        local: [
+          414,
+          332,
+          163,
+          '本地取证',
+          'portable / desktop',
+          'b',
+          '选段、书内、书架、获准的知识库。混查可再查网。',
+        ],
+        web: [615, 332, 152, '公开查证', 'web_search', 'b', '只查网或混查，按本轮允许的公开词执行。'],
+        answer: [
+          196,
+          451,
+          302,
+          '组织材料，判断如何回答',
+          'answer / web_answer',
+          'b',
+          '本地回答可加入获准的旧话。命中合格原题时可直接摘录。',
+        ],
+        fixed: [
+          604,
+          451,
+          163,
+          '一次固定结果',
+          '不逐人生成',
+          'a',
+          '澄清、原题直引、网页无可用材料等可直接结束。',
+        ],
+        first: [42, 613, 210, '独立首答', 'speak × N', 'g', '每人依次发言，共享证据，首答互不可见。'],
+        cross: [
+          344,
+          613,
+          204,
+          '双方各回应一次',
+          'speak × 2',
+          'g',
+          '仅限明确选择交叉的两人，且双方首答完整可用。',
+        ],
+        end: [36, 789, 200, '保存终态与署名', 'publish', 'b', '先保存，再通知。归档判断和同步另有条件。'],
+        follow: [
+          305,
+          789,
+          194,
+          '读者决定下一轮',
+          '邀请 / 确认搜索词',
+          'a',
+          '符合条件时显示一次建议，接受才另开一轮。',
+        ],
+        archive: [577, 789, 190, '同步与提炼', '分开授权', 'b', '逐轮入队与另行批准的观点提炼彼此独立。'],
+      };
+      const paths = [
+        ['ask gate', 'M226 86H302'],
+        ['gate save', 'M499 86H574'],
+        ['save plan', 'M672 115V137Q672 147 662 147H29Q19 147 19 157V236Q19 245 28 245H33'],
+        ['plan route', 'M226 245H302'],
+        ['route clarify', 'M499 245H574'],
+        ['plan recall', 'M113 274V329', '明确回看', 113, 307],
+        ['route reflect', 'M365 274V288Q365 298 355 298H312Q302 298 302 308V329'],
+        ['route local', 'M434 274V301Q434 311 444 311H484Q494 311 494 321V329'],
+        ['route web', 'M470 274V282Q470 292 480 292H681Q691 292 691 302V329', '只查网', 588, 296],
+        ['local web', 'M577 361H612', '混查', 596, 350],
+        ['recall answer', 'M113 390V470Q113 480 123 480H193'],
+        ['reflect answer', 'M302 390V448'],
+        ['local answer', 'M430 390V448'],
+        ['web answer', 'M660 390V410Q660 420 650 420H481Q471 420 471 430V448', '有材料', 580, 424],
+        ['web fixed', 'M718 390V448', '无材料', 717, 425],
+        ['clarify fixed', 'M767 245H776Q787 245 787 256V470Q787 480 777 480H770'],
+        ['answer fixed', 'M498 480H601', '直引等', 550, 471],
+        [
+          'answer first',
+          'M296 509V537Q296 547 286 547H37Q26 547 26 558V633Q26 642 35 642H39',
+          '逐人发言',
+          171,
+          551,
+        ],
+        ['first cross', 'M252 642H341', '满足条件', 297, 632],
+        ['first end', 'M103 671V786'],
+        ['cross end', 'M445 671V714Q445 724 435 724H191Q181 724 181 734V786'],
+        ['fixed end', 'M685 509V735Q685 745 675 745H224Q214 745 214 755V786'],
+        ['end follow', 'M236 818H302'],
+        ['end archive', 'M137 847V856Q137 865 146 865H662Q672 865 672 855V850'],
+      ];
+      const palette = {
+        b: ['#f1f6ff', '#87a9e4', '#2255a8'],
+        a: ['#fff7ed', '#dda76f', '#934719'],
+        g: ['#effaf5', '#6db69f', '#08735f'],
+      };
+      const groups = [
+        [7, 141, 'A', '桌面宿主', 'Electron  /  createDiscussions'],
+        [158, 539, 'B', '讨论主图', 'LangGraph  /  reading.discussion'],
+        [556, 709, 'C', '伙伴发言子图', 'reading.companions'],
+        [756, 876, 'D', '保存与后续处理', 'Electron  /  store · sync'],
+      ];
+      const conditional = new Set([
+        'plan recall',
+        'local web',
+        'first cross',
+        'end follow',
+        'end archive',
+        'answer fixed',
+        'web fixed',
+      ]);
+      function draw() {
+        const marker = (id, color) =>
+          '<marker id="' +
+          id +
+          '" markerWidth="7" markerHeight="7" refX="5" refY="3.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0,0 L7,3.5 L0,7Z" fill="' +
+          color +
+          '"/></marker>';
+        let s = '<defs>' + marker('arrowBase', '#8098b6') + marker('arrowLit', '#1a52bc') + '</defs>';
+        for (const [y, b, n, title, code] of groups) {
+          const partner = n === 'C',
+            last = n === 'D',
+            width = partner ? 565 : 784;
+          s +=
+            '<rect x="10" y="' +
+            y +
+            '" width="' +
+            width +
+            '" height="' +
+            (b - y) +
+            '" rx="12" fill="' +
+            (partner ? '#f3faf7' : '#f7fafe') +
+            '" stroke="' +
+            (partner ? '#b3d7ca' : '#d1ddeb') +
+            '"/>';
+          const x = last ? 276 : 36,
+            dy = last ? 23 : 31;
+          s +=
+            '<text class="zone" x="' +
+            x +
+            '" y="' +
+            (y + dy) +
+            '" style="fill:' +
+            (partner ? '#087565' : '#234877') +
+            '">' +
+            n +
+            '　' +
+            title +
+            '</text><text class="zoneCode" text-anchor="end" x="' +
+            (width - 18) +
+            '" y="' +
+            (y + dy) +
+            '">' +
+            code +
+            '</text>';
+        }
+        s +=
+          '<text x="685" y="600" text-anchor="middle" class="lbl">跳过发言子图</text><text x="274" y="696" text-anchor="middle" class="tech">每次发言都校验引用与署名，逐段保存</text>';
+        for (const [key, d, label, x, y] of paths) {
+          s +=
+            '<g class="edge" data-path="' +
+            key +
+            '"><path d="' +
+            d +
+            '" stroke="#8098b6" stroke-width="1.5" fill="none" marker-end="url(#arrowBase)"' +
+            (conditional.has(key) ? ' stroke-dasharray="5 4"' : '') +
+            '/>';
+          if (label)
+            s += '<text class="lbl" x="' + x + '" y="' + y + '" text-anchor="middle">' + label + '</text>';
+          s += '</g>';
+        }
+        for (const [id, [x, y, w, title, code, tone, detail]] of Object.entries(nodes)) {
+          const [bg, line, ink] = palette[tone];
+          s +=
+            '<g class="node" role="button" tabindex="0" aria-label="查看源码 · ' +
+            title +
+            '" data-node="' +
+            id +
+            '" transform="translate(' +
+            x +
+            ' ' +
+            y +
+            ')"><title>' +
+            detail +
+            '</title><rect width="' +
+            w +
+            '" height="58" rx="8" fill="' +
+            bg +
+            '" stroke="' +
+            line +
+            '"/>';
+          s +=
+            '<text class="main" text-anchor="middle" y="24" x="' +
+            w / 2 +
+            '" style="fill:' +
+            ink +
+            ';font-size:16px;font-weight:600">' +
+            title +
+            '</text><text text-anchor="middle" class="tech" x="' +
+            w / 2 +
+            '" y="44">' +
+            code +
+            '</text></g>';
+        }
+        $('graph').innerHTML = s;
+      }
+      draw();
+      const cases = [];
+      function add(id, label, question, stats, trail, steps, result, links) {
+        cases.push({ id, label, question, stats, trail: trail.split(' '), steps, result, links });
+      }
+      const start = 'ask gate save plan ',
+        ordinary = start + 'route ',
+        speaks = 'answer first end';
+      add('all', '全部决策路径', '', [], '', [], '', 'host graph loop');
+      add(
+        'l4',
+        '两人交叉讨论',
+        '@问川 @明辨 没有排名，我还会读书吗？',
+        [1, 4, 0],
+        ordinary + 'reflect answer first cross end',
+        [
+          [
+            '选择两人，并主动开启交叉',
+            '假设本轮没有回看旧讨论，规划判断可直接思考。两人共用一次规划，不额外搜书。',
+          ],
+          [
+            '先独答，再交换首答',
+            '问川与明辨依次独答，彼此看不到本轮首答。两条都完整有效后，固定这一对文本。',
+          ],
+          [
+            '分别回应一个具体论点',
+            '两人依次各回应一次，都只读同一对首答。第二位不会顺着第一条回应继续争论。',
+          ],
+        ],
+        '正常完成共四次发言。任一首答只有缺口提示或被截断，保留独答并跳过两条回应。',
+        'test exchange loop',
+      );
+      add(
+        'independent',
+        '多人分别回答',
+        '@博远 @砚秋 对这段“知足者富”，你们怎么看？',
+        [1, 2, 0],
+        ordinary + 'local ' + speaks,
+        [
+          ['选两人，未开交叉', '假设模型规划为 explore，获准在书内找上下文。多人不重复检索。'],
+          ['资料相同，判断独立', '先由博远、再由砚秋回答。共享原文和证据编号，各用自己的档案。'],
+        ],
+        '两份回答分别署名。多选本身不允许追加辩论，也不触发自动总结。',
+        'slots speak test',
+      );
+      add(
+        'reflect',
+        '只想聊一个想法',
+        '我想关掉读书榜，又怕自己从此不读书了。',
+        [1, 1, 0],
+        ordinary + 'reflect ' + speaks,
+        [
+          ['没有查证要求', '假设没有回看候选，读者也没有限定来源。模型返回 reflect 和空查询。'],
+          [
+            '走 desktop 的直接讨论分支',
+            '只组织本题、选段与允许的本场历史，跳过普通正文检索。伙伴可以指出“有帮助”和“不可或缺”的区别。',
+          ],
+        ],
+        '一次规划，一次发言。没有证据时可提出受约束的假设和追问，不能编造书中事实。',
+        'permit local reason',
+      );
+      add(
+        'pause',
+        '出现回看卡，尚未同意',
+        '当年我和明辨聊关掉读书榜，后来发生了什么？',
+        [0, 0, 0],
+        'ask gate',
+        [
+          [
+            '本机索引发现候选',
+            '假设已同步、完成索引，书籍权限有效，找到另一场讨论。只展示书名、日期、轮次和接收人。',
+          ],
+          ['暂停在首次落盘之前', '界面等待读者选择。尚未启动本轮模型、追踪或保存一条空提问。'],
+        ],
+        '选“同意回看”才继续核对原件。选“只聊这次”不带入旧话。返回修改后，旧凭证不能用于新问题。',
+        'gate consent rtc',
+      );
+      add(
+        'recall',
+        '明确回看并同意',
+        '@问川 当年我和明辨聊关榜，后来我说发生了什么？',
+        [1, 1, 0],
+        start + 'recall ' + speaks,
+        [
+          ['先同意，再开这一轮', '假设读者批准了列出的原轮次，宿主复核来源版本与接收人。'],
+          [
+            '规划看不到跨场原话',
+            'interpret 仍执行。明确回看走 recall → answer，绕过普通 route，不再做一次常规取证。',
+          ],
+          ['仅回答时带入原话', '发言前再检查授权。问川说“我读到你和明辨当时聊过”，引用指向固定版本的记录。'],
+        ],
+        '同一轮伙伴共用获准片段。整轮回看内容不传入下一轮普通历史，也不自动发起归档建议。',
+        'graph attach rtc',
+      );
+      add(
+        'related',
+        '自然联想到旧讨论',
+        '如果没人看我的文章，我大概就不会写了。',
+        [1, 1, 0],
+        ordinary + 'reflect ' + speaks,
+        [
+          [
+            '本机建议回看，读者同意',
+            '假设索引找到读书榜那次讨论，里面提到曾给作者写信。问题本身在谈今天的写作。',
+          ],
+          ['依然走普通分流', '假设本轮返回 reflect。旧话不交给规划模型，在回答入口才加到本轮材料。'],
+          [
+            '说明是和谁的对话',
+            '问川可以提起读者和明辨讨论过的那封信，再问“没人看”是没人打分，还是没有一个想说给他听的人。',
+          ],
+        ],
+        '同样是批准回看，只有明确追问旧讨论才走专用 recall 分支。此处只是手写示例，实际词项匹配可能漏掉。',
+        'intent attach rtc',
+      );
+      add(
+        'decline',
+        '只聊这次',
+        '如果没人看我的文章，我大概就不会写了。',
+        [1, 1, 0],
+        ordinary + 'reflect ' + speaks,
+        [
+          ['同一问题，拒绝回看', '读者点“只聊这次”，旧讨论的内容不会交给规划模型或回答伙伴。'],
+          ['照常讨论眼前的困惑', '假设规划选择 reflect。问川可以基于当前问题追问“你原来希望谁看见？”'],
+        ],
+        '没有授权就不能引用关榜和写信的经历。读者仍能继续原问题。',
+        'consent guard',
+      );
+      add(
+        'suggest',
+        '证据不足，提出查网',
+        '有没有研究能证实阅读排行榜会提高兴趣？',
+        [1, 1, 0],
+        ordinary + 'local ' + speaks + ' follow',
+        [
+          ['先尝试本地查证', '假设单人、设备允许联网、没有限定来源，且本次没有可用依据。'],
+          [
+            '允许提出一项建议',
+            '回答调用可生成待确认的公开词，例“阅读排行榜 内在动机 实验”。无证据的事实结论不能放行。',
+          ],
+        ],
+        '计数停在建议出现时。即使生成了搜索词也未执行搜索，拒绝或忽略都不会查网。',
+        'propose missing finish',
+      );
+      add(
+        'approved',
+        '接受联网建议',
+        '沿用上一问，确认“阅读排行榜 内在动机 实验”。',
+        [0, 1, 1],
+        ordinary + 'web ' + speaks,
+        [
+          [
+            '另开一轮，原伙伴接话',
+            '宿主核对上一轮、批准词和设备权限。搜索词可由读者编辑，需通过公开性检查。',
+          ],
+          [
+            '固定一条查询',
+            '仍经过 interpret，但由宿主直接构造计划，跳过规划模型和本地重复检索。只向搜索端发已批准的公开词。',
+          ],
+          ['回到原问题', '假设读到了可用网页。原伙伴可以参照上一答，说明新证据究竟能否支持“提高兴趣”。'],
+        ],
+        '这里只统计确认后新开的一轮。与直接要求上网不同，模型不能再改写或扩充查询。',
+        'alerts approval webans',
+      );
+      add(
+        'invite',
+        '接受邀请另一位伙伴',
+        '接受明辨的建议，请砚秋谈谈“知足者富”的语境。',
+        [1, 1, 0],
+        ordinary + 'local ' + speaks,
+        [
+          ['沿用原问题与分歧', '宿主确认建议仍属最后一轮，且原资料仍可读。选择砚秋一个发言位。'],
+          [
+            '获邀者只回应一次',
+            '假设规划为 explore 且书中找到上下文。砚秋可见获准的本场历史，说明自己与前一判断的不同。',
+          ],
+        ],
+        '接受邀请没有授予联网权。没有连环邀请，明辨也不会自行再反驳。',
+        'alerts bounds propose',
+      );
+      add(
+        'selection',
+        '旧例 · 只看选段',
+        '请上网查热泵，但只看这段内容。',
+        [1, 1, 0],
+        ordinary + 'local ' + speaks,
+        [
+          ['更窄的选段指令优先', '假设存在有效选段。规划与作答排除旧问答，不加入邻段、私库或网页。'],
+          ['共享检索代码准备选段', 'portable 使用选中的原文作为证据，按事实与引用规则作答。'],
+        ],
+        '这条边界不变。跳过外部取证并不等于跳过正常意图规划。',
+        'bounds route cite',
+      );
+      add(
+        'book',
+        '旧例 · 全书综述',
+        '请梳理全书主线。',
+        [1, 1, 0],
+        ordinary + 'local ' + speaks,
+        [
+          ['按整书任务规划', '假设当前 PDF 具备章节信息且准许查当前书。整书综述不能退化为直接联想。'],
+          ['回到章节原文', 'desktop 根据章节准备材料，记录覆盖情况。摘要帮助定位，引用仍要落在原文。'],
+        ],
+        '书内证据和覆盖范围由应用准备。仅因为读者选择了一位伙伴，不能降低原文要求。',
+        'permit route overview',
+      );
+      add(
+        'private',
+        '旧例 · 只查知识库',
+        '只查知识库里的热泵资料，再上网搜补充。',
+        [1, 1, 0],
+        ordinary + 'local ' + speaks,
+        [
+          ['本地限制优先', '明确只查知识库，设备已允许访问相应索引。后半句不能扩大本次授权。'],
+          [
+            '只取允许的笔记',
+            '假设 dev-brain 命中有效片段。按原问题展示知识库引用，不加书架和网页，也不能夹带未授权旧讨论。',
+          ],
+        ],
+        '明确查库有设备与索引边界。主动联想开关不能替代这类直接请求，也不能绕过旧讨论确认。',
+        'sources bounds consent',
+      );
+      add(
+        'quiz',
+        '旧例 · 查找相似原题',
+        '帮我找几道跟这段文字接近的面试题。',
+        [1, 0, 0],
+        ordinary + 'local answer fixed end',
+        [
+          ['选段是主题，不充当命中', '未指定来源时初步范围可为联合查询。默认主动开关可能将范围收窄到书架。'],
+          [
+            '本例额外假设已开放相关笔记',
+            '假设只有一个本地要点，检索命中含题型标记、原题和可核对位置的知识库材料。应用按原文整理一次。',
+          ],
+        ],
+        '只有在这些假设下，才会得到图中的直接摘录。要分析、改写或未命中合格原题时，回到一般证据路径。',
+        'oldQuiz scope extract',
+      );
+      add(
+        'mixed',
+        '旧例 · 本地与网页混查',
+        '查一下我的资料，再上网查询热泵的效率。',
+        [1, 1, 1],
+        ordinary + 'local web ' + speaks,
+        [
+          ['两种来源都明确请求', '假设设备与索引可用。先按获准范围联合查书架和知识库。'],
+          [
+            '补一条公开查询',
+            '假设规划只有一个独立要点、一个安全词并读到有效网页。应用合并本地与网页材料，统一编号。',
+          ],
+        ],
+        '搜索端只收到公开词。混查能同时使用两类证据，仍不能把私人资料直接发给搜索服务。',
+        'bounds web webans',
+      );
+      add(
+        'web',
+        '旧例 · 只联网查',
+        '只联网查太阳能原理。',
+        [1, 1, 1],
+        ordinary + 'web ' + speaks,
+        [
+          ['明确要求只查网页', '假设设备允许，规划生成一个安全的公开词。本轮不查书架，不附带旧问答。'],
+          ['取正文后再回答', '假设一条查询找到可用正文。web_answer 把网页证据交给伙伴并核对引用。'],
+        ],
+        '设备允许时，直接要求联网会调用规划模型，多个独立要点时最多三条去重查询。接受伙伴建议时锁定一条。',
+        'bounds web approval',
+      );
+      add(
+        'ambiguous',
+        '旧例 · 澄清指代',
+        '只查知识库，它的限制有哪些？',
+        [1, 0, 0],
+        ordinary + 'clarify fixed end',
+        [
+          ['没有允许的指代线索', '假设规划器无法确定“它”指什么，返回澄清问题。'],
+          [
+            '本轮到此为止',
+            'clarification 写入一次固定提示，直接结束主图，由宿主保存。没有正文检索，也不会让每人各问一遍。',
+          ],
+        ],
+        '读者补充对象后另开一轮。若联网设备开关已关闭，相关提示甚至可以在调用规划模型之前返回。',
+        'interpret route graph',
+      );
+      add(
+        'gap',
+        '旧例 · 严格查库未命中',
+        '只查知识库里关于热泵的笔记。',
+        [1, 0, 0],
+        ordinary + 'local answer first end',
+        [
+          [
+            '锁定知识库，检索未命中',
+            '假设知识库可用，但没有合格证据。该问题不能改为开放联想，也不能主动建议扩大范围。',
+          ],
+          [
+            '进入发言处理，跳过生成',
+            '发言子图可以进入首答处理。引用链发现没有可用依据且不能空证据生成，直接保存缺口提示。',
+          ],
+        ],
+        '“经过发言节点”和“实际调用回答模型”要分开看。本例不生成事实答案，也不转去搜索网页。',
+        'speak cite propose',
+      );
+      add(
+        'webgap',
+        '只查网页，无可用正文',
+        '只联网查太阳能原理。',
+        [1, 0, 1],
+        ordinary + 'web fixed end',
+        [
+          ['公开搜索已执行', '与纯网成功例对照。假设已执行一条查询，但结果页都不可读。'],
+          ['网页结果列表不作为证据', '没有本地材料可以补充，web_search 只留下状态说明，走 finalize。'],
+        ],
+        '无须调用回答模型。若是混查且有本地证据，依然可以只回答有依据的部分。',
+        'webans graph',
+      );
+      const byId = (key) => cases.find((c) => c.id === key);
+      const quick = [
+        ['all', '全图'],
+        ['l4', '双人交叉'],
+        ['pause', '等待读者'],
+        ['recall', '回看旧话'],
+        ['approved', '确认联网'],
+      ];
+      function jumpButton(id, label) {
+        return '<button data-case="' + id + '">' + label + '</button>';
+      }
+      $('quick').innerHTML = quick.map(([id, label]) => jumpButton(id, label)).join('');
+      for (const [i, c] of cases.entries()) {
+        $('case').add(new Option((i ? pad(i) + '　' : '') + c.label, c.id));
+        if (i)
+          $('printCases').insertAdjacentHTML(
+            'beforeend',
+            '<article><h3>' +
+              pad(i) +
+              '　' +
+              c.label +
+              '　·　规划 ' +
+              c.stats[0] +
+              '　回答 ' +
+              c.stats[1] +
+              '　搜索 ' +
+              c.stats[2] +
+              '</h3><p>' +
+              c.question +
+              '　' +
+              c.result +
+              '</p></article>',
+          );
+      }
+      const guide =
+        '<div class="guide"><span class="tag">架构总览</span><h3>谁决定下一步？</h3><ul>' +
+        [
+          [
+            '读者选择，同意后才继续',
+            '读者点名、限定资料范围、选择是否交叉讨论。回看卡出现在落盘前，邀请和查网建议在答完之后。',
+          ],
+          [
+            '宿主掌握权限与状态',
+            'Electron 主进程检查名单、资料与设备开关，分配发言次数。所有有效更新先落盘再通知界面。',
+          ],
+          [
+            '主图只组织一轮材料',
+            'LangGraph 的 reading.discussion 使用模型计划，由应用校验分流并执行检索。明确回看可绕过普通路由。',
+          ],
+          [
+            '发言子图按顺序运行',
+            'reading.companions 每次只加载当前伙伴的档案。查询、证据编号与取消信号全轮共用。每条发言独立校验。',
+          ],
+        ]
+          .map(([h, p]) => '<li><h4>' + h + '</h4><p>' + p + '</p></li>')
+          .join('') +
+        '</ul>' +
+        '<div class="sample"><h4>沿一个问题走一遍</h4>' +
+        [
+          ['reflect', '只聊当下的想法'],
+          ['related', '新问题联想到旧事'],
+          ['quiz', '用划线找相似面试题'],
+        ]
+          .map(([id, label]) => jumpButton(id, label + ic('arrow')))
+          .join('') +
+        '</div>' +
+        '<p class="tiny">图按职责归并节点。显式回看不可用时，宿主可能在落盘后直接保存提示，不进入主图。执行中可以取消或失败。</p>' +
+        refs('host graph loop') +
+        '</div>';
+      function show(id) {
+        const c = byId(id);
+        if (!c) return;
+        renderCode('caseCode', examples[id], c.label);
+        $('case').value = id;
+        const all = id === 'all';
+        $('lab').classList.toggle('showing', !all);
+        document
+          .querySelectorAll('#quick button')
+          .forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.case === id)));
+        const route = c.trail;
+        document.querySelectorAll('.node,.edge').forEach((el) => {
+          const on = el.dataset.node
+            ? route.includes(el.dataset.node)
+            : route.some((node, i) => node + ' ' + route[i + 1] === el.dataset.path);
+          el.classList.toggle('muted', !all && !on);
+          el.classList.toggle('lit', !all && on);
+        });
+        const sectionNodes = [
+          ['ask', 'gate', 'save'],
+          ['plan', 'route', 'clarify', 'recall', 'reflect', 'local', 'web', 'answer', 'fixed'],
+          ['first', 'cross'],
+          ['end', 'follow', 'archive'],
+        ];
+        $('mobile').innerHTML = sectionNodes
+          .map((list, i) => {
+            const visible = all ? list : route.filter((k) => list.includes(k));
+            if (!visible.length) return '';
+            return (
+              '<h4>' +
+              groups[i][2] +
+              '　' +
+              groups[i][3] +
+              (all && i === 1 ? ' · 按条件分支' : '') +
+              '</h4>' +
+              visible
+                .map(
+                  (k) =>
+                    '<div><button class="mobileCode" data-open="' +
+                    k +
+                    '">' +
+                    nodes[k][3] +
+                    ' 〈/〉</button>' +
+                    '<code>' +
+                    nodes[k][4] +
+                    '</code><p>' +
+                    nodes[k][6] +
+                    '</p></div>',
+                )
+                .join('')
+            );
+          })
+          .join('');
+        $('inspector').innerHTML = all
+          ? guide
+          : '<div class="trace"><span class="tag">' +
+            c.label +
+            '</span><h3>' +
+            c.question +
+            '</h3>' +
+            '<div class="metrics">' +
+            c.stats
+              .map(
+                (n, i) =>
+                  '<div><b>' + n + '</b><span>' + ['规划模型', '回答模型', '公开搜索'][i] + '</span></div>',
+              )
+              .join('') +
+            '</div>' +
+            '<p class="tiny">仅统计所选轮次。每次模型发言单独计算，归档判断与网页读取另计。</p>' +
+            '<ol>' +
+            c.steps.map(([title, body]) => '<li><h4>' + title + '</h4><p>' + body + '</p></li>').join('') +
+            '</ol><div class="insight"><p>' +
+            c.result +
+            '</p></div>' +
+            refs(c.links) +
+            '<button class="back" data-case="all">← 查看完整架构</button></div>';
+      }
+      $('case').onchange = (e) => show(e.target.value);
+      function cycle(delta) {
+        show(cases[($('case').selectedIndex + delta + cases.length) % cases.length].id);
+      }
+      $('prevCase').onclick = () => cycle(-1);
+      $('nextCase').onclick = () => cycle(1);
+      document.addEventListener('click', (e) => {
+        const action = e.target.closest('[data-case]');
+        if (!action) return;
+        show(action.dataset.case);
+        if (!action.isConnected) {
+          $('architecture').scrollIntoView();
+          $('case').focus({ preventScroll: true });
+        }
+      });
+      show('all');
+      const notes = [
+        [
+          'memory',
+          '同一场讨论与跨场回看怎样区分？',
+          [
+            '<b>本场历史</b>　普通追问按既有轮次读取仍有权限的已完成发言。撤销来源时可能排除整轮。输入预算以序列化字节估算，从 96,000 中预留 24,000，再扣固定输入。装不下时优先处理指定轮次、近期和相关发言，标记遗漏或截短。明确限定来源会排除旧问答。',
+            '<b>跨场回看</b>　已发布并完成索引的旧讨论才可能命中。先在本机按词项找一场、最多三轮。提示仅含书名、日期、轮次和接收人。凭证有效五分钟，绑定问题、版本、权限、伙伴和模式。拒绝照常聊，换题换人需重新确认。',
+            '<b>找不到时</b>　自然联想不打断。明确追问若没有本场历史或已限定范围，可直接提示无权、不可用或未命中。否则可带状态说明继续本场。回看轮整体不进入以后普通历史。',
+          ],
+          'guard window consent gate',
+        ],
+        [
+          'fork',
+          '主图如何区分讨论、取证和查证？',
+          [
+            '<b>直接思考 reflect</b>　只适用于获准的开放讨论，要求空查询。主图仍经过 interpret、route 和 desktop。跳过正文检索，不排除发送前曾在本机找过旧讨论。',
+            '<b>取证后探索 explore</b>　按具体查询检索，事实段附出处，符合规则的推论、假设或追问可独立成段。缺少 discussion 标记时按严格证据规则执行。越权的直接思考计划会失败，不自动重发。',
+            '<b>共享取证</b>　portable 复用选段处理。desktop 处理整书、指定书目、书架和知识库。资料按子问题组织，重复引用共用编号。合格单项本地面试原题可直引一次。',
+          ],
+          'planning permit local extract',
+        ],
+        [
+          'search',
+          '哪些权限会改变检索范围？',
+          [
+            '<b>硬限制优先</b>　只看选区就不附相邻段落。只看本书就不引入其他资料。只查知识库又要求上网补充时，本地限制优先。选段也可以仅用于确定检索主题。',
+            '<b>主动查阅</b>　默认开放当前书和书架。工作笔记、已归档观点、日记和收件箱单独开启，后两者还需索引授权。明确点名某来源按该次指令及设备权限判断。关闭自动查阅当前书仍可读用户选段。',
+            '<b>回看独立授权</b>　普通查库不能把旧讨论原话偷偷交给模型。带入获准记录时核对署名、版本和范围，非原参与者不得冒认当年的观点。',
+          ],
+          'settings sources bounds attach',
+        ],
+        [
+          'speech',
+          '发言子图怎样保证独立判断？',
+          [
+            '<b>一次只调用一位</b>　宿主按所选伙伴预先分配有序发言位。六个内置档案共享模型和证据，按当前发言者注入对应人格。独答阶段依次运行，但不会互读当轮新答案。',
+            '<b>交叉有上限</b>　只有两人主动开启交叉时才预留四个位置。双方分别回应对方的首答，最多四条。没有自动投票或额外总结。任一首答缺少实质内容或被截断时不进入交叉。',
+            '<b>逐段过滤</b>　事实段需有效编号，额外链接、部分引文或数字与证据不符、旧话归属错误等可能被过滤。能核对引用仍不能证明结论一定正确。',
+          ],
+          'slots exchange loop cite',
+        ],
+        [
+          'check',
+          '建议、联网和观点归档怎样分开？',
+          [
+            '<b>邀请或联网建议</b>　符合条件的单人本地首答末尾可有一项临时建议。探索中可邀请他人，探索或缺证且设备允许时可建议查网。读者接受后另开一轮，沿用原问题。未接受不会预先调用受邀伙伴或执行查网。',
+            '<b>公开查证</b>　直接请求可规划至多三个去重公开词，依次查，每词最多读取两页。接受建议只查一个已确认词，原伙伴可参考上一答。搜索端仅接收公开查询，调用配置的模型与公开搜索是两种操作。',
+            '<b>答后处理</b>　按设置将符合条件的终态去重入队。若有最终模型答复且条件允许，可能另调模型判断是否建议归档。回看轮跳过自动归档建议。提炼观点须另行批准冻结范围。',
+          ],
+          'propose approval web archive',
+        ],
+        [
+          'again',
+          '失败、取消与旧路径怎样处理？',
+          [
+            '<b>中途退出</b>　保留已提交的回复和状态 failed、cancelled 或 interrupted。重开后不自动继续。允许重试时新建带 retryOf 的轮次，伙伴重试用 retrySpeech 指向失败的一条发言，重试回应还要核实两条首答可读。',
+            '<b>权限不复用</b>　直接联网问题重试要再次同意。已经用过的查网建议和回看凭证均须重新提问、重新授权。失败不能静默重发。',
+            '<b>兼容路径</b>　Mac 正式装配同时注入伙伴设置和规划器。有规划器但没有伙伴设置时仍可走单答。未注入规划器时从 route 开始，旧 answer 后的 assess 才可能选工具、改写补证或引用修复。iPhone 独立提问保留原流程，可回读署名结果。',
+          ],
+          'retry abort host graph',
+        ],
+      ];
+      $('notes').innerHTML = notes
+        .map(
+          ([icon, title, paras, links]) =>
+            '<details><summary>' +
+            ic(icon) +
+            title +
+            '</summary><div class="content">' +
+            paras.map((p) => '<p>' + p + '</p>').join('') +
+            refs(links) +
+            '</div></details>',
+        )
+        .join('');
+      const sections = [...document.querySelectorAll('details')];
+      function syncToggle() {
+        const open = sections.every((s) => s.open);
+        $('toggle').setAttribute('aria-expanded', String(open));
+        $('toggle').textContent = open ? '全部收起 −' : '全部展开 ＋';
+      }
+      sections.forEach((s) => (s.ontoggle = syncToggle));
+      $('toggle').onclick = () => {
+        const open = !sections.every((s) => s.open);
+        sections.forEach((s) => (s.open = open));
+        syncToggle();
+      };
+      let previous;
+      window.addEventListener('beforeprint', () => {
+        if (previous) return;
+        previous = { id: $('case').value, open: sections.map((s) => s.open) };
+        sections.forEach((s) => (s.open = true));
+        show('all');
+      });
+      window.addEventListener('afterprint', () => {
+        if (!previous) return;
+        sections.forEach((s, i) => (s.open = previous.open[i]));
+        show(previous.id);
+        previous = null;
+      });
+      $('print').onclick = () => window.print();
+    </script>
+  </body>
+</html>

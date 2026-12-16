@@ -92,6 +92,20 @@ export function createCompanionPicker(prompt) {
     if (settings && !valid) inform('原伙伴已不可用，请重新选择一位。');
   }
 
+  function refresh(settings, turns) {
+    if (!explicit) return restore(settings, turns);
+    const paired = exchange.checked;
+    profiles = settings.profiles;
+    if (!ids.every(profile)) {
+      setTargets([]);
+      inform('有伙伴已不可用，请重新选择。');
+      return;
+    }
+    setTargets(ids);
+    exchange.checked = paired && ids.length === 2;
+    describe();
+  }
+
   function mark(index) {
     const length = list.children.length;
     if (!length) return;
@@ -211,6 +225,7 @@ export function createCompanionPicker(prompt) {
   return {
     closeMenu,
     restore,
+    refresh,
     setBusy,
     profile,
     request() {

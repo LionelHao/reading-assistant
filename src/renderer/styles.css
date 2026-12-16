@@ -352,6 +352,19 @@ h1, h2, h3, p { margin-top: 0; }
 .discussion-reply :is(th, td) { padding: .25em .5em; border: 1px solid var(--line); }
 .discussion-reply > :first-child { margin-top: 0; }
 .discussion-reply > :last-child { margin-bottom: 0; }
+.discussion-reply .discussion-citation {
+  display: inline;
+  padding: 0 .1em;
+  border: none;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--green);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: .16em;
+}
+.discussion-reply .discussion-citation:hover { background: #dce8dc; }
+.work-permission p + p { color: var(--muted); font-size: 12px; }
 .discussion-detail, #discussion-status {
   color: var(--muted); font-size: 12px; margin: 4px 0;
 }

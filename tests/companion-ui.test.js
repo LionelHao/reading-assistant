@@ -380,6 +380,43 @@ test('伙伴配置损坏时可以核对全部关闭的来源并主动保存，�
   assert.match($('#discussion-status').textContent, /失效/);
 });
 
+for (const webRequested of [false, true]) {
+  test('050 AC-5 多人未完成时只重试点名发言，旧按钮不重发，联网=' + webRequested, async (t) => {
+    const { open, send, calls } = await fixture(t);
+    await open();
+    const first = await send(webRequested ? '请上网查成就动机。' : '你们怎么看？');
+    first.finish({
+      state: 'cancelled',
+      webRequested,
+      speeches: [
+        speech(0, { state: 'failed', text: '' }),
+        speech(1, { state: 'cancelled', text: '' }),
+        speech(2, { state: 'pending', text: '' }),
+      ],
+    });
+    await settle();
+    const buttons = () => [...document.querySelectorAll('.discussion-turn:first-child button')];
+    const consent = webRequested ? '同意重新联网并' : '';
+    assert.deepEqual(buttons().map((b) => b.textContent), [consent + '重试博远的发言', consent + '重试问川的发言']);
+    const second = buttons()[1];
+    second.click();
+    second.click();
+    assert.equal(calls.length, 2);
+    assert.equal(calls[1].retryOf, 't1');
+    assert.deepEqual(calls[1].options, { retrySpeech: 'speech1', ...(webRequested && { retryWeb: true }) });
+    calls[1].finish({ retryOf: 't1', retrySpeech: 'speech1', speeches: [speech(1)] });
+    await settle();
+    second.click();
+    assert.equal(calls.length, 2);
+    assert.deepEqual(buttons().map((b) => b.textContent), [consent + '重试博远的发言']);
+    buttons()[0].click();
+    assert.deepEqual(calls[2].options, { retrySpeech: 'speech0', ...(webRequested && { retryWeb: true }) });
+    calls[2].finish({ retryOf: 't1', retrySpeech: 'speech0', speeches: [speech(0)] });
+    await settle();
+    assert.equal(buttons().length, 0);
+  });
+}
+
 test('重试之前直接要求的联网提问，按钮先说明会再次联网', async (t) => {
   const { $, open, send, calls } = await fixture(t);
   await open();

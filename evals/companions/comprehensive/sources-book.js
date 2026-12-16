@@ -89,7 +89,7 @@ const chapters = [
 function speaker(messages) {
   const data = payload(messages);
   return data.evidence
-    .map((item) => '【事实】模拟页 ' + item.page + ' · ' + item.text + '[' + item.number + ']')
+    .map((item) => '【事实】模拟页 ' + item.page + ' · ' + item.text + item.number)
     .join('\n\n');
 }
 
@@ -218,17 +218,18 @@ export async function textbook(c, h) {
       );
     if (multi && i === 1) {
       const prior = (await h.turns())[0];
+      const projected = prior.reply.replace(/\[(\d+)\]/gu, '〔旧引$1〕');
       h.check(
         'intent',
         '追问沿用本场首答',
         true,
-        plan?.input?.history?.some((x) => x.question === prior.question && x.reply === prior.reply),
+        plan?.input?.history?.some((x) => x.question === prior.question && x.reply === projected),
       );
       h.check(
         'tool',
         '上一轮可见回复进入追问请求',
         true,
-        h.requests[i]?.some((m) => m.role === 'assistant' && m.content === prior.reply),
+        h.requests[i]?.some((m) => m.role === 'assistant' && m.content === projected),
       );
     }
   }

@@ -1,11 +1,14 @@
 import assert from 'node:assert/strict';
 import childProcess from 'node:child_process';
-import { mkdirSync, realpathSync } from 'node:fs';
+import { mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { syncBuiltinESMExports } from 'node:module';
 import { join } from 'node:path';
 import { Socket } from 'node:net';
 import { pathToFileURL } from 'node:url';
 import { app, BrowserWindow, dialog, session, shell } from 'electron';
+import { checkCompanionWindow } from './fixtures/companion-window.js';
+import { checkQualityWindow } from './fixtures/quality-window.js';
+import { parseQualityLog } from '../src/main/application/quality-log.ts';
 
 const root = process.env.READING_CHECK_ROOT;
 assert(root && realpathSync(join(root, 'app')) === realpathSync(app.getAppPath()));
@@ -42,7 +45,9 @@ const pageReads = [];
 const originalPage = Promise.withResolvers();
 shell.openExternal = async (url) => originalPage.resolve(url);
 const publicPage = 'https://public.example/climate';
-const webExcerpt = '大气河是大气中狭长的水汽输送带，可以输送大量水汽。';
+const webAnswer = '大气河是大气中狭长的水汽输送带，可以输送大量水汽。';
+const webOnly = '未写入答复的测站代号为甲三。';
+const webExcerpt = webAnswer + webOnly;
 let embeddingsOnline = false;
 let embeddingBatches = 0;
 globalThis.fetch = async (input, options) => {
@@ -86,63 +91,76 @@ globalThis.fetch = async (input, options) => {
   const count = trial && request.tool_choice === 'auto';
   const finalMessage = request.messages.at(-1);
   const messageData =
-    finalMessage.role === 'user' && finalMessage.content.startsWith('{')
+    ['user', 'tool'].includes(finalMessage.role) && finalMessage.content.startsWith('{')
       ? JSON.parse(finalMessage.content)
       : undefined;
-  const debate = messageData?.question === '知足会削弱动力吗？';
-  const plannedReply =
-    messageData?.bounds &&
-    JSON.stringify(
-      debate
-        ? { scope: 'current', discussion: 'reflect', queries: [] }
-        : {
-            scope: messageData.bounds.allowWeb ? 'current' : 'selection',
-            queries: [
-              messageData.bounds.allowWeb
-                ? { aspect: '定义', localQuery: '大气河', webQuery: '大气河的定义' }
-                : { aspect: '选段含义', localQuery: '晨光' },
-            ],
-          },
-    );
-  const second = request.messages[0].content.includes('"id":"mingbian"');
-  const thought = messageData?.firstRound
-    ? second
-      ? '【推论】练琴的例子让我改了一点。想弹好和想赢，可能在同一天发生。'
-      : '【推论】你说得对，比较也能给人动力。我想把问题缩小到，落后时你还愿意练吗？'
-    : second
-      ? '【假设】有些人就是享受比赛。拿掉比较，他也许真的少了一份动力。'
-      : '【假设】假如练琴没有考级，你还会想把喜欢的曲子弹好吗？';
+  const question = messageData?.question;
+  if (question === '连接出错时怎么处理？') return new Response(null, { status: 503 });
+  const web = question === '请联网搜索大气河的定义';
+  if (web) assert(request.tools.some((tool) => tool.function.name === 'webSearch'));
   const webSource = messageData?.evidence?.find((source) => source.kind === 'web');
   if (webSource) assert.equal(webSource.text, webExcerpt);
-  const delta = count
-    ? {
-        tool_calls: [
-          {
-            index: 0,
-            id: 'count-1',
-            type: 'function',
-            function: { name: 'count_text', arguments: JSON.stringify({ text: '读书让人保持好奇。' }) },
-          },
-        ],
-      }
-    : {
-        content:
-          plannedReply ??
-          (debate
-            ? thought
+  const second = messageData?.speaker?.id === 'mingbian';
+  const thought = messageData?.firstRound?.length
+    ? second
+      ? '练琴的例子让我改了一点。想弹好和想赢，可能在同一天发生。'
+      : '你说得对，比较也能给人动力。我想把问题缩小到，落后时你还愿意练吗？'
+    : second
+      ? '有些人就是享受比赛。拿掉比较，他也许真的少了一份动力。'
+      : '假如练琴没有考级，你还会想把喜欢的曲子弹好吗？';
+  const byQuestion = new Map([
+    ['知足会削弱动力吗？', thought],
+    [
+      '换个角度，你怎么看？',
+      '我认为这幅画面有动静之分。\n\n如果树叶挡住一部分光，明暗就有了层次。资料也提到了颜色变化 [1]。',
+    ],
+    ['只看这段，你怎么看？', '我觉得这句话把注意力放在光经过的地方。'],
+    ['仅仅重复标题有用吗？你怎么看？', '一项杜撰的调查。[99]'],
+    ['仅根据这处划线，说说你的想法。', '我喜欢留白，光会让人想到叶子的缝隙。'],
+    [
+      '只看选段，先核对晨光经过哪里，再评价这个写法。',
+      '没有引用的转述。\n\n我更喜欢这个动词，因为它让光有了方向。',
+    ],
+  ]);
+  const delta =
+    count || web
+      ? {
+          tool_calls: [
+            {
+              index: 0,
+              id: web ? 'web-1' : 'count-1',
+              type: 'function',
+              function: web
+                ? { name: 'webSearch', arguments: JSON.stringify({ query: '大气河的定义' }) }
+                : { name: 'count_text', arguments: JSON.stringify({ text: '读书让人保持好奇。' }) },
+            },
+          ],
+        }
+      : {
+          content: messageData?.shared
+            ? 'READY'
             : webSource
-              ? webSource.text + '[' + webSource.number + ']'
+              ? webAnswer + '[' + webSource.number + ']'
               : finalMessage.role === 'tool'
                 ? '9 个字符。'
-                : '晨光透过树叶。[1]'),
-      };
+                : (byQuestion.get(question) ?? '晨光透过树叶。[1]'),
+        };
   const data = {
-    choices: [{ delta, finish_reason: count ? 'tool_calls' : 'stop' }],
+    choices: [{ delta, finish_reason: count || web ? 'tool_calls' : 'stop' }],
     usage: { prompt_tokens: 7, completion_tokens: 5, total_tokens: 12 },
   };
-  return new Response('data: ' + JSON.stringify(data) + '\n\ndata: [DONE]\n\n', {
-    headers: { 'Content-Type': 'text/event-stream' },
-  });
+  const stream = [];
+  if (question === '只解释这段选中的原文') {
+    stream.push({ choices: [{ delta: { content: '晨光' } }] });
+    delta.content = '透过树叶。[1]';
+  }
+  stream.push(data);
+  return new Response(
+    stream.map((event) => 'data: ' + JSON.stringify(event) + '\n\n').join('') + 'data: [DONE]\n\n',
+    {
+      headers: { 'Content-Type': 'text/event-stream' },
+    },
+  );
 };
 
 async function check(contents) {
@@ -168,10 +186,24 @@ async function check(contents) {
       'window.readingAssistant.library.list().then(() => "allowed",error=>error.message)',
     );
     assert.match(denial, /只能从阅读助理窗口/);
-    const retryDenial = await other.webContents.executeJavaScript(
-      'window.readingAssistant.discussion.retryIndex().then(() => "allowed",error=>error.message)',
-    );
-    assert.match(retryDenial, /只能从阅读助理窗口/);
+    for (const operation of ['retryIndex', 'respondPermission', 'resolveCitation']) {
+      const denied = await other.webContents.executeJavaScript(
+        'window.readingAssistant.discussion.' + operation + '().then(() => "allowed",error=>error.message)',
+      );
+      assert.match(denied, /只能从阅读助理窗口/);
+    }
+    for (const operation of ['getCompanion', 'createCompanion', 'updateCompanion', 'restoreCompanion']) {
+      const denied = await other.webContents.executeJavaScript(
+        'window.readingAssistant.settings.' + operation + '({}).then(() => "allowed",error=>error.message)',
+      );
+      assert.match(denied, /只能从阅读助理窗口/);
+    }
+    for (const operation of ['read', 'change']) {
+      const denied = await other.webContents.executeJavaScript(
+        'window.readingAssistant.quality.' + operation + '({}).then(() => "allowed",error=>error.message)',
+      );
+      assert.match(denied, /只能从阅读助理窗口/);
+    }
   } finally {
     other.destroy();
   }
@@ -319,10 +351,33 @@ async function check(contents) {
   assert.equal(saved.turns[0].reply, '**博远**\n\n晨光透过树叶。[1]');
   assert(updates.some((event) => event.type === 'turn' && event.turn.state === 'streaming'));
   assert(updates.some((event) => event.type === 'turn' && event.turn.state === 'complete'));
-  assert.equal(calls.length, 6);
-  assert.equal(JSON.parse(calls[3].messages.at(-1).content).bounds.allowWeb, false);
-  assert(JSON.stringify(calls[4].messages).includes('晨光透过树叶。'));
+  assert.equal(saved.turns[0].agentVersion, 1);
+  assert(
+    updates.some(
+      (event) =>
+        event.type === 'turn' && event.turn.state === 'streaming' && event.turn.speeches[0].text === '晨光',
+    ),
+  );
+  assert.equal(calls.length, 4);
+  assert.equal(JSON.parse(calls[3].messages.at(-1).content).question, '只解释这段选中的原文');
+  assert(!calls[3].tools.some((tool) => tool.function.name === 'webSearch'));
+  assert(!updates.some((event) => event.type === 'progress' && event.message.includes('查阅')));
   assert(JSON.stringify(calls[3].messages).includes('晨光透过树叶。'));
+  const guard = await invoke(
+    async (api, { id, turn }) => {
+      const rejected = await api.discussion.respondPermission(id, 'forged', true).then(
+        () => 'allowed',
+        (error) => error.message,
+      );
+      const source = await api.discussion.resolveCitation(id, turn.id, turn.speeches[0].id, 1);
+      const forged = await api.discussion.resolveCitation(id, turn.id, turn.id, 1);
+      return { rejected, source, forged };
+    },
+    { id: discussion.id, turn: saved.turns[0] },
+  );
+  assert.match(guard.rejected, /已失效/u);
+  assert.equal(guard.source.text, '晨光透过树叶。');
+  assert.equal(guard.forged, null);
   assert(!JSON.stringify(calls).includes('不可传给模型的相邻段落'));
   assert(!JSON.stringify(calls).includes(process.env.DEEPSEEK_API_KEY));
   const { flushMetrics } = await import('../src/main/ai/observability/metrics.ts');
@@ -343,11 +398,7 @@ async function check(contents) {
       calls,
     );
     assert(runs.some((run) => run.run_type === 'tool' && run.name === 'count_text'));
-    assert(
-      runs.some(
-        (run) => run.run_type === 'retriever' && run.outputs.documents[0]?.page_content === '晨光透过树叶。',
-      ),
-    );
+    assert.equal(runs.filter((run) => run.run_type === 'retriever').length, 0);
     assert(!JSON.stringify(runs).includes('不可传给模型的相邻段落'));
     for (const key of [process.env.DEEPSEEK_API_KEY, process.env.LANGSMITH_API_KEY])
       assert(!JSON.stringify(runs).includes(key));
@@ -378,7 +429,7 @@ async function check(contents) {
     doc.querySelector('#discussion-question').value = '请联网搜索大气河的定义';
     doc.querySelector('#discussion-form').requestSubmit();
     // Allow the 15-second search/read budget plus final generation and renderer publication.
-    await waitFor(() => doc.querySelector('.discussion-sources details'), '网页引用', 25000);
+    await waitFor(() => doc.querySelector('.discussion-reply .discussion-citation'), '网页引用', 25000);
     const persisted = await waitFor(async () => {
       const list = await api.discussion.list(bookId);
       const record = list.find((session) => session.anchor.scope === 'document');
@@ -386,8 +437,10 @@ async function check(contents) {
       const turn = (await api.discussion.get(record.id)).turns.at(-1);
       return turn?.state === 'complete' && turn;
     }, '最终轮次落盘');
-    const citation = doc.querySelector('.discussion-sources details');
-    citation.querySelector('summary').click();
+    await waitFor(() => !doc.querySelector('#companion-add').disabled, '界面已完成');
+    if (doc.querySelector('.discussion-sources')) throw new Error('尚未点击就展示了资料清单');
+    doc.querySelector('.discussion-reply .discussion-citation').click();
+    const citation = await waitFor(() => doc.querySelector('.discussion-sources details'), '网页摘录');
     if (!citation.open) throw new Error('引用未展开');
     citation.querySelector('button').click();
     return {
@@ -401,19 +454,17 @@ async function check(contents) {
   assert.equal(used.text, webExcerpt);
   assert.equal(used.url, publicPage);
   assert.equal(await originalPage.promise, publicPage);
-  assert.equal(ui.persisted.speeches[0].text, webExcerpt + '[' + used.number + ']');
-  assert.equal(ui.persisted.reply, '**博远**\n\n' + webExcerpt + '[' + used.number + ']');
+  assert.equal(ui.persisted.speeches[0].text, webAnswer + '[' + used.number + ']');
+  assert.equal(ui.persisted.reply, '**博远**\n\n' + webAnswer + '[' + used.number + ']');
   assert.match(ui.title, /公开网页/);
   assert.equal(ui.excerpt, webExcerpt);
   assert.ok(ui.url.includes(publicPage));
   assert.deepEqual(webQueries, [{ query: '大气河的定义', count: 5, need_content: false }]);
-  const plans = calls.flatMap((request) => {
-    const content = request.messages.at(-1).content;
-    if (typeof content !== 'string' || !content.startsWith('{')) return [];
-    const input = JSON.parse(content);
-    return input.bounds ? [input.bounds.allowWeb] : [];
-  });
-  assert.deepEqual(plans, [false, true]);
+  assert.equal(calls.length, 6);
+  assert.equal(calls[4].messages.at(-1).role, 'user');
+  assert.equal(calls[5].messages.at(-1).role, 'tool');
+  assert.equal(calls[5].messages.at(-1).tool_call_id, 'web-1');
+  assert.equal(JSON.parse(calls[5].messages.at(-1).content).evidence[0].text, webExcerpt);
   assert.deepEqual(pageReads, [publicPage]);
   const start = calls.length;
   const debate = await invoke(async (api, id) => {
@@ -456,9 +507,15 @@ async function check(contents) {
       ['明辨', 'response', 'complete'],
     ],
   );
+  const shared = calls.slice(start).filter((item) => JSON.parse(item.messages.at(-1).content).shared);
+  assert.deepEqual(
+    shared.map((item) => JSON.parse(item.messages.at(-1).content).firstRound?.length ?? 0),
+    [0, 2],
+  );
   const discussionCalls = calls
     .slice(start)
-    .filter((item) => item.messages[0].content.includes('这次标注讨论中的一位阅读伙伴'));
+    .filter((item) => !JSON.parse(item.messages.at(-1).content).shared);
+  assert(discussionCalls.every((item) => item.messages[0].content.includes('这次标注讨论中的一位阅读伙伴')));
   assert.equal(discussionCalls.length, 4);
   assert.deepEqual(
     discussionCalls.map((call) => JSON.parse(call.messages.at(-1).content).firstRound?.length ?? 0),
@@ -483,8 +540,214 @@ async function check(contents) {
       .flat()
       .filter((run) => run.run_type === 'llm')
       .map((run) => run.inputs);
-    assert.deepEqual(llms, calls);
+    assert.deepEqual(
+      llms,
+      calls.map((request, index) => (index < 5 ? request : {})),
+    );
+    assert(!JSON.stringify(traceBatches).includes(webOnly));
   } else assert.equal(traceBatches.length, 0);
+  const owner = { document: id, session: discussion.id };
+  const marker = '仅本机标注质量检查044';
+  const counts = [calls.length, webQueries.length, traceBatches.length];
+  const result = await invoke(checkQualityWindow, { owner, marker });
+  assert.deepEqual(result.labels, ['有帮助', '没帮上']);
+  assert.equal(result.draft, '还想问的下一句');
+  assert(result.hidden && result.preview.includes(marker));
+  assert(!result.preview.includes('晨光') && !result.preview.includes('只解释这段'));
+  const window = BrowserWindow.fromWebContents(contents);
+  const size = window.getSize();
+  window.setSize(640, 460);
+  try {
+    assert.match(await invoke(checkQualityWindow, { owner, marker, compact: true }), /没帮上/);
+  } finally {
+    window.setSize(...size);
+  }
+  assert.deepEqual(await invoke((api, session) => api.discussion.get(session), discussion.id), saved);
+  await flushMetrics();
+  assert.deepEqual([calls.length, webQueries.length, traceBatches.length], counts);
+  const continued = await invoke(
+    (api, session) => api.discussion.ask(session, '这句话在说什么？', null, () => {}),
+    discussion.id,
+  );
+  assert.equal(continued.turns.at(-1).state, 'complete');
+  assert(calls.length > counts[0]);
+  await flushMetrics();
+  assert(!JSON.stringify({ calls, webQueries, traceBatches, continued }).includes(marker));
+  const after = await invoke((api, owner) => api.quality.read(owner), owner);
+  assert.deepEqual(after.entries.find((item) => item.target === 'all').scope, { round: 1, replies: 1 });
+  const log = readFileSync(join(root, 'userData', 'discussion-quality.jsonl'), 'utf8');
+  assert.doesNotMatch(log, /晨光|只解释这段|这句话在说什么|还想问的下一句/u);
+  const feedback = parseQualityLog(log);
+  assert.equal(feedback.length, 2);
+  assert(feedback.every((row) => row.session === owner.session && row.document === owner.document));
+  assert.equal(feedback.find((row) => row.target !== 'all').note, marker);
+  const whole = feedback.find((row) => row.target === 'all');
+  assert.equal(whole.rating, '没帮上');
+  assert.deepEqual(whole.range, [feedback.find((row) => row.target !== 'all').target]);
+  const traffic = () => [calls.length, webQueries.length, traceBatches.length];
+  const beforeEditing = traffic();
+  async function capture(name) {
+    if (!process.env.READING_CHECK_COMPANIONS) return;
+    await contents.executeJavaScript(
+      'new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => done(true))))',
+    );
+    writeFileSync(join(root, name + '.png'), (await contents.capturePage()).toPNG());
+  }
+  assert.deepEqual(await invoke(checkCompanionWindow, 'create'), [7, '望舒', false, false]);
+  await capture('editor');
+  assert.equal(await invoke(checkCompanionWindow, 'preview'), '原文写明的事');
+  await capture('preview');
+  window.setSize(640, 460);
+  try {
+    assert.equal(await invoke(checkCompanionWindow, 'compact'), true);
+    await capture('compact');
+  } finally {
+    window.setSize(...size);
+  }
+  assert.deepEqual(await invoke(checkCompanionWindow, 'finish'), ['望舒', '还想问的下一句']);
+  await flushMetrics();
+  assert.deepEqual(traffic(), beforeEditing);
+  const edited = await invoke(
+    (api, session) => api.discussion.ask(session, '知足会削弱动力吗？', null, () => {}),
+    discussion.id,
+  );
+  const reply = edited.turns.at(-1);
+  assert.equal(reply.state, 'complete', reply.error);
+  assert.equal(reply.speeches[0].name, '望舒');
+  assert.doesNotMatch(JSON.stringify(edited), /读到沉默时/);
+  const requests = calls.slice(beforeEditing[0]);
+  assert.equal(requests.length, 1);
+  assert.match(requests[0].messages[0].content, /读到沉默时/);
+  await flushMetrics();
+  if (process.env.READING_CHECK_TRACE === 'full') {
+    const models = traceBatches
+      .slice(beforeEditing[2])
+      .flat()
+      .filter((run) => run.run_type === 'llm');
+    assert.deepEqual(
+      models.map((run) => run.inputs),
+      [{}],
+    );
+    assert.doesNotMatch(JSON.stringify(traceBatches.slice(beforeEditing[2])), /读到沉默时/);
+  } else assert.equal(traceBatches.length, 0);
+  assert.deepEqual(webQueries.length, beforeEditing[1]);
+  const deliveryStart = calls.length;
+  const delivery = await invoke(async (api, session) => {
+    const visible = [];
+    for (const q of [
+      '换个角度，你怎么看？',
+      '只看这段，你怎么看？',
+      '仅仅重复标题有用吗？你怎么看？',
+      '仅根据这处划线，说说你的想法。',
+      '只看选段，先核对晨光经过哪里，再评价这个写法。',
+      '连接出错时怎么处理？',
+    ]) {
+      await api.discussion.ask(session, q, null, (event) => {
+        if (event.type === 'turn') visible.push(event.turn.reply);
+      });
+    }
+    const history = globalThis.document.querySelector('#discussion-history');
+    history.value = session;
+    history.dispatchEvent(new Event('change'));
+    const panel = globalThis.document.querySelector('#discussion-messages');
+    const until = Date.now() + 5000;
+    while (!panel.textContent.includes('连接出错时怎么处理？') && Date.now() < until)
+      await new Promise((r) => setTimeout(r, 30));
+    const status = panel.textContent;
+    const rows = (await api.discussion.get(session)).turns.slice(-6);
+    const wrong = [...panel.querySelectorAll('.discussion-citation')].find(
+      (button) => button.textContent === '[99]',
+    );
+    if (!wrong || wrong.disabled) throw new Error('错误编号未保留');
+    const feedback = globalThis.document.querySelector('#discussion-status');
+    const before = feedback.textContent;
+    wrong.click();
+    while (!feedback.textContent && Date.now() < until) await new Promise((r) => setTimeout(r, 30));
+    return { visible, rows, status, before, after: feedback.textContent };
+  }, discussion.id);
+  const [independent, limited, wrong, opinion, mixed, failed] = delivery.rows;
+  for (const turn of delivery.rows.slice(0, 5)) {
+    assert.equal(turn.state, 'complete', turn.error);
+    assert.equal(turn.speeches[0].state, 'complete');
+    assert(delivery.visible.includes(turn.reply));
+    assert.doesNotMatch(turn.searchNote || '', /省略|校验|命中/u);
+  }
+  assert.match(independent.reply, /动静之分.*层次.*颜色变化 \[1\]/su);
+  assert.match(limited.reply, /光经过的地方/u);
+  assert.equal(wrong.speeches[0].text, '一项杜撰的调查。[99]');
+  assert.equal(delivery.before, '');
+  assert.equal(delivery.after, '未找到对应的引用来源');
+  assert.match(opinion.reply, /叶子的缝隙/u);
+  assert.match(mixed.reply, /没有引用的转述.*光有了方向/su);
+  assert.match(
+    delivery.status,
+    /动静之分.*颜色变化.*光经过的地方.*一项杜撰的调查。\[99\].*叶子的缝隙.*没有引用的转述.*光有了方向/su,
+  );
+  assert.doesNotMatch(delivery.status, /未通过校验|事实核对|当前找到的原文不足|命中 \d+ 条/u);
+  assert.equal(failed.state, 'failed');
+  assert.equal(failed.speeches[0].state, 'failed');
+  assert.equal(failed.speeches[0].text, '');
+  assert.match(delivery.status, /连接出错时怎么处理？.*生成失败.*重试/su);
+  const exchanges = calls.slice(deliveryStart);
+  assert.equal(exchanges.length, 6);
+  for (const [index, req] of exchanges.entries()) {
+    const input = JSON.parse(req.messages.at(-1).content);
+    assert.equal(input.question, delivery.rows[index].question);
+    if ([1, 3, 4].includes(index)) {
+      assert.deepEqual(
+        req.tools.map((tool) => tool.function.name),
+        ['recall'],
+      );
+      assert.deepEqual(input.sources, {});
+    }
+    assert.doesNotMatch(JSON.stringify(req), /不可传给模型的相邻段落/u);
+    if (index > 0) assert.match(JSON.stringify(input.history), /动静之分/u);
+  }
+  assert.match(JSON.stringify(JSON.parse(exchanges[4].messages.at(-1).content).history), /叶子的缝隙/u);
+  const failedTarget = failed.id + '/' + failed.speeches[0].id;
+  const failureRating = await invoke(
+    async (api, { owner, failedTarget }) => {
+      const find = (selector) => globalThis.document.querySelector(selector);
+      find('#quality-mode').click();
+      const deadline = Date.now() + 5000;
+      const selector = '[data-target="' + failedTarget + '"]';
+      while (!find(selector) && Date.now() < deadline) await new Promise((r) => setTimeout(r, 25));
+      find(selector).click();
+      const excerpt = find('#quality-dialog blockquote').textContent;
+      find('.quality-scale button:last-child').click();
+      find('.quality-chips button').click();
+      find('#quality-save').click();
+      while (find('#quality-dialog').open && Date.now() < deadline)
+        await new Promise((r) => setTimeout(r, 25));
+      find('#quality-mode').click();
+      const entry = (await api.quality.read(owner)).entries.find((row) => row.target === failedTarget);
+      return { excerpt, entry };
+    },
+    { owner, failedTarget },
+  );
+  assert.match(failureRating.excerpt, /生成失败/);
+  assert.deepEqual(failureRating.entry.reasons, ['生成失败']);
+  assert.equal(failureRating.entry.rating, '没帮上');
+  assert.equal(calls.length, deliveryStart + exchanges.length);
+  console.log('QUALITY_053_OK');
+  console.log(
+    'DELIVERY_060_OK',
+    opinion.state,
+    mixed.state,
+    'six calls for six questions including one connection failure',
+  );
+  assert.equal(webQueries.length, beforeEditing[1]);
+  await flushMetrics();
+  assert.doesNotMatch(
+    JSON.stringify(traceBatches),
+    /generatedCount|staleCitationCount|missingJudgmentCount|missingVerificationCount|reading\.delivery/u,
+  );
+  console.log(
+    'DELIVERY_050_OK',
+    delivery.rows.map((r) => r.state),
+    exchanges.length,
+  );
+
   dialog.showOpenDialog = async (_window, options) => {
     assert(options.filters[0].extensions.includes('epub'));
     return { canceled: false, filePaths: [join(root, 'fixture.epub')] };
@@ -494,7 +757,7 @@ async function check(contents) {
     async function waitFor(condition) {
       const deadline = Date.now() + 5000;
       while (!condition()) {
-        if (Date.now() > deadline) throw new Error('EPUB 界面未就绪');
+        if (Date.now() > deadline) throw new Error('EPUB 界面未就绪 ' + condition);
         await new Promise((resolve) => setTimeout(resolve, 40));
       }
     }

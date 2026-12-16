@@ -1,3 +1,4 @@
+import type { SpeechOutcome } from '../../domain/answer-units.ts';
 import type {
   Anchor,
   Body,
@@ -35,6 +36,8 @@ export interface PublicWebPort {
   search(query: string, signal: AbortSignal): Promise<{ sources: Source[]; note?: string }>;
 }
 export interface DiscussionRun {
+  /** Per invocation only. These counters are neither persisted in the turn nor sent to models. */
+  delivery?: SpeechOutcome[];
   observeParagraph?(event: { index: number; reason: string; numbers: number[] }): void;
   authorizeModelInput?(phase: string, messages: readonly Message[]): Promise<void>;
   companions?: CompanionRun;
@@ -65,7 +68,9 @@ export interface DiscussionRun {
       signal: AbortSignal,
       hint: string,
       sources?: CompanionSources,
-    ): Promise<{ hits: Source[]; note?: string }>;
+      inventory?: boolean,
+      options?: { allowStale: boolean },
+    ): Promise<{ hits: Source[]; note?: string; projectCount?: number; projectIds?: string[] }>;
   };
   chapterStudy?: {
     ready(id: string): unknown[];

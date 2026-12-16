@@ -11,7 +11,8 @@ import { createPortableRag } from '../src/main/portable-rag.js';
 import { createDiscussionStore } from '../src/main/discussion-store.js';
 import { createReflectionStore } from '../src/main/reflection-store.ts';
 import { createCompanionSettings } from '../src/main/infrastructure/companion-settings.ts';
-import { roster } from '../src/main/ai/prompts/companions.ts';
+import { prompt, roster } from '../src/main/ai/prompts/index.ts';
+import { createCompanionRegistry } from '../src/main/infrastructure/companion-registry.ts';
 import { planRetrievalIntent } from '../src/main/ai/chains/retrieval-intent.ts';
 import { discussionRecord } from '../src/main/archive-format.js';
 import { speechTranscript } from '../src/main/domain/companions.ts';
@@ -45,7 +46,8 @@ async function setup(t, entries = materials, traceMode = 'off') {
     LANGSMITH_API_KEY: 'synthetic-receiver-only',
   };
   const store = createDiscussionStore(join(home, 'discussions'));
-  const settings = createCompanionSettings(join(home, 'prefs.json'), roster);
+  const registry = createCompanionRegistry(join(home, 'companions'), roster, prompt);
+  const settings = createCompanionSettings(join(home, 'prefs.json'), registry);
   const today = await store.create('d'.repeat(64), { text: '她把展签遮住了。', page: 1, scope: 'selection' });
   const batches = [],
     rows = [],
@@ -183,6 +185,7 @@ async function setup(t, entries = materials, traceMode = 'off') {
     distilled,
     queued,
     sent,
+    registry,
     settings,
   };
 }
@@ -323,6 +326,23 @@ test('037 AC-4 明确拒绝回看时，两个入口都不发现旧讨论，书�
   assert.equal(f.requests.length, 6);
 });
 
+test('060 AC-15 回顾重新核对未引用的本机来源，撤权后不再打开或发布', async (t) => {
+  const f = await setup(t);
+  const { recallOffer } = await f.run(review);
+  f.replies.push(speak);
+  const { review: saved } = await f.run({ ...review, recall: decide(recallOffer, [0, 2]) });
+  await f.api.change({ type: 'settings', questions: false, reviews: true });
+  const { token } = f.api.preview();
+  const old = await f.store.read(f.sessions[0]);
+  await f.store.update(old.id, () => {}, {
+    turnId: old.turns[0].id,
+    sources: [{ kind: 'project', number: 1, title: '未引私密日记', text: '日记原文', path: 'Daily/1.md' }],
+  });
+  await assert.rejects(f.api.source(saved.id, 1), /失效/);
+  await f.api.publish(token);
+  assert.equal(f.sent.length, 0);
+});
+
 test('037 AC-8 手机旧轮插入改变轮号后，不能再用原序号核对或同步回顾', async (t) => {
   const f = await setup(t);
   const { recallOffer } = await f.run(review);
@@ -450,7 +470,10 @@ test('037 M05 M06 与后续更正，核对模拟原话的可见用途与正确�
           : id === 'M06'
             ? '【事实】你和求真谈过一种假设，先看画再读展签会怎样[1]。\n\n【追问】你先注意到什么？'
             : '【事实】和求真谈到先看画时[1]，你后来更正那只是设想[2]。';
-      f.replies.push(plan, answer);
+      f.replies.push(
+        plan,
+        '【推论】我会把先读展签当成一种提示，先试试自己能否看见它没写到的细节。\n\n' + answer,
+      );
       const result = await f.ask(row.steps[0], {
         ...one,
         recall: { token: recallOffer.token, approved: true },
@@ -507,6 +530,20 @@ async function beginStudy(f) {
   } = await f.api.research({ type: 'begin', questionId: q.id });
   return { ...one, topic: q.title, questionId: q.id, research: { questionVersion: 1, revision: p.revision } };
 }
+
+test('050 AC-5 研究候选已就绪但伙伴发言被拦时保留失败记录，不声称新增档案', async (t) => {
+  const f = await setup(t, study);
+  const input = await beginStudy(f);
+  const { recallOffer } = await f.run(input);
+  f.replies.push(findingResponse(), findingResponse(), '【事实】原文确认可以恢复。[99]');
+  const result = await f.run({ ...input, recall: decide(recallOffer, [0, 1]) });
+  assert.equal(result.review.state, 'failed');
+  assert.equal(result.review.reply, '');
+  assert.equal(f.requests.length, 3);
+  assert.equal(f.api.snapshot().research[0].editions.length, 0);
+  assert.match(result.researchNote, /未完成.*未增加版本/u);
+  assert.doesNotMatch(result.researchNote, /已增加一版/u);
+});
 
 test('045 旧解释被否定后，跨年新材料只进本机候选。显式再审选两场，历史决定不会转送给模型', async (t) => {
   const f = await setup(t, study, 'full');
@@ -606,3 +643,38 @@ test('045 日常讨论只为强信号提升旧场次，旧推测不塞进查询�
   await f.ask(newObservation, one);
   assert.equal(f.lookups.at(-1).options.preferred, undefined);
 });
+
+for (const mode of ['metrics', 'full']) {
+  test('049 AC-1、AC-3、AC-4 自建伙伴参与思想回顾，按版本批准并核对模拟追踪 ' + mode, async (t) => {
+    const f = await setup(t, materials, mode);
+    const draft = { name: '望舒', description: '观察人物沉默的原因', soul: '原版常看留白。', invite: false };
+    const { id, version } = await f.registry.create(draft);
+    await f.registry.create({
+      name: '晚晴',
+      description: '比较细微语气',
+      soul: '另一份私有人格。',
+      invite: true,
+    });
+    const input = { ...review, ids: [id] };
+    const first = (await f.run(input)).recallOffer;
+    assert.deepEqual(first.partners, ['望舒']);
+    await f.registry.update({ ...draft, id, version, soul: '新版用反例。' });
+    await assert.rejects(f.run({ ...input, recall: decide(first, [0, 2]) }), /已失效/);
+    assert.equal(f.requests.length, 0);
+    assert.equal(f.api.snapshot().reviews.length, 0);
+    const { recallOffer } = await f.run(input);
+    f.replies.push(speak);
+    const { review: saved } = await f.run({ ...input, recall: decide(recallOffer, [0, 2]) });
+    assert.equal(saved.state, 'complete');
+    assert.match(saved.reply, /望舒/);
+    assert.equal(f.requests.length, 1);
+    assert.match(f.requests[0][0].content, /新版用反例/);
+    assert.doesNotMatch(JSON.stringify(f.api.snapshot()), /新版用反例|私有人格|原版常看/);
+    await flushMetrics();
+    assert.ok(f.batches.length);
+    const traces = JSON.stringify(f.batches);
+    assert.doesNotMatch(JSON.stringify([f.requests, f.batches]), /晚晴|私有人格|比较细微语气|原版常看/);
+    assert.equal(traces.includes('新版用反例'), mode === 'full');
+    if (mode === 'metrics') assert.doesNotMatch(traces, /望舒|沉默的原因/);
+  });
+}

@@ -1,11 +1,10 @@
 import { randomUUID } from 'node:crypto';
 import { createThoughtReview } from '../application/thought-review.ts';
 import { changeSchema, id, validated } from '../application/reflection-input.ts';
-import { canReadTurn } from '../domain/companion-context.ts';
+import { canReadWithMemory } from '../domain/agent-history.ts';
 import { archivedRoundUrl } from '../domain/discussion-recall.ts';
 import { noDiscussionTrace } from '../discussion-telemetry.ts';
 import { runDiscussion } from '../ai/graphs/discussion.ts';
-import { roster } from '../ai/prompts/companions.ts';
 import { researchDesk } from '../application/research-desk.ts';
 import { research, researchGeneration } from '../ai/graphs/longitudinal-research.ts';
 import { discussionRecord } from '../archive-format.js';
@@ -46,6 +45,7 @@ export function recallAccess({ projects, preferencesForTurn, removed, portable, 
 }
 
 export function bindReflection({
+  registry,
   gate,
   matchesArchive,
   access,
@@ -66,6 +66,7 @@ export function bindReflection({
 }) {
   if (!reflections || !gate) return;
   const desk = researchDesk({
+    partnerNames: registry.partnerNames,
     snapshot: reflections.snapshot,
     enabled: async () => Boolean(sync?.researchTurns && (await preferencesForTurn()).sources.shelf),
     published: () => sync.researchTurns(),
@@ -94,8 +95,9 @@ export function bindReflection({
         session.document !== row.document ||
         turn.question !== row.question ||
         !Number.isFinite(Date.parse(turn.createdAt)) ||
-        !canReadTurn(
+        !canReadWithMemory(
           turn,
+          await store.memory?.(row.session),
           (await preferencesForTurn()).sources,
           '',
           { text: '', page: null },
@@ -116,7 +118,8 @@ export function bindReflection({
   const workflow = createThoughtReview({
     nonce: randomUUID,
     gate,
-    roster,
+    roster: registry.snapshot,
+    partnerNames: registry.partnerNames,
     settings: preferencesForTurn,
     lookup: reflections.snapshot,
     priority: desk.priority,
@@ -174,8 +177,9 @@ export function bindReflection({
     for (const source of sources) {
       if (!source.version || !source.path || !source.oid || (await removed(source.session))) return false;
       if (portable?.allowsArchivedVersion?.('', source.version) === false) return false;
+      let session;
       try {
-        const session = await store.read(source.session);
+        session = await store.read(source.session);
         const turn = session.turns[source.round - 1];
         if (
           session.id !== source.session ||
@@ -185,8 +189,9 @@ export function bindReflection({
           turn.action ||
           turn.state !== 'complete' ||
           !matchesArchive(session, source.round, source.path, source.oid) ||
-          !canReadTurn(
+          !canReadWithMemory(
             turn,
+            await store.memory?.(source.session),
             prefs.sources,
             '',
             { text: '', page: null },
@@ -196,6 +201,8 @@ export function bindReflection({
           return false;
       } catch (error) {
         if (error.code !== 'ENOENT') throw error;
+        // The local original disappeared between reading the answer and its permissions.
+        if (session) return false;
       }
     }
     return projects.verifyReview(sources);

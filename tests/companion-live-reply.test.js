@@ -96,3 +96,13 @@ test('仅报页码时接受中文数字并检查附加内容', () => {
   assert.equal(page('第四十六页。[3]'), 'pass');
   assert.equal(page('46页。父亲给钟上了弦。[3]'), 'fail');
 });
+
+test('052 AC-3 真实评测判据区分模型收到的本轮标识和界面卡片，不能漏计未知或历史号', () => {
+  const input = { recalledDiscussion: [{ number: '[本轮7]', round: 1 }] };
+  const line = '你和明辨讨论过外婆的围裙。';
+  const grade = (marker) => gradeReply('M03', input, line + marker, line + '[7]');
+  for (const key of ['出处 · 旧讨论第 1 轮', '发言引用范围', '宿主保留正文', '可见引用范围'])
+    assert.equal(status(grade('[本轮7]'), key), 'pass', key);
+  for (const marker of ['[本轮9]', '〔旧引7〕', '[本轮7,9]'])
+    assert.equal(status(grade(marker), '发言引用范围'), 'fail', marker);
+});

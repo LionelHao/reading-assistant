@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
@@ -115,4 +115,107 @@ test('教学 1 · 试用模板只替换一次，样例内容不影响模板版�
   );
   assert.throws(() => prompt('model.demo'), /变量不匹配/);
   assert.deepEqual(promptMetadata('model.demo'), before);
+});
+
+function companionFixture(t) {
+  const { root, data, save } = fixture(t);
+  const profiles = join(root, 'companions/profiles.json');
+  const roster = JSON.parse(readFileSync(profiles, 'utf8'));
+  const entry = (id) => data.prompts.find((item) => item.id === 'companions.' + id);
+  return { root, data, save, profiles, roster, entry, soul: entry('mingbian'), rule: entry('explore') };
+}
+
+test('048 AC-1 名册逐人绑定 SOUL.md，临时增加一位只需登记档案和提示', (t) => {
+  const { root, data, save, profiles, roster, entry, soul } = companionFixture(t);
+  for (const { id } of roster) assert.equal(entry(id).file, `companions/${id}/SOUL.md`);
+  const extra = { id: 'extra', name: '合成', description: '仅供离线验证' };
+  writeFileSync(profiles, JSON.stringify([...roster, extra]));
+  const file = 'companions/extra/SOUL.md';
+  mkdirSync(join(root, 'companions/extra'));
+  writeFileSync(join(root, file), '合成人格。\n');
+  data.prompts.push({
+    ...soul,
+    id: 'companions.extra',
+    file,
+    version: 1,
+    sha256: '0'.repeat(64),
+    purpose: extra.description,
+    evaluations: ['tests/prompts.test.js'],
+  });
+  save();
+  const { manifest } = loadPromptCatalog(root, true);
+  writeFileSync(join(root, 'manifest.json'), JSON.stringify(manifest));
+  const catalog = loadPromptCatalog(root);
+  assert.deepEqual(catalog.roster.at(-1), { ...extra, promptId: 'companions.extra', version: 1 });
+  assert.deepEqual(
+    catalog.roster.map(({ id }) => id),
+    [...roster, extra].map(({ id }) => id),
+  );
+  assert.equal(catalog.prompt('companions.extra'), '合成人格。');
+  assert.equal(catalog.promptMetadata('companions.extra').version, 1);
+});
+
+test('048 AC-2 无名册、名册漏人、缺清单条目或共用规则冒充人格均拒绝加载', (t) => {
+  const { root, profiles, roster, rule, save } = companionFixture(t);
+  const reject = (entries, expected) => {
+    writeFileSync(profiles, JSON.stringify(entries));
+    assert.throws(() => loadPromptCatalog(root), expected);
+  };
+  rmSync(profiles);
+  assert.throws(() => loadPromptCatalog(root), { code: 'ENOENT' });
+  reject(
+    roster.filter(({ id }) => id !== 'mingbian'),
+    /未登记.*mingbian/,
+  );
+  reject([...roster, { id: 'extra', name: '合成', description: '缺少清单条目' }], /未注册.*extra/);
+  const collision = [...roster, { id: 'explore', name: '合成', description: '冒用讨论规则' }];
+  reject(collision, /已用于讨论规则/);
+  mkdirSync(join(root, 'companions/explore'));
+  rule.file = 'companions/explore/SOUL.md';
+  renameSync(join(root, 'companions/explore.md'), join(root, rule.file));
+  save();
+  reject(collision, /路径无效/);
+});
+
+test('048 AC-2 显式更新也不能接受错绑、旧路径、非片段、双向继承或变量', (t) => {
+  const { root, data, save, soul, rule, entry } = companionFixture(t);
+  const reject = (target, changes) => {
+    const index = data.prompts.indexOf(target);
+    data.prompts[index] = { ...target, ...changes };
+    save();
+    data.prompts[index] = target;
+    assert.throws(
+      () => loadPromptCatalog(root, true),
+      /路径无效|伙伴人格/,
+      target.id + JSON.stringify(changes),
+    );
+  };
+  reject(soul, { file: entry('boyuan').file });
+  reject(soul, { role: 'system' });
+  reject(soul, { extends: rule.id });
+  reject(rule, { extends: soul.id });
+  const path = join(root, soul.file);
+  renameSync(path, join(root, 'companions/mingbian.md'));
+  reject(soul, { file: 'companions/mingbian.md' });
+  renameSync(join(root, 'companions/mingbian.md'), path);
+  writeFileSync(path, '合成人格 {{reader}}');
+  reject(soul, { variables: ['reader'] });
+});
+
+test('048 AC-2 人格不可缺失或留空，显式更新只改变一人的版本和哈希', (t) => {
+  const { root, data, soul } = companionFixture(t);
+  const path = join(root, soul.file);
+  rmSync(path);
+  assert.throws(() => loadPromptCatalog(root), { code: 'ENOENT' });
+  writeFileSync(path, '  \n');
+  assert.throws(() => loadPromptCatalog(root, true), /正文为空/);
+  writeFileSync(path, '合成人格修订。');
+  assert.throws(() => loadPromptCatalog(root), /已变化/);
+  const updated = loadPromptCatalog(root, true);
+  const { version, sha256 } = updated.promptMetadata(soul.id);
+  assert.equal(version, soul.version + 1);
+  assert.equal(updated.roster.find(({ promptId }) => promptId === soul.id).version, version);
+  assert.notEqual(sha256, soul.sha256);
+  Object.assign(soul, { version, sha256 });
+  assert.deepEqual(updated.manifest, data);
 });

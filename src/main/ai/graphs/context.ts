@@ -22,7 +22,12 @@ import { rankCollection } from '../rag/collection-ranking.ts';
 import { withEvidence, type AnswerRequest } from '../chains/answer.ts';
 import type { DesktopRoute, Route } from './routing.ts';
 import type { DiscussionRun } from './ports.ts';
-import { comparesSelection, limitsHistory, selectionIsLookupTopic } from './intent-policy.ts';
+import {
+  comparesSelection,
+  limitsHistory,
+  requestsProjectInventory,
+  selectionIsLookupTopic,
+} from './intent-policy.ts';
 import { companionMessages } from './companion-context.ts';
 
 export interface Prepared {
@@ -99,12 +104,13 @@ async function preparePlanned(
     aspect,
     sources: [],
   }));
-  const includeAnchor =
-    (!route.webQuery && comparesSelection(run, mode)) ||
-    (!selectionIsLookupTopic(localQuestion, mode) &&
-      (mode === 'selection' || route.useOrigin || (shelfScope?.includeProjects && !focused)) &&
-      !['other', 'projects'].includes(mode) &&
-      (mode !== 'shelf' || focused));
+  const includeAnchor = plan.task
+    ? plan.task.selection === 'evidence'
+    : (!route.webQuery && comparesSelection(run, mode)) ||
+      (!selectionIsLookupTopic(localQuestion, mode) &&
+        (mode === 'selection' || route.useOrigin || (shelfScope?.includeProjects && !focused)) &&
+        !['other', 'projects'].includes(mode) &&
+        (mode !== 'shelf' || focused));
   const selected =
     includeAnchor && anchor.text
       ? addSources(turn, [
@@ -125,7 +131,27 @@ async function preparePlanned(
   const chapterContext = wholeBook && route.whole ? chapterEvidence(run, route.whole) : undefined;
   turn.lookups = [];
   if (focused) turn.focusDocuments = target.books.map((book) => book.id);
-  if (!focused && mode === 'current' && route.allowBook) {
+  const inventory =
+    mode === 'projects' &&
+    (plan.task ? plan.task.operation === 'inventory' : requestsProjectInventory(localQuestion));
+  if (inventory && queries.length) {
+    // Count and descriptions must come from one snapshot, even for a multi-aspect plan.
+    const query = [...new Set(queries.map((q) => q.localQuery))].join(' ').slice(0, 500);
+    const result = await projectNotes(run, query, undefined, undefined, true);
+    const numbers = addSources(turn, result.hits).map((source) => source.number);
+    for (const group of aspectEvidence) group.sources = numbers;
+    turn.lookups.push({
+      query,
+      shelfMatches: null,
+      projectMatches: result.note ? null : numbers.length,
+      ...(result.note && { projectUnavailable: true }),
+    });
+    if (result.note) {
+      turn.searchNote = result.note;
+      if (!route.webQuery) throw new Error('未能核实知识库项目，请在同步完成后重试。');
+    } else if (result.projectCount !== undefined)
+      turn.searchNote = `10-Projects 中有工作资料的项目共 ${result.projectCount} 个，本轮提供 ${numbers.length} 个项目的原文。`;
+  } else if (!focused && mode === 'current' && route.allowBook) {
     // One batched lookup retains chapter hints and document locations for comparisons.
     const distinct = new Map<string, Query>();
     for (const { localQuery } of queries) {
@@ -209,7 +235,14 @@ async function preparePlanned(
               });
           }
         } else if (mode === 'shelf' || mode === 'other' || mode === 'all') {
-          hits.push(...(await shelfEvidence(run, undefined, mode === 'other', localQuery)));
+          hits.push(
+            ...(await shelfEvidence(
+              run,
+              undefined,
+              mode === 'other' || plan.task?.selection === 'topic',
+              localQuery,
+            )),
+          );
         }
         const shelfMatches = mode === 'projects' || mode === 'selection' ? null : hits.length;
         let projectUnavailable = false;
@@ -233,6 +266,13 @@ async function preparePlanned(
         ...(mode === 'current' && { shelfScope: 'current' as const }),
       });
     }
+    if (
+      plan.task &&
+      mode === 'projects' &&
+      !route.webQuery &&
+      turn.lookups.every((lookup) => lookup.projectUnavailable)
+    )
+      throw new Error('本轮无法查阅知识库，请检查连接与同步状态后重试。');
   }
   run.signal.throwIfAborted();
   run.tracing.event('reading.retrieval_result', { scope: mode, retainedCount: turn.sources.length });
@@ -240,6 +280,7 @@ async function preparePlanned(
     question: localQuestion,
     scope: mode,
     aspectEvidence,
+    ...(!includeAnchor && plan.lookupTopic && { lookupTopic: plan.lookupTopic }),
     ...(includeAnchor && { currentDocument: item.title, selection: anchor.text }),
     ...(focused && { requestedDocuments: target.books.map((b) => b.title) }),
     ...(turn.searchNote && { searchNote: turn.searchNote }),
@@ -289,10 +330,12 @@ export async function prepareDesktop(run: DiscussionRun, route: DesktopRoute): P
     { role: 'assistant', content: [{ type: 'text', text: t.reply.slice(0, 2000) }], stopReason: 'stop' },
   ]);
   if (run.companions && run.retrievalPlan?.discussion === 'reflect') {
+    const { task, lookupTopic } = run.retrievalPlan;
     const input = {
       question: text,
       discussion: 'reflect',
-      ...(anchor.text && { selection: anchor.text }),
+      ...(anchor.text && (!task || task.selection === 'evidence') && { selection: anchor.text }),
+      ...(lookupTopic?.length && { lookupTopic }),
     };
     const messages = route.restrictHistory ? [] : companionMessages(run, input);
     const data = { ...input, ...(turn.searchNote && { searchNote: turn.searchNote }) };

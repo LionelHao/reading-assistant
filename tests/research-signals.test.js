@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { researchDesk } from '../src/main/application/research-desk.ts';
 import { rankResearch, dailyResearch, allowFinding } from '../src/main/domain/research-signals.ts';
 
 const title = '能否恢复原样，会影响我愿不愿意尝试吗？';
@@ -270,4 +271,87 @@ test('045 AC-3 写作与试色有共同的条件，读者对后果的追问仍�
   assert.equal(match([essay]).at(0)?.session, 'essay');
   assert.deepEqual(daily(essay), []);
   assert.deepEqual(match([essay], rejected), []);
+});
+
+const partnerNames = ['砚秋', '明辨', '松林', '青屿', '小舟·A', '退路', '今天', '我'];
+const change = '我以前不敢尝试，现在有退路就敢了。';
+function signals(text, names = partnerNames) {
+  const memory = reading('new', text);
+  const finding = { ...edition, hypothesis: '能否反悔，可能会改变尝试的意愿。', citations: [1, 2] };
+  const evidence = [
+    { ...challenge, session: 'painting', number: 1, date: '2023-01-01' },
+    { ...memory, number: 2 },
+  ];
+  return {
+    ranked: rankResearch(rejected, question, [review], [memory], names).length,
+    daily: dailyResearch(rejected, question, [review], memory, names),
+    commit: allowFinding(rejected, question, [review], finding, evidence, names),
+  };
+}
+
+test('049 AC-5 内置、自建、曾用名与历史署名的转述不能算作读者改变立场', () => {
+  for (const prefix of [
+    '砚秋说',
+    '@松林刚才提醒我，',
+    '青屿认为，',
+    '按青屿的说法，',
+    '在松林看来，',
+    '小舟·Ａ：',
+    '伙伴曾对我说，',
+  ]) {
+    assert.deepEqual(signals(prefix + change), { ranked: 0, daily: [], commit: false }, prefix);
+  }
+  assert.equal(signals('无名氏说' + change, []).ranked, 0);
+});
+
+test('049 AC-5 提到名字、称呼听者或使用同名常用词仍保留读者本人陈述', () => {
+  const expected = signals(change);
+  assert.equal(expected.commit, true);
+  assert.equal(expected.ranked, 1);
+  assert.deepEqual(expected.daily, ['painting', 'recording']);
+  for (const prefix of [
+    '明辨，',
+    '我跟松林说，',
+    '跟伙伴青屿讨论后，',
+    '我今天觉得，',
+    '关于退路的判断，',
+    '我走出松林后，',
+    '砚秋说我总是冒险。但我自己觉得，',
+    '青屿的判断是我总会犹豫，但我本人觉得，',
+  ]) {
+    assert.deepEqual(signals(prefix + change), expected, prefix);
+  }
+});
+
+test('049 AC-5 研究面板和日常提示从同一动态名册读取历史姓名，写入前同样核验', async () => {
+  const row = {
+    session: '64996903-e0e1-4f9a-a58b-cca66d763482',
+    document: 'a'.repeat(12),
+    round: 1,
+    date: '2028-06-05T01:02:03Z',
+    token: '5606c5ef-00b3-4e28-a344-063827d66212',
+    question: '远山：' + change,
+  };
+  const path = '20-Areas/阅读/书籍/合成-' + row.document + '/讨论/' + row.session + '/第0001轮.md';
+  const names = ['近水'];
+  const local = { ...project, createdAt: '2020-01-01T10:00:00Z', editions: [] };
+  const desk = researchDesk({
+    snapshot: () => ({ questions: [question], reviews: [], research: [local] }),
+    partnerNames: () => [...names],
+    enabled: async () => true,
+    published: () => [{ ...row, files: [{ path }] }],
+    visible: () => true,
+    resolve: async () => ({ date: row.date, oid: 'b'.repeat(40) }),
+    verify: async () => true,
+  });
+  assert.equal((await desk.dashboard()).candidates.length, 1);
+  assert.deepEqual((await desk.daily(row.session, row.question)).ids, question.sessions);
+  names.push('远山');
+  assert.deepEqual((await desk.dashboard()).candidates, []);
+  assert.equal(await desk.daily(row.session, row.question), undefined);
+  const finding = { ...edition, citations: [1] };
+  assert.equal(
+    allowFinding(local, question, [], finding, [{ ...row, number: 1, text: row.question }], names),
+    false,
+  );
 });

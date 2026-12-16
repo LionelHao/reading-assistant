@@ -1,3 +1,5 @@
+import { createCompanionEditor } from './companion-editor.js';
+
 const settings = window.readingAssistant.settings;
 const $ = selector => document.querySelector(selector);
 const panel = $('#settings-dialog');
@@ -29,6 +31,9 @@ const companionFields = $('#settings-companion-fields');
 const defaultCompanion = $('#settings-default-companion');
 const companionStatus = $('#settings-companions-status');
 const companionSources = [...companionFields.querySelectorAll('input[name]')];
+const manageCompanions = $('#settings-manage-companions');
+const editor = createCompanionEditor(settings, () => loadCompanions(true));
+let companionRevision = 0;
 let configured = false;
 
 function report(element, message, error = false) {
@@ -126,37 +131,50 @@ function describeCompanion() {
   $('#settings-companion-description').textContent = defaultCompanion.selectedOptions[0]?.dataset.description || '';
 }
 
-function showCompanions({ profiles, preferences }) {
+function showCompanions({ profiles, preferences, warnings }, preserve = false) {
+  const selected = preserve && defaultCompanion.value;
   defaultCompanion.replaceChildren(...profiles.map(profile => {
     const option = new Option(profile.name, profile.id);
     option.dataset.description = profile.description;
     return option;
   }));
-  defaultCompanion.value = preferences.defaultId;
+  defaultCompanion.value = selected || preferences.defaultId;
   describeCompanion();
-  for (const input of companionSources) input.checked = preferences.sources[input.name] === true;
+  if (!preserve) for (const input of companionSources) input.checked = preferences.sources[input.name] === true;
+  editor.update(profiles);
+  manageCompanions.disabled = !profiles.length || !settings.getCompanion;
+  $('#settings-companion-warnings').textContent = (warnings || []).join(' ');
 }
 
 defaultCompanion.addEventListener('change', describeCompanion);
 let savingCompanions = false;
-async function loadCompanions() {
+async function loadCompanions(preserve = false) {
   if (savingCompanions) return;
-  companionFields.disabled = true;
+  const revision = ++companionRevision;
+  if (!preserve) companionFields.disabled = manageCompanions.disabled = true;
   report(companionStatus, '');
   try {
     const state = await settings.companions();
-    showCompanions(state);
+    if (revision !== companionRevision) return;
+    showCompanions(state, preserve);
     if (state.error) report(companionStatus, state.error + ' 主动查阅暂时全部关闭。', true);
     companionFields.disabled = false;
   } catch (error) {
+    if (revision !== companionRevision) return;
     report(companionStatus, error.message, true);
   }
 }
 
+manageCompanions.addEventListener('click', () => editor.open(defaultCompanion.value));
+settings.onCompanionsChanged?.(() => {
+  if (panel.open) void loadCompanions(!companionFields.disabled);
+});
+
 $('#settings-companions-form').addEventListener('submit', async event => {
   event.preventDefault();
   if (companionFields.disabled) return;
-  savingCompanions = companionFields.disabled = true;
+  companionRevision++;
+  savingCompanions = companionFields.disabled = manageCompanions.disabled = true;
   try {
     const sources = Object.fromEntries(companionSources.map(input => [input.name, input.checked]));
     showCompanions(await settings.saveCompanions({ defaultId: defaultCompanion.value, sources }));
@@ -165,6 +183,7 @@ $('#settings-companions-form').addEventListener('submit', async event => {
     report(companionStatus, error.message, true);
   } finally {
     savingCompanions = companionFields.disabled = false;
+    manageCompanions.disabled = !settings.getCompanion;
   }
 });
 

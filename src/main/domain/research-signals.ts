@@ -59,7 +59,44 @@ function overlap(a: Features, b: Features) {
 
 const quotation = /“[^”]*”|「[^」]*」|『[^』]*』|"[^"]*"|《[^》]*》|`[^`]*`/gu;
 const uncertain =
-  /假(?:如|设|使)|要是|万一|如果|设想|会不会|是不是|可能会|或许|比方说|比如说|据说|转述|小说中|书中|作者|主人公|主角|伙伴|[他她你您人]说|问川|明辨|知行|求真|博远|之前说过|当年说过|前面提到|重述|[又再]说一遍|仍然认为|我还记得|还是那次|并没有改变|没有变化|从未改变|(?:现在|如今|这次|今天).{0,6}(?:仍然|依然|依旧|照旧|还是一样|仍旧|始终|照样)|我(?:的)?看法没变/u;
+  /假(?:如|设|使)|要是|万一|如果|设想|会不会|是不是|可能会|或许|比方说|比如说|据说|转述|小说中|书中|作者|主人公|主角|[他她你您人]说|之前说过|当年说过|前面提到|重述|[又再]说一遍|仍然认为|我还记得|还是那次|并没有改变|没有变化|从未改变|(?:现在|如今|这次|今天).{0,6}(?:仍然|依然|依旧|照旧|还是一样|仍旧|始终|照样)|我(?:的)?看法没变/u;
+const attribution =
+  /(?:当时|曾经|之前|刚才|上次|一度|也|曾|还)?(?:对我|跟我|向我)?(?:说(?!服)|觉得|认为|表示|判断|猜测|指出|提醒|提到|告诉我|问我|写道|看来|的(?:说法|解释|判断|看法|意思|观点)|:)/gu;
+const speakerContext =
+  /(?:^|@|按|依|照|据|在|听|听到|听见|读到|看到|想起|记得|引用|刚才|当时|上次|昨天|今天|后来|之前|伙伴|助理)$/u;
+
+// An alias can also be an ordinary word. Match a speaker, not every occurrence of their name.
+function reported(sentence: string, names: readonly string[]) {
+  const compact = sentence.replace(/\s+/gu, '');
+  for (const marker of compact.matchAll(attribution)) {
+    const subject = compact.slice(compact.lastIndexOf(',', marker.index - 1) + 1, marker.index);
+    // “我今天觉得” or “我跟某某说” is the reader speaking, even with aliases 今天 or 某某.
+    if (!subject || /^我(?!.*(?:听|读到|看到|记得|的伙伴))/u.test(subject)) continue;
+    if (
+      subject.endsWith('伙伴') ||
+      names.some((name) => subject.endsWith(name) && speakerContext.test(subject.slice(0, -name.length)))
+    )
+      return true;
+    // Even when old metadata is missing, “某某说我…” is not a first-person assertion.
+    if (
+      /说$/u.test(marker[0]) &&
+      /^(?!换句|老实|这么|这样)@?[\p{L}\p{N}·]{1,16}$/u.test(subject) &&
+      /^(?:过|道)?[,:]?我/u.test(compact.slice(marker.index + marker[0].length))
+    )
+      return true;
+  }
+  return false;
+}
+
+function readerWords(text: string, names: readonly string[]) {
+  return normalize(text)
+    .replace(quotation, ' ')
+    .split(/(?<=[。!?;\n])|,(?=(?:但|可是|然而|不过)我(?:自己|本人))/u)
+    .filter((sentence) => !reported(sentence, names))
+    .join('')
+    .trim();
+}
+
 const correction = /更正|纠正|改口|我.{0,6}(?:说错|想错|看错|记错|弄错|误会)|我收回|之前.{0,8}说反/u;
 const transition =
   /(?:从前|曾经|过去|本来|以前|原来|起初|之前|当初|一直|一开始|先前)(.{1,96}?)(?:现在|这次|后来|如今|今天|转而|突然|直到|才敢|才愿意)(.{1,96})/u;
@@ -82,8 +119,7 @@ const evidence =
 function assertion(text: string) {
   // A quoted question cannot be evidence that the reader has actually changed their mind.
   return (
-    normalize(text)
-      .replace(quotation, ' ')
+    text
       .split(/(?<=[。!?\n])/u)
       // Keep the asserted premise before a separate question about its consequences.
       .map((sentence) => (sentence.endsWith('?') ? sentence.split(/,(?:但|可是|然而)/u, 1)[0] : sentence))
@@ -186,10 +222,12 @@ function shortlist(
   reviews: Review[],
   memories: ResearchMemory[],
   daily: boolean,
+  partnerNames: readonly string[],
 ) {
   const anchor = active(project, question, reviews);
   if (!anchor) return;
   const observations = new Set<string>();
+  const names = partnerNames.map(normalize).filter(Boolean);
   const ranked: { candidate: ResearchCandidate; weight: number }[] = [];
   // Consider earlier and already used statements first, so copying one into a new discussion
   // or re-running a distillation cannot make the same event look like independent evidence.
@@ -200,7 +238,7 @@ function shortlist(
   );
   for (const memory of sorted) {
     const { session, date } = memory;
-    const text = assertion(memory.text);
+    const text = assertion(readerWords(memory.text, names));
     const fingerprint = key(text);
     if (!fingerprint || observations.has(fingerprint)) continue;
     observations.add(fingerprint);
@@ -253,8 +291,9 @@ export function rankResearch(
   question: Question,
   reviews: Review[],
   memories: ResearchMemory[],
+  partnerNames: readonly string[] = [],
 ): ResearchCandidate[] {
-  return shortlist(project, question, reviews, memories, false)?.candidates ?? [];
+  return shortlist(project, question, reviews, memories, false, partnerNames)?.candidates ?? [];
 }
 
 export function dailyResearch(
@@ -262,8 +301,9 @@ export function dailyResearch(
   question: Question,
   reviews: Review[],
   memory: ResearchMemory,
+  partnerNames: readonly string[] = [],
 ): string[] {
-  const result = shortlist(project, question, reviews, [memory], true);
+  const result = shortlist(project, question, reviews, [memory], true, partnerNames);
   if (!result?.candidates.length) return [];
   const reference = result.candidates[0].revisit;
   if (!reference) return [...new Set(result.old)].slice(0, 3);
@@ -280,6 +320,7 @@ export function allowFinding(
   reviews: Review[],
   finding: ResearchFinding,
   evidence: (ResearchMemory & { number: number })[],
+  partnerNames: readonly string[] = [],
 ): boolean {
   if (
     project.questionId !== question.id ||
@@ -288,7 +329,9 @@ export function allowFinding(
   )
     return false;
   const { citations: requested } = finding;
-  const rows = evidence.filter((row) => requested.includes(row.number));
+  const names = partnerNames.map(normalize).filter(Boolean);
+  const observations = evidence.map((row) => ({ ...row, text: readerWords(row.text, names) }));
+  const rows = observations.filter((row) => requested.includes(row.number));
   if (
     !requested.length ||
     rows.length !== requested.length ||
@@ -320,9 +363,11 @@ export function allowFinding(
   }
   if (rows.some((row) => stale.has(row.session) || !Number.isFinite(Date.parse(row.date)))) return false;
   const earlier = new Set(
-    evidence.filter((row) => used.has(row.session)).map((row) => key(assertion(row.text))),
+    observations.filter((row) => used.has(row.session)).map((row) => key(assertion(row.text))),
   );
-  const fresh = rows.filter((row) => !used.has(row.session) && !earlier.has(key(assertion(row.text))));
+  const fresh = rows.filter(
+    (row) => row.text && !used.has(row.session) && !earlier.has(key(assertion(row.text))),
+  );
   if (!fresh.length) return false;
 
   const latest = new Map(project.decisions.map((d) => [d.reviewId, d]));

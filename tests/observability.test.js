@@ -97,6 +97,15 @@ test('local opt-in content is isolated from remote metrics and discussion spans 
     const trace = telemetry.start(false);
     trace.event('reading.route', { route: 'book_direct', scope: 'current', title: privateMarker });
     trace.event('reading.supplement', { reason: 'weak_book_evidence' });
+    trace.event('reading.delivery', {
+      generatedCount: 1,
+      answerGoal: 'mixed',
+      evidencePlan: privateMarker,
+      staleCitationCount: 2,
+      missingVerificationCount: 1,
+      partialCount: -2,
+      raw: privateMarker,
+    });
     trace.event('reading.citations', { citedCount: 2, resolvedCount: 2, unresolvedCount: 0 });
     await trace.stage('reading.graph', { node: 'route' }, async () => {});
     await trace.stage('reading.retrieval', { scope: privateMarker, candidateCount: 3 }, async (span) => {
@@ -164,6 +173,16 @@ test('local opt-in content is isolated from remote metrics and discussion spans 
   assert.ok(!current.includes(privateMarker));
   const local = JSON.parse(current.trim().split('\n').at(-1));
   assert.equal(local.version, 1);
+  assert.deepEqual(local.spans[0].events.find((e) => e.name === 'reading.delivery').attributes, {
+    generatedCount: 1,
+    answerGoal: 'mixed',
+    staleCitationCount: 2,
+    missingVerificationCount: 1,
+  });
+  assert.doesNotMatch(
+    JSON.stringify(wire),
+    /reading\.delivery|staleCitationCount|missingVerificationCount|generatedCount|answerGoal/u,
+  );
   const saved = await telemetry.readModelContent(
     local.traceId,
     local.spans.find((span) => span.name === 'reading.model').spanId,

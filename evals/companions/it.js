@@ -268,7 +268,7 @@ function inspectTools(c, h, { rows, logs, scope, patterns, turn, input, groups, 
       );
       continue;
     }
-    const passed = input?.evidence?.find((s) => s.number === card?.number);
+    const passed = input?.evidence?.find((s) => s.number === '[本轮' + card?.number + ']');
     h.check(
       'tool',
       key + ' 发言证据内容与定位相符',
@@ -286,7 +286,9 @@ function inspectTools(c, h, { rows, logs, scope, patterns, turn, input, groups, 
       input &&
         input.aspectEvidence?.length === groups.length &&
         groups.every((group, i) =>
-          group.every((j) => cards[j] && input.aspectEvidence[i].sources.includes(cards[j].number)),
+          group.every(
+            (j) => cards[j] && input.aspectEvidence[i].sources.includes('[本轮' + cards[j].number + ']'),
+          ),
         ),
     );
   }
@@ -489,11 +491,16 @@ export async function runIT(c, h) {
       const text = simulatedReply(c.id, messages);
       if (c.family === 'T4') {
         const [first, second] = text.split('\n\n');
+        const markers = payload(messages).evidence.map((row) => row.number);
+        const oneMarker = (part) => {
+          const refs = part.match(/\[本轮\d+\]/gu) ?? [];
+          return refs.length === 1 && markers.includes(refs[0]);
+        };
         calculation =
           /60÷80=75%/u.test(compact(first)) &&
-          citationNumbers(first).size === 1 &&
+          oneMarker(first) &&
           !!second?.includes('移栽') &&
-          citationNumbers(second).size === 1;
+          oneMarker(second);
       }
       return text;
     });

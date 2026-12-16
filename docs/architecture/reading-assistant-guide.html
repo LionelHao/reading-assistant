@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="referrer" content="no-referrer">
+<title>阅读助理开发手册 · 从界面到源码</title>
+<style>
+:root{--ink:#182e32;--muted:#53686d;--rule:#dce5e2;--accent:#07675d;--mint:#e5f3ee;--paper:#fff;--soft:#f5f8f6;--nav:255px;--top:62px;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+*{box-sizing:border-box}html{scroll-padding-top:calc(var(--top) + 18px);-webkit-text-size-adjust:100%}body{margin:0;color:var(--ink);background:var(--paper);font:16px/1.88 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}a{color:var(--accent);text-underline-offset:4px;text-decoration-color:#99beb6;overflow-wrap:anywhere}a:hover{text-decoration-color:currentColor}button,input{font:inherit;color:inherit}button,summary{cursor:pointer}button{background:none;border:0;padding:0}button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid #d78a3a;outline-offset:3px}svg{display:block}p{margin:12px 0}strong,b{font-weight:660}::selection{background:#cdf1e5}ol,ul{margin:12px 0;padding-left:1.45em}li+li{margin-top:8px}li::marker{color:var(--accent);font-weight:650}h1,h2,h3,h4{margin:0;line-height:1.42;text-wrap:pretty}h2{font-size:clamp(25px,3vw,33px);letter-spacing:-.03em}h3{margin:34px 0 10px;font-size:21px}h4{font-size:17px;margin:22px 0 7px}small,.small{font-size:14px;color:var(--muted)}code,kbd{font-family:var(--mono);font-size:.88em}code{border-radius:4px;background:#eef4f2;color:#155a54;padding:.14em .31em;overflow-wrap:anywhere}kbd{border:1px solid var(--rule);background:#fff;line-height:20px;border-radius:5px;padding:0 5px}pre{font:14px/1.75 var(--mono);border-radius:12px;background:#172e33;color:#e1f4ed;overflow:auto;padding:24px 22px;tab-size:2}pre code{font:inherit;color:inherit;background:none;padding:0;overflow-wrap:normal}pre:has(.copy){padding-top:40px}.codebox{position:relative;margin:18px 0}.codebox pre{padding-top:42px}.copy{position:absolute;top:7px;right:10px;color:#d5eae4;line-height:24px;font-size:12px;border-radius:6px;border:1px solid #4a6264;padding:0 10px}.copy:hover{background:#34555a}a.skip{position:fixed;top:-100px;left:15px;z-index:12;padding:10px 15px;background:white}a.skip:focus{top:8px}
+#side{position:fixed;inset:0 auto 0 0;width:var(--nav);border-right:1px solid var(--rule);background:#f7f9f8;z-index:6;display:flex;flex-direction:column}.brand{display:flex;align-items:center;gap:11px;font-size:18px;font-weight:720;text-decoration:none;color:var(--ink);padding:25px 22px 20px}.brand span{font:10px var(--mono);display:block;letter-spacing:.14em;margin-top:2px;color:var(--muted)}.search-open{display:flex;gap:9px;align-items:center;margin:0 18px 14px;padding:9px 11px;background:#fff;border:1px solid #d8e1dd;color:var(--muted);border-radius:9px;font-size:14px;line-height:22px}.search-open kbd{margin-left:auto}
+#nav{overflow-y:auto;padding:0 14px 18px;scrollbar-width:thin}#nav h4{color:#6a7878;font-size:12px;margin:19px 12px 7px;letter-spacing:.07em;font-weight:560}#nav a{display:flex;font-size:14px;padding:8px 11px;line-height:1.5;gap:12px;align-items:center;border-radius:7px;color:#3b5054;text-decoration:none}#nav a:hover{background:#ecf2ef}#nav a[aria-current]{background:#dcefe8;color:#075b50;font-weight:650}#nav i,.num{font:12px var(--mono);color:#6d817c}#nav a[aria-current] i{color:var(--accent)}.side-foot{margin-top:auto;border-top:1px solid var(--rule);font:11px var(--mono);color:var(--muted);padding:17px 24px;display:flex;justify-content:space-between}
+#top{position:sticky;top:0;margin-left:var(--nav);height:var(--top);z-index:4;background:rgba(255,255,255,.97);border-bottom:1px solid var(--rule);display:flex;align-items:center;justify-content:space-between;padding:0 clamp(18px,3.3vw,66px);font-size:14px}.crumb,.actions,.line-btn{display:flex;align-items:center;gap:10px}.crumb{color:var(--muted);white-space:nowrap;overflow:hidden}.crumb b{font-weight:540;color:var(--ink);overflow:hidden;text-overflow:ellipsis}.line-btn{font-size:13px;line-height:1.4;white-space:nowrap;gap:7px;border:1px solid var(--rule);border-radius:8px;padding:8px 13px}.line-btn:hover{background:var(--soft)}.actions{gap:16px}#progress{height:2px;position:absolute;bottom:-1px;left:0;background:var(--accent);width:0}#pct{color:var(--muted);font:12px var(--mono)}#menu,#mobileSearch,#dim{display:none}main{margin-left:var(--nav)}article{margin:auto;width:min(100% - 9vw,960px);padding:38px 0 80px}
+.hero{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 39%;align-items:center;padding:clamp(26px,3.2vw,48px);background:#e9f4ed;border:1px solid #d7e9de;border-radius:20px;isolation:isolate;overflow:hidden}.hero .eyebrow,.overline{display:flex;align-items:center;gap:10px;font-size:12px;letter-spacing:.085em;color:var(--accent);font-weight:630}.eyebrow:before{content:"";width:23px;height:2px;background:#328977}.hero h1{font-size:clamp(36px,4.05vw,60px);line-height:1.22;letter-spacing:-.045em;margin:16px 0 14px;color:#103e3a}.hero p{max-width:30em;margin:0;color:#375956;font-size:16px;line-height:1.8}.hero-art{width:112%;margin-left:-4%}.hero-actions{display:flex;align-items:center;gap:20px;flex-wrap:wrap;margin-top:23px;font-size:14px}.primary{background:var(--accent);color:#fff;text-decoration:none;font-weight:570;display:inline-flex;gap:13px;align-items:center;border-radius:9px;padding:9px 17px}.primary:hover{background:#084e46}.text-link{font-weight:550;text-decoration:none}.text-link:hover{text-decoration:underline}.intro-note{display:flex;gap:9px;align-items:baseline;margin:17px 0 0;color:var(--muted);font-size:13px;line-height:1.7}.intro-note b{color:#315a54;white-space:nowrap}section{border-top:1px solid var(--rule);margin-top:60px;padding-top:38px;min-width:0}section:first-of-type{border:0;margin-top:41px;padding-top:0}.chapter{display:flex;align-items:center;gap:13px;margin-bottom:15px}.chapter .num{display:inline-block;font-size:15px;line-height:1.35;color:#087160;background:var(--mint);padding:8px 9px;border-radius:9px}.lead{font-size:17px;color:#395356;margin:0 0 23px}.note,.tip{background:#f1f7f5;border-left:3px solid #448b7d;padding:15px 20px;margin:20px 0;color:#294744;border-radius:0 10px 10px 0;font-size:15px}.warn{background:#fff6e7;border-color:#c78937;color:#674921}.note>:first-child{margin-top:0}.note>:last-child{margin-bottom:0}.tbl{overflow:auto;margin:20px 0;border:1px solid var(--rule);border-radius:11px}table{width:100%;font-size:14.5px;border-spacing:0;line-height:1.75;text-align:left;overflow-wrap:anywhere}th,td{padding:12px 15px;vertical-align:top;border-bottom:1px solid var(--rule)}th{background:var(--soft);font-weight:640}tbody tr:last-child td{border:0}td:first-child{font-weight:560;min-width:100px}tbody tr:hover{background:#fbfcfb}details{border:1px solid var(--rule);border-radius:10px;margin:13px 0;padding:13px 17px}summary{font-weight:575;color:#164940}summary::marker{color:#418574}details[open]>summary{margin-bottom:12px}
+.lab{margin:22px 0;border:1px solid #cbded7;border-radius:14px;overflow:hidden}.labhead{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:16px 21px;background:#f4f8f6;border-bottom:1px solid var(--rule)}.tabs{display:flex;gap:5px;flex-wrap:wrap}.tabs button{border-radius:8px;line-height:1.5;color:#455e5c;padding:7px 12px;font-size:14px}.tabs button[aria-pressed=true]{background:var(--accent);color:white}.tabs button:hover{box-shadow:inset 0 0 0 1px #95b9ae}.flow{display:flex;align-items:stretch;gap:6px;margin:25px 21px}.flow button{background:#f4f8f7;color:#184941;border:1px solid #d8e6e2;border-radius:10px;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.5;min-width:0;font-size:14px;padding:13px 4px}.flow button[aria-pressed=true]{background:#dcf0e9;border-color:#328774;box-shadow:0 0 0 1px #328774}.flow button span{font-size:12px;color:#536c67;margin-top:3px}.arr{align-self:center;color:#6d9187}.labbody{padding:0 22px 18px;font-size:15px}.labbody p{margin:7px 0}.labbody h4{margin:0 0 8px}.labbody label{display:block;font-size:14px;font-weight:600}.form{display:grid;grid-template-columns:2fr 1fr;gap:14px;margin:18px 0}input[type=search],input[type=text]{width:100%;background:white;border:1px solid #c3d6ce;padding:10px 13px;border-radius:9px;line-height:1.5;font-size:16px}.form input{margin-top:5px}.labbody output{display:block;background:#edf6f1;padding:16px 18px;color:#155d51;border-radius:9px;overflow-wrap:anywhere;font:14px/1.8 var(--mono);white-space:pre-wrap}
+.dirbar{margin:20px 0 13px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}.dirbar input{flex:1;min-width:175px}.dirbar output{font-size:14px;color:var(--muted)}#folders h3{margin:24px 0 9px;font-size:18px}.entry{border:0;border-bottom:1px solid var(--rule);padding:10px 0;margin:0;border-radius:0}.entry summary{display:grid;grid-template-columns:14px 38% minmax(0,1fr);gap:10px;align-items:baseline;font-size:14px;line-height:1.65;font-weight:450;color:#3c5052;list-style:none}.entry summary::-webkit-details-marker{display:none}.entry summary:before{content:'›';color:#437861;font:bold 18px var(--mono);transform-origin:center;align-self:start}.entry[open] summary:before{transform:rotate(90deg)}.entry summary code{padding:0 0 0 min(calc(var(--depth) * 9px),25px);background:none;font-size:13px;word-break:break-word;font-weight:600}.entry[open]{background:#f6faf8}.entry>div{margin-left:24px;padding-right:10px;font-size:14px}.files{display:flex;flex-wrap:wrap;gap:6px 10px;margin:9px 0 5px}.files a{font:12px/1.6 var(--mono);padding:2px 6px;border:1px solid var(--rule);background:white;border-radius:5px;text-decoration:none}.files a:hover{border-color:var(--accent)}.quiz .opts{display:flex;gap:8px;flex-wrap:wrap}.opts button{border:1px solid #bfd5ce;line-height:1.6;text-align:left;border-radius:8px;background:#f8faf9;padding:8px 14px;font-size:14px}.opts button[aria-pressed=true]{background:var(--mint);border-color:var(--accent)}.quiz output{display:block;font-size:15px;color:#215e53;margin-top:10px}.quiz output[data-ok="false"]{color:#96420b}.quiz h4{margin:22px 0 12px}footer{margin-top:55px;border-top:1px solid var(--rule);padding:25px 0;font-size:14px;color:var(--muted);display:flex;gap:20px;justify-content:space-between}
+dialog{border:1px solid var(--rule);border-radius:15px;margin:12vh auto;width:min(660px,92vw);padding:0;box-shadow:0 30px 100px #122c3340;color:var(--ink)}dialog::backdrop{background:#0c282e59}dialog header{display:flex;gap:15px;padding:16px}dialog #close{padding:6px;white-space:nowrap}dialog input{min-width:0}.sourceMode{margin-left:auto;display:flex;align-items:center;gap:7px;white-space:nowrap}.sourceMode select{border-radius:6px;color:var(--accent);background:white;border:1px solid #c8dcd3;font-family:inherit;font-size:13px;padding:5px 7px}.intro-note{flex-wrap:wrap}@media(max-width:660px){.sourceMode{margin:9px 0 0}}#results{max-height:57vh;overflow:auto;padding:0 16px 16px}#results a{display:block;padding:11px 12px;border-top:1px solid var(--rule);text-decoration:none}#results a:hover,#results a:focus{background:var(--soft)}#results span{display:block;color:var(--muted);font-size:14px;line-height:1.7}
+@media(max-width:1120px){:root{--nav:225px}article{width:calc(100% - 56px)}.hero h1{font-size:39px}.hero{padding:29px}.flow{gap:4px;margin:20px 15px}.flow button{font-size:13px}.flow button span{font-size:11px}.arr{font-size:13px}}
+@media(max-width:900px){:root{--nav:0px;--top:55px}#side{display:none;width:min(295px,85vw)}body.menu #side{display:flex}body.menu #dim{display:block;position:fixed;inset:0;background:#0c282e59;z-index:5}#menu,#mobileSearch{display:flex}.crumb>span,#pct{display:none}article{padding-top:24px}.actions{gap:11px}.line-btn{padding:7px 10px}}
+@media(max-width:660px){body{font-size:15.5px;line-height:1.8}article{width:calc(100% - 34px);padding-top:16px}.hero{display:block;padding:23px;border-radius:15px}.hero-art{width:125px;position:absolute;top:3px;right:-11px;opacity:.8;z-index:-1}.hero h1{font-size:clamp(29px,7.6vw,38px);margin:24px 0 16px}.hero .eyebrow{font-size:10.5px;letter-spacing:.03em}.hero p{font-size:15px}.hero-actions{margin-top:18px;gap:14px}.intro-note{display:block}.intro-note b{margin-right:8px}.chapter{gap:10px}h2{font-size:24px}h3{font-size:19px;margin-top:29px}.lead{font-size:16px}.labhead{padding:13px 14px;gap:9px}.flow{flex-direction:column;margin:16px;gap:3px}.flow button{flex-direction:row;justify-content:space-between;align-items:center;padding:9px 15px;font-size:14px}.flow button span{font-size:12px;margin:0}.arr{transform:rotate(90deg);line-height:1}.tabs button{font-size:13px;padding:7px 9px}.labbody{padding:0 15px 16px}.form{grid-template-columns:1fr}.entry summary{grid-template-columns:12px minmax(0,1fr);gap:4px 9px}.entry summary span{grid-column:2}.entry summary code{padding:0}.entry>div{margin-left:21px}.tbl table{min-width:540px}td,th{padding:10px 12px}pre{font-size:12.5px;padding:18px 14px}.note{padding:13px 15px}#top{padding:0 14px}.crumb b{font-size:13px}.actions .line-btn{border:0;padding:7px 3px}#print span{display:none}.intro-note{font-size:12.5px}section{margin-top:42px;padding-top:30px}section:first-of-type{margin-top:30px}.chapter .num{font-size:13px}.hero-art{width:98px;top:0;right:-6px}}
+@media(max-width:365px){.hero-art{display:none}.hero{padding:18px}.tabs button{padding:7px 6px}}
+.print-only{display:none}
+@media print{@page{size:A4;margin:15mm}#quiz,.sourceMode,#countResult{display:none!important}.hero .eyebrow{font-size:10pt}body{font-size:10.5pt;line-height:1.65}#top,#side,#dim,dialog,.copy,.hero-actions,.dirbar,.tabs,.quiz .opts,.flow,.interactive-only,.skip,footer a{display:none!important}.print-only{display:block}main{margin:0}article{width:auto;padding:0}.hero{padding:24px}.hero h1{font-size:29pt}.hero-art{position:static;width:100%}.hero{display:grid}section{padding-top:17px;margin-top:24px}.chapter,h3,h4,summary,thead{break-after:avoid}h2{font-size:20pt}h3{font-size:14pt}.lead,.note,table,.labbody,.entry summary,.entry>div{font-size:10pt}tr,.note,.entry,.labhead{break-inside:avoid}.tbl,pre{overflow:visible}.tbl table{min-width:0}.codebox pre,pre{white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink);background:#f5f8f6;padding:12px;border:1px solid var(--rule);font-size:9pt}.files a{font-size:8pt}.entry summary{grid-template-columns:12px 36% 1fr}.entry summary span{grid-column:auto}.files{gap:3px}.lab,.tbl{overflow:visible}.files a,a{color:inherit;text-decoration:none}.form{display:none}.hero,.chapter .num,.note,thead{print-color-adjust:exact}}
+.map{display:grid;grid-template-columns:1fr .86fr 1fr;gap:15px;background:#f7f9f8;border:1px solid var(--rule);border-radius:14px;padding:20px;margin:15px 0 24px;break-inside:avoid}.branch,.middle{display:flex;flex-direction:column;align-items:stretch;text-align:center;justify-content:space-between;gap:5px;font-size:14px;line-height:1.55;overflow-wrap:anywhere}.map span{border:1px solid #ccdcd7;background:white;border-radius:8px;padding:10px 6px}.map b{color:var(--accent);font-size:15px}.map em{font-size:13px;color:#48645e;font-style:normal}.middle span{background:var(--mint);border-style:dashed;border-color:#81b3a4}.map-foot{grid-column:1/-1;border-top:1px solid var(--rule);padding-top:12px;font-size:14px}#nav{position:relative}
+@media(max-width:660px){.map{grid-template-columns:1fr;padding:14px}.map .branch,.map .middle{padding:0 5px}.map span{padding:7px}}@media print{.map{grid-template-columns:1fr .86fr 1fr}}
+</style>
+</head>
+<body>
+<a class="skip" href="#overview">跳至正文</a>
+<div id="dim"></div>
+<aside id="side" aria-label="手册目录">
+<a class="brand" href="#start"><svg width="38" height="38" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#0c665a"/><path d="M7 11q6-2 13 3 7-5 13-3v18q-6-2-13 2-7-4-13-2Z M20 14v17" fill="none" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"/><path d="M25 8h4v11l-2-2-2 2z" fill="#fdc46d"/></svg><div>阅读助理<span>DEVELOPER GUIDE</span></div></a>
+<button class="search-open" id="searchOpen"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>搜索手册与文件<kbd>⌘ K</kbd></button>
+<nav id="nav" aria-label="章节"><h4>从使用开始</h4>
+<a href="#overview"><i>01</i><span>架构全景</span></a>
+<a href="#setup"><i>02</i><span>启动与第一次提问</span></a>
+<a href="#stack"><i>03</i><span>技术栈速查</span></a>
+<h4>顺着代码往下读</h4>
+<a href="#desktop"><i>04</i><span>Electron 与 IPC</span></a>
+<a href="#storage"><i>05</i><span>导入、存储与标记</span></a>
+<a href="#agent"><i>06</i><span>Prompt 与工具</span></a>
+<a href="#discussion"><i>07</i><span>LangGraph 讨论</span></a>
+<a href="#retrieval"><i>08</i><span>检索与 RAG</span></a>
+<a href="#observe"><i>09</i><span>追踪与 LangSmith</span></a>
+<h4>跨端与数据流向</h4>
+<a href="#archive"><i>10</i><span>章节、授权与归档</span></a>
+<a href="#mobile"><i>11</i><span>iPhone 与 iCloud</span></a>
+<h4>自己动手开发</h4>
+<a href="#directory"><i>12</i><span>项目目录索引</span></a>
+<a href="#develop"><i>13</i><span>修改与验证</span></a>
+<a href="#review"><i>14</i><span>排错、术语与自测</span></a>
+</nav>
+<div class="side-foot"><span>v0.1.0</span><span>2026.12.09</span></div></aside>
+<header id="top">
+<div class="crumb"><button class="line-btn" id="menu" aria-expanded="false" aria-controls="side">目录</button><span>开发手册　/</span><b id="current">架构全景</b></div>
+<div class="actions"><span id="pct">0%</span><button id="mobileSearch" class="line-btn">搜索</button><button class="line-btn" id="print" aria-label="打印或存为 PDF"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round"><path d="M6 9V3h12v6M6 17H3V9h18v8h-3M6 14h12v7H6zM16 11.5h2"/></svg><span>打印 / 存为 PDF</span></button></div><div id="progress"></div></header>
+<main id="start"><article>
+<div class="hero">
+<div><div class="eyebrow">新手入门　·　工程实践</div><h1>阅读助理开发手册</h1>
+<p>从点下「提问」开始，跟着一段原文走过桌面界面、检索、模型与存储，最后亲手修改并验证一处功能。</p>
+<div class="hero-actions"><a class="primary" href="#setup">运行第一个例子 <span>→</span></a><a class="text-link" href="#directory">查找项目文件 ↗</a></div></div>
+<svg class="hero-art" viewBox="0 0 380 282" role="img" aria-label="图示，一本打开的书经过检索节点连接到一条带出处的回答">
+<defs><pattern id="dots" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1.1" fill="#abcec0"/></pattern></defs>
+<rect x="18" y="14" width="342" height="252" rx="48" fill="url(#dots)" opacity=".7"/>
+<g fill="none" stroke="#218374" stroke-linecap="round" stroke-width="2.1"><path d="M80 124V79Q80 65 94 65H141M178 65h40q14 0 14 14v13M273 189h41q14 0 14-14v-48" stroke-dasharray="4 7"/><circle cx="80" cy="122" r="5" fill="#fff"/><circle cx="326" cy="126" r="5" fill="#fff"/></g>
+<g stroke="#195e55" stroke-width="2" stroke-linejoin="round"><path d="m37 156 96-24 123 33 5 53-101 42-119-37Z" fill="#9fcabb" opacity=".45" stroke="none"/><path d="m35 136 106-17 112 33 13 59-109 36-116-33Z" fill="#207968"/><path d="m44 140 94-12 106 28 13 48-100 34-107-31Z" fill="#fbedd3"/><path d="m43 133 91-9 110 23 10 49-99 36-106-32Z" fill="#fff9eb"/><path d="M155 225Q93 192 50 195L40 125Q87 119 143 151Q179 117 239 126L251 190Q206 185 155 225Z" fill="#fffef8"/><path d="M143 151 155 225" fill="none"/><path d="M64 142q31-1 60 17M66 154q31-1 61 17M69 167q31-1 55 14M163 157q27-20 61-19M165 170q27-20 61-19M167 183q21-15 48-18" fill="none" stroke="#81ad9f" stroke-width="3" stroke-linecap="round"/><path d="m87 199 4 27 7-6 9 9-4-26Z" fill="#e99a58"/></g>
+<g stroke="#195e55" stroke-width="2"><rect x="126" y="31" width="60" height="60" rx="18" fill="#ffda91"/><circle cx="153" cy="57" r="12" fill="#fff9eb"/><path d="m162 66 10 10" stroke-width="4" stroke-linecap="round"/>
+<path d="M233 36h104q15 0 15 15v47q0 15-15 15h-56l-22 16v-16h-26q-13 0-13-15V51q0-15 13-15Z" fill="#fff"/><path d="M239 58h68M239 74h51M239 91h35" stroke="#6ba597" stroke-width="4" stroke-linecap="round"/><rect x="302" y="77" width="33" height="24" rx="5" fill="#dcf1e8" stroke="none"/></g><text x="318" y="94" font-family="monospace" font-size="14" fill="#186253" text-anchor="middle">[1]</text>
+<path d="m297 212 4 13 13 4-13 4-4 13-4-13-13-4 13-4Z" fill="#ed9b5b"/><circle cx="45" cy="79" r="4" fill="#e7a863"/></svg>
+</div>
+<div class="intro-note"><b>阅读提示</b>正文与页内练习可离线使用。命令以 macOS 终端为例。<label class="sourceMode">源码链接<select id="sourceMode" aria-label="选择源码链接打开位置"><option value="local">本地仓库</option><option value="github">GitHub · c03c5cb</option></select></label></div>
+<noscript><p class="note">已关闭 JavaScript。正文和可展开的目录仍可读，搜索、模拟和测验需启用 JavaScript。</p></noscript>
+
+<section id="overview" aria-labelledby="title-overview">
+<div class="chapter"><span class="num">01</span><h2 id="title-overview">一次提问经过哪些模块</h2></div>
+<p class="lead">阅读助理有两个可以独立运行的客户端。Mac 上的 Electron 应用负责阅读、检索、提问和归档，iPhone 上的 SwiftUI 应用也能自己阅读和提问。两端共享一部分检索规则和资料格式。理解它们的第一步，是分清谁负责画界面、谁能访问资料，以及哪些内容会离开设备。</p>
+<div class="lab">
+<div class="labhead"><b>跟踪一次操作</b><div class="tabs" id="scenarios" role="group" aria-label="选择操作"><button aria-pressed="true">只问选区</button><button aria-pressed="false">模型试用</button><button aria-pressed="false">查找书架</button></div></div>
+<div class="flow" id="flow" role="group" aria-label="点击任一步查看说明"></div>
+<div class="labbody interactive-only" id="step" aria-live="polite"><p>选中文字 → 发送问题 → 检查范围 → 准备消息 → 模型作答 → 保存这一轮。</p></div>
+<div class="labbody print-only" id="printedFlow"></div>
+</div>
+<p class="small">上图是按源码整理的示例路径。点击步骤可以看到输入、输出和实现文件。实际讨论会根据资料、问题和工具结果分支。图中所有操作都在本页演示。打开 GitHub 和官方文档需要联网。</p>
+<h3>用四个问题读懂整体架构</h3>
+<div class="tbl" tabindex="0" role="region" aria-label="数据表，可横向滚动"><table><thead><tr><th>你关心的问题</th><th>负责的模块</th><th>交给下一层的东西</th></tr></thead><tbody>
+<tr><td>我点了哪里？</td><td><a href="../../src/renderer/index.html">桌面页面</a>展示书架、原文和讨论。iPhone 的 <a href="../../ios/ReadingAssistant/ReaderView.swift">ReaderView</a> 由 SwiftUI 绘制。</td><td>用户意图、资料或会话编号、选区位置。窗口不会直接打开 SQLite 数据库。</td></tr>
+<tr><td>这个请求可以执行吗？</td><td>桌面先经过 <a href="../../src/main/preload.cjs">预加载脚本</a>和 <a href="../../src/main/ipc/reader.js">IPC 处理器</a>，再由具体服务校验对象和范围。</td><td>经过校验的请求、进度通知方法和取消信号。服务可以拒绝越权操作。</td></tr>
+<tr><td>应该先查资料还是直接答？</td><td><a href="../../src/main/discussion.js">讨论服务</a>管理会话生命周期，<a href="../../src/main/ai/graphs/discussion.ts">LangGraph 图</a>串起决策，<a href="../../src/main/ai/models/reading-chat-model.ts">LangChain 模型适配器</a>负责同模型通信。</td><td>本轮允许的证据、实际模型消息、工具结果、回答与引用。一次讨论可包含多次模型请求。</td></tr>
+<tr><td>结果存到哪里？</td><td><a href="../../src/main/bootstrap/services.js">服务装配入口</a>给书架、会话、索引、追踪及同步队列分配各自的目录。</td><td>本地原文、可恢复的阅读状态和讨论。iCloud、GitHub、模型服务与 LangSmith 各有独立用途和数据边界。</td></tr>
+</tbody></table></div>
+<h3>两端各自运行，哪些地方会交换数据？</h3>
+<div class="map" role="group" aria-label="桌面、共享规则、iPhone 以及外部服务之间的关系">
+<div class="branch"><b>Mac · Electron</b><span>renderer 阅读界面</span><em>↕ preload 与 IPC</em><span>main 主进程与讨论图</span><em>↕ 读写</em><span>书架文件、SQLite、会话</span></div>
+<div class="middle"><b>两端之间</b><span><strong>共用代码</strong><br>reading-rag.cjs<br>portable 提示词</span><em>各自在本机运行</em><span><strong>交换数据</strong><br>← iCloud 云盘 →<br>资料与讨论快照</span></div>
+<div class="branch"><b>iPhone · SwiftUI</b><span>ReaderView 阅读界面</span><em>↕ Swift 调用</em><span>检索桥与 ModelClient</span><em>↕ 读写</em><span>Core Data 与本地文件</span></div>
+<div class="map-foot"><b>设备之外</b>　两端可分别请求模型。桌面可按配置访问 GitHub 知识库、向 LangSmith 上报追踪。手机无需通过 Mac 转发问题。</div></div>
+<h3>读图时要区分两种方向</h3>
+<p><strong>运行顺序</strong>描述一次点击先后经过哪些地方。用户点提问，界面等待主进程，主进程调用模型，收到结果再通知界面。<strong>依赖方向</strong>描述一个文件需要知道哪些接口。比如讨论图要取得证据，只需通过 <a href="../../src/main/ai/graphs/ports.ts">ports.ts</a> 约定的能力调用服务。磁盘根目录和具体服务由 <code>createServices()</code> 提供。这样测试就可以用一份内存里的假书架替代真实书架。</p>
+<p>看源码时先把 <code>src/main/</code> 想成桌面端的总工作区。<code>domain/</code> 放不依赖窗口和网络的规则，<code>application/</code> 放用例，<code>ai/</code> 管模型与工作流。项目有些服务仍直接位于 <code>src/main/</code>，如 <code>library.js</code> 和 <code>discussion.js</code>。按实际导入关系找文件，比只按目录名称猜更可靠。</p>
+<aside class="note"><strong>第一次读可以分三遍。</strong>先读第 02、03 章，启动应用并导入示例。第二遍对照第 04–09 章追一次问题。第三遍用<a href="#directory">目录索引</a>找到想改的模块，按照<a href="#develop">开发练习</a>修改、测试，再尝试最后的自测。</aside>
+</section>
+
+<section id="setup" aria-labelledby="title-setup">
+<div class="chapter"><span class="num">02</span><h2 id="title-setup">在本机运行第一个例子</h2></div>
+<p class="lead">先在没有密钥的情况下跑通一个本地例子。你会得到一份可以阅读、圈选、重新打开的文本。之后再单独接入模型，这样遇到问题时就能判断故障发生在哪一步。</p>
+<h3>准备一个能运行项目的目录</h3>
+<p>在编辑器中打开整个 <code>reading-assistant</code> 文件夹，并打开内置终端。终端是输入命令的窗口。下文每个命令都在含 <a href="../../package.json">package.json</a> 的仓库根目录执行。命令按行运行，看到错误先停下。<code>pwd</code> 显示当前位置，<code>ls</code> 列出文件，<code>-v</code> 用来查看版本。</p>
+<pre><code>pwd
+ls package.json package-lock.json
+node -v
+npm -v</code></pre>
+<p>使用与项目 CI 一致的 Node.js 22.22.2 最容易复现，最低版本为 22.18.0。npm 是随 Node 使用的包管理器。首次安装要联网下载依赖，包括 Electron 运行文件。<code>npm ci</code> 按锁文件重新安装，会替换 <code>node_modules</code>。已有可用依赖且锁文件没变时直接运行最后一行。</p>
+<pre><code>npm ci
+npm start</code></pre>
+<p>看到书架首页即完成启动。运行时终端会一直被占用，想执行本页其他命令可以新开终端。改了主进程代码或环境变量，先用 <kbd>⌘ Q</kbd> 完全退出应用，再重新启动。只关一个窗口可能仍留下主进程。</p>
+<h3>做一个能判断答案对错的小实验</h3>
+<ol><li>用纯文本编辑器新建 <code>阅览室指南.txt</code>，按 UTF-8 保存下面两行。文件放在仓库外即可。若设备已关联 iCloud 或启用了知识库同步，请只使用允许同步的合成资料。</li></ol>
+<pre><code>阅览室周二上午九点开放。
+周日闭馆。</code></pre>
+<ol start="2"><li>在首页点「导入资料」，选择 TXT，打开生成的资料卡。选第一句再点「标记」。返回首页点「继续阅读」，检查能否回到原文。这个练习无需配置生成模型。</li>
+<li>要实际提问，打开「设置」，填写模型服务地址、模型名称、API 密钥，保存后测试连接。默认使用 DeepSeek 的 OpenAI 兼容接口，客户端会追加 <code>/chat/completions</code>，服务地址不要再重复填写这段路径。密钥留在本机，切勿贴到教程、截图或 Git 提交中。</li>
+<li>只选中第一句，从对话气泡发问<strong>“只看选区，周二几点开放？周日呢？”</strong> 理想回答包含上午九点，并说明选区没有周日信息。点黄色标记可重开讨论。如果回答提到周日闭馆，先检查实际发送的上下文有没有第二行，再判定原因。</li>
+<li>再从顶栏「讨论」针对整份资料问<strong>“只看当前文档，周日开放吗？”</strong> 这次允许使用第二行。核对依据和原文位置。两个问题只改变可用范围，能帮你理解为什么上下文比提问措辞更重要。</li></ol>
+<aside class="note warn"><strong>费用与隐私。</strong>连接测试、试用和真实问答可能发送请求并产生费用。关闭 LangSmith 只关闭追踪上报，不能阻止模型服务收到问题和必要原文。暂时没有密钥时，跳到<a href="#agent">离线工具练习</a>，也能看到参数、执行和回填过程。</aside>
+<h3>哪些外部服务可以先不配置？</h3>
+<p>读 TXT 和有文字层的 PDF，先用本地书架即可。想在桌面后台建立语义索引，再准备本机 Ollama 与 <code>bge-m3</code>。调用外部项目检索还要准备对应 Python 环境与项目库。GitHub CLI 用于知识库同步。iPhone 需要自己的模型配置。可在「设置 → 检查依赖」分别查看状态，配置一种服务不会自动授予另一种服务权限。</p>
+</section>
+
+<section id="stack" aria-labelledby="title-stack">
+<div class="chapter"><span class="num">03</span><h2 id="title-stack">每一项技术负责什么</h2></div>
+<p class="lead">一张表把技术名、工作职责和入口文件对应起来。版本取自本仓库的 <a href="../../package.json">package.json</a>，完整依赖树由 <a href="../../package-lock.json">package-lock.json</a> 固定。应用版本为 0.1.0。框架的官方文档可能随时间变化，复现实验以本项目锁定版本和测试为准。</p>
+<div class="tbl" tabindex="0" role="region" aria-label="数据表，可横向滚动"><table><thead><tr><th>技术与版本</th><th>它具体解决什么问题</th><th>先看这里</th></tr></thead><tbody>
+<tr><td>Node.js ≥ 22.18<br>Electron 45.6.1</td><td>Node 提供文件、网络和 SQLite 等能力。Electron 把 Chromium 窗口与桌面主进程放进一个应用，两个环境通过 IPC 协作。</td><td><a href="../../src/main/index.js">主进程</a> · <a href="https://www.electronjs.org/docs/latest/tutorial/process-model">进程模型</a></td></tr>
+<tr><td>JavaScript、HTML、CSS</td><td>HTML 定义结构，CSS 管布局，浏览器原生 DOM API 负责点击、选择和更新界面。跟随脚本标签与事件监听器就能读懂页面。</td><td><a href="../../src/renderer/index.html">页面</a> · <a href="../../src/renderer/styles.css">样式</a></td></tr>
+<tr><td>TypeScript 5.9.3<br>ESM / CommonJS</td><td>TS 在开发时检查类型。项目采用可擦除类型语法，运行前可移去类型标注。一般用 <code>import</code>、<code>export</code> 组织 ESM。预加载脚本和共享检索保留 <code>.cjs</code> 入口，便于各自的运行环境加载。</td><td><a href="../../tsconfig.json">类型设置</a> · <a href="../../src/main/types.ts">消息类型</a></td></tr>
+<tr><td>LangChain 1.6.11<br>@langchain/core 1.5.3</td><td>提供消息、聊天模型、工具、文档与检索器接口。项目用自己的适配器把这些对象转成模型服务认识的请求，再把流式结果转回来。</td><td><a href="../../src/main/ai/models/messages.ts">角色转换</a> · <a href="../../src/main/ai/retrievers/reading.ts">检索器</a></td></tr>
+<tr><td>LangGraph 1.7.7</td><td>把多步骤任务写成图。节点执行一个步骤，边决定先后与分支，状态保存各步需要的中间结果。讨论、章节、归档各有图。</td><td><a href="../../src/main/ai/graphs/discussion.ts">讨论图</a> · <a href="https://docs.langchain.com/oss/javascript/langgraph/overview">官方概览</a></td></tr>
+<tr><td>Zod 4.6.7</td><td>聊天服务返回的是运行时数据，TS 不能预先知道它的内容。Zod 在执行时检查形状、长度和必填字段，严格对象还会拒绝多余字段。</td><td><a href="../../src/main/ai/tools/registry.ts">工具参数</a></td></tr>
+<tr><td>OpenTelemetry API 1.9.0<br>SDK Trace Base 2.12.1<br>LangSmith 0.14.6</td><td>把一次操作拆成带父子关系的计时记录，汇总本机指标。启用远程模式时，单独筛选允许上报的字段，再调用 LangSmith SDK。</td><td><a href="../../src/main/discussion-telemetry.ts">本地遥测</a> · <a href="../../src/main/ai/observability/runtime.ts">远程运行记录</a></td></tr>
+<tr><td>PDF.js 6.5.438<br>macOS Vision</td><td>从 PDF 读出页面和文字。遇到扫描图，Mac 可通过 Vision 在本机识别文字。识别可能出错，所以页码与原页仍有价值。</td><td><a href="../../src/renderer/pdf-reader.js">页面显示</a> · <a href="../../src/main/pdf-ocr.js">OCR</a></td></tr>
+<tr><td>Readability 0.6.0<br>jsdom 26.1.0<br>Undici 7.30.5 · ipaddr.js 2.3.0</td><td>网络客户端请求网页，地址检查限制可访问范围，jsdom 在主进程解析 HTML，Readability 提取更接近正文的内容。</td><td><a href="../../src/main/web-import.js">导入公开网页</a></td></tr>
+<tr><td>markdown-it 15.0.3<br>DOMPurify 3.5.1</td><td>讨论用 markdown-it 渲染标题和列表，同时禁用原始 HTML。导入网页时由 DOMPurify 清理文章内容。</td><td><a href="../../src/renderer/discussion-markdown.js">讨论渲染</a></td></tr>
+<tr><td>SQLite、JSON、JSONL</td><td>一个 SQLite 文件能存多张带索引的表，适合检索和队列。JSON 存结构化对象。JSONL 一行一条记录，便于追加和逐行分析。</td><td><a href="../../src/main/library.js">书架</a> · <a href="../../src/main/archive-sync.js">队列</a></td></tr>
+<tr><td>Ollama / BGE-M3<br>Python / dev-brain</td><td>可选的本地向量服务把文本转成一串数字，用相似度找含义相近的段落。独立的 Python 适配器接入已有的项目笔记检索环境。</td><td><a href="../../src/main/shelf-search.js">书架搜索</a> · <a href="../../src/main/project-search.js">项目搜索</a></td></tr>
+<tr><td>SwiftUI、Core Data、PDFKit、JavaScriptCore、iCloud Drive</td><td>手机用原生界面阅读和提问，执行共享 JavaScript 规则，使用文件快照交换资料。桌面端无需一直开机。</td><td><a href="../../ios/README.md">手机端说明</a></td></tr>
+<tr><td>ESLint 10.16.0、Prettier 3.10.2、node:test、GitHub Actions</td><td>分别检查代码问题、排版、行为，以及在统一环境里自动重复执行检查。<code>npm run check</code> 还会运行规格、提示词、分层检查与离线评测。</td><td><a href="../../eslint.config.js">规则</a> · <a href="../../.github/workflows/check.yml">持续集成</a></td></tr>
+</tbody></table></div>
+<h3>从三个扩展名读懂一次函数调用</h3>
+<p>普通 <code>.js</code> 文件在本项目里大多是 ESM。<code>.ts</code> 可以给参数标注类型，<code>.d.ts</code> 或 <code>.d.cts</code> 只描述接口。比如你在 <a href="../../src/shared/reading-rag.d.cts">类型声明</a>看到 <code>prepare</code> 的输入输出后，仍要到 <a href="../../src/shared/reading-rag.cjs">实现文件</a>查看它如何选片段。读到 <code>await</code> 时，先问当前步骤在等什么，可能是读文件、执行工具或等待网络数据，再看失败路径如何处理。</p>
+</section>
+
+<section id="desktop" aria-labelledby="title-desktop">
+<div class="chapter"><span class="num">04</span><h2 id="title-desktop">一次点击如何穿过两个进程</h2></div>
+<p class="lead">打开一本书，在阅读页底部展开「模型试用」。你输入一句话，几秒后文字逐段出现。先跟着这个小功能读代码，就能看懂桌面应用怎样把一次点击交给另一个进程，又怎样把结果送回正确的窗口。</p>
+<h3>从启动命令找到第一个窗口</h3>
+<p>进程是操作系统为运行中的程序划出的独立空间。Electron 让主进程管理窗口、磁盘和网络，让渲染进程用 HTML、CSS 和 JavaScript 画界面。它们各自拥有变量和执行环境。即使两个文件都叫 <code>index.js</code>，其中的变量也不会自动共享。</p>
+<ol>
+<li>在仓库根目录运行 <code>npm start</code>。<a href="../../package.json">package.json</a> 把它展开为 <code>electron .</code>，点号指当前目录。Electron 读取 <code>main</code> 字段，进入<a href="../../src/main/index.js">主进程入口</a>。开发模式在就绪后尝试加载根目录的 <code>.env</code>，缺少该文件仍可打开窗口。</li>
+<li><code>registerAssets()</code> 为应用自己的 <code>reader://</code> 地址提供资源。随后 <a href="../../src/main/bootstrap/services.js">createServices()</a> 接收用户数据目录和系统加密能力，先创建 <code>library</code>，再把它交给 <code>createShelfSearch</code>，最后把书架、检索、讨论存储等对象交给 <code>createDiscussions</code>。这就是依赖注入。需要书架的函数从参数拿到已有对象，测试时也能换成临时书架。</li>
+<li><code>registerReaderIpc()</code> 注册可调用的操作。<code>createWindow()</code> 再创建 <code>BrowserWindow</code>，加载 <code>reader://app/index.html</code>。打开<a href="../../src/renderer/index.html">页面入口</a>看顶部的脚本标签，<code>shelf.js</code> 管阅读操作，<code>settings-panel.js</code> 管设置，<code>index.js</code> 专管模型试用。新建界面脚本时还要检查主进程的 <code>bundledAssets</code> 白名单，否则可能得到 404。</li>
+</ol>
+<h3>预加载脚本给页面哪些权限</h3>
+<p>窗口启用沙箱和上下文隔离，关闭 Node 集成，并阻止页面自行跳转和打开新窗口。运行在隔离环境中的 <a href="../../src/main/preload.cjs">preload.cjs</a> 通过 <code>contextBridge</code> 把选定的方法挂到 <code>window.readingAssistant</code>。页面可以请求「保存位置」或「调用模型」，无法从这个接口任意指定磁盘命令。跨进程发送消息的机制叫 IPC。</p>
+<p>以模型设置为例。你在设置表单输入密钥，保存时主进程用 <code>safeStorage</code> 加密后写入 <code>model-settings.enc</code>。重新打开设置时，<a href="../../src/main/model-settings.ts">currentStatus()</a> 仅返回服务地址、模型名、是否已配置等状态，密钥不会回填。调试时查看 <code>configured</code> 就够了。</p>
+<h3>逐跳跟一次「试算字符数」</h3>
+<aside class="note">点击会提交真实模型请求，可能计费。想先离线学习，可以直接读下面的代码和测试。真实试用时，先在书架「设置」中保存可用配置，再打开一份资料。这个面板只提交试用提示与本轮工具消息，不会自动附上正在阅读的书。</aside>
+<ol>
+<li><a href="../../src/renderer/index.js">页面事件</a>调用 <code>modelExample()</code>，通过 <code>model:example</code> 取回用「读书让人保持好奇。」渲染的示例提示词。<code>requestSubmit()</code> 触发表单提交，页面去掉首尾空白、禁用按钮、清空旧结果，然后等待下面这行代码完成。
+<pre><code>const reply = await window.readingAssistant.askModel(prompt, showUpdate)</code></pre>
+这里把函数 <code>showUpdate</code> 作为参数传入。它留在窗口侧，收到新片段时再被调用。</li>
+<li>预加载脚本用 <code>crypto.randomUUID()</code> 生成本次的 <code>requestId</code>，先监听 <code>model:update</code>，再用 <code>invoke</code> 发出 <code>model:ask</code>。监听器只接收编号匹配的消息，这样两次请求的文字不会混在一起。</li>
+<li><a href="../../src/main/ipc/reader.js">主进程处理函数</a>用 <code>fromReader()</code> 检查发送者是顶层页面且地址完全匹配，检查请求编号类型，再把输入、进度回调和取消信号交给 <a href="../../src/main/reading-request.ts">runReadingRequest()</a>。窗口被销毁时，<code>AbortController</code> 会发出取消信号。</li>
+<li><code>executeTrial()</code> 放入一条 <code>model.trial_system</code> 系统消息和一条用户消息。<a href="../../src/main/llm.ts">streamModel()</a> 通过 <a href="../../src/main/ai/models/reading-chat-model.ts">ReadingChatModel</a> 读取模型服务连续推送的事件。若第一轮请求工具，应用执行这一批调用，追加结果，再请求一次模型并禁用后续工具。一次点击因此可能对应两次推理。</li>
+<li>生成过程中，主进程用 <code>send</code> 推送进度。页面收到 <code>text_delta</code> 就追加文字，收到 <code>tool_start</code> 或 <code>tool_result</code> 就更新工具区。如果按示例统计，含句号共 9 个 Unicode 码点。模型是否实际调用工具，要看工具区的记录。</li>
+</ol>
+<h4>为什么既要推送片段，又要返回全文</h4>
+<p>片段让人立即看到进度。请求结束，<code>invoke</code> 才交回最终结果，页面用 <code>reply.text</code> 覆盖显示区，避免把全文再追加一遍。<code>truncated</code> 表示是否达到长度限制，服务返回用量时才显示 token 数。无论成功或失败，两处 <code>finally</code> 分别移除监听器、恢复按钮。</p>
+<details><summary>排错练习 · 只看到最后的全文，该从哪里开始查？</summary>
+<p>先在 <code>showUpdate</code> 设断点，再查预加载监听器的编号匹配，最后看主进程有没有推送 <code>text_delta</code>。如果服务一次性吐出整段，也可能看不到逐字效果。运行下面的离线测试，观察模拟流、取消和工具回填。它验证模型层，窗口事件仍需另查。</p>
+<pre><code>node --import ./scripts/offline-env.js --test --test-name-pattern='试用面板|流式消息|取消' tests/model-runtime.test.js</code></pre>
+<p>再搜索 <code>discussion:ask</code>。它进入 <code>discussions.ask</code>，有会话编号和持久化流程。查书中追问或历史记录时，应从这条分支开始。</p></details>
+</section>
+
+<section id="storage" aria-labelledby="title-storage">
+<div class="chapter"><span class="num">05</span><h2 id="title-storage">一本书怎样进入书架并恢复进度</h2></div>
+<p class="lead">把同一个 TXT 改名再导入，书架会增加一本书吗？如果只改了正文中的一个句号呢？理解这两个问题，就能分清原始文件、资料版本、阅读位置和讨论之间的关系。</p>
+<h3>三种入口怎样得到可读的正文</h3>
+<p>在书架点「导入资料」，可以粘贴网页链接，也可以选「本地文件」多选 TXT、PDF，或把文件拖进窗口。<a href="../../src/renderer/shelf.js">shelf.js 的 runImports()</a> 逐份导入，分别统计成功、重复和失败。一份文件损坏时，后面的资料仍会继续处理。预加载脚本把请求送到主进程的 <code>library:web</code> 或 <code>library:file</code>。</p>
+<div class="tbl" tabindex="0" role="region" aria-label="数据表，可横向滚动"><table><thead><tr><th>输入</th><th>程序怎样处理</th><th>遇到问题先查什么</th></tr></thead><tbody>
+<tr><td>网页</td><td><a href="../../src/main/web-import.js">importArticle()</a> 检查公开链接。普通下载最多跟随 5 次重定向，每次重新校验目标，HTML 响应上限 8 MiB。JSDOM 构造页面结构，普通文章用 Readability 提取正文，DOMPurify 清理 HTML。</td><td>无可用模型调用也能直接提取。需要登录或靠脚本加载的页面可能缺正文。微信要求验证时，按应用打开的微信窗口提示操作。</td></tr>
+<tr><td>TXT</td><td><a href="../../src/main/library.js">addFile()</a> 先检查大小，复制时再次计数，上限 64 MiB。<code>decodeText()</code> 用文件开头的字节标记识别 UTF-16 大小端，其他情况先试 UTF-8，再试 GB18030。</td><td>空白文件、含空字符的内容或无法解码的文件会被拒绝。先在编辑器里确认有正文，再将副本另存为 UTF-8。</td></tr>
+<tr><td>PDF</td><td>上限 512 MiB。<code>readPdfText()</code> 用 PDF.js 逐页提取文字到 <code>pages</code> 数组，同时保留整份原件供阅读器还原版式。</td><td>加密文件需先解锁，损坏的文件要换一份。能看到扫描图片却选不中字时，检查该页是否有文字层。</td></tr>
+</tbody></table></div>
+<h4>扫描页为什么更慢</h4>
+<p>OCR 指从图像中识别文字。桌面端仅在 macOS 为没有有效文字的页尝试 OCR。<a href="../../src/main/pdf-ocr.js">recognizePage()</a> 把单页渲染成位图，交给 <a href="../../src/main/vision-ocr.jxa">系统 Vision</a>，得到每行文字和矩形坐标。识别子进程每页最多等待 90 秒。某页识别出错时，其他成功页仍会保存。以后再读到没有文字且没有 OCR 记录的页，程序可补识别。源码里第 3 页的文字在 <code>pages[2]</code>，识别坐标却用 <code>ocrPages[3]</code>，排查错页时要留意这个差别。</p>
+<h3>书名、原件和进度分别放在哪</h3>
+<p>从 <a href="../../src/main/bootstrap/services.js">createServices()</a> 的 <code>home</code> 往下找。它指向 Electron 的 <code>app.getPath('userData')</code>，与代码仓库分开。下图中尖括号内是每份资料或会话自己的编号。JSON 适合保存一份完整记录，SQLite 则把许多行整理成表，方便按条件查找和更新。</p>
+<pre><code>userData/
+├─ library/
+│  ├─ documents/&lt;资料 ID&gt;/
+│  │  ├─ info.json         标题、类型、导入时间等元数据
+│  │  ├─ body.json         网页正文、TXT 文本或 PDF 分页文字
+│  │  └─ original          仅本地文件类资料保存原始字节
+│  └─ reading-state.json   当前资料、各自位置、标星列表
+├─ discussions/&lt;会话 ID&gt;.json   原文锚点与多轮问答
+├─ indexes/
+│  ├─ shelf.sqlite3          书架片段、关键词索引、章节等
+│  ├─ chapter-study.sqlite3  章节提炼进度、检查点和结果
+│  └─ dev-brain.sqlite3      项目检索索引
+└─ sync/queue.sqlite3        同步设置与任务状态</code></pre>
+<p>文件的 ID 由类型、分隔字节和原始字节一起计算 SHA-256，得到 64 位十六进制字符串。改文件名不会改变它，修改句号或换一种编码则可能得到新版本。网页按最终网址和提取出的正文计算，缺少文本时使用 HTML。<code>withDraft()</code> 先在临时目录准备内容，<code>publish()</code> 再一次改名让书架看到完整资料。失败时清理临时目录，重复时返回已有条目。</p>
+<p>书架列表只读元数据和阅读状态。新资料入库后，<code>indexNew()</code> 在后台通知<a href="../../src/main/shelf-search.js">书架检索服务</a>更新索引。因此资料可能已经可以打开，搜索结果还没出现。排错时先看正文是否可读，再查索引状态。章节检查点和同步队列保存着进度，不要把整个数据目录当缓存删除。</p>
+<h3>记住读到哪里，也记住标的是哪一句</h3>
+<p><code>openDocument()</code> 打开资料时恢复位置。PDF 原件由<a href="../../src/renderer/pdf-reader.js">阅读器</a>通过 <code>reader://app/books/&lt;资料 ID&gt;/original.pdf</code> 单独读取，避免随 IPC 再传一大份字节。滚动时 <code>scheduleSave()</code> 把连续操作合并，停下约 90 毫秒后再保存页码、滚动距离等。PDF 还记录缩放和横向偏移。主进程把写入排队，先写临时文件再改名。</p>
+<p>点「标记」时，<a href="../../src/renderer/reading-marks.js">selection()</a> 记录选文、起止位置、页码和前后文。选文最多取 4,000 个 JavaScript 字符串单位，前后各取最多 380 个单位，某些表情会占两个单位。<a href="../../src/main/discussion.js">讨论服务</a>把带 <code>highlighted</code> 的锚点存入会话，即使尚无问答也能显示。重开时按页码、偏移和文本核对位置。同一句出现两次，起止位置能帮程序认出你标的那一次。</p>
+<aside class="note"><strong>删除资料的范围</strong>　<a href="../../src/main/archive-sync.js">removeDocument()</a> 会检查同步和授权归档，存在冲突时会提示先查看进度。通过后，本地书架移除副本、位置和标星，并清理相关章节任务、刷新索引。若保存阅读状态失败，程序会尝试恢复资料目录。原来选择的磁盘文件、独立讨论记录和已发布的内容不会随这个按钮一起删除。</aside>
+<details><summary>动手验证 · 用两份同名或同内容的练习文件排查重复与丢失</summary>
+<p>用自写的两段文字保存一份 UTF-8 文件，复制后只改文件名，一起导入。预期只有一条新记录。选中第二段点「标记」，返回书架，再次打开确认位置。改副本末尾的标点并重新导入，预期出现独立版本，旧标记仍属于原版本。建议使用关闭同步的练习环境。</p>
+<p>也可以只运行下面的离线测试。它在临时目录模拟删除后又收到一次延迟滚动写入，验证旧位置不会重新出现，源文件仍可读取。</p>
+<pre><code>node --import ./scripts/offline-env.js --test --test-name-pattern='沿用旧版进度' tests/library.test.js</code></pre>
+</details>
+</section>
+
+<section id="agent" aria-labelledby="title-agent">
+<div class="chapter"><span class="num">06</span><h2 id="title-agent">从一条提示词到一次工具调用</h2></div>
+<p class="lead">先把 Agent 拆成三件能单独检查的事。Prompt 说明任务与规则。模型读消息后选择回答或请求工具。宿主检查权限、执行确定的计算并交还结果。本章会先在页面里模拟，再用真正的项目代码验证。</p>
+<h3>第一步，把固定指令和变化的文字分开</h3>
+<p>打开 <a href="../../prompts/model/demo.md">model/demo.md</a>，你会看到 <code>请调用 count_text 工具统计「{{text}}」的字符数，再用一句话告诉我结果。</code> 双花括号里的 <code>text</code> 是占位符。固定指令可以复用，每次只传入新原文。<a href="../../prompts/manifest.json">提示词清单</a>记录角色、变量、版本、哈希和测试，<a href="../../src/main/ai/prompts/catalog.ts">目录加载器</a>会核对这些约定。</p>
+<pre><code>node --import ./scripts/offline-env.js --input-type=module &lt;&lt;'JS'
+import { prompt, promptMetadata } from './src/main/ai/prompts/index.ts';
+for (const text of ['晨光透过树叶', '读书让人保持好奇。']) {
+  console.log(prompt('model.demo', { text }));
+  console.log(promptMetadata('model.demo'));
+}
+JS</code></pre>
+<p>终端里的 <code>&lt;&lt;'JS'</code> 表示将后面几行作为一个脚本读取，到最后单独一行 <code>JS</code> 结束。<code>--input-type=module</code> 允许使用 <code>import</code>。两行提示中原文不同，但模板版本和哈希相同。哈希是由模板正文算出的摘要，用来发现正文是否变化。你可以去掉 <code>{ text }</code> 再试，观察变量缺失时的报错。这里没有发出模型请求。</p>
+<h3>第二步，理解发送给模型的消息</h3>
+<p><a href="../../src/main/reading-request.ts">executeTrial()</a> 组装消息。<a href="../../prompts/model/trial_system.md">系统模板</a>要求按读者语言回答、计数时保留标点空格、依据工具结果作答。运行时用户输入仍然是用户消息，即使开头写着 <code>system:</code> 也不会改变角色。<a href="../../src/main/ai/models/messages.ts">消息转换器</a>负责保留每条消息的身份。</p>
+<div class="tbl" tabindex="0" role="region" aria-label="数据表，可横向滚动"><table><thead><tr><th>角色</th><th>谁提供</th><th>示例内容或作用</th></tr></thead><tbody>
+<tr><td>system</td><td>开发者</td><td>系统规则，精确计数时原样传入指定文本。</td></tr>
+<tr><td>user</td><td>用户或按规则组装的材料</td><td>“统计「读书，读书，再读书」中「读书」出现了几次。” 检索原文也只能当作数据。</td></tr>
+<tr><td>assistant</td><td>模型</td><td>申请调用 <code>count_occurrences</code>，带上调用 ID 和参数。也可能直接给出文字回答。</td></tr>
+<tr><td>tool</td><td>宿主程序</td><td>携带同一个调用 ID 回填 <code>{"occurrences":3}</code>，以便模型知道是哪次调用的结果。</td></tr></tbody></table></div>
+<p>只在模型提出工具调用时才有后面两条参与下一次请求。试用最多再请求一次模型，这时关闭工具选择。真正的模型 I/O 由 <a href="../../src/main/ai/models/reading-chat-model.ts">ReadingChatModel</a> 的流式实现处理。它继承 LangChain 的 <code>BaseChatModel</code>，请求兼容的聊天接口。<a href="../../src/main/stream.ts">readSSE()</a> 读取服务端连续发来的事件，文字、工具参数可能分多段抵达。<a href="../../src/main/llm.ts">llm.ts</a> 把增量消息转成项目可处理的事件。不要对半截 JSON 直接执行工具。</p>
+<h3>第三步，自己当一次工具执行器</h3>
+<div class="lab"><div class="labhead"><b>词语计数实验</b><span class="small">本页本地模拟 · 无网络请求</span></div><div class="labbody">
+<div class="form"><label>原文 text<input id="sample" type="text" value="读书，读书，再读书" maxlength="160"></label><label>查找词 term<input id="term" type="text" value="读书" maxlength="48"></label></div>
+<p class="print-only">示例输入为“读书，读书，再读书”。查找词“读书”按非重叠匹配出现 3 次。</p><output id="countResult" aria-live="polite">count_occurrences → {"occurrences":3}</output>
+<p>把原文换成 <code>aaaa</code>、查找词换成 <code>aa</code>，结果是 2。每次命中后会跳过整个片段。再清空查找词，观察为何应在执行前拒绝空字符串。字符数用 Unicode 码点计，标点也占一个码点，组合表情可能由多个码点构成。</p></div></div>
+<p>在<a href="../../src/main/ai/tools/registry.ts">工具注册表</a>搜 <code>count_occurrences</code>。先读 <a href="../../prompts/tools/count_occurrences.md">用途说明</a>，再看 <code>z.strictObject</code> 规定的两个非空字符串。接着看 <code>tool()</code> 包装的执行函数，最后找 <code>trialTools</code> 确认试用允许的名称。模型只会收到声明，真正的执行权限掌握在应用手里。参阅 <a href="https://docs.langchain.com/oss/javascript/langchain/tools">LangChain 工具接口</a>。</p>
+<pre><code>node --import ./scripts/offline-env.js --input-type=module &lt;&lt;'JS'
+import { runTool } from './src/main/tools.ts';
+const reply = await runTool({
+  type: 'toolCall', id: 'match-1', name: 'count_occurrences',
+  argumentsJson: JSON.stringify({ text: '读书，读书，再读书', term: '读书' }),
+});
+console.log(reply.toolCallId, reply.isError, reply.content);
+JS</code></pre>
+<p>这次运行的是仓库里的工具。预期看到 <code>match-1 false {"occurrences":3}</code>。把 <code>term</code> 改成空串，应返回错误。更换为未经试用授权的名称同样应被拒绝。能算对数字与模型会主动选择该工具，是两个需要分别测试的问题。</p>
+<details><summary>一起看注册表里另外五个声明</summary><p><code>search_reading_library</code> 查书架或项目，<code>search_current_book</code> 处理书内分组查找，<code>rewrite_book_queries</code> 给出改写后的查询，<code>offer_archive</code> 表示建议归档，<code>extract_web_article</code> 申请提取已选网页。对应工作流分别判断能否执行。模型试用只允许两个计数工具。即使模型建议归档，也不能代替用户授权。</p></details>
+<p>想看设计是怎样一步步加入项目的，可以按顺序查看三个 GitHub 提交，分别是<a href="https://github.com/LionelHao/reading-assistant/commit/625cf98893444bc7f253502ae6118e4b1d164118">模板与变量</a>、<a href="https://github.com/LionelHao/reading-assistant/commit/2c3401b04d63baa188f11d0e88cea6e99cb53bcf">独立系统消息</a>、<a href="https://github.com/LionelHao/reading-assistant/commit/d08b2fdbc92fdb42c964d0ac02bc50c1c3513213">计数工具</a>。也可阅读<a href="../agent-tutorial/README.md">本地分课教程</a>。</p>
+</section>
+
+<section id="discussion" aria-labelledby="title-discussion">
+<div class="chapter"><span class="num">07</span><h2 id="title-discussion">跟着一轮选区讨论读状态图</h2></div>
+<p class="lead">新建一份只有两句话的 TXT，第一句写“阅览室周二上午九点开放。”，第二句写“周日闭馆。”。导入后只选中第一句，发起讨论，问“只看选区，周二几点开放？周日呢？” 你现在可以用这两句话检查整个 Agent，既看它能否答出九点，也看它会不会擅自引用第二句。</p>
+<h3>一次点击产生了哪几种记录？</h3>
+<p>先分清三个对象。<strong>锚点</strong>（<code>anchor</code>）记录从哪段原文开始讨论。<strong>会话</strong>（<code>session</code>）把这段原文和特定资料版本绑定起来。<strong>轮次</strong>（<code>turn</code>）保存一次提问、回答、来源和状态。同一会话里追问三次，会额外留下三轮。单轮内部可能多次调用模型。</p>
+<ol>
+<li>在<a href="../../src/renderer/discussion-panel.js">讨论面板</a>搜 <code>discussion.ask</code>。窗口传入会话 ID、提问、可选的重试来源以及接收更新的函数。<a href="../../src/main/preload.cjs">预加载脚本</a>为这次请求分配 <code>requestId</code>，借它把后续更新送回正确的监听器。</li>
+<li><a href="../../src/main/ipc/reader.js">主进程的 IPC 处理器</a>接住 <code>discussion:ask</code>。IPC 就是两个进程之间传递消息的通道。主进程将请求交给<a href="../../src/main/discussion.js">讨论服务</a>的 <code>ask()</code>，窗口只需处理进度和轮次更新。</li>
+<li>服务拒绝空问题、去掉首尾空白后长度超过 12000 的问题，以及同一会话里并发的第二次生成。通过检查后创建带独立 ID 的轮次，先保存 <code>streaming</code> 状态，再读取资料，调用 <code>runDiscussion()</code>。</li>
+</ol>
+<h3>沿着 LangGraph 读一条执行路径</h3>
+<p>打开<a href="../../src/main/ai/graphs/discussion.ts">讨论图</a>，先从底部读 <code>addEdge</code> 和 <code>addConditionalEdges</code>。前者规定下一步去哪，后者让程序根据上一步的结果选路。再向上找同名的 <code>addNode</code>，看每一步做什么。图在模块加载时编译，每次提问都会带入本轮的数据和服务。</p>
+<pre><code>START → route → portable → answer → assess → finalize → END</code></pre>
+<p>这是本例在常规桌面配置下的预期路径。<a href="../../src/main/ai/graphs/routing.ts"><code>routeQuestion()</code></a> 先判断用户给出的资料边界。<code>portable</code> 表示使用可跨端复用的上下文准备逻辑，<code>selection</code> 才表示本轮仅可使用选区。桌面也会走这条路径。打开<a href="../../src/shared/reading-rag.cjs">共享检索代码</a>，按顺序找 <code>explicitScope</code>、<code>retrieve</code> 和 <code>prepare</code>，就能看到边界如何影响发给模型的消息。</p>
+<p>本例把选中的第一句排为证据 1。模型收到系统提示和包含问题、资料标题及证据的用户消息，没有旧问答、邻段或其他书。合格的回答应说明周二九点开放，并指出选区没有交代周日安排。即使真实情况恰好是周日闭馆，直接答出这个结论也缺少本轮证据。</p>
+<aside class="note"><strong>改一个条件再观察。</strong>保留选区，把问题改成“只看本文，周日开放吗？” 这次当前文档内的第二句也可以作为依据。允许读取的范围和最终命中的片段是两件事，先检查检索结果里有没有第二句，再判断模型是否漏读。</aside>
+<h3>为什么其他问题会走不同的分支？</h3>
+<p>如果指定的书名有歧义，路由可以进入 <code>clarification</code>，直接请你澄清并结束。进入 <code>desktop</code> 时，<a href="../../src/main/ai/graphs/context.ts">上下文准备函数</a>会按指定书目、全书概览、跨章比较等条件选择证据和提示词。显式限定来源时清空旧问答，普通桌面追问最多取最近八轮已完成的问答。<a href="../../src/main/domain/evidence.ts"><code>addSources()</code></a> 按资料、位置、原文等字段去重，同一轮新增证据只追加编号。下一轮的 [1] 可能指向另一段。</p>
+<p>第一次生成后，<code>assess</code> 按下表顺序选择一条路径。读表时把“模型要做什么”和“应用允许做什么”分开。</p>
+<div class="tbl" tabindex="0" role="region" aria-label="数据表，可横向滚动"><table><thead><tr><th>触发条件</th><th>随后发生什么</th></tr></thead><tbody>
+<tr><td>模型返回 <code>toolUse</code></td><td><a href="../../src/main/ai/graphs/tools.ts">工具节点</a>按本轮名单和严格参数校验，最多处理前三个检索调用。一次 <code>search_current_book</code> 可含一到四条子查询。结果交给 <code>grounded_answer</code> 再答一次。</td></tr>
+<tr><td>直接查本书时证据偏弱，暂存的草稿又缺少有效引用或表达了证据不足</td><td><a href="../../src/main/ai/graphs/supplement.ts">补检逻辑</a>让模型改写检索词，再查本书。找到新原文才重新生成，否则收尾处理已有草稿。纯内部标记“需要补查原文”会转成面向读者的证据不足提示。</td></tr>
+<tr><td>比较问题有证据组没被引用</td><td><code>repair</code> 只给出漏引的组及对应原文，请模型补答。没有命中原文的组无法靠补引用填满。</td></tr>
+<tr><td>以上均未触发</td><td>直接进入 <code>finalize</code>。没有可显示内容会报错。图中的 <code>recursionLimit: 12</code> 限制执行步数，不能据此推断调用了十二次模型。</td></tr>
+</tbody></table></div>
+<h3>回复逐字出现时，关闭窗口会怎样？</h3>
+<p><a href="../../src/main/ai/chains/answer.ts"><code>complete()</code></a> 逐块消费 <code>text_delta</code>。普通回答将新增文本拼入 <code>turn.reply</code>，调用 <code>publish()</code>。<a href="../../src/main/discussion-store.js">存储层</a>按会话串行写临时文件，再重命名替换。完成写入后，窗口才会收到这次轮次更新。弱证据草稿先缓冲，内部改写文本也不会逐块显示。</p>
+<p>正常结束记作 <code>complete</code>，因模型长度限制停止还会标记 <code>truncated</code>。取消信号会沿节点和模型请求传递，已保存的部分回复会留下。窗口关闭触发取消时可记录为 <code>cancelled</code>，程序意外退出留下的生成中记录，在恢复读取且没有活动任务时才转为 <code>interrupted</code>。普通错误记作 <code>failed</code>。只有结束的轮次才会尝试进入同步队列，能否同步还取决于授权。</p>
+<details><summary>自查练习 · 取消后点重试，旧答案去哪了？</summary><p>先预测会话的轮次数，再到 <code>ask()</code> 里搜 <code>retryOf</code>。失败、取消或中断的原轮保留，重试要使用相同的问题，新轮有自己的 ID，并用 <code>retryOf</code> 指回旧轮。若日志比讨论多出一次模型请求，继续检查图外的 <code>archive_suggestion</code>，它可以在回答保存后判断是否建议归档，实际提炼仍需授权。</p></details>
+</section>
+
+<section id="retrieval" aria-labelledby="title-retrieval">
+<div class="chapter"><span class="num">08</span><h2 id="title-retrieval">从一句问题找到可回读的证据</h2></div>
+<p class="lead">假设书架上有《阅览室指南》和《借阅须知》。你问“哪份资料说周日不开放？” 第一份写着“周日闭馆”，第二份写着“周日可以线上续借”。两份都提到周日，只有第一份能直接支撑答案。RAG（检索增强生成）把问题拆成两步，先找可能有用的原文，再请模型根据原文组织回答。你可以分别检查这两步。</p>
+<h3>先找到本轮实际用的是哪一份资料</h3>
+<p>打开<a href="../../src/main/bootstrap/services.js">桌面服务装配文件</a>，搜 <code>createShelfSearch</code>、<code>createProjectSearch</code> 和 <code>createPortableRag</code>。三个服务可以同时存在。下表最后一行是另外一套练习代码，运行它不会把仓库文档导入桌面书架。</p>
+<div class="tbl" tabindex="0" role="region" aria-label="数据表，可横向滚动"><table><thead><tr><th>用途</th><th>原文从哪里来</th><th>从哪里开始读</th></tr></thead><tbody>
+<tr><td>桌面书架索引</td><td>用户导入的 PDF、TXT 和网页正文。应用数据目录下的 <code>indexes/shelf.sqlite3</code> 存放检索数据。</td><td><a href="../../src/main/shelf-search.js">shelf-search.js</a></td></tr>
+<tr><td>跨端阅读</td><td>按范围准备的书页、选区和项目快照。共享 JavaScript 直接筛选候选片段，桌面和手机都能执行。</td><td><a href="../../src/main/portable-rag.js">桌面装配</a>与<a href="../../src/shared/reading-rag.cjs">共享算法</a></td></tr>
+<tr><td>可选项目知识库</td><td>由外部 dev-brain 工具提供的项目笔记。阅读助理使用独立的 <code>indexes/dev-brain.sqlite3</code>。</td><td><a href="../../src/main/project-search.js">project-search.js</a></td></tr>
+<tr><td>仓库文档教学</td><td>代码明确列出的 Markdown 文件。练习索引存放在仓库内的 <code>.reading-rag/index.sqlite</code>。</td><td><a href="../../scripts/rag.js">命令行入口</a>和<a href="../rag-tutorial/README.md">分课教程</a></td></tr>
+</tbody></table></div>
+<h3>第一步，把整份资料变成能找到的小段</h3>
+<p><a href="../../src/main/library.js">资料库</a>负责保存原件和可读正文。导入本地文件时，程序根据资料种类和原始字节计算 SHA-256，可以把它理解成这份内容的指纹。文件改名不改变内容指纹，正文改动后重新导入会产生另一版本。旧讨论仍需指向原版本，才能准确回到当时引用的地方。</p>
+<p>索引用于加速查找。<code>registerDocuments()</code> 为新资料生成基础片段。<code>chunks()</code> 在每页内最多取 700 个 JavaScript 字符串长度单位，下一段从前一段起点向后移动 550。首两段的范围是 <code>[0,700)</code> 和 <code>[550,1250)</code>，右端点不包含在内。交叠的 150 个单位可以让跨边界的一句话在下一段里保持完整。这些数字与模型计费的 token 数无关。</p>
+<p>PDF 还有后续步骤。<code>buildBooks()</code> 在后台读取目录，用<a href="../../src/main/book-structure.js"><code>buildBookStructure()</code></a> 组织章节、页码和原文位置。旧索引在新结构就绪前仍可用，程序在同一个数据库事务里切换生效版本并清理旧记录。遇到扫描件，先确认页面确实提取出了文字，搜索算法无法替缺失的正文补字。</p>
+<h3>第二步，理解两种不同的排序依据</h3>
+<h4>关键词检索看哪些词出现过</h4>
+<p>SQLite 是存放在本地文件中的数据库。它的 FTS5 全文索引记录词和片段之间的关系。<code>terms()</code> 会把“阅览室”拆成“阅览”和“览室”。<code>rankedSnippets()</code> 从问题取最多 60 个不同词，用“或”匹配，再由 BM25 根据词频、词的稀有程度和文本长度排序。这里标题列权重为 3，正文列为 1，先保留最多 30 条。</p>
+<h4>向量检索补充措辞不同的结果</h4>
+<p>嵌入模型把文本转成一组数，称为向量。桌面书架通过本机 Ollama 调用 <code>bge-m3:latest</code>，要求每条返回 1024 个数，并把向量长度归一到 1。两组向量对应位置相乘再相加，就能比较方向是否相近。“不开放”和“闭馆”有机会因此相遇。相似度高仍可能指向不同场馆或日期。</p>
+<p>这条排序路径只保留相似度至少为 0.38 的前 30 条。两份榜单按名次合并，每份贡献 <code>1 / (35 + 从零开始的名次)</code>。例如同时排第二的片段得到 <code>2 / 36</code>，高于只在一份榜单排第一的 <code>1 / 35</code>。模型版本指纹变化时要重算片段向量。服务离线或查询向量暂时不可用时，普通书架搜索仍可用关键词。</p>
+<h3>第三步，把检索结果交还给讨论图</h3>
+<p>看<a href="../../src/main/ai/retrievers/reading.ts">检索适配器</a>。LangChain 的 <code>Document</code> 可以只装一小段，<code>pageContent</code> 放原文，<code>metadata</code> 放标题、页码、位置等线索。<code>ReadingRetriever</code> 接收已限定范围的查询函数，调用 <code>invoke()</code> 时执行搜索并转换为文档。随后 <code>fromDocument()</code> 恢复项目内部的来源对象，方便编号和跳转。</p>
+<p>具体限制由调用方决定。<code>currentDocument()</code> 只查当前资料，最多两条，明确关闭语义检索。<code>otherBooks()</code> 排除当前资料，最多四条，普通跨资料搜索每份最多两条。书内分组查找另有 <code>searchBook()</code>。如果图走了 <code>portable</code>，则应到共享代码看 <code>bookRows()</code> 和 <code>retrieve()</code>，前面的 SQLite 排名参数不适用于这条路径。</p>
+<aside class="note"><strong>项目知识库如何追溯？</strong>桌面项目检索通过 <a href="../../src/main/dev-brain-search.py">Python 适配器</a>核对提交版本，按路径去重并带回定位信息，最多四份。缺少独立的 Python 环境时会返回未连接提示。这和成功查询后没有匹配项有不同含义，排查时先看状态说明。</aside>
+<h3>自己动手，观察一篇 Markdown 被拆开的过程</h3>
+<p>安装依赖后在仓库根目录依次运行。前两条只读教学清单中的文档，不调用生成模型。第一条看文件名和版本，第二条看字符区间及行号。</p>
+<pre><code>npm run rag -- documents
+npm run rag -- split</code></pre>
+<p>跟进<a href="../../src/main/ai/rag/documents.ts"><code>projectDocuments()</code></a> 查看允许读取的文件，再看<a href="../../src/main/ai/rag/split.ts"><code>splitDocuments()</code></a> 怎样优先在自然边界切分。这里保留行号和可回读的起止位置。准备建教学库时，有本地模型可用 <code>npm run rag -- index</code>。纯关键词练习可用 <code>npm run rag -- index --keyword</code>，它会重建教学索引并清空此前的教学向量。</p>
+<details><summary>自查练习 · 能搜到“周日”，为什么还答错？</summary><p>先查路由选了哪份资料，再读命中的原句。如果只拿到了“线上续借”，检查范围、分片和排序。如果两句都给了模型，检查答案引用的编号是否对应“闭馆”那一句。最后回到原文核对场馆与日期。编号存在只能证明找得到来源，不能证明来源支持结论。</p></details>
+<h3>对照练习，用同一个问题比较三种检索结果</h3>
+<p>建好教学索引后，在仓库根目录运行下面的命令。<code>search</code> 只展示证据，不调用生成模型。每条结果都有编号、来源文件、行号范围和正文。先记下哪条结果包含更新清单的具体命令，再比较它在不同模式下排第几。只有关键词索引时，先做第一条和第三条。</p>
+<pre><code>npm run rag -- search --keyword "修改提示词后，怎样更新清单？"
+npm run rag -- search --vector "修改提示词后，怎样更新清单？"
+npm run rag -- search "修改提示词后，怎样更新清单？"</code></pre>
+<ol>
+<li><strong>关键词</strong>用 SQLite 全文索引匹配词项。已有索引后完全离线可用，不依赖 Ollama。把问题换成具体文件名或命令，可以观察字面匹配的优势。</li>
+<li><strong>向量</strong>比较问题和片段的语义相似度。需要带向量的索引和版本匹配的本机 BGE-M3。模型已安装且本机服务运行时可以断开外网。缺少向量或版本不符时，这一模式会报错。</li>
+<li><strong>混合</strong>是默认模式。<a href="../../src/main/ai/rag/retriever.ts">教学检索器</a>从两路各取前十五名，按名次合并，最多返回五条。向量不可用时会提示本次只用关键词。看到这条提示时，就不能把结果当作双路对比。</li>
+</ol>
+<p>想排除其他文件的干扰，可以限定来源。打开<a href="../../prompts/README.md">提示词说明</a>对应行，核对命中片段是否包含 <code>node scripts/check-prompts.js --update</code>。如果提示资料已变动，先重新建库再比较。</p>
+<pre><code>npm run rag -- search --keyword --source prompts/README.md "修改提示词后，怎样更新清单？"</code></pre>
+<h3>最后检验一次问答，先省下模型请求</h3>
+<p>有了教学索引后，运行下面两条命令。<code>ask</code> 默认预览将要发送的证据消息，<code>graph</code> 默认展示图实际走过的节点。最后一条 <code>eval</code> 自建内存索引，可以单独运行，不读取你已有的教学库，也不连接 Ollama。</p>
+<pre><code>npm run rag -- ask '修改提示词后，怎样更新清单？' --keyword --source prompts/README.md
+npm run rag -- graph '修改提示词后，怎样更新清单？' --keyword --source prompts/README.md
+npm run rag -- eval</code></pre>
+<p>在 <a href="../../src/main/ai/rag/graph.ts">graph.ts</a> 找 <code>retrieve → assess</code>。没有证据就结束为 <code>insufficient</code>，预览命中就停在 <code>preview</code>。显式使用 <code>--generate</code> 且证据充足，才继续 <code>generate → verify</code>，最多生成一次。<a href="../../src/main/ai/rag/answer.ts">answer.ts</a> 负责编号证据与引用校验。缺失或越界的引用会挡住不合格草稿。编号有效仍需人工核对结论。</p>
+<p><code>eval</code> 的“前五命中”表示前五段里至少有一段同时满足预期文件和短语。若排名从第一滑到第五，前五命中率可以保持不变，所以也要看首条命中和具体名次。<a href="../../evals/rag.js">固定题目</a>只检查指定样本。更多步骤见<a href="../rag-tutorial/11.md">第 11 课</a>。CLI 的 <code>graph --trace</code> 独立控制追踪，启用后即使只预览，也会按模式上报到 <code>reading.rag</code>。它与付费生成是两个开关。</p>
+</section>
+
+<section id="observe" aria-labelledby="title-observe">
+<div class="chapter"><span class="num">09</span><h2 id="title-observe">从调用树还原模型看到的内容</h2></div>
+<p class="lead">如果模型答错了，先确认它看到了什么。一次用户操作叫一条 trace，里面每个步骤叫一次 run。父子关系告诉你是谁触发了谁。一次工具回填通常会带来第二次模型请求，因此模型调用次数可能比用户提问次数多。</p>
+<h3>先选观察位置，再决定记录内容</h3>
+<div class="tbl" tabindex="0" role="region" aria-label="数据表，可横向滚动"><table><thead><tr><th>位置或模式</th><th>能查什么</th><th>适合用来回答</th></tr></thead><tbody>
+<tr><td>本机「问答追踪」</td><td>讨论的状态、路由、阶段、检索、用量和引用统计。单独开启「记录完整内容」后，后续讨论还有模型输入输出详情。</td><td>有没有发生补查？哪一步最慢？本机已有的讨论能查到哪些信息？</td></tr>
+<tr><td>LangSmith · off</td><td>默认关闭远程追踪。本机仍记录指标。</td><td>只做本机诊断。其他模型和同步请求受各自配置控制。</td></tr>
+<tr><td>LangSmith · metrics</td><td>上报运行层级、时间、状态、版本摘要、用量和质量计数。输入输出为空对象，模型名称不发送。</td><td>哪个版本耗时增加？哪类工作流错误较多？</td></tr>
+<tr><td>LangSmith · full</td><td>额外包含本次参与的提示词、消息、上下文、检索命中、工具参数与结果、模型输出和名称。敏感字段可能被过滤或省略。</td><td>一条错误回答来自选错材料、参数不对，还是生成没有遵守证据？</td></tr>
+</tbody></table></div>
+<aside class="note warn"><strong>full 会向云端发送内容。</strong>包括当次实际用到的原文、个人笔记、问题和历史。只在获准的开发项目中用合成样本。鉴权头、凭据、宿主配置、整个书架和原始异常不应作为追踪内容发送。自然语言中的个人信息很难靠过滤完全识别。关闭开关不会删除已上传的记录。</aside>
+<h3>按你的 Agent 配置追踪一条试用</h3>
+<ol><li>先看 <a href="../../.env.example">.env.example</a> 与<a href="../../src/main/ai/observability/README.md">项目观测指南</a>。开发版从根目录 <code>.env</code> 读取变量，系统环境优先。若已有配置只核对对应项，无需覆盖整个文件。下面保留空密钥占位，实际密钥只能在自己机器上填写。</li></ol>
+<pre><code>READING_LANGSMITH_MODE=off
+LANGSMITH_API_KEY=
+LANGSMITH_AGENT_ID=reading-assistant
+LANGSMITH_AGENT_ENVIRONMENT=local</code></pre>
+<p>Agent ID 与环境请按接入向导填写，两项成对使用。不要同时配置 <code>LANGSMITH_PROJECT</code>、<code>LANGCHAIN_PROJECT</code> 或 <code>LANGCHAIN_SESSION</code>。缺少独立的追踪密钥或地址冲突会关闭上报。模型服务密钥与 LangSmith 密钥用途不同。</p>
+<ol start="2"><li>完全退出桌面开发应用。确认可将本次数据上传后，在终端选择本次运行的模式。要检查正文就运行下方第一行。实验结束后退出应用，再执行第二行。每一行都启动一个新实例，不能同时运行。</li></ol>
+<pre><code>READING_LANGSMITH_MODE=full npm start
+READING_LANGSMITH_MODE=off npm start</code></pre>
+<ol start="3"><li>用第一行启动时，在终端确认提示「LangSmith full 已启用」。在阅读页展开「模型试用」，输入“请调用 count_occurrences，统计「读书，读书，再读书」中「读书」出现了几次”。这会实际请求模型，可能计费。</li><li>操作结束后，在 LangSmith 打开对应的 <strong>Reading Assistant → Tracing → Local</strong>。找同一时间的 <code>reading.trial</code>。点第一个 <code>reading.model</code> 的 Input 检查 system 和 user，查看 Tools 中的声明，再看 Output 有没有 <code>tool_calls</code>。</li>
+<li>若模型请求计数，检查 <code>count_occurrences</code> 的参数与结果，再点第二个 <code>reading.model</code>，按同一个 <code>tool_call_id</code> 找到回填。若模型直接作答，可能只有一次模型调用。没有执行过的工具不会出现。</li></ol>
+<h3>换成一轮讨论，沿着树查证据</h3>
+<p>下面是一条可能的检索分支节选。每层缩进都表示父子关系，兄弟节点通常按执行时间排列。限定选区时可能直接使用已准备好的原文，无需这一组搜索节点。</p>
+<pre><code>reading.discussion.ask
+├─ reading.graph.answer
+│  └─ reading.model
+├─ reading.graph.tools
+│  └─ search_reading_library
+│     └─ reading.retrieval
+└─ reading.graph.grounded_answer
+   └─ reading.model</code></pre>
+<p>检查 <code>reading.retrieval</code> 的 <code>inputs.query</code> 和 <code>outputs.documents</code>。在 <code>page_content</code> 找原句，在 <code>metadata</code> 对位置，再对照下一次模型的 <code>inputs.messages</code>，最后去 <code>outputs.choices[0].message</code> 核对回答。记录 <code>promptId</code>、<code>promptVersion</code>、<code>promptHash</code> 才能比较两个模板版本。服务没有返回 token 用量表示未知，不能当作零。参阅 <a href="https://docs.langchain.com/langsmith/run-data-format">LangSmith 运行数据格式</a>。</p>
+<details><summary>为什么本地看得到，云端却找不到？</summary><p>本地 <code>telemetry/discussion-traces.jsonl</code> 每轮一行，独立调用指标在 <code>model-metrics.jsonl</code>，本地完整模型内容在 <code>model-content/</code>。远程上报由<a href="../../src/main/ai/observability/bootstrap.ts">启动保护</a>关闭框架自动追踪后，按应用显式选择的字段生成记录，经<a href="../../src/main/ai/observability/redaction.ts">过滤</a>交给<a href="../../src/main/ai/observability/transport.ts">发送器</a>。运行结束后才批量发送。逐项核对模式、密钥、环境、时间筛选和终端未送达提示。异常退出、网络不可用或拥塞会丢失追踪。上报失败不会重跑模型，也不会自动补传历史正文。</p></details>
+</section>
+
+<section id="archive" aria-labelledby="title-archive">
+<div class="chapter"><span class="num">10</span><h2 id="title-archive">从章节学习到 GitHub 归档</h2></div>
+<p class="lead">假设你读完一章，先让模型归纳知识点，又在讨论里写下自己的判断。章节摘要、问答记录、个人观点是三份用途不同的内容。沿着它们的生成和保存过程，可以看懂项目为什么把模型调用、用户授权和 GitHub 写入拆开。</p>
+<h3>第一步 · 从 PDF 的摘要回到证据</h3>
+<p>打开一份有可提取文字的 PDF，点「章节提炼」。如果看到「正在等待 PDF 章节索引」，先等程序整理出章节范围。选择一章，点「生成选定章节」。这会使用配置的模型，长章可能发生多次调用。完成后查看「章节摘要」和「知识点」，点「查看原文 · 第 … 页」，核对原文是否真的支持这句话。摘要可以帮助定位，核实结论仍要回到原文。</p>
+<p>这里可以亲手跟踪一次 LangGraph 工作流。<a href="../../src/renderer/chapter-study-panel.js">章节面板</a> 收集选择并显示进度，<a href="../../src/main/chapter-study.js">章节服务</a> 管理 SQLite 中的任务和检查点。检查点就是已经完成、能在下次继续用的中间结果。<a href="../../src/main/ai/graphs/chapter.ts">chapter.ts</a> 负责决定接下来执行哪个节点。</p>
+<ol>
+<li><code>extract</code> 从一批编号原文提取草稿。长章节先分批，每条结论都要附上出处编号。</li>
+<li><code>merge</code> 每组最多合并四份结果。假设有五批，前四份先合成一份，第五份直接进入下一层，再把这两份合并。归并只能引用下层已有的出处。</li>
+<li><code>validate</code> 在提取或归并后检查 JSON 结构和出处。该步输出不合格时会补一次纠正请求，再失败就交给用户处理。编号合法只证明能找到那个片段，仍需人工检查语义。</li>
+</ol>
+<p>暂停后点「继续此章」，失败时可点「重试此章」。服务用提示版本、模型地址与名称、文档、章节路径、原文内容和位置计算缓存键。键相同才可以接上已有进度。换模型后看到同一章需要重新生成，可以先查这里。</p>
+<h3>第二步 · 搞清楚哪次点击允许了什么</h3>
+<div class="tbl" tabindex="0" role="region" aria-label="数据表，可横向滚动"><table><thead><tr><th>操作</th><th>数据去向及边界</th></tr></thead><tbody>
+<tr><td>设置 → 检查依赖</td><td>核对 GitHub 私有库等依赖。桌面沿用命令行工具 <code>gh</code> 的已有登录。检查成功不会开启资料同步。</td></tr>
+<tr><td>侧栏 → 知识库同步 → 启用资料与讨论同步</td><td>向项目配置的 <code>LionelHao/dev-brain</code> 写入资料全文和逐轮讨论。书籍目录在 <code>20-Areas/阅读/书籍/资料名-版本短ID/</code>，讨论放在其下的 <code>讨论/会话ID/</code>。开启前应确认书架内容允许上传到这个仓库。</td></tr>
+<tr><td>讨论 → 保存为观点… → 同意提炼并归档</td><td>要求知识库同步已启用。先看面板显示的轮次和目的地，再确认。获批讨论归入资料目录，提炼结果写入 <code>20-Areas/观点/</code>。书架的「阅读观点」可回看观点和原文。</td></tr>
+<tr><td>iCloud 书架同步或 LangSmith 追踪</td><td>前者供设备交换资料，后者供开发者诊断调用。它们各有独立的数据边界，均不能代替观点授权。暂停 GitHub 同步也不会一并关闭这两条通道。</td></tr>
+</tbody></table></div>
+<aside class="note"><p>例如，你批准了第 1 至第 2 轮，随后第 3 轮又补充了反例。第 3 轮可以按逐轮同步规则进入讨论记录，但不会被补进上次批准的观点。若希望反例也参与提炼，需重新核对并批准扩大的范围。模型给出的归档建议本身没有写入权限。</p></aside>
+<h3>第三步 · 读懂队列，避免重复提交</h3>
+<p><a href="../../src/main/archive-sync.js">archive-sync.js</a> 在批准时冻结选区和消息，用会话 ID 与截止轮次等信息确定任务 ID。<a href="../../src/main/ai/graphs/archive.ts">归档图</a> 检查最后一轮是否匹配授权范围，长输入先分段，再提炼并校验标题和正文。应用服务保存已生成的观点，再交给 <a href="../../src/main/github-publisher.js">GitHub 发布器</a>。如果生成成功后网络中断，重试可以复用已保存的结果。</p>
+<details open><summary>「待重试」「待合入」「已同步」分别怎么办？</summary>
+<ol>
+<li>「待重试」先读错误。缺少授权时在终端执行 <code>gh auth login</code> 并核实账户权限。远端已有同名不同内容时，程序会保留任务，先人工核对两份内容，避免覆盖他人修改。处理完再点「重试待同步」，这个按钮会重新检查失败和待合入的任务。</li>
+<li>「待合入」通常表示主分支受保护。程序用任务分支提交合并请求，也叫 PR。查看并按仓库流程合入，再从面板重试核对。仅创建 PR 还不能证明主分支已经收到文件。</li>
+<li>「已同步」表示发布器已经从远端读回并核对过相应内容。以后用「删除讨论」会涉及本机标记、讨论、对应远端归档和观点，旧 Git 提交仍可能保留历史。不要用删除真实讨论来演练。</li>
+</ol></details>
+<h3>练习 · 用离线测试观察失败恢复</h3>
+<p>从仓库根目录运行下面的测试，无需向个人知识库上传资料。再打开 <a href="../../tests/chapter-study.test.js">章节测试</a> 和 <a href="../../tests/archive.test.js">归档测试</a>，找出哪些断言检查已经生成的结果没有重复生成，哪些检查远端文件。前一类验证模型工作，后一类验证发布工作。</p>
+<pre><code>node --import ./scripts/offline-env.js --test tests/chapter-study.test.js tests/archive.test.js</code></pre>
+</section>
+
+<section id="mobile" aria-labelledby="title-mobile">
+<div class="chapter"><span class="num">11</span><h2 id="title-mobile">手机怎样独立运行并接续讨论</h2></div>
+<p class="lead">在 Mac 导入一本书，等 iPhone 下载完成，合上 Mac 后还能做什么？手机能自己打开书、查找原文、回看讨论。只要手机联网并配好了模型，它还可以直接提问。把“文件在哪里、检索在哪里、回答由谁生成”这三个问题分开，就能读懂移动端。</p>
+<h3>先在自己的 iPhone 上打开一本书</h3>
+<ol>
+<li>保留完整仓库，在 Mac 的完整 Xcode 中打开 <code>ios/ReadingAssistant.xcodeproj</code>。工程以仓库相对路径引用共享资源，单独拷走 <code>ios/</code> 会丢失它们。部署目标从 iOS 17 开始。用支持手机系统版本的 Xcode，登录 Apple 账户，连接并信任手机，按设备提示开启开发者模式。</li>
+<li>选中 ReadingAssistant 这个构建目标，打开 <code>Signing &amp; Capabilities</code>，保留自动签名，Team 选自己的 Personal Team。若 Bundle Identifier 已被占用，换成你独有的标识。选自己的 iPhone 作为运行设备，点 Run。以后更新沿用团队和标识，卸载会清除私有书架。</li>
+<li>在空书架点「导入第一本文档」，用系统“文件”选择自写的 TXT，也可以导入 PDF。App 会复制原件。遇到无法选字的扫描页，点阅读页右上角「…」里的「识别本页文字」。Vision 在设备上识别图中文字，结果按页缓存。</li>
+<li>需要生成回答时，打开书架右上角的模型设置，填写兼容服务的 HTTPS 根地址、模型名和密钥。保留服务要求的 <code>/v1</code>，客户端会追加 <code>/chat/completions</code>。「测试连接」会真实请求模型，可能产生费用。「保存」把配置写入本机钥匙串。长按选中文字，点「选段提问」，收到回答后点引用编号回查原文。</li>
+</ol>
+<h3>一条问题怎样从 SwiftUI 走到模型</h3>
+<p>打开 <a href="../../ios/ReadingAssistant/ReadingAssistantApp.swift">ReadingAssistantApp.swift</a> 找到 <code>@main</code>。这是 App 启动入口。SwiftUI 用当前数据描述应该显示的界面。启动时先打开 Core Data 数据库，再把读写数据的上下文交给书架。<code>Document.swift</code> 管理本地数据，<code>ReaderView.swift</code> 负责阅读界面，<code>DiscussionView.swift</code> 承接讨论。看到文件名里的 View，可以先从用户点了什么开始追。</p>
+<p>沿着 <a href="../../ios/ReadingAssistant/OfflineRAG.swift">OfflineRAG.swift</a> 找到 <code>JSContext</code>。这是系统 JavaScriptCore 提供的脚本运行环境。Swift 把书籍、项目快照和问题交给随 App 打包的 <a href="../../src/shared/reading-rag.cjs">reading-rag.cjs</a>。其中的 <code>prepare</code> 选择范围、排序证据、编号并组装消息。<code>PromptCatalog.swift</code> 提供随包提示模板，<code>ModelClient.swift</code> 用手机配置请求模型。</p>
+<aside class="note"><p>这解释了为什么共享检索脚本不能直接读 Node 的文件系统。两个平台各自准备数据，再调用同一段计算逻辑。手机无需启动 Electron，也不会自动继承桌面的模型密钥、LangGraph 工作流或 LangSmith 设置。改过共享脚本或 <code>prompts/portable/</code> 后，需要重新构建手机 App 才会用上新资源。</p></aside>
+<h3>用 iCloud 交换书架和讨论</h3>
+<p>Mac 端可在设置里点「立即检查同步」。手机设置中点「选择书架目录」，通过系统“浏览”选取 iCloud 云盘里的「阅读助理同步试点」，再点「立即检查」。这里选择的是整个文件夹。<a href="../../src/main/icloud-shelf.js">桌面发布端</a> 与 <a href="../../ios/ReadingAssistant/CloudShelf.swift">手机收发端</a> 按以下规则协作。</p>
+<div class="tbl" tabindex="0" role="region" aria-label="数据表，可横向滚动"><table><thead><tr><th>交换内容</th><th>谁写入，怎样处理重复</th></tr></thead><tbody>
+<tr><td>书籍和文章</td><td>Mac 写入 <code>catalog.json</code> 和 PDF、TXT、网页正文及插图。手机校验内容哈希再保存。手机独立导入的其他书不会反向发布到 Mac 目录。</td></tr>
+<tr><td>讨论</td><td>双方在目录中的书下交换已结束的轮次。每轮有唯一编号，已知编号跳过。两台设备各新增一轮时，可以分别收下对方的新记录，无需覆盖整段会话。</td></tr>
+<tr><td>项目资料</td><td>Mac 提供已索引的 <code>10-Projects/</code> 检索快照。手机搜索上次下载的版本，项目引用保留摘录和固定版本位置。远端刚修改的文字要等快照更新才能搜到。</td></tr>
+</tbody></table></div>
+<details><summary>断网或发现书架不一致时，先检查什么？</summary>
+<p>确认两端选中了同一目录，查看手机同步状态。云盘文件未下载完、暂不可用或校验失败，可以联网后再次检查。重新检查同步不会替你重发中断的问题。若曾选择「从手机移除并排除同步」，该书的本机原件和讨论会移除，排除标记也会经云盘传播。Mac 仍保留原书，同一版本会被跳过。</p></details>
+<h3>练习 · 不使用私人书架做一次往返验证</h3>
+<p>在配有完整 Xcode 的 Apple 芯片 Mac 上，从仓库根目录运行下面的命令。先读 <a href="../../ios/Tests/check.sh">检查脚本</a>，再找 <code>shelf-desktop.mjs</code> 的 <code>seed</code> 和 <code>verify</code>。前者生成隔离样本，后者核对 Swift 处理后的结果。想一想，如果去掉轮次去重，第二次同步会发生什么？</p>
+<pre><code>npm run check:ios</code></pre>
+<p>它会运行原生检查和 <code>--shelf-roundtrip</code> 往返检查。测试通过说明这组样本能在 Mac Catalyst 环境中交换。签名、真机文件夹授权和实际云盘下载仍需按 <a href="../../ios/README.md">iPhone 操作指南</a> 实测。</p>
+</section>
+
+<section id="directory" aria-labelledby="title-directory">
+<div class="chapter"><span class="num">12</span><h2 id="title-directory">按职责查找目录和源码文件</h2></div>
+<p class="lead">把这里当作查字典的地方。输入一个文件名、职责或路径，例如 <code>引用</code>、<code>trace</code>、<code>scripts</code>，展开对应目录就能看到它与其他模块如何连接。文件名链接指向该目录下直接包含的仓库文件。</p>
+<p>这里按 <strong>2026 年 12 月 9 日 · <a href="https://github.com/LionelHao/reading-assistant/tree/c03c5cbd6628a1eb9bb30c1dcd26dd1b52e741f2">c03c5cb</a></strong> 的代码整理。<code>.</code> 代表项目根目录。所有路径都从根目录算起。个人 Xcode 状态、安装依赖、Git 内部数据、构建缓存和历史验证素材按用途归组，避免展示私人文件。某些本机目录在新克隆中不会出现。只列出已纳入版本管理的文件链接。页面顶部默认选择本地仓库，需要保留 HTML 的相对位置。浏览器可能会下载源码、图片或 PDF。也可以切换到 GitHub 在线查看固定版本，需要联网并拥有仓库访问权限。</p>
+<div class="dirbar"><input id="folderSearch" type="search" aria-label="筛选目录与文件" placeholder="搜索目录、文件名或职责"><button id="resetFilter" class="line-btn">清空</button><button class="line-btn" id="expandAll">展开全部</button><output id="folderCount" aria-live="polite"></output></div>
+<div id="folders"><div class="dirgroup"><h3>工程入口与本地生成目录</h3>
+<details class="entry" style="--depth:0"><summary><code>./</code> <span>项目根目录，启动、装包、编码约定与检查配置。</span></summary><div><p>先看 README.md 和 AGENTS.md，再看 package.json 的 main、scripts、engines。package-lock.json 由 npm 管理，tsconfig.json 管类型，ESLint 与 Prettier 配置管代码风格。开发密钥只存在被忽略的本机环境中。</p><div class="files"><a href="../../.env.example">.env.example</a><a href="../../.gitattributes">.gitattributes</a><a href="../../.gitignore">.gitignore</a><a href="../../.prettierrc.json">.prettierrc.json</a><a href="../../AGENTS.md">AGENTS.md</a><a href="../../README.md">README.md</a><a href="../../eslint.config.js">eslint.config.js</a><a href="../../package-lock.json">package-lock.json</a><a href="../../package.json">package.json</a><a href="../../tsconfig.json">tsconfig.json</a></div></div></details>
+<details class="entry" style="--depth:0"><summary><code>.github/</code> <span>托管平台的仓库配置。</span></summary><div><p>它的 workflows 子目录定义自动检查。和应用里向知识库发布资料的逻辑分开。</p></div></details>
+<details class="entry" style="--depth:1"><summary><code>.github/workflows/</code> <span>GitHub Actions，提交与拉取请求的检查入口。</span></summary><div><p>check.yml 在 macOS 上安装锁定依赖、跑项目检查、iOS 检查及两种 Electron 窗口验收。</p><div class="files"><a href="../../.github/workflows/check.yml">check.yml</a></div></div></details>
+<details class="entry" style="--depth:0"><summary><code>.git/</code> <span>Git 本地历史、分支、索引等内部数据。</span></summary><div><p>由 Git 维护。可能包含工作区专属信息，手册不展开内部文件。</p></div></details>
+<details class="entry" style="--depth:0"><summary><code>node_modules/</code> <span>npm 根据锁文件安装的第三方包和工具。</span></summary><div><p>Electron 从这里启动，npm 脚本从这里找到工具。依赖变更应经过包管理器，不直接改安装副本。</p></div></details>
+<details class="entry" style="--depth:0"><summary><code>.reading-rag/</code> <span>运行项目文档教学索引后出现的本机目录。</span></summary><div><p>index.sqlite 存教学片段、词项和可选向量，供 scripts/rag.js 查询。目录受 Git 忽略，和桌面个人书架分开。</p></div></details>
+</div>
+<div class="dirgroup"><h3>桌面宿主与 AI</h3>
+<details class="entry" style="--depth:0"><summary><code>src/</code> <span>桌面及跨端共用源码。</span></summary><div><p>main 接入系统能力，renderer 处理交互，shared 提供可复用规则和资源。iOS 工程位于同级的 ios/。</p></div></details>
+<details class="entry" style="--depth:1"><summary><code>src/main/</code> <span>Electron 主进程、预加载桥和已有业务服务。</span></summary><div><p>从 index.js 开始。library.js 管资料，discussion.js 管会话，shelf-search.js 管索引，chapter-study.js 管章节，archive-sync.js 管队列。preload.cjs 虽放在这里，执行位置在窗口的隔离环境。</p><div class="files"><a href="../../src/main/archive-agent.js">archive-agent.js</a><a href="../../src/main/archive-format.js">archive-format.js</a><a href="../../src/main/archive-sync.js">archive-sync.js</a><a href="../../src/main/book-structure.js">book-structure.js</a><a href="../../src/main/chapter-study.js">chapter-study.js</a><a href="../../src/main/dev-brain-search.py">dev-brain-search.py</a><a href="../../src/main/discussion-store.js">discussion-store.js</a><a href="../../src/main/discussion-telemetry.ts">discussion-telemetry.ts</a><a href="../../src/main/discussion.js">discussion.js</a><a href="../../src/main/github-publisher.js">github-publisher.js</a><a href="../../src/main/icloud-pilot.js">icloud-pilot.js</a><a href="../../src/main/icloud-shelf.js">icloud-shelf.js</a><a href="../../src/main/index.js">index.js</a><a href="../../src/main/library.js">library.js</a><a href="../../src/main/llm.ts">llm.ts</a><a href="../../src/main/model-settings.ts">model-settings.ts</a><a href="../../src/main/model-trace-store.ts">model-trace-store.ts</a><a href="../../src/main/pdf-ocr.js">pdf-ocr.js</a><a href="../../src/main/portable-rag.js">portable-rag.js</a><a href="../../src/main/preload.cjs">preload.cjs</a><a href="../../src/main/project-search.js">project-search.js</a><a href="../../src/main/reading-request.ts">reading-request.ts</a><a href="../../src/main/shelf-search.js">shelf-search.js</a><a href="../../src/main/stream.ts">stream.ts</a><a href="../../src/main/tools.ts">tools.ts</a><a href="../../src/main/types.ts">types.ts</a><a href="../../src/main/vision-ocr.jxa">vision-ocr.jxa</a><a href="../../src/main/web-import.js">web-import.js</a><a href="../../src/main/wechat-window.js">wechat-window.js</a></div></div></details>
+<details class="entry" style="--depth:2"><summary><code>src/main/bootstrap/</code> <span>服务装配，把实际依赖连接起来。</span></summary><div><p>services.js 从宿主获得数据根目录和安全存储，创建书架、搜索、同步与讨论等服务，交给 IPC 层。</p><div class="files"><a href="../../src/main/bootstrap/services.js">services.js</a></div></div></details>
+<details class="entry" style="--depth:2"><summary><code>src/main/ipc/</code> <span>主进程的窗口请求入口。</span></summary><div><p>reader.js 接收 preload.cjs 发出的通道消息，先核验调用者和参数再进入服务。新增界面能力时对照这两份文件。</p><div class="files"><a href="../../src/main/ipc/reader.js">reader.js</a></div></div></details>
+<details class="entry" style="--depth:2"><summary><code>src/main/application/</code> <span>应用用例，协调一次用户操作。</span></summary><div><p>model-test.ts 负责模型连接测试。完整讨论和其他已有用例还有一部分放在 main 根目录。</p><div class="files"><a href="../../src/main/application/model-test.ts">model-test.ts</a></div></div></details>
+<details class="entry" style="--depth:2"><summary><code>src/main/domain/</code> <span>不依赖 Electron 的业务规则、证据与类型。</span></summary><div><p>books.ts 处理指向哪本书，evidence.ts 处理证据规则，reading.ts 定义阅读相关契约。图通过这些规则确定来源和引用。</p><div class="files"><a href="../../src/main/domain/books.ts">books.ts</a><a href="../../src/main/domain/evidence.ts">evidence.ts</a><a href="../../src/main/domain/reading.ts">reading.ts</a></div></div></details>
+<details class="entry" style="--depth:2"><summary><code>src/main/infrastructure/</code> <span>和宿主运行环境打交道的适配代码。</span></summary><div><p>child-environment.ts 约束子进程能继承的环境，避免模型与追踪凭据扩散到外部程序。</p><div class="files"><a href="../../src/main/infrastructure/child-environment.ts">child-environment.ts</a></div></div></details>
+<details class="entry" style="--depth:2"><summary><code>src/main/ai/</code> <span>桌面端模型、工具、检索和工作流。</span></summary><div><p>读一轮讨论从 graphs/discussion.ts 开始。试用则从上层 reading-request.ts 进入工具和模型。各工作流共用观测模块。</p></div></details>
+<details class="entry" style="--depth:3"><summary><code>src/main/ai/chains/</code> <span>固定执行顺序的回答步骤。</span></summary><div><p>answer.ts 将一次回答请求交给统一模型接口。复杂分支由上层 graphs 决定。</p><div class="files"><a href="../../src/main/ai/chains/answer.ts">answer.ts</a></div></div></details>
+<details class="entry" style="--depth:3"><summary><code>src/main/ai/graphs/</code> <span>LangGraph 讨论、章节和归档流程。</span></summary><div><p>routing 决定范围，context 组装上下文，tools 处理工具，supplement 管补查和引用修复。ports 定义图需要的能力，避免节点直接访问窗口与数据库。</p><div class="files"><a href="../../src/main/ai/graphs/archive.ts">archive.ts</a><a href="../../src/main/ai/graphs/chapter-draft.ts">chapter-draft.ts</a><a href="../../src/main/ai/graphs/chapter.ts">chapter.ts</a><a href="../../src/main/ai/graphs/context.ts">context.ts</a><a href="../../src/main/ai/graphs/discussion.ts">discussion.ts</a><a href="../../src/main/ai/graphs/ports.ts">ports.ts</a><a href="../../src/main/ai/graphs/routing.ts">routing.ts</a><a href="../../src/main/ai/graphs/supplement.ts">supplement.ts</a><a href="../../src/main/ai/graphs/tools.ts">tools.ts</a></div></div></details>
+<details class="entry" style="--depth:3"><summary><code>src/main/ai/models/</code> <span>LangChain 聊天适配器与消息转换。</span></summary><div><p>messages.ts 转换角色和工具信息，reading-chat-model.ts 处理请求、响应片段与结束原因。上层通过 llm.ts 接收统一事件。</p><div class="files"><a href="../../src/main/ai/models/messages.ts">messages.ts</a><a href="../../src/main/ai/models/reading-chat-model.ts">reading-chat-model.ts</a></div></div></details>
+<details class="entry" style="--depth:3"><summary><code>src/main/ai/observability/</code> <span>本机指标、LangSmith 层级、内容过滤与发送。</span></summary><div><p>bootstrap 关闭隐式追踪，runtime 建立父子关系，exchange 整理模型交换，attributes 与 redaction 控制字段，transport 处理配置和网络发送。</p><div class="files"><a href="../../src/main/ai/observability/README.md">README.md</a><a href="../../src/main/ai/observability/attributes.ts">attributes.ts</a><a href="../../src/main/ai/observability/bootstrap.ts">bootstrap.ts</a><a href="../../src/main/ai/observability/exchange.ts">exchange.ts</a><a href="../../src/main/ai/observability/metrics.ts">metrics.ts</a><a href="../../src/main/ai/observability/redaction.ts">redaction.ts</a><a href="../../src/main/ai/observability/runtime.ts">runtime.ts</a><a href="../../src/main/ai/observability/transport.ts">transport.ts</a></div></div></details>
+<details class="entry" style="--depth:3"><summary><code>src/main/ai/prompts/</code> <span>提示词的加载、校验、渲染和元数据读取。</span></summary><div><p>调用方用 index.ts 的 prompt 与 promptMetadata。catalog.ts 处理清单与模板，文案本身在根目录 prompts/。</p><div class="files"><a href="../../src/main/ai/prompts/catalog.ts">catalog.ts</a><a href="../../src/main/ai/prompts/index.ts">index.ts</a></div></div></details>
+<details class="entry" style="--depth:3"><summary><code>src/main/ai/tools/</code> <span>模型可见的工具声明、参数规则和试用执行器。</span></summary><div><p>registry.ts 用 Zod 定义结构，读 prompts/tools 的说明。模型试用工具与正式讨论分别授权。</p><div class="files"><a href="../../src/main/ai/tools/registry.ts">registry.ts</a></div></div></details>
+<details class="entry" style="--depth:3"><summary><code>src/main/ai/retrievers/</code> <span>正式阅读检索的 LangChain 适配器。</span></summary><div><p>reading.ts 将书架、项目等服务返回的命中转换成 Document，再保留或还原引用信息，供讨论图使用。</p><div class="files"><a href="../../src/main/ai/retrievers/reading.ts">reading.ts</a></div></div></details>
+<details class="entry" style="--depth:3"><summary><code>src/main/ai/rag/</code> <span>项目文档 RAG 分课实践，拥有独立索引。</span></summary><div><p>scripts/rag.js 调用这里的加载、分片、向量、索引、检索、回答与图。与正式的 retrievers/reading.ts 区分，避免用教学库解释书架结果。</p><div class="files"><a href="../../src/main/ai/rag/answer.ts">answer.ts</a><a href="../../src/main/ai/rag/documents.ts">documents.ts</a><a href="../../src/main/ai/rag/embeddings.ts">embeddings.ts</a><a href="../../src/main/ai/rag/graph.ts">graph.ts</a><a href="../../src/main/ai/rag/retriever.ts">retriever.ts</a><a href="../../src/main/ai/rag/split.ts">split.ts</a><a href="../../src/main/ai/rag/store.ts">store.ts</a></div></div></details>
+</div>
+<div class="dirgroup"><h3>桌面界面与共享代码</h3>
+<details class="entry" style="--depth:1"><summary><code>src/renderer/</code> <span>桌面阅读界面和原生 DOM 事件处理。</span></summary><div><p>从 index.html 找脚本。shelf-home.js 显示书架，shelf.js 负责阅读，discussion-panel.js 管讨论，settings-panel.js 管设置，trace-dashboard.js 展示本机追踪，sync-panel.js 管知识库面板。</p><div class="files"><a href="../../src/renderer/chapter-study-panel.js">chapter-study-panel.js</a><a href="../../src/renderer/discussion-markdown.js">discussion-markdown.js</a><a href="../../src/renderer/discussion-panel.js">discussion-panel.js</a><a href="../../src/renderer/index.html">index.html</a><a href="../../src/renderer/index.js">index.js</a><a href="../../src/renderer/pdf-reader.js">pdf-reader.js</a><a href="../../src/renderer/reading-marks.js">reading-marks.js</a><a href="../../src/renderer/settings-panel.js">settings-panel.js</a><a href="../../src/renderer/shelf-home.js">shelf-home.js</a><a href="../../src/renderer/shelf.js">shelf.js</a><a href="../../src/renderer/styles.css">styles.css</a><a href="../../src/renderer/sync-panel.js">sync-panel.js</a><a href="../../src/renderer/trace-dashboard.css">trace-dashboard.css</a><a href="../../src/renderer/trace-dashboard.js">trace-dashboard.js</a><a href="../../src/renderer/trace-data.js">trace-data.js</a></div></div></details>
+<details class="entry" style="--depth:2"><summary><code>src/renderer/assets/</code> <span>书架页面使用的静态图片。</span></summary><div><p>由主进程的 reader 协议按允许列表提供。与用户导入的文章图片有不同的来源和保存位置。</p><div class="files"><a href="../../src/renderer/assets/reading-covers.jpg">reading-covers.jpg</a><a href="../../src/renderer/assets/reading-hero.jpg">reading-hero.jpg</a></div></div></details>
+<details class="entry" style="--depth:1"><summary><code>src/shared/</code> <span>共用的阅读算法、引用定位、文章处理及样本。</span></summary><div><p>reading-rag.cjs 被 Node 与 iOS JavaScriptCore 复用。citations.js 处理引用，article-dom.js 处理文章结构。并非目录中每个脚本都由手机执行。</p><div class="files"><a href="../../src/shared/article-dom.js">article-dom.js</a><a href="../../src/shared/citations.d.ts">citations.d.ts</a><a href="../../src/shared/citations.js">citations.js</a><a href="../../src/shared/pilot-citation.js">pilot-citation.js</a><a href="../../src/shared/reading-rag.cjs">reading-rag.cjs</a><a href="../../src/shared/reading-rag.d.cts">reading-rag.d.cts</a></div></div></details>
+<details class="entry" style="--depth:2"><summary><code>src/shared/cloud-pilot/</code> <span>跨端试读使用的固定 PDF 和版本说明。</span></summary><div><p>配合 pilot-citation.js、桌面的 icloud-pilot.js 和手机的 CloudPilot.swift 验证相同资料上的定位。</p><div class="files"><a href="../../src/shared/cloud-pilot/pilot-v1.json">pilot-v1.json</a><a href="../../src/shared/cloud-pilot/云盘试读.pdf">云盘试读.pdf</a></div></div></details>
+</div>
+<div class="dirgroup"><h3>提示词与版本</h3>
+<details class="entry" style="--depth:0"><summary><code>prompts/</code> <span>固定提示正文和 manifest.json 清单。</span></summary><div><p>运行时由 ID 查找角色、变量、版本、哈希及关联场景。修改后运行检查脚本并查看受影响的继承模板。</p><div class="files"><a href="../../prompts/README.md">README.md</a><a href="../../prompts/manifest.json">manifest.json</a></div></div></details>
+<details class="entry" style="--depth:1"><summary><code>prompts/model/</code> <span>模型试用、示例文字及连接测试相关提示。</span></summary><div><p>试用的系统规则在 trial_system.md，示例输入模板在 demo.md。读取位置分别在 reading-request.ts 与 ipc/reader.js。</p><div class="files"><a href="../../prompts/model/demo.md">demo.md</a><a href="../../prompts/model/test.md">test.md</a><a href="../../prompts/model/trial_system.md">trial_system.md</a></div></div></details>
+<details class="entry" style="--depth:1"><summary><code>prompts/discussion/</code> <span>桌面讨论、书内证据与补查的提示。</span></summary><div><p>由讨论图按路由装配。限制资料来源的权限仍由代码判断，不能仅靠文本约束。</p><div class="files"><a href="../../prompts/discussion/book_answer.md">book_answer.md</a><a href="../../prompts/discussion/chapter_comparison.md">chapter_comparison.md</a><a href="../../prompts/discussion/citation_gap.md">citation_gap.md</a><a href="../../prompts/discussion/compare.md">compare.md</a><a href="../../prompts/discussion/grouped.md">grouped.md</a><a href="../../prompts/discussion/locate.md">locate.md</a><a href="../../prompts/discussion/named_books.md">named_books.md</a><a href="../../prompts/discussion/overview.md">overview.md</a><a href="../../prompts/discussion/rewrite.md">rewrite.md</a><a href="../../prompts/discussion/system.md">system.md</a><a href="../../prompts/discussion/weak_locate.md">weak_locate.md</a></div></div></details>
+<details class="entry" style="--depth:1"><summary><code>prompts/tools/</code> <span>给模型阅读的工具用途、参数描述。</span></summary><div><p>为 registry.ts 提供说明。新增说明还需要参数结构、权限与实际处理函数。</p><div class="files"><a href="../../prompts/tools/count_occurrences.md">count_occurrences.md</a><a href="../../prompts/tools/count_occurrences_term.md">count_occurrences_term.md</a><a href="../../prompts/tools/count_text.md">count_text.md</a><a href="../../prompts/tools/count_text_field.md">count_text_field.md</a><a href="../../prompts/tools/extract_web_article.md">extract_web_article.md</a><a href="../../prompts/tools/offer_archive.md">offer_archive.md</a><a href="../../prompts/tools/rewrite_book_queries.md">rewrite_book_queries.md</a><a href="../../prompts/tools/search_current_book.md">search_current_book.md</a><a href="../../prompts/tools/search_reading_library.md">search_reading_library.md</a></div></div></details>
+<details class="entry" style="--depth:1"><summary><code>prompts/portable/</code> <span>Mac 和 iPhone 都需要的跨端提示。</span></summary><div><p>iOS 工程打包清单和这些模板。改变内容后要同时验证桌面与手机。</p><div class="files"><a href="../../prompts/portable/answer.md">answer.md</a><a href="../../prompts/portable/fallback.md">fallback.md</a><a href="../../prompts/portable/following.md">following.md</a><a href="../../prompts/portable/passage.md">passage.md</a><a href="../../prompts/portable/preceding.md">preceding.md</a><a href="../../prompts/portable/test.md">test.md</a></div></div></details>
+<details class="entry" style="--depth:1"><summary><code>prompts/chapter/</code> <span>章节提取、合并与纠错提示。</span></summary><div><p>与章节图和章节缓存版本关联。模板变化时检查 chapterPromptRevision。</p><div class="files"><a href="../../prompts/chapter/batch.md">batch.md</a><a href="../../prompts/chapter/extract.md">extract.md</a><a href="../../prompts/chapter/final.md">final.md</a><a href="../../prompts/chapter/merge.md">merge.md</a><a href="../../prompts/chapter/retry.md">retry.md</a><a href="../../prompts/chapter/study.md">study.md</a></div></div></details>
+<details class="entry" style="--depth:1"><summary><code>prompts/archive/</code> <span>归档建议及已授权提炼时使用的规则。</span></summary><div><p>归档图消费这些提示，授权范围和实际写入仍由应用服务管理。</p><div class="files"><a href="../../prompts/archive/distill.md">distill.md</a><a href="../../prompts/archive/segment.md">segment.md</a><a href="../../prompts/archive/suggest.md">suggest.md</a></div></div></details>
+<details class="entry" style="--depth:1"><summary><code>prompts/web/</code> <span>网页提取任务的固定规则。</span></summary><div><p>web-import.js 配合相应工具处理用户选择的网页，联网地址限制由程序检查。</p><div class="files"><a href="../../prompts/web/import.md">import.md</a></div></div></details>
+<details class="entry" style="--depth:1"><summary><code>prompts/rag/</code> <span>项目文档 RAG 练习的回答规则。</span></summary><div><p>配合 ai/rag/answer.ts 构造独立证据消息，核对编号与允许的引用。</p><div class="files"><a href="../../prompts/rag/answer.md">answer.md</a></div></div></details>
+</div>
+<div class="dirgroup"><h3>原生 iPhone 工程</h3>
+<details class="entry" style="--depth:0"><summary><code>ios/</code> <span>原生工程根目录、安装和跨端使用说明。</span></summary><div><p>iPhone 可直接运行客户端。先看 README.md，开发时使用 Xcode 打开下方工程。</p><div class="files"><a href="../../ios/.gitignore">.gitignore</a><a href="../../ios/README.md">README.md</a></div></div></details>
+<details class="entry" style="--depth:1"><summary><code>ios/ReadingAssistant/</code> <span>SwiftUI 页面、阅读模型、云盘及本机检索桥。</span></summary><div><p>ReadingAssistantApp.swift 是应用入口。Document.swift 组织资料，DiscussionView.swift 处理讨论，ModelClient.swift 请求模型，OfflineRAG.swift 连接共享脚本，CloudShelf.swift 交换资料。</p><div class="files"><a href="../../ios/ReadingAssistant/ArticleReader.swift">ArticleReader.swift</a><a href="../../ios/ReadingAssistant/CloudPilot.swift">CloudPilot.swift</a><a href="../../ios/ReadingAssistant/CloudShelf.swift">CloudShelf.swift</a><a href="../../ios/ReadingAssistant/DiscussionView.swift">DiscussionView.swift</a><a href="../../ios/ReadingAssistant/Document.swift">Document.swift</a><a href="../../ios/ReadingAssistant/ModelClient.swift">ModelClient.swift</a><a href="../../ios/ReadingAssistant/OfflineRAG.swift">OfflineRAG.swift</a><a href="../../ios/ReadingAssistant/PromptCatalog.swift">PromptCatalog.swift</a><a href="../../ios/ReadingAssistant/ReaderView.swift">ReaderView.swift</a><a href="../../ios/ReadingAssistant/ReadingAssistantApp.swift">ReadingAssistantApp.swift</a><a href="../../ios/ReadingAssistant/ReadingStyle.swift">ReadingStyle.swift</a><a href="../../ios/ReadingAssistant/ScannedMarks.swift">ScannedMarks.swift</a><a href="../../ios/ReadingAssistant/SelectionViews.swift">SelectionViews.swift</a></div></div></details>
+<details class="entry" style="--depth:2"><summary><code>ios/ReadingAssistant/Assets.xcassets/</code> <span>Xcode 资源目录。</span></summary><div><p>资源由 Xcode 在构建时转换成包内格式，Contents.json 描述资源集合。</p><div class="files"><a href="../../ios/ReadingAssistant/Assets.xcassets/Contents.json">Contents.json</a></div></div></details>
+<details class="entry" style="--depth:3"><summary><code>ios/ReadingAssistant/Assets.xcassets/AppIcon.appiconset/</code> <span>应用图标集合与资源说明。</span></summary><div><p>修改图标时检查图像和 Contents.json 的对应关系，随 app 目标构建。</p><div class="files"><a href="../../ios/ReadingAssistant/Assets.xcassets/AppIcon.appiconset/Book.png">Book.png</a><a href="../../ios/ReadingAssistant/Assets.xcassets/AppIcon.appiconset/Contents.json">Contents.json</a></div></div></details>
+<details class="entry" style="--depth:1"><summary><code>ios/ReadingAssistant.xcodeproj/</code> <span>Xcode 项目包，Finder 中可能看起来是单个文件。</span></summary><div><p>project.pbxproj 定义目标、源码和资源构建关系，包括哪些共享资源需要复制进包。</p><div class="files"><a href="../../ios/ReadingAssistant.xcodeproj/project.pbxproj">project.pbxproj</a></div></div></details>
+<details class="entry" style="--depth:2"><summary><code>ios/ReadingAssistant.xcodeproj/xcshareddata/</code> <span>整个工程共享的 Xcode 设置。</span></summary><div><p>共享方案由下级 xcschemes 维护，允许其他开发者和验证脚本复用。</p></div></details>
+<details class="entry" style="--depth:3"><summary><code>ios/ReadingAssistant.xcodeproj/xcshareddata/xcschemes/</code> <span>构建与运行方案。</span></summary><div><p>指定构建哪个目标、如何启动和归档。与 Swift 源码的界面逻辑分离。</p><div class="files"><a href="../../ios/ReadingAssistant.xcodeproj/xcshareddata/xcschemes/ReadingAssistant.xcscheme">ReadingAssistant.xcscheme</a></div></div></details>
+<details class="entry" style="--depth:2"><summary><code>ios/ReadingAssistant.xcodeproj/project.xcworkspace/</code> <span>Xcode 自动维护的工程工作区。</span></summary><div><p>包含工作区级共享设置和每位开发者的界面状态，部分目录只有本机打开工程后才生成。</p></div></details>
+<details class="entry" style="--depth:3"><summary><code>ios/ReadingAssistant.xcodeproj/project.xcworkspace/xcshareddata/</code> <span>工作区层的共享配置。</span></summary><div><p>可包含 Swift 包管理器的设置，注意与工程包直属的 xcshareddata 区分。</p></div></details>
+<details class="entry" style="--depth:4"><summary><code>ios/ReadingAssistant.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/</code> <span>Swift Package Manager 的工作区配置位置。</span></summary><div><p>由 Xcode 维护，存在此目录本身不能证明应用依赖某个第三方 Swift 包。</p></div></details>
+<details class="entry" style="--depth:5"><summary><code>ios/ReadingAssistant.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/configuration/</code> <span>Swift 包管理器具体设置，可能为空。</span></summary><div><p>与桌面 npm 的 package-lock.json 独立，新手通常不需要修改。</p></div></details>
+<details class="entry" style="--depth:3"><summary><code>ios/ReadingAssistant.xcodeproj/project.xcworkspace/xcuserdata/</code> <span>Xcode 的个人工作区偏好。</span></summary><div><p>其下的个人 .xcuserdatad 保存本机界面状态。此处合并展示，不公开个人路径与内容。</p></div></details>
+<details class="entry" style="--depth:2"><summary><code>ios/build/iphoneos/</code> <span>面向 iPhone 真机的本机构建目录。</span></summary><div><p>ReadingAssistant.app 是生成的应用包，包内的 _CodeSignature 是签名信息。它们随构建产生，不属于需要手写的模块。</p></div></details>
+<details class="entry" style="--depth:1"><summary><code>ios/build/</code> <span>Xcode 产生的本机编译输出，可能尚未创建。</span></summary><div><p>例如 iphoneos 下的应用包及其签名文件。这里按产物整体解释，不展开已编译应用内部文件。实际 Swift 源码在 ReadingAssistant/。</p></div></details>
+<details class="entry" style="--depth:1"><summary><code>ios/Tests/</code> <span>Swift 检查与往返测试脚本。</span></summary><div><p>check.sh 协调原生检查，shelf-desktop.mjs 和 pilot-desktop.mjs 提供桌面样本及验证逻辑。</p><div class="files"><a href="../../ios/Tests/ReaderChecks.swift">ReaderChecks.swift</a><a href="../../ios/Tests/check.sh">check.sh</a><a href="../../ios/Tests/pilot-desktop.mjs">pilot-desktop.mjs</a><a href="../../ios/Tests/shelf-desktop.mjs">shelf-desktop.mjs</a></div></div></details>
+</div>
+<div class="dirgroup"><h3>测试、评测与开发命令</h3>
+<details class="entry" style="--depth:0"><summary><code>scripts/</code> <span>项目维护、契约检查、窗口验收和教学 CLI。</span></summary><div><p>从 package.json 的脚本名反查实际文件。offline-env.js 为单测清理真实模型与追踪变量。benchmark 脚本可能真实调用模型，要先确认样本和预算。</p><div class="files"><a href="../../scripts/benchmark-book-policies.js">benchmark-book-policies.js</a><a href="../../scripts/benchmark-chapter-study.js">benchmark-chapter-study.js</a><a href="../../scripts/check-architecture.js">check-architecture.js</a><a href="../../scripts/check-electron-main.js">check-electron-main.js</a><a href="../../scripts/check-electron.js">check-electron.js</a><a href="../../scripts/check-prompts.js">check-prompts.js</a><a href="../../scripts/check-specs.js">check-specs.js</a><a href="../../scripts/offline-env.js">offline-env.js</a><a href="../../scripts/rag.js">rag.js</a></div></div></details>
+<details class="entry" style="--depth:1"><summary><code>scripts/fixtures/</code> <span>评测题目和预期案例。</span></summary><div><p>book-expanded-cases.js 为书籍策略评测与离线场景提供问题，避免每次比较时改动题目。</p><div class="files"><a href="../../scripts/fixtures/book-expanded-cases.js">book-expanded-cases.js</a></div></div></details>
+<details class="entry" style="--depth:0"><summary><code>tests/</code> <span>Node 自动化测试，以 .test.js 结尾。</span></summary><div><p>按主题找文件。定位选区看 selection-context，追踪看 trace-*，工具看 model-runtime，教学索引看 rag-*。尽量先跑一个文件再跑完整检查。</p><div class="files"><a href="../../tests/agent-workflow.test.js">agent-workflow.test.js</a><a href="../../tests/archive.test.js">archive.test.js</a><a href="../../tests/article-citations.test.js">article-citations.test.js</a><a href="../../tests/auxiliary-workflows.test.js">auxiliary-workflows.test.js</a><a href="../../tests/book-search.test.js">book-search.test.js</a><a href="../../tests/chapter-study.test.js">chapter-study.test.js</a><a href="../../tests/discussion-markdown.test.js">discussion-markdown.test.js</a><a href="../../tests/discussion.test.js">discussion.test.js</a><a href="../../tests/evaluation.test.js">evaluation.test.js</a><a href="../../tests/library.test.js">library.test.js</a><a href="../../tests/model-runtime.test.js">model-runtime.test.js</a><a href="../../tests/model-settings.test.js">model-settings.test.js</a><a href="../../tests/observability.test.js">observability.test.js</a><a href="../../tests/prompts.test.js">prompts.test.js</a><a href="../../tests/rag-answer.test.js">rag-answer.test.js</a><a href="../../tests/rag-documents.test.js">rag-documents.test.js</a><a href="../../tests/rag-embeddings.test.js">rag-embeddings.test.js</a><a href="../../tests/rag-eval.test.js">rag-eval.test.js</a><a href="../../tests/rag-graph.test.js">rag-graph.test.js</a><a href="../../tests/rag-retriever.test.js">rag-retriever.test.js</a><a href="../../tests/rag-split.test.js">rag-split.test.js</a><a href="../../tests/rag-store.test.js">rag-store.test.js</a><a href="../../tests/selection-context.test.js">selection-context.test.js</a><a href="../../tests/trace-end-to-end.test.js">trace-end-to-end.test.js</a><a href="../../tests/trace-redaction.test.js">trace-redaction.test.js</a><a href="../../tests/trace-retrieval.test.js">trace-retrieval.test.js</a><a href="../../tests/trace-workflows.test.js">trace-workflows.test.js</a><a href="../../tests/web-import.test.js">web-import.test.js</a></div></div></details>
+<details class="entry" style="--depth:1"><summary><code>tests/fixtures/</code> <span>测试用固定样本。</span></summary><div><p>例如扫描表格 PDF，帮助检查无文字层资料的处理。样本不属于用户正式书架。</p><div class="files"><a href="../../tests/fixtures/scanned-table.pdf">scanned-table.pdf</a></div></div></details>
+<details class="entry" style="--depth:0"><summary><code>evals/</code> <span>离线场景运行器和评测指标。</span></summary><div><p>offline.js 让合成输入走过真实编排和模拟模型传输。book-metrics.js 计算证据命中，README.md 说明真实评测边界。</p><div class="files"><a href="../../evals/README.md">README.md</a><a href="../../evals/book-metrics.js">book-metrics.js</a><a href="../../evals/offline.js">offline.js</a><a href="../../evals/rag.js">rag.js</a></div></div></details>
+</div>
+<div class="dirgroup"><h3>规格驱动开发</h3>
+<details class="entry" style="--depth:0"><summary><code>specs/</code> <span>项目可以观察和验收的行为契约。</span></summary><div><p>先查 README.md 的前置依赖。每份编号规格通常包含 spec、plan、tasks、acceptance 四份文档。</p><div class="files"><a href="../../specs/README.md">README.md</a></div></div></details>
+<details class="entry" style="--depth:1"><summary><code>specs/templates/</code> <span>新规格的起点。</span></summary><div><p>复制到下一个可用的编号目录，填写目标、失败场景、验收编号、任务与证据，补充索引。</p><div class="files"><a href="../../specs/templates/acceptance.md">acceptance.md</a><a href="../../specs/templates/plan.md">plan.md</a><a href="../../specs/templates/spec.md">spec.md</a><a href="../../specs/templates/tasks.md">tasks.md</a></div></div></details>
+<details class="entry" style="--depth:1"><summary><code>specs/000-current-baseline/</code> <span>工作区与功能基线。</span></summary><div><p>先读 spec.md 了解范围与验收编号，再按 plan.md 和 tasks.md 找实现路径。acceptance.md 记录验证证据，前置关系见规格索引。</p><div class="files"><a href="../../specs/000-current-baseline/acceptance.md">acceptance.md</a><a href="../../specs/000-current-baseline/plan.md">plan.md</a><a href="../../specs/000-current-baseline/spec.md">spec.md</a><a href="../../specs/000-current-baseline/tasks.md">tasks.md</a></div></div></details>
+<details class="entry" style="--depth:1"><summary><code>specs/001-agent-foundation/</code> <span>统一模型与工具。</span></summary><div><p>先读 spec.md 了解范围与验收编号，再按 plan.md 和 tasks.md 找实现路径。acceptance.md 记录验证证据，前置关系见规格索引。</p><div class="files"><a href="../../specs/001-agent-foundation/acceptance.md">acceptance.md</a><a href="../../specs/001-agent-foundation/plan.md">plan.md</a><a href="../../specs/001-agent-foundation/spec.md">spec.md</a><a href="../../specs/001-agent-foundation/tasks.md">tasks.md</a></div></div></details>
+<details class="entry" style="--depth:1"><summary><code>specs/002-prompt-management/</code> <span>版本化提示词。</span></summary><div><p>先读 spec.md 了解范围与验收编号，再按 plan.md 和 tasks.md 找实现路径。acceptance.md 记录验证证据，前置关系见规格索引。</p><div class="files"><a href="../../specs/002-prompt-management/acceptance.md">acceptance.md</a><a href="../../specs/002-prompt-management/plan.md">plan.md</a><a href="../../specs/002-prompt-management/spec.md">spec.md</a><a href="../../specs/002-prompt-management/tasks.md">tasks.md</a></div></div></details>
+<details class="entry" style="--depth:1"><summary><code>specs/003-observability/</code> <span>本地追踪与远程指标。</span></summary><div><p>先读 spec.md 了解范围与验收编号，再按 plan.md 和 tasks.md 找实现路径。acceptance.md 记录验证证据，前置关系见规格索引。</p><div class="files"><a href="../../specs/003-observability/acceptance.md">acceptance.md</a><a href="../../specs/003-observability/plan.md">plan.md</a><a href="../../specs/003-observability/spec.md">spec.md</a><a href="../../specs/003-observability/tasks.md">tasks.md</a></div></div></details>
+<details class="entry" style="--depth:1"><summary><code>specs/004-discussion-workflow/</code> <span>讨论工作流与证据。</span></summary><div><p>先读 spec.md 了解范围与验收编号，再按 plan.md 和 tasks.md 找实现路径。acceptance.md 记录验证证据，前置关系见规格索引。</p><div class="files"><a href="../../specs/004-discussion-workflow/acceptance.md">acceptance.md</a><a href="../../specs/004-discussion-workflow/plan.md">plan.md</a><a href="../../specs/004-discussion-workflow/spec.md">spec.md</a><a href="../../specs/004-discussion-workflow/tasks.md">tasks.md</a></div></div></details>
+<details class="entry" style="--depth:1"><summary><code>specs/005-auxiliary-workflows/</code> <span>章节与授权归档。</span></summary><div><p>先读 spec.md 了解范围与验收编号，再按 plan.md 和 tasks.md 找实现路径。acceptance.md 记录验证证据，前置关系见规格索引。</p><div class="files"><a href="../../specs/005-auxiliary-workflows/acceptance.md">acceptance.md</a><a href="../../specs/005-auxiliary-workflows/plan.md">plan.md</a><a href="../../specs/005-auxiliary-workflows/spec.md">spec.md</a><a href="../../specs/005-auxiliary-workflows/tasks.md">tasks.md</a></div></div></details>
+<details class="entry" style="--depth:1"><summary><code>specs/006-cross-platform-contracts/</code> <span>离线共享契约。</span></summary><div><p>先读 spec.md 了解范围与验收编号，再按 plan.md 和 tasks.md 找实现路径。acceptance.md 记录验证证据，前置关系见规格索引。</p><div class="files"><a href="../../specs/006-cross-platform-contracts/acceptance.md">acceptance.md</a><a href="../../specs/006-cross-platform-contracts/plan.md">plan.md</a><a href="../../specs/006-cross-platform-contracts/spec.md">spec.md</a><a href="../../specs/006-cross-platform-contracts/tasks.md">tasks.md</a></div></div></details>
+<details class="entry" style="--depth:1"><summary><code>specs/007-agent-evaluation/</code> <span>模型评测与发布判定。</span></summary><div><p>先读 spec.md 了解范围与验收编号，再按 plan.md 和 tasks.md 找实现路径。acceptance.md 记录验证证据，前置关系见规格索引。</p><div class="files"><a href="../../specs/007-agent-evaluation/acceptance.md">acceptance.md</a><a href="../../specs/007-agent-evaluation/plan.md">plan.md</a><a href="../../specs/007-agent-evaluation/spec.md">spec.md</a><a href="../../specs/007-agent-evaluation/tasks.md">tasks.md</a></div></div></details>
+<details class="entry" style="--depth:1"><summary><code>specs/008-langsmith-tracing/</code> <span>LangSmith 端到端追踪。</span></summary><div><p>先读 spec.md 了解范围与验收编号，再按 plan.md 和 tasks.md 找实现路径。acceptance.md 记录验证证据，前置关系见规格索引。</p><div class="files"><a href="../../specs/008-langsmith-tracing/acceptance.md">acceptance.md</a><a href="../../specs/008-langsmith-tracing/plan.md">plan.md</a><a href="../../specs/008-langsmith-tracing/spec.md">spec.md</a><a href="../../specs/008-langsmith-tracing/tasks.md">tasks.md</a></div></div></details>
+<details class="entry" style="--depth:1"><summary><code>specs/009-agent-tutorial/</code> <span>用模型试用学习 Agent 开发。</span></summary><div><p>先读 spec.md 了解范围与验收编号，再按 plan.md 和 tasks.md 找实现路径。acceptance.md 记录验证证据，前置关系见规格索引。</p><div class="files"><a href="../../specs/009-agent-tutorial/acceptance.md">acceptance.md</a><a href="../../specs/009-agent-tutorial/plan.md">plan.md</a><a href="../../specs/009-agent-tutorial/spec.md">spec.md</a><a href="../../specs/009-agent-tutorial/tasks.md">tasks.md</a></div></div></details>
+<details class="entry" style="--depth:1"><summary><code>specs/010-rag-tutorial/</code> <span>项目文档 RAG 实践。</span></summary><div><p>先读 spec.md 了解范围与验收编号，再按 plan.md 和 tasks.md 找实现路径。acceptance.md 记录验证证据，前置关系见规格索引。</p><div class="files"><a href="../../specs/010-rag-tutorial/acceptance.md">acceptance.md</a><a href="../../specs/010-rag-tutorial/plan.md">plan.md</a><a href="../../specs/010-rag-tutorial/spec.md">spec.md</a><a href="../../specs/010-rag-tutorial/tasks.md">tasks.md</a></div></div></details>
+</div>
+<div class="dirgroup"><h3>设计、教程与验收</h3>
+<details class="entry" style="--depth:0"><summary><code>docs/</code> <span>产品需求、设计、架构、实操教程与历史记录。</span></summary><div><p>旧蓝图用于理解动机，当前行为需交叉核对源码和规格。这里的 HTML 手册可直接打开。</p><div class="files"><a href="../../docs/agent-rag-architecture.html">agent-rag-architecture.html</a><a href="../../docs/book-to-knowledge-architecture.md">book-to-knowledge-architecture.md</a><a href="../../docs/ios-native-plan.md">ios-native-plan.md</a><a href="../../docs/reading-assistant-blueprint.html">reading-assistant-blueprint.html</a><a href="../../docs/reading-assistant-prd.md">reading-assistant-prd.md</a></div></div></details>
+<details class="entry" style="--depth:1"><summary><code>docs/architecture/</code> <span>开发手册与 Agent 运行架构说明。</span></summary><div><p>本手册负责端到端导览。agent-runtime.md 记录模型、分支与观测约束。</p><div class="files"><a href="../../docs/architecture/agent-runtime.md">agent-runtime.md</a></div></div></details>
+<details class="entry" style="--depth:1"><summary><code>docs/adr/</code> <span>架构决策记录。</span></summary><div><p>了解为何做技术选择及其代价。0001 解释运行时边界，具体实现还要回到代码。</p><div class="files"><a href="../../docs/adr/0001-agent-runtime.md">0001-agent-runtime.md</a></div></div></details>
+<details class="entry" style="--depth:1"><summary><code>docs/agent-tutorial/</code> <span>模型试用开发课。</span></summary><div><p>沿着模板、系统消息、工具执行三个提交，追到主进程和自动化测试。</p><div class="files"><a href="../../docs/agent-tutorial/README.md">README.md</a></div></div></details>
+<details class="entry" style="--depth:1"><summary><code>docs/rag-tutorial/</code> <span>项目文档资料库实操课。</span></summary><div><p>从第 04 课开始对照 scripts/rag.js 和 ai/rag，学习证据检索、生成与验证。</p><div class="files"><a href="../../docs/rag-tutorial/04.md">04.md</a><a href="../../docs/rag-tutorial/05.md">05.md</a><a href="../../docs/rag-tutorial/06.md">06.md</a><a href="../../docs/rag-tutorial/07.md">07.md</a><a href="../../docs/rag-tutorial/08.md">08.md</a><a href="../../docs/rag-tutorial/09.md">09.md</a><a href="../../docs/rag-tutorial/10.md">10.md</a><a href="../../docs/rag-tutorial/11.md">11.md</a><a href="../../docs/rag-tutorial/README.md">README.md</a></div></div></details>
+<details class="entry" style="--depth:1"><summary><code>docs/articles/</code> <span>技术文章及配图。</span></summary><div><p>用于理解书籍问答为什么要核对证据，其中的 Markdown 也可能是教学资料库的受控输入。</p><div class="files"><a href="../../docs/articles/book-rag-evidence-first-cover.jpg">book-rag-evidence-first-cover.jpg</a><a href="../../docs/articles/book-rag-evidence-first.md">book-rag-evidence-first.md</a></div></div></details>
+<details class="entry" style="--depth:1"><summary><code>docs/design/</code> <span>阅读交互说明与原型。</span></summary><div><p>原型可以帮助理解交互目标。当前实际页面由 src/renderer 负责。</p><div class="files"><a href="../../docs/design/reading-workspace-interaction.md">reading-workspace-interaction.md</a><a href="../../docs/design/reading-workspace-prototype.html">reading-workspace-prototype.html</a></div></div></details>
+<details class="entry" style="--depth:1"><summary><code>docs/validation/</code> <span>各阶段验收记录、样本、报告和截图。</span></summary><div><p>有些只在验收机器存在。手册只解释用途，不枚举私人内容。此目录也不在教学文档加载清单内。</p></div></details>
+<details class="entry" style="--depth:2"><summary><code>docs/validation/agent-refactor/</code> <span>Agent 重构的指标与比较记录。</span></summary><div><p>与 evals 和规格 007 交叉阅读，先看样本数量与条件再解释结果。</p></div></details>
+<details class="entry" style="--depth:2"><summary><code>docs/validation/discussion-markdown/</code> <span>讨论 Markdown 显示验证。</span></summary><div><p>对应 renderer/discussion-markdown.js 的渲染与讨论回读。</p></div></details>
+<details class="entry" style="--depth:2"><summary><code>docs/validation/ios-discussion-marks/</code> <span>手机端讨论与标记验证。</span></summary><div><p>核对 SwiftUI 阅读页、标记及历史讨论恢复。</p></div></details>
+<details class="entry" style="--depth:2"><summary><code>docs/validation/ios-ui/</code> <span>手机界面验收资料。</span></summary><div><p>用于比对真实界面，和 Xcode 资源目录用途不同。</p></div></details>
+<details class="entry" style="--depth:2"><summary><code>docs/validation/large-pdf/</code> <span>大型 PDF 验证记录。</span></summary><div><p>用于回看性能与分页表现，不应作为普通用户书架输入。</p></div></details>
+<details class="entry" style="--depth:2"><summary><code>docs/validation/m1/</code> <span>M1 首版验收基线。</span></summary><div><p>记录开发环境、阅读、检索与发布等起点。</p></div></details>
+<details class="entry" style="--depth:3"><summary><code>docs/validation/m1/fixtures/</code> <span>首版验证用固定文件。</span></summary><div><p>覆盖文章版式、PDF 和不同编码的 TXT，便于重复比较。</p></div></details>
+<details class="entry" style="--depth:2"><summary><code>docs/validation/m2/</code> <span>M2 导入与阅读验收。</span></summary><div><p>针对资料解析、阅读交互和错误处理，回看文件导入流程时可参考。</p></div></details>
+<details class="entry" style="--depth:3"><summary><code>docs/validation/m2/fixtures/</code> <span>导入边界样本。</span></summary><div><p>包括错误编码、损坏 PDF、纯图片页和较长资料，供导入测试复现。</p></div></details>
+<details class="entry" style="--depth:2"><summary><code>docs/validation/m3/</code> <span>M3 选区讨论与检索验收。</span></summary><div><p>涉及跨章引用、补检、证据和讨论追踪。</p></div></details>
+<details class="entry" style="--depth:2"><summary><code>docs/validation/m4/</code> <span>M4 授权归档和文本同步验收。</span></summary><div><p>对应 archive-sync、发布器、逐轮同步与授权边界。</p></div></details>
+<details class="entry" style="--depth:2"><summary><code>docs/validation/m5/</code> <span>M5 首次运行和端到端验收。</span></summary><div><p>用于查首次运行、候选版本和阶段验收过程。历史现象要在当前版本复核。</p></div></details>
+</div></div>
+<p class="note">仓库还有另一组“目录”，它们在用户数据区内。<code>library/</code> 放导入资料，<code>discussions/</code> 放会话，<code>indexes/</code> 放书架、项目与章节数据库，<code>sync/</code> 放待处理任务，<code>telemetry/</code> 放追踪记录。请把它们当作用户数据保护，不能因改代码或重装依赖而清空。它们的实际根路径由 <a href="../../src/main/index.js">index.js</a> 交给 <a href="../../src/main/bootstrap/services.js">services.js</a>。</p>
+</section>
+
+<section id="develop" aria-labelledby="title-develop">
+<div class="chapter"><span class="num">13</span><h2 id="title-develop">从一处改动学会规格驱动开发</h2></div>
+<p class="lead">练习一次小改动。我们只改「模型试用」的系统规则，让回答先报结果，再用一句话解释依据。你会练习找入口、定义验收、改文案、看差异和跑测试。下文是操作教程，本手册没有替你改变产品行为。</p>
+<h3>开始前先做一张变更清单</h3>
+<p>SDD 指规格驱动开发。先把用户看得见的行为写清楚，再设计实现和测试。打开 <a href="../../AGENTS.md">项目宪法</a>和<a href="../../specs/README.md">规格索引</a>，这个例子对应 <a href="../../specs/009-agent-tutorial/spec.md">009 模型试用</a>，同时涉及 002 提示词与 008 追踪。若你正在自己的实验分支跟做，先在终端确认基线。</p>
+<pre><code>git status --short --branch
+git log -1 --oneline
+npm run check:prompts</code></pre>
+<p>第一行列出当前分支和未提交文件，第二行记录现有版本。如果看到其他改动，先分清是谁的，不要用清空工作区的方式准备练习。下面的例子只需编辑指定文件。</p>
+<div class="tbl" tabindex="0" role="region" aria-label="数据表，可横向滚动"><table><thead><tr><th>顺序</th><th>在这一关写什么</th><th>本例怎么写</th></tr></thead><tbody>
+<tr><td>1 · spec.md</td><td>输入、期望行为、失败边界和验收编号。</td><td>给定计数请求，发送的 system 首句要求先报结果。user 原文保持不变。工具失败必须说明无法确认。正式讨论不受影响。</td></tr>
+<tr><td>2 · plan.md</td><td>涉及文件、兼容性、外部依赖、回退办法。</td><td>沿用 <code>model.trial_system</code> ID 和现有模型接口，不新增权限。回滚时一起恢复模板、清单和测试。</td></tr>
+<tr><td>3 · tasks.md</td><td>将验收编号分配给实现、测试和复核任务，列负责人。</td><td>一项改提示，一项检查两次模型的消息角色和模板版本，一项检查工具失败。</td></tr>
+<tr><td>4 · 一致性检查</td><td>人工对照需求与测试，再跑 <code>npm run check:specs</code>。</td><td>确认没有为改善格式而改变工具权限、上传范围或正式讨论。</td></tr>
+<tr><td>5 · 实施</td><td>按下方练习修改模板、清单和对应测试。</td><td>保持用户消息与系统消息分离，保留严格计数和失败规则。</td></tr>
+<tr><td>6 · acceptance.md</td><td>逐条登记通过、未测与阻塞，保留命令、版本和结果。</td><td>模拟测试可证明发送内容和工具回填。未请求真实模型时，把生成质量留作未测。</td></tr>
+</tbody></table></div>
+<h3>编辑一条系统规则，观察哪些文件变化</h3>
+<p>打开 <a href="../../prompts/model/trial_system.md">prompts/model/trial_system.md</a>，保留角色说明，将“用读者提问的语言简洁回答。”改为“用读者提问的语言回答，先给出结果，再用一句话解释依据。”保留后两行关于原样传参和失败处理的规则。下面第一行会<strong>写入清单</strong>，请在确认已完成编辑后执行。</p>
+<pre><code>node scripts/check-prompts.js --update
+git diff -- prompts/
+npm run check:prompts
+node --import ./scripts/offline-env.js --test tests/prompts.test.js tests/model-runtime.test.js tests/trace-workflows.test.js</code></pre>
+<p>看 <code>git diff</code> 中 <code>+</code> 新增和 <code>-</code> 移除的行。检查清单里目标模板版本和 SHA-256 有变化。如果模板使用继承，还应检查受影响的子模板。这里没有改章节含义，不应无故调整章节缓存。若已有测试固定了原文，先确认变更符合新规格，再更新对应的精确期望，保留对角色、次数和失败的断言。</p>
+<p>想给新要求加一条明确检查，可在 <a href="../../tests/model-runtime.test.js">model-runtime.test.js</a> 找到试用的模拟请求，核对第一次请求的第一条消息包含新指令，后续模型请求仍只含一份系统消息。也可用下面的临时断言快速确认本地渲染结果。<strong>它只应在修改完成后通过。</strong></p>
+<pre><code>node --import ./scripts/offline-env.js --input-type=module &lt;&lt;'JS'
+import assert from 'node:assert/strict';
+import { prompt } from './src/main/ai/prompts/index.ts';
+const rule = prompt('model.trial_system');
+assert.match(rule, /先给出结果，再用一句话解释依据/);
+assert.match(rule, /不猜测数值/);
+console.log('新表达与原有失败约束均已保留');
+JS</code></pre>
+<aside class="note"><strong>这次练习如何验收？</strong>在 c03c5cb 的隔离副本上按本节修改，清单检查覆盖 40 条提示词，章节缓存版本仍为 1。该节的三个测试文件共 26 项通过，上面的两条渲染断言通过。检查使用模拟模型，没有向外部服务发送正文。这个结果可用于对照本地操作，无法预测真实模型的措辞。</aside>
+<h3>下次想改别的功能，应该从哪儿开始？</h3>
+<div class="tbl" tabindex="0" role="region" aria-label="数据表，可横向滚动"><table><thead><tr><th>意图</th><th>读代码的顺序</th><th>至少验证什么</th></tr></thead><tbody>
+<tr><td>调整书架卡片</td><td><code>shelf-home.js</code> → <code>styles.css</code> → <code>index.html</code></td><td>空书架、长标题、继续阅读、键盘聚焦。涉及新资产时核对 reader 协议允许列表。</td></tr>
+<tr><td>只换试用示例原文</td><td><code>ipc/reader.js</code> 搜 <code>model:example</code>，检查渲染参数与 <code>model/demo.md</code></td><td>窗口示例、模拟工具参数、预期字符数与显示内容一致。仅改传参不必修改模板哈希。</td></tr>
+<tr><td>新加本地工具</td><td>先写 <code>prompts/tools</code> 说明，再写 <code>registry.ts</code> 的 schema、执行器与允许列表，检查追踪名称。</td><td>正确输入、空值、额外字段、越权名称、取消、工具回填 ID。工具不得从文本中取得额外权限。</td></tr>
+<tr><td>修复跨书检索</td><td>先查 <code>routing.ts</code> 的范围，再按路径进 <code>portable-rag.js</code> 或 <code>retrievers/reading.ts</code>。</td><td>显式选区不越界、当前文档不跨书、普通追问能延续、引用能回读。共享代码改动再验 iOS。</td></tr>
+<tr><td>新增一个跨进程按钮</td><td>先确定应用服务与输入输出，写受限 IPC 和 preload 方法，再接窗口事件。</td><td>非主窗口请求、空参数、无权访问的对象都被拒绝。切换窗口或取消后不要把旧响应写到新界面。</td></tr>
+</tbody></table></div>
+<h3>提交前如何判断改动可靠</h3>
+<pre><code>npm run check
+git diff --check
+git status --short</code></pre>
+<p><code>npm run check</code> 依次执行规格、提示词、架构、ESLint、Prettier、TypeScript、Node 测试和离线评测。中间失败时，先读第一处具体报错，再单独重跑该项。<code>git diff --check</code> 检查未暂存差异中的空白问题，新建的未跟踪文件要另外检查。准备提交后再看 <code>git diff --cached</code>，逐个确认没有密钥、个人书架、真实日志或其他人的改动。</p>
+<p>影响真实窗口时额外跑 <code>npm run check:electron</code> 和 <code>npm run check:electron -- --full-trace</code>，用隔离目录与模拟网络验收两种追踪模式。共享检索、资源或同步改动还要在装有 Xcode 的 Apple Silicon Mac 上运行 <code>npm run check:ios</code>。<a href="../../.github/workflows/check.yml">CI 脚本</a>列出了完整组合。离线场景使用合成资料，真实模型评测还需单独确认可用样本、费用与授权。</p>
+</section>
+
+<section id="review" aria-labelledby="title-review">
+<div class="chapter"><span class="num">14</span><h2 id="title-review">先定位问题，再检验理解</h2></div>
+<p class="lead">遇到错误先找到最后一个正常步骤，再检查下一步的输入。下面的排查顺序不会要求你删除书架、打印密钥或者反复调用收费模型。</p>
+<div class="tbl" tabindex="0" role="region" aria-label="数据表，可横向滚动"><table><thead><tr><th>遇到的现象</th><th>按什么顺序检查</th></tr></thead><tbody>
+<tr><td>启动报找不到 package.json 或模块</td><td>先运行 <code>pwd</code>、<code>ls package.json</code> 和 <code>node -v</code>。确认用了正确目录与 Node 版本后，再按锁文件安装依赖。不要手改 node_modules。</td></tr>
+<tr><td>窗口已开，点按钮没反应</td><td>先看界面是否被禁用，检查脚本资源和事件绑定，再对照 preload 方法名、IPC 通道与调用来源，最后检查服务是否拒绝参数。</td></tr>
+<tr><td>连接测试成功，回答却没找对书</td><td>连接测试只验证通信。查问答追踪的路由、实际资料版本、选区限制与检索文段，核对依据是否真的交给模型。</td></tr>
+<tr><td>修改 Prompt 没看到变化</td><td>确认遇到的是试用、讨论、跨端还是章节场景。查模板 ID、variables、继承、版本和哈希，更新清单并重启。只看修改后新生成的记录。</td></tr>
+<tr><td>有引用编号，但答案和原文对不上</td><td>逐层核对问题范围、资料版本、页码或行号、实际证据段和回答。编号有效只能说明存在这条证据，结论是否成立还需阅读。</td></tr>
+<tr><td>向量检索报错</td><td>先确认使用的是书架还是教学索引，再核对 Ollama、本机模型版本、向量维度和索引建库方式。用相同问题先跑关键词作对照，避免直接覆盖已有索引。</td></tr>
+<tr><td>同步后另一台设备没变化</td><td>先确认期待的是 iCloud 书架还是 GitHub 归档。分别查看文件是否下载、共享目录授权、任务状态与目标版本。不要用删除旧讨论的办法测试连接。</td></tr></tbody></table></div>
+<h3>新手术语速查</h3>
+<details><summary>客户端、主进程、渲染进程、IPC</summary><p>客户端是你正在使用的应用。桌面主进程负责系统资源和服务。渲染进程负责页面。IPC 在进程间传递消息。preload 是在页面前加载、只开放特定能力的桥。</p></details>
+<details><summary>API、SDK、适配器、依赖注入</summary><p>API 是调用双方约定的输入与输出。SDK 是方便调用某项服务的一套代码。适配器负责把两种接口互相转换。依赖注入指调用者在组装时传入具体服务，因此测试可以传入模拟实现。</p></details>
+<details><summary>Prompt、上下文、token、流式输出</summary><p>Prompt 是送给模型的任务或规则。上下文还包括本轮允许的历史、原文和工具返回。token 是模型实际处理和计量的文本单位，不能直接用字数替代。流式输出把一次响应拆成多个事件，首段出现时可能还没有完整答案。</p></details>
+<details><summary>Agent、工具、状态图、链</summary><p>Agent 在既定范围内使用模型和工具完成任务。工具是可由程序校验并执行的具体能力。状态图能按条件分支，状态携带当前进度。固定顺序的几个步骤可以直接写成链。</p></details>
+<details><summary>RAG、Document、chunk、embedding、索引</summary><p>RAG 先检索原文，再让模型据此生成。Document 是带正文和来源信息的文档对象。chunk 是切出的小段。embedding 是用数字向量表示文本的方法。索引让检索时无需每次重新解析全部原件。建库不会改变生成模型的权重。</p></details>
+<details><summary>trace、run、评测、回归测试</summary><p>trace 汇集一次操作中的各个 run。监测回答“这一次发生了什么”，评测用固定问题比较表现。回归测试检查已经正确的行为是否被后续改动破坏。模拟网络可以验证消息和流程，无法代替真实回答的质量判断。</p></details>
+<h3>五道题，检验你能否独立定位问题</h3>
+<div id="quiz" class="quiz"></div>
+<div class="print-only" id="printedQuiz"></div>
+<noscript><p>请尝试用自己的话解释一次限定选区的提问经过了哪些模块，为什么工具声明不等于权限，以及怎样从引用编号找到对应原文。</p></noscript>
+<h3>最后一次练习，合上手册画出调用路径</h3>
+<p>从一条 TXT 的第一句出发，画出“导入 → 保存 → 圈选 → 讨论 → 路由 → 组装上下文 → 模型 → 记录 → 引用回读”。每一条箭头旁写一个真实文件名、一个传过去的值和一种失败情况。然后给其中一步写一条能在没有密钥时运行的测试。能讲清每步用了哪些资料、谁有权执行、失败后保留了什么，就可以独立开始下一个小改动了。</p>
+</section>
+
+<footer><span>阅读助理开发手册 · 代码基线 c03c5cb · 2026 年 12 月</span><a href="#start">回到顶部 ↑</a></footer></article></main>
+<dialog id="findDialog" aria-label="搜索手册"><header><input id="findText" type="search" aria-label="搜索正文、术语和文件" placeholder="输入关键词，例如 检索、IPC、model.test"><button id="close" aria-label="关闭搜索">关闭</button></header><div id="results"></div></dialog>
+<script>
+'use strict';
+const $=s=>document.querySelector(s), all=s=>Array.from(document.querySelectorAll(s));
+function el(tag,txt){const e=document.createElement(tag);if(txt!==undefined)e.textContent=txt;return e}
+const sourceMode=$('#sourceMode');
+function sourceLink(link){
+ const path=link.dataset.localPath||link.getAttribute('href');
+ if(!path?.startsWith('../../')&&!path?.startsWith('../'))return;
+ link.dataset.localPath=path;
+ const file=path.startsWith('../../')?path.slice(6):'docs/'+path.slice(3);
+ link.setAttribute('href',sourceMode.value==='local'?path:'https://github.com/LionelHao/reading-assistant/blob/c03c5cbd6628a1eb9bb30c1dcd26dd1b52e741f2/'+file);
+}
+sourceMode.onchange=()=>all('article a').forEach(sourceLink);
+sourceMode.onchange();
+const scenarios=[
+[
+['圈选提问','界面','读者只选第一句，问“只看选区，周二几点开放？周日呢？” 面板取会话编号和问题，把更新处理函数留在窗口侧。','src/renderer/discussion-panel.js'],
+['接收请求','IPC','预加载桥为这次操作生成请求编号。主进程核对发送页面与参数，讨论服务先记下生成中的轮次。','src/main/ipc/reader.js'],
+['判断范围','路由','显式“只看选区”优先。对普通 TXT 且已装配跨端服务的情形，图选择 portable，范围为 selection。','src/main/ai/graphs/routing.ts'],
+['准备消息','共享规则','只把允许的选区、问题与系统规则组成消息。排除旧问答和相邻第二句，所以没有周日信息。','src/shared/reading-rag.cjs'],
+['请求模型','LangChain','模型看到限定后的消息。窗口展示的是允许公开的增量回复，内部改写和弱证据草稿不会直接显示。','src/main/ai/chains/answer.ts'],
+['保存回答','讨论服务','每次发布更新都先保存，再通知窗口。检查答案能否说明九点开放，并承认选区未提到周日。','src/main/discussion.js']
+],[
+['发起试用','界面','输入“请用 count_occurrences 统计「读书，读书，再读书」中「读书」的次数”。面板将试用问题发给预加载桥。','src/renderer/index.js'],
+['跨进程','preload','askModel 负责生成 requestId、监听进度，再通过 model:ask 等待最终结果。','src/main/preload.cjs'],
+['组装消息','Prompt','executeTrial 组合独立的系统规则与用户文本，并带上试用可用的计数工具声明。试用不会自动携带正在阅读的书。','src/main/reading-request.ts'],
+['模型选择','第 1 次','此处演示模型要求调用工具的路径。它应给出工具名、原文、待查词和调用 ID。若模型直接作答，后两步会省略。','src/main/ai/models/reading-chat-model.ts'],
+['执行计数','本地工具','注册表检查允许列表和参数，执行非重叠字面量查找，获得次数 3。工具调用不会自行读书架。','src/main/ai/tools/registry.ts'],
+['回填回答','第 2 次','把相同 ID 的工具结果追加到会话后再请求一次模型，并禁用继续选择工具。用户看到最终解释。','src/main/reading-request.ts']
+],[
+['跨书提问','讨论','示例问题为“只查书架，哪份资料写了周日闭馆？” 从普通 TXT 发起，假设书架上已有两份练习资料。','src/renderer/discussion-panel.js'],
+['限定来源','路由','检查显式范围。这里跟随桌面配有共享检索、命中书架范围时的 portable 分支。不同提问可能走另外的桌面分支。','src/main/ai/graphs/routing.ts'],
+['准备材料','桌面服务','按允许范围从书架读取资料和分页内容，组成共享算法可以处理的数据，不把整个书架发送给模型。','src/main/portable-rag.js'],
+['筛选片段','共享检索','找出与“周日闭馆”有关的候选片段，保留出处。只提到“周日线上续借”的段落无法直接证明闭馆。','src/shared/reading-rag.cjs'],
+['依据作答','模型','把按本轮编号整理过的证据和问题传给聊天模型。核对哪些原句真正进入了这次请求。','src/main/ai/graphs/context.ts'],
+['回到原文','引用','读取回答里的引用编号，在本轮来源中找到资料版本和位置。最后要亲自检查原文是否支持结论。','src/shared/citations.js']
+]];
+function showScenario(id){
+ all('#scenarios button').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===id)));
+ const flow=$('#flow');flow.replaceChildren();
+ const select=(n)=>{
+  all('#flow button').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===n)));
+  const [name,role,info,path]=scenarios[id][n],link=el('a',path);link.href='../../'+path;sourceLink(link);
+  const h=el('h4',String(n+1).padStart(2,'0')+'　'+name+' · '+role);
+  $('#step').replaceChildren(h,el('p',info),link);
+ };
+ scenarios[id].forEach(([title,subtitle],i)=>{
+  if(i){let a=el('span','→');a.className='arr';a.setAttribute('aria-hidden','true');flow.append(a)}
+  const b=el('button');b.append(el('b',title),el('span',subtitle));b.onclick=()=>select(i);flow.append(b)
+ });select(0)
+}
+all('#scenarios button').forEach((b,i)=>{b.onclick=()=>showScenario(i);$('#printedFlow').append(el('h4',b.textContent),el('p',scenarios[i].map(x=>x[0]).join(' → ')),el('p',scenarios[i][2][2]))});showScenario(0);
+function compute(){
+ const text=$('#sample').value,term=$('#term').value,out=$('#countResult');
+ if(!text||!term){out.textContent='参数校验未通过。原文和查找词都必须是非空字符串。';return}
+ let n=0;for(let i=text.indexOf(term);i!==-1;i=text.indexOf(term,i+term.length))n++;
+ out.textContent=['工具参数　'+JSON.stringify({text,term}),'count_occurrences → '+JSON.stringify({occurrences:n}),'count_text → '+JSON.stringify({characters:Array.from(text).length})].join('\n');
+}
+['#sample','#term'].forEach(k=>$(k).addEventListener('input',compute));compute();
+const quiz=[
+ ['你只选第一句，要求“只看选区”。哪种输入符合规则？',['选区与前后两段','选区、当前问题与必要系统规则','整本书和全部历史'],1,'显式范围优先。相邻段落和旧对话都可能泄露范围以外的信息。'],
+ ['在试用中，模型提出了读取书架的工具调用。宿主该怎么做？',['执行模型要求','先读取再删掉结果','按本轮允许列表拒绝'],2,'注册表描述能力，场景的允许列表限制权限。试用只开放计数。'],
+ ['本机能看到完整请求，LangSmith 只有耗时和用量。先检查什么？',['远端是否为 metrics','删除索引重建','重发所有请求'],0,'本机与远端开关相互独立。metrics 会让远端输入输出保持为空。'],
+ ['教学检索能找到规则，但桌面书架搜不到同一文件，最合理的解释是什么？',['所有书架必须重启','两处使用不同的索引和资料来源','必须开启 full'],1,'教学库只加载指定项目资料。桌面书架查的是用户导入的内容，部分问题还使用共享检索算法。'],
+ ['要让桌面与手机共用新的选区规则，应该优先检查哪里？',['只改窗口颜色','只改模型试用模板','shared/reading-rag.cjs 与双端契约测试'],2,'先查共享算法与对应的跨端提示，再分别运行 Node 测试和 iOS 往返验证。']
+];
+const answers=new Map(),score=el('div','已作答 0 / 5');score.className='note';score.setAttribute('aria-live','polite');
+quiz.forEach(([question,options,right,why],n)=>{
+ const label=(n+1)+'．'+question,row=el('div'),out=el('output');out.setAttribute('aria-live','polite');row.className='opts';row.role='group';row.setAttribute('aria-label',question);
+ options.forEach((op,i)=>{const b=el('button',op);b.setAttribute('aria-pressed','false');b.onclick=()=>{Array.from(row.children).forEach(x=>x.setAttribute('aria-pressed',String(x===b)));out.dataset.ok=String(i===right);out.textContent=(i===right?'答对了。':'再想一想。')+why;answers.set(n,i===right);score.textContent='已作答 '+answers.size+' / 5　·　答对 '+Array.from(answers.values()).filter(Boolean).length+' 题'};row.append(b)});
+ $('#quiz').append(el('h4',label),row,out);$('#printedQuiz').append(el('h4',label),el('p',options[right]+'。'+why))
+});$('#quiz').append(score);
+const entries=all('.entry'),groups=all('.dirgroup'),dirInput=$('#folderSearch');
+const normalize=s=>s.trim().toLowerCase().replace(/\s+/g,' ');
+function filterDirectories(){
+ const q=normalize(dirInput.value);
+ let count=0;entries.forEach(d=>{d.hidden=!!q&&!normalize(d.textContent).includes(q);if(!d.hidden)count++});
+ groups.forEach(g=>g.hidden=!g.querySelector('.entry:not([hidden])'));
+ $('#folderCount').textContent=count?'显示 '+count+' / '+entries.length+' 项':'没有匹配目录，请缩短关键词';
+ $('#expandAll').disabled=!count;updateAll();
+}
+function updateAll(){$('#expandAll').textContent=entries.some(d=>!d.hidden&&!d.open)?'展开全部':'收起全部'}
+entries.forEach(d=>d.addEventListener('toggle',updateAll));
+dirInput.oninput=filterDirectories;$('#resetFilter').onclick=()=>{dirInput.value='';filterDirectories();dirInput.focus()};
+$('#expandAll').onclick=()=>{const open=entries.some(d=>!d.hidden&&!d.open);entries.filter(d=>!d.hidden).forEach(d=>d.open=open);updateAll()};filterDirectories();
+const secs=all('article section'),navs=all('#nav a');
+let active=-1,scheduled=false;
+function scrollUpdate(){
+ scheduled=false;const last=document.documentElement.scrollHeight-innerHeight;let n=0;
+ secs.forEach((s,i)=>{if(s.getBoundingClientRect().top<125)n=i});
+ if(scrollY>=last-2)n=secs.length-1;
+ if(active!==n){active=n;navs.forEach((a,i)=>{if(i===n)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current')});$('#current').textContent=navs[n].lastElementChild.textContent;
+ const nav=$('#nav'),item=navs[n];if(item.offsetTop<nav.scrollTop+10||item.offsetTop+item.offsetHeight>nav.scrollTop+nav.clientHeight)nav.scrollTop=item.offsetTop-nav.clientHeight/2}
+ const pct=Math.min(100,Math.max(0,Math.round(scrollY/Math.max(1,last)*100)))+'%';$('#progress').style.width=pct;$('#pct').textContent=pct;
+}
+function schedule(){if(!scheduled){scheduled=true;requestAnimationFrame(scrollUpdate)}}
+window.addEventListener('scroll',schedule,{passive:true});window.addEventListener('resize',schedule);new ResizeObserver(schedule).observe($('article'));scrollUpdate();
+function menu(open){document.body.classList.toggle('menu',open);$('#menu').setAttribute('aria-expanded',String(open));if(open)$('#searchOpen').focus()}
+$('#menu').onclick=()=>menu(true);$('#dim').onclick=()=>menu(false);$('#side').addEventListener('click',e=>{if(e.target.closest('a'))menu(false)});
+const search=$('#findDialog'),query=$('#findText');
+const index=[];
+secs.forEach((s,i)=>{
+ const title=navs[i].textContent;
+ const parts=Array.from(s.querySelectorAll('h2,h3,h4,p,summary,li,tr,pre,.entry,.note')).filter(e=>!e.parentElement.closest('.entry,li,tr,.note')&&!e.closest('.print-only'));
+ parts.forEach((node,j)=>{if(!node.id)node.id='part-'+i+'-'+j;const value=node.textContent.replace(/\s+/g,' ').trim();if(value)index.push({node,title,value,lower:normalize(value)})});
+});
+function renderResults(){
+ const results=$('#results'),term=normalize(query.value);results.replaceChildren();
+ if(!term){results.append(el('p','输入路径、技术名或一句话。按 Enter 打开首条，Esc 退出。'));return}
+ let count=0;
+ for(const item of index){
+  const n=item.lower.indexOf(term);if(n<0)continue;
+  const link=el('a'),start=Math.max(0,n-28);link.href='#'+item.node.id;
+  link.append(el('b',item.title),el('span',(start?'…':'')+item.value.slice(start,n+term.length+65)+(item.value.length>n+term.length+65?'…':'')));
+  link.onclick=e=>{e.preventDefault();search.close();menu(false);
+   const d=item.node.closest('.entry');if(d){dirInput.value='';filterDirectories();d.open=true}
+   for(let p=item.node;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;
+   location.hash=item.node.id;item.node.scrollIntoView({block:'start'});item.node.tabIndex=-1;item.node.focus({preventScroll:true});
+  };results.append(link);if(++count===50){results.append(el('p','显示前 50 项，输入更多文字可缩小范围。'));break}
+ }if(!count)results.append(el('p','没有找到相关内容。试试“引用”“工具”或文件名的一部分。'));
+}
+function openSearch(){menu(false);search.showModal();renderResults();query.focus();query.select()}
+$('#searchOpen').onclick=openSearch;$('#mobileSearch').onclick=openSearch;$('#close').onclick=()=>search.close();
+query.oninput=renderResults;query.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing)$('#results a')?.click()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('menu')){menu(false);$('#menu').focus()}
+ if(((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k')||(e.key==='/'&&!e.target.closest('input,textarea,button')&&!search.open)){e.preventDefault();if(!search.open)openSearch()}});
+function reveal(){const item=document.getElementById(location.hash.slice(1));if(!item)return;let changed=false;for(let p=item;p;p=p.parentElement)if(p.tagName==='DETAILS'&&!p.open){p.open=true;changed=true}if(changed)requestAnimationFrame(()=>item.scrollIntoView())}
+window.addEventListener('hashchange',reveal);reveal();
+window.addEventListener('pageshow',()=>{sourceMode.onchange();filterDirectories();compute()});
+all('pre').forEach(pre=>{const c=el('div'),b=el('button','复制');c.className='codebox';b.className='copy';b.setAttribute('aria-label','复制此代码块');
+ pre.before(c);c.append(pre,b);b.onclick=async()=>{try{await navigator.clipboard.writeText(pre.textContent);b.textContent='已复制'}catch{const range=document.createRange();range.selectNodeContents(pre);const selection=window.getSelection();selection.removeAllRanges();selection.addRange(range);b.textContent='已选中，请手动复制'}setTimeout(()=>{b.textContent='复制'},2500)}});
+let beforePrint;
+window.addEventListener('beforeprint',()=>{if(beforePrint)return;beforePrint={value:dirInput.value,closed:all('details:not([open])')};dirInput.value='';filterDirectories();beforePrint.closed.forEach(d=>d.open=true)});
+window.addEventListener('afterprint',()=>{if(!beforePrint)return;beforePrint.closed.forEach(d=>d.open=false);dirInput.value=beforePrint.value;beforePrint=null;filterDirectories()});
+$('#print').onclick=()=>window.print();
+</script></body></html>

@@ -1,3 +1,4 @@
+import { historicalText } from './request-citations.ts';
 import { speechTranscript, type CompanionSources } from './companions.ts';
 import type { Anchor, PastTurn, Scope, Source } from './reading.ts';
 import { citationNumbers } from '../../shared/citations.js';
@@ -134,8 +135,8 @@ export function discussionWindow(
     if (!reply) continue;
     rows.push({
       round: index + 1,
-      question: turn.question,
-      reply,
+      question: historicalText(turn.question),
+      reply: historicalText(reply),
       ...(turn.action && { action: turn.action }),
     });
   }

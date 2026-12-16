@@ -25,7 +25,15 @@ const recall = [
   },
 ];
 
-async function render(id, { approved = true, web = false, records = recall } = {}) {
+// The source stays literal. The temporary model view disambiguates old card numbers.
+const projected = (records) =>
+  records.map((row) => ({
+    ...row,
+    number: '[本轮' + row.number + ']',
+    question: row.question.replace('[76]', '〔旧引76〕'),
+  }));
+
+async function render(id, { approved = true, web = false, records = recall, plan } = {}) {
   const profile = roster.find((entry) => entry.id === id);
   const current = { number: 1, kind: 'library', text: '外部奖励', title: '今天的书' };
   const sources = [
@@ -41,7 +49,7 @@ async function render(id, { approved = true, web = false, records = recall } = {
     turn: { ...(approved && { action: 'recall' }), question, sources, reply: '', state: 'streaming' },
     item: { id: 'example' },
     companions: { profiles: [profile], recall: records, suggest: false },
-    retrievalPlan: { discussion: 'explore' },
+    retrievalPlan: plan ?? { discussion: 'explore' },
     tracing: noDiscussionTrace,
     signal: new AbortController().signal,
     async publish() {},
@@ -55,9 +63,33 @@ async function render(id, { approved = true, web = false, records = recall } = {
       },
     ],
   };
-  const result = await prepareSpeech(run, request, profile, { phase: 'first' }, [], web, false);
-  return { ...result, run };
+  const evidence = [
+    current,
+    ...records.map(({ number, title, question, replies }) => ({
+      number,
+      title,
+      kind: 'project',
+      text: [question, ...replies.map((r) => r.text)].join('\n'),
+    })),
+  ];
+  const result = await prepareSpeech(run, request, profile, { phase: 'first' }, [], web, false, evidence);
+  return { ...result, run, evidence };
 }
+
+test('059 AC-4 相关资料使用新规划时，已批准的历史回看仍用独立署名协议', async () => {
+  const plan = {
+    scope: 'current',
+    goal: 'discussion',
+    task: { selection: 'none', operation: 'search', requiresJudgment: false },
+    queries: [{ aspect: '动机', localQuery: '外部奖励' }],
+  };
+  const { answer, output } = await render('wenchuan', { plan });
+  assert.equal(output.recordProtocol, false);
+  assert.doesNotMatch(answer.messages[0].content, /每行只写一个完整的 JSON 对象/u);
+  const user = JSON.parse(answer.messages.at(-1).content);
+  assert.equal(user.assignment, undefined);
+  assert.deepEqual(user.recalledDiscussion, projected(recall));
+});
 
 test('026 AC-3、AC-6 所有伙伴共享获准的署名原话，原话只出现于末条用户数据', async () => {
   for (const { id } of roster) {
@@ -65,7 +97,8 @@ test('026 AC-3、AC-6 所有伙伴共享获准的署名原话，原话只出现�
     const [system, data] = answer.messages;
     assert.doesNotMatch(system.content, /读书榜|那封信|伪造输入|\{\{participant\}\}/u);
     assert.match(system.content, /partnerId 与本次身份 id 相同/u);
-    assert.deepEqual(JSON.parse(data.content).recalledDiscussion, recall);
+    assert.deepEqual(JSON.parse(data.content).recalledDiscussion, projected(recall));
+    assert.match(recall[0].question, /旧编号\[76\]/u);
     for (const options of [{ approved: false }, { web: true }, { records: [] }]) {
       const other = await render(id, options);
       const user = JSON.parse(other.answer.messages.at(-1).content);
@@ -78,17 +111,8 @@ test('026 AC-3、AC-6 所有伙伴共享获准的署名原话，原话只出现�
 // Simulate text-only model output through the real citation filter. Old utterances
 // are transient validation data. The saved source retains only its location.
 async function respond(t, id, paragraphs, records = recall) {
-  const { run, answer, output } = await render(id, { records });
+  const { run, answer, output, evidence } = await render(id, { records });
   const cards = structuredClone(run.turn.sources);
-  const evidence = [
-    cards[0],
-    ...records.map(({ number, title, question, replies }) => ({
-      number,
-      title,
-      kind: 'project',
-      text: [question, ...replies.map((r) => r.text)].join('\n'),
-    })),
-  ];
   const original = process.env;
   process.env = { ...original, DEEPSEEK_API_KEY: 'mock', DEEPSEEK_BASE_URL: 'https://recall.invalid/v1' };
   t.after(() => {
@@ -97,7 +121,7 @@ async function respond(t, id, paragraphs, records = recall) {
   const transport = t.mock.method(globalThis, 'fetch', async (url, options) => {
     assert.equal(String(url), 'https://recall.invalid/v1/chat/completions');
     const messages = JSON.parse(options.body).messages;
-    assert.deepEqual(JSON.parse(messages.at(-1).content).recalledDiscussion, records);
+    assert.deepEqual(JSON.parse(messages.at(-1).content).recalledDiscussion, projected(records));
     const delta = { content: paragraphs.join('\n\n') };
     const data = JSON.stringify({ choices: [{ delta, finish_reason: 'stop' }] });
     return new Response('data: ' + data + '\n\ndata: [DONE]\n\n', {

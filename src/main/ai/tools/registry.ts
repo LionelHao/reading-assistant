@@ -9,6 +9,14 @@ const query = z.string().min(1).max(500);
 const term = z.string().min(2).max(60);
 const originalText = z.string().min(1).describe(prompt('tools.count_text_field'));
 const schemas = {
+  search: z.strictObject({
+    source: z.enum(['current', 'shelf', 'work', 'daily', 'viewpoints', 'inbox']),
+    query: query.trim().min(1),
+  }),
+  list: z.strictObject({ source: z.enum(['current', 'shelf', 'work']), query: query.optional() }),
+  read: z.strictObject({ ref: z.string().regex(/^r[1-9]\d{0,4}$/), query: query.trim().min(1) }),
+  recall: z.strictObject({ round: z.number().int().positive() }),
+  webSearch: z.strictObject({ query: z.string().trim().min(1).max(128) }),
   search_reading_library: z.strictObject({
     query,
     source: z.union([z.literal('shelf'), z.literal('projects'), z.literal('all')]),
@@ -58,9 +66,20 @@ export interface ToolSpec<Name extends string = string> {
 function define<Name extends ToolName>(name: Name): ToolSpec<Name> {
   const parameters = z.toJSONSchema(schemas[name], { target: 'draft-7' });
   delete parameters.$schema;
-  return { name, description: prompt(`tools.${name}`), parameters };
+  return {
+    name,
+    description: prompt(name === 'webSearch' ? 'tools.web_search' : `tools.${name}`),
+    parameters,
+  };
 }
 
+export const agentTools = {
+  search: define('search'),
+  list: define('list'),
+  read: define('read'),
+  recall: define('recall'),
+  webSearch: define('webSearch'),
+};
 export const searchTool = define('search_reading_library');
 // Host-directed capability. It is never advertised to the generation model or the model trial.
 export const publicWebTool = {

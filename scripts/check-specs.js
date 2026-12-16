@@ -17,6 +17,10 @@ for (const [name, document, target] of [
   assert(document.includes('](' + target + ')'), name + ' 须链接到 ' + target);
 }
 
+assert(
+  constitution.includes('本场获准问答') && read('templates/spec.md').includes('撤权'),
+  '缺少讨论记忆与撤权边界',
+);
 const seen = new Set();
 for (const dir of readdirSync(new URL('../specs/', import.meta.url), { withFileTypes: true })) {
   if (!dir.isDirectory() || dir.name === 'templates') continue;

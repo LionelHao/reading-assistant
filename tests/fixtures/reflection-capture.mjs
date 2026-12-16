@@ -31,6 +31,7 @@ try {
     await stage(path);
   for (const name of [
     'styles.css',
+    'companion-editor.css',
     'reflection.css',
     'trace-dashboard.css',
     'reflection-fields.js',
@@ -42,6 +43,10 @@ try {
     'companion-picker.js',
     'discussion-markdown.js',
     'discussion-panel.js',
+    'discussion-quality.js',
+    'discussion-quality.css',
+    'quality-dialog.js',
+    'quality-dialog.css',
     'lookup-status.js',
   ])
     await stage('src/renderer/' + name);

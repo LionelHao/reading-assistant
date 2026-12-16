@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import { z } from 'zod';
+import { buildRoster, isCompanionSoul } from './companion-registry.ts';
 
 export const promptRoot = fileURLToPath(new URL('../../../../prompts/', import.meta.url));
 
@@ -44,7 +45,13 @@ export function loadPromptCatalog(root = promptRoot, update = false) {
   const entries = new Map<string, Entry>();
   for (const entry of manifest.prompts) {
     if (entries.has(entry.id)) throw new Error(`重复的提示词 ID：${entry.id}`);
-    if (entry.file !== entry.id.replace('.', '/') + '.md') throw new Error(`提示词文件路径无效：${entry.id}`);
+    const soul = isCompanionSoul(entry.id);
+    const file = entry.id.replace('.', '/') + (soul ? '/SOUL.md' : '.md');
+    if (entry.file !== file) throw new Error(`提示词文件路径无效：${entry.id}`);
+    if (soul && (entry.role !== 'fragment' || entry.variables.length || entry.extends))
+      throw new Error(`伙伴人格必须是独立的无变量片段：${entry.id}`);
+    if (entry.extends && isCompanionSoul(entry.extends))
+      throw new Error(`提示词不能继承伙伴人格：${entry.id}`);
     if (entry.platforms.includes('ios') !== entry.id.startsWith('portable.')) {
       throw new Error(`提示词平台与打包目录不一致：${entry.id}`);
     }
@@ -119,5 +126,14 @@ export function loadPromptCatalog(root = promptRoot, update = false) {
     }
     return { id, version, sha256 };
   }
-  return { manifest, prompt, promptMetadata };
+  // Resolve versions after expanding and hashing, including during an explicit update.
+  const roster = buildRoster(
+    JSON.parse(readFileSync(join(root, 'companions/profiles.json'), 'utf8')),
+    promptMetadata,
+  );
+  const registered = new Set(roster.map((profile) => profile.promptId));
+  for (const id of entries.keys()) {
+    if (isCompanionSoul(id) && !registered.has(id)) throw new Error(`人格未登记在伙伴名册中：${id}`);
+  }
+  return { manifest, prompt, promptMetadata, roster };
 }

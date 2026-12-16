@@ -15,7 +15,7 @@ function publicAnswer(messages) {
       ? '领取有 80 位，送来有 40 位。两份名单没有关联字段，无法知道是谁回来。'
       : '按原领取号核销，80 位中确有 40 位送回新种。人数占一半，种子的重量占多少仍然不明。';
   }
-  return '【事实】' + answer + '[' + row.number + ']';
+  return '【事实】' + answer + row.number;
 }
 export async function verifyWeb(c, h) {
   const [local, suggestion, snapshot] = c.materials;
@@ -62,7 +62,7 @@ export async function verifyWeb(c, h) {
     const row = payload(messages).evidence?.find((x) => x.text === text);
     if (!row) return '没有取得书中说法。';
     const proposal = { kind: 'web', query, reason: '需要公开记录来核实统计口径。' };
-    return '【事实】这句话没交代登记口径。[' + row.number + ']\n\n【建议】' + JSON.stringify(proposal);
+    return '【事实】这句话没交代登记口径。' + row.number + '\n\n【建议】' + JSON.stringify(proposal);
   });
   await h.start({ scope: 'selection', text, page: Number(/第 (\d+) 页/u.exec(head)[1]), scroll: 0 });
   const first = (await h.ask()).turns.at(-1);
@@ -105,7 +105,7 @@ export async function verifyWeb(c, h) {
       last.speeches[0]?.replyTo === first.speeches[0].id &&
       input?.question === c.steps[0] &&
       input?.originalQuestion === c.steps[0] &&
-      input?.previousAnswer === first.reply,
+      input?.previousAnswer === first.reply.replaceAll('[1]', '〔旧引1〕'),
   );
   h.check(
     'tool',

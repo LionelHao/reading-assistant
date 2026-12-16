@@ -7,6 +7,8 @@ import { createCloudShelf } from '../icloud-shelf.js';
 import { createLibrary } from '../library.js';
 import { createFeishuInbox } from '../feishu-inbox.js';
 import { createDiscussionStore } from '../discussion-store.js';
+import { createDiscussionQuality } from '../application/discussion-quality.ts';
+import { createQualityFiles } from '../infrastructure/discussion-quality.ts';
 import { createReflectionStore } from '../reflection-store.ts';
 import { createDiscussions } from '../discussion.js';
 import { createDiscussionTelemetry } from '../discussion-telemetry.ts';
@@ -17,24 +19,33 @@ import { createProjectSearch } from '../project-search.js';
 import { createArchiveSync } from '../archive-sync.js';
 import { createGitHubPublisher } from '../github-publisher.js';
 import { suggestArchive } from '../archive-agent.js';
-import { planRetrievalIntent } from '../ai/chains/retrieval-intent.ts';
 import { createPublicWebSearch } from '../infrastructure/public-web-search.ts';
 import { createModelSettings, webSearchConfiguration } from '../model-settings.ts';
-import { roster } from '../ai/prompts/companions.ts';
+import { prompt, roster } from '../ai/prompts/index.ts';
+import { createCompanionRegistry } from '../infrastructure/companion-registry.ts';
 import { createCompanionSettings } from '../infrastructure/companion-settings.ts';
 
 /** All persistent roots and host callbacks enter through this composition root. */
 export function createServices({ home, cloudRoot, secureStorage, cloudChanged, inboxChanged }) {
   configureModelMetrics(join(home, 'telemetry'));
   const modelSettings = createModelSettings(join(home, 'model-settings.enc'), secureStorage);
-  const companionSettings = createCompanionSettings(join(home, 'reading-companions.json'), roster);
+  const companionRegistry = createCompanionRegistry(join(home, 'companions'), roster, prompt);
+  const companionSettings = createCompanionSettings(join(home, 'reading-companions.json'), companionRegistry);
   const library = createLibrary(join(home, 'library'));
   const shelf = createShelfSearch(join(home, 'indexes', 'shelf.sqlite3'), library, {
     reranker: localReranker,
   });
   const chapterStudy = createChapterStudy(join(home, 'indexes', 'chapter-study.sqlite3'), library, shelf);
   const projects = createProjectSearch(join(home, 'indexes', 'dev-brain.sqlite3'));
-  const discussionStore = createDiscussionStore(join(home, 'discussions'));
+  const qualityFiles = createQualityFiles(join(home, 'discussion-quality'));
+  const discussionStore = createDiscussionStore(join(home, 'discussions'), {
+    removeQuality: qualityFiles.remove,
+  });
+  const quality = createDiscussionQuality(discussionStore, qualityFiles);
+  // 后续标注写入与补录串行，启动界面无需等待所有历史讨论。
+  void qualityFiles.rebuild(discussionStore).catch(() => {
+    console.warn('本机标注日志尚未更新，请检查存储并重启后再巡查。');
+  });
   const telemetry = createDiscussionTelemetry(join(home, 'telemetry', 'discussion-traces.jsonl'));
   const publisher = createGitHubPublisher();
   const reflections = createReflectionStore(join(home, 'reflection.sqlite3'), publisher);
@@ -78,7 +89,6 @@ export function createServices({ home, cloudRoot, secureStorage, cloudChanged, i
   const discussions = createDiscussions({
     reflections,
     companionSettings,
-    planIntent: planRetrievalIntent,
     publicWeb,
     library,
     shelf,
@@ -192,12 +202,14 @@ export function createServices({ home, cloudRoot, secureStorage, cloudChanged, i
     library,
     modelSettings,
     companionSettings,
+    companionRegistry,
     telemetry,
     chapterStudy,
     shelf,
     projects,
     cloudShelf,
     discussions,
+    quality,
     reflectionReady,
     sync,
     checkGitHub,

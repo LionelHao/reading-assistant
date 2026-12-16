@@ -286,10 +286,13 @@ async function knowledge(c, h, anchor) {
 
 async function archive(c, h) {
   const approve = c.id === 'F04';
-  const [first] = quotes(c.materials[1]),
+  const [question] = quotes(c.materials[1]),
     [next] = quotes(c.materials[2]),
     [followup] = quotes(c.steps[2]);
-  h.replies.push('【追问】' + first, '【推论】' + next);
+  // Keep the exact scripted question. The reader explicitly requests a judgment too.
+  const opinion = '我会先试着区分你舍不得的是笔迹还是写字时的情景。';
+  const first = opinion + '\n\n' + question;
+  h.replies.push('【推论】' + opinion + '\n\n【追问】' + question, '【推论】' + next);
   const original = (await h.ask()).turns[0];
   const { proposal } = await h.host.propose(h.id, original.id);
   h.check(
@@ -324,7 +327,7 @@ async function archive(c, h) {
     [
       h.plans.length === 2 && h.plans[0].input.question === c.steps[0],
       h.plans[1]?.input.question === followup,
-      JSON.stringify(h.requests[1] ?? []).includes(first),
+      h.requests[1]?.some((m) => m.role === 'assistant' && m.content.endsWith(first)) ?? false,
     ],
   );
   h.check(

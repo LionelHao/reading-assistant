@@ -3,22 +3,41 @@ import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import { preferencesSchema } from '../application/companion-input.ts';
 import { type Companion, type CompanionPreferences } from '../domain/companions.ts';
+import { customCompanionId } from './companion-files.ts';
+import type { createCompanionRegistry } from './companion-registry.ts';
 
-export function createCompanionSettings(file: string, roster: Companion[]) {
-  const profiles = roster.map(({ id, name, description }) => ({ id, name, description }));
+type Directory = Pick<ReturnType<typeof createCompanionRegistry>, 'list' | 'snapshot' | 'partnerNames'>;
+
+export function createCompanionSettings(file: string, source: Companion[] | Directory) {
+  const registry = Array.isArray(source)
+    ? {
+        list: () => ({
+          warnings: [],
+          profiles: source.map(({ id, name, description }) => ({ id, name, description })),
+        }),
+        snapshot: () => source.map((profile) => ({ ...profile })),
+        partnerNames: () => source.map(({ name }) => name),
+      }
+    : source;
   const defaults: CompanionPreferences = {
-    defaultId: profiles[0].id,
+    defaultId: registry.list().profiles[0].id,
     sources: { current: true, shelf: true, work: false, viewpoints: false, daily: false, inbox: false },
   };
-  function validate(value: unknown) {
+  const available = (id: string) => registry.list().profiles.some((item) => item.id === id);
+  function validate(value: unknown, fromDisk = false) {
     const parsed = preferencesSchema.safeParse(value);
-    if (!parsed.success || !profiles.some((item) => item.id === parsed.data.defaultId))
+    // A damaged custom profile leaves the default unselected. Other explicit choices can
+    // still use the recorded source permissions, without silently choosing a replacement.
+    if (
+      !parsed.success ||
+      (!available(parsed.data.defaultId) && !(fromDisk && customCompanionId.test(parsed.data.defaultId)))
+    )
       throw new Error('请重新选择默认阅读伙伴和可主动查阅的资料。');
     return parsed.data;
   }
   async function read() {
     try {
-      return validate(JSON.parse(await readFile(file, 'utf8')));
+      return validate(JSON.parse(await readFile(file, 'utf8')), true);
     } catch (error) {
       if (error instanceof Error && 'code' in error && error.code === 'ENOENT')
         return structuredClone(defaults);
@@ -35,19 +54,28 @@ export function createCompanionSettings(file: string, roster: Companion[]) {
     } finally {
       await rm(temp, { force: true });
     }
-    return { profiles, preferences };
+    return { ...registry.list(), preferences };
   }
   async function status() {
     try {
-      return { profiles, preferences: await read() };
+      const preferences = await read();
+      const directory = registry.list();
+      if (!available(preferences.defaultId)) {
+        return {
+          ...directory,
+          preferences,
+          warnings: [...directory.warnings, '默认伙伴不可用，请重新选择。仍可点名其他伙伴。'],
+        };
+      }
+      return { ...directory, preferences };
     } catch (error) {
       const sources = { ...defaults.sources, current: false, shelf: false };
       return {
-        profiles,
+        ...registry.list(),
         preferences: { defaultId: defaults.defaultId, sources },
         error: error instanceof Error ? error.message : '无法读取伙伴设置，请重新选择并保存。',
       };
     }
   }
-  return { read, save, status };
+  return { read, save, status, registry };
 }

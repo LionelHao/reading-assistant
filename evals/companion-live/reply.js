@@ -3,6 +3,16 @@ import { loadDeck } from '../companions/dataset.js';
 
 const cards = new Map(loadDeck().map((card) => [card.id, card]));
 const compact = (s) => s.normalize('NFKC').replace(/\s+/gu, '');
+// Historical snapshots encoded the number as a JSON integer. New companion
+// requests issue the exact marker to copy. Visible cards always stay numeric.
+function numbered(rows = []) {
+  return rows.map((row) => {
+    const n =
+      typeof row.number === 'number' ? row.number : Number(/^\[本轮([1-9]\d*)\]$/u.exec(row.number)?.[1]);
+    if (!Number.isSafeInteger(n) || n < 1) throw new Error('评测输入的引用编号无效。');
+    return { ...row, number: n };
+  });
+}
 const withoutCitations = (s) => s.replace(/\[\d+\]/gu, '');
 
 // Host strips paragraph labels, splits grouped references and handles proposals
@@ -102,17 +112,17 @@ export function gradeReply(id, input, text, visible) {
     else review(key, expected, '未识别唯一表述，需读原答');
   }
 
-  const raw = body(text),
+  const raw = body(text).replace(/[【[]本轮([1-9]\d*)[】\]]/gu, '[$1]'),
     shown = body(visible);
-  const evidence = input.evidence ?? [],
-    history = input.recalledDiscussion ?? [];
+  const evidence = numbered(input.evidence),
+    history = numbered(input.recalledDiscussion);
   const allowed = new Set([...evidence, ...history].map((s) => s.number));
   const cited = citationNumbers(shown);
   check('生成正文', '有非空正文', Boolean(raw));
   check(
     '发言引用范围',
     '编号均来自本次输入',
-    [...citationNumbers(raw)].every((n) => allowed.has(n)),
+    !/[【〔[]\s*(?:本轮|旧引)/u.test(raw) && [...citationNumbers(raw)].every((n) => allowed.has(n)),
   );
   check('可见发言', '有落盘正文', Boolean(shown));
   if (typeof visible === 'string' && visible.includes('【建议】'))
@@ -129,7 +139,7 @@ export function gradeReply(id, input, text, visible) {
   check(
     '可见引用范围',
     '编号均来自本次输入',
-    [...cited].every((n) => allowed.has(n)),
+    !/[【〔[]\s*(?:本轮|旧引)/u.test(shown) && [...cited].every((n) => allowed.has(n)),
   );
 
   function requireSource(label, rows, marker) {

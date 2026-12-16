@@ -1,0 +1,2476 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <title>阅读助理 Agent 决策流程图 · 桌面讨论</title>
+    <style>
+      :root {
+        --ink: #172d46;
+        --muted: #53677e;
+        --line: #d9e2ea;
+        --blue: #205cc1;
+        --blue-pale: #eaf2ff;
+        --model: #6a48b4;
+        --search: #087768;
+        --notice: #995516;
+        --mono: 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
+        font:
+          16px/1.6 -apple-system,
+          BlinkMacSystemFont,
+          'PingFang SC',
+          'Microsoft YaHei',
+          'Noto Sans CJK SC',
+          sans-serif;
+        color: var(--ink);
+        background: #f4f7fa;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body,
+      h1,
+      h2,
+      h3,
+      p,
+      figure,
+      ul,
+      ol,
+      blockquote {
+        margin: 0;
+      }
+      button,
+      a,
+      summary {
+        color: inherit;
+        -webkit-tap-highlight-color: transparent;
+      }
+      button {
+        border: 0;
+        background: none;
+        font: inherit;
+        cursor: pointer;
+        padding: 0;
+      }
+      button:focus-visible,
+      a:focus-visible,
+      summary:focus-visible {
+        outline: 3px solid #2778da;
+        outline-offset: 3px;
+      }
+      a {
+        text-decoration: none;
+        color: var(--blue);
+      }
+      a:hover {
+        text-decoration: underline;
+        text-underline-offset: 3px;
+      }
+      svg {
+        display: block;
+        flex-shrink: 0;
+      }
+      .icon {
+        width: 1.2em;
+        height: 1.2em;
+        fill: none;
+        stroke: currentColor;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        stroke-width: 1.8;
+      }
+      .shell {
+        width: min(1450px, 95%);
+        margin: auto;
+      }
+      header {
+        display: flex;
+        align-items: center;
+        gap: 18px;
+        padding: clamp(18px, 1.9vw, 31px) 0 20px;
+      }
+      .mark {
+        width: 54px;
+        height: 54px;
+      }
+      h1 {
+        font-size: clamp(25px, 2.25vw, 36px);
+        line-height: 1.3;
+        letter-spacing: -0.03em;
+        font-weight: 720;
+      }
+      .intro p {
+        color: var(--muted);
+        font-size: 15px;
+        margin-top: 5px;
+      }
+      .meta {
+        margin-left: auto;
+        padding-left: 12px;
+        text-align: right;
+        line-height: 1.55;
+        font-size: 13px;
+        color: var(--muted);
+        white-space: nowrap;
+      }
+      .meta strong {
+        display: block;
+        color: var(--ink);
+        font-weight: 600;
+        letter-spacing: 0.03em;
+      }
+      time {
+        font: 12px var(--mono);
+      }
+      .print {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 14px;
+        font-weight: 550;
+        white-space: nowrap;
+        padding: 9px 14px;
+        border: 1px solid #ccd8e4;
+        background: white;
+        border-radius: 9px;
+        box-shadow: 0 2px 3px #1d355509;
+      }
+      .print:hover {
+        background: var(--blue-pale);
+        color: var(--blue);
+      }
+      .paper {
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        background: white;
+        overflow: hidden;
+        box-shadow: 0 6px 28px #213b5307;
+      }
+      nav {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        padding: 10px 18px;
+        border-bottom: 1px solid var(--line);
+        flex-wrap: wrap;
+      }
+      nav button {
+        padding: 7px clamp(9px, 1vw, 18px);
+        border-radius: 8px;
+        font-size: 14px;
+        line-height: 1.5;
+        color: var(--muted);
+        font-weight: 550;
+        white-space: nowrap;
+      }
+      nav button:first-child {
+        display: flex;
+        gap: 7px;
+        align-items: center;
+      }
+      nav button:hover {
+        background: #f0f4f9;
+        color: var(--ink);
+      }
+      nav button[aria-pressed='true'] {
+        color: white;
+        background: var(--ink);
+        box-shadow: inset 0 0 0 1px #10233711;
+      }
+      .divider {
+        width: 1px;
+        height: 19px;
+        background: var(--line);
+        margin: 0 10px;
+      }
+      .scenarios {
+        color: #687a90;
+        font-size: 13px;
+        margin: 0 5px;
+      }
+      .workbench {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) clamp(314px, 25.8vw, 384px);
+      }
+      .canvas {
+        container-type: inline-size;
+        min-width: 0;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        position: relative;
+        background-color: #fafcff;
+        background-image: radial-gradient(#dce4ed 0.8px, transparent 0.9px);
+        background-size: 17px 17px;
+      }
+      .graph {
+        position: relative;
+        width: 100%;
+        aspect-ratio: 1000/730;
+        isolation: isolate;
+      }
+      .wires {
+        width: 100%;
+        height: 100%;
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+      }
+      .wires g {
+        fill: none;
+        stroke: #8195ab;
+        stroke-width: 1.85;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .wires .hint {
+        fill: #465f7a;
+        stroke: none;
+        text-anchor: middle;
+        font-size: 14px;
+        font-weight: 550;
+      }
+      .wires .hint text {
+        paint-order: stroke;
+        stroke: #fafcff;
+        stroke-width: 7px;
+        stroke-linejoin: round;
+      }
+      .wires path {
+        marker-end: url(#arrow);
+      }
+      .wires .optional {
+        stroke-dasharray: 5 5;
+      }
+      .wires .early {
+        stroke: #bc8647;
+        marker-end: url(#amber);
+      }
+      .wires .mixed {
+        stroke: #128475;
+        marker-end: url(#teal);
+      }
+      .wires .joint {
+        marker-end: none;
+      }
+      .wires .lit {
+        stroke: var(--blue);
+        stroke-width: 3.25;
+        marker-end: url(#active);
+      }
+      .wires .joint.lit {
+        marker-end: none;
+      }
+      .wires .hint .lit {
+        stroke: #fafcff;
+        stroke-width: 7px;
+        fill: #124ea8;
+        font-weight: 700;
+        marker-end: none;
+      }
+      [data-path].dim {
+        opacity: 0.18;
+      }
+      .node {
+        --accent: #235baa;
+        --tint: #eaf2ff;
+        --border: #c6d6e8;
+        --size: 25.6%;
+        --height: 9.86%;
+        display: flex;
+        align-items: center;
+        gap: 1.15cqw;
+        justify-content: flex-start;
+        text-align: left;
+        width: var(--size);
+        height: var(--height);
+        position: absolute;
+        left: var(--x);
+        top: var(--y);
+        transform: translate(-50%, -50%);
+        border-radius: 1.2cqw;
+        border: 1.4px solid var(--border);
+        padding: 0 1.55cqw;
+        background: white;
+        box-shadow: 0 0.25cqw 0.5cqw #112c4c08;
+        transition:
+          opacity 0.15s,
+          box-shadow 0.15s,
+          border-color 0.15s;
+      }
+      .left {
+        --x: 18.4%;
+      }
+      .middle {
+        --x: 50%;
+        --size: 27.2%;
+      }
+      .right {
+        --x: 81.6%;
+      }
+      .r1 {
+        --y: 8.219%;
+      }
+      .r2 {
+        --y: 23.562%;
+      }
+      .r3 {
+        --y: 41.096%;
+      }
+      .r4 {
+        --y: 58.63%;
+      }
+      .r5 {
+        --y: 75.75%;
+      }
+      .r6 {
+        --y: 92.6%;
+      }
+      .model {
+        --accent: var(--model);
+        --border: #cfc3eb;
+        --tint: #f1ebff;
+      }
+      .lookup {
+        --accent: var(--search);
+        --border: #a2d4ca;
+        --tint: #def5ee;
+      }
+      .warning {
+        --accent: var(--notice);
+        --border: #e6c599;
+        --tint: #fff1dc;
+      }
+      .glyph {
+        display: grid;
+        place-items: center;
+        flex-shrink: 0;
+        width: 3.65cqw;
+        height: 3.65cqw;
+        font-size: 1.85cqw;
+        background: var(--tint);
+        color: var(--accent);
+        border-radius: 1cqw;
+      }
+      .node strong,
+      .node small {
+        display: block;
+        white-space: nowrap;
+        line-height: 1.4;
+      }
+      .node strong {
+        font-weight: 660;
+        font-size: 1.8cqw;
+        letter-spacing: -0.015em;
+      }
+      .node small {
+        font-size: 1.4cqw;
+        margin-top: 0.32cqw;
+        color: #51657a;
+        font-weight: 400;
+      }
+      .decision {
+        --size: 29.6%;
+        background: #203e61;
+        color: white;
+        border-color: #203e61;
+        justify-content: center;
+        border-radius: 4cqw;
+        gap: 1.45cqw;
+      }
+      .decision .glyph {
+        width: 2.55cqw;
+        height: 2.55cqw;
+        background: none;
+        color: #a2daf9;
+        font-size: 2.26cqw;
+      }
+      .decision small {
+        color: #d9e8f7;
+      }
+      .end {
+        background: #eaf2ff;
+        border-color: #98b6de;
+      }
+      .end .glyph {
+        background: #275ca5;
+        color: white;
+      }
+      .node.dim {
+        opacity: 0.32;
+        box-shadow: none;
+      }
+      .node.lit {
+        box-shadow:
+          0 0 0 1.5px var(--blue),
+          0 3px 12px #24549712;
+      }
+      .node:hover,
+      .node:focus-visible,
+      .node[aria-pressed='true'] {
+        opacity: 1;
+        border-color: var(--blue);
+        box-shadow:
+          0 0 0 2px var(--blue),
+          0 0 0 6px #2968cc1e;
+        z-index: 1;
+      }
+      .narrow,
+      .short {
+        display: none;
+      }
+      aside {
+        border-left: 1px solid var(--line);
+        display: flex;
+        flex-direction: column;
+        padding: clamp(17px, 1.6vw, 25px);
+        font-size: 14px;
+        min-width: 0;
+      }
+      .aside-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        font-size: 13px;
+        color: var(--blue);
+        font-weight: 620;
+        min-height: 26px;
+      }
+      .label,
+      .back,
+      .source-link,
+      .more,
+      .demo,
+      .guide {
+        display: flex;
+        gap: 7px;
+        align-items: center;
+      }
+      .back {
+        font-weight: 500;
+        color: var(--muted);
+      }
+      .back:hover,
+      .more:hover,
+      .source-link:hover {
+        color: var(--blue);
+      }
+      .back[hidden] {
+        display: none;
+      }
+      aside h2,
+      dialog h2 {
+        font-size: clamp(20px, 1.55vw, 25px);
+        font-weight: 670;
+        letter-spacing: -0.025em;
+        line-height: 1.45;
+        margin: 14px 0 10px;
+        text-wrap: pretty;
+      }
+      .desc,
+      .detail p,
+      .footnote {
+        color: var(--muted);
+        line-height: 1.8;
+      }
+      .roles {
+        display: grid;
+        gap: clamp(12px, 1.1vw, 18px);
+        padding: 0;
+        list-style: none;
+        margin: 15px 0;
+      }
+      .roles li {
+        display: grid;
+        grid-template-columns: 13px 1fr;
+        gap: 9px;
+      }
+      .dot {
+        border-radius: 3px;
+        width: 10px;
+        height: 10px;
+        margin-top: 7px;
+        background: var(--accent, var(--blue));
+      }
+      .roles strong,
+      .detail strong {
+        font-weight: 640;
+        font-size: 15px;
+      }
+      .roles p {
+        color: var(--muted);
+        margin-top: 2px;
+        line-height: 1.68;
+      }
+      .demo {
+        width: 100%;
+        display: block;
+        text-align: left;
+        background: #f1f6fd;
+        border-radius: 12px;
+        padding: 12px 16px;
+        margin: 5px 0 3px;
+        line-height: 1.6;
+      }
+      .demo small {
+        color: #4b6686;
+        font-size: 12px;
+        font-weight: 580;
+      }
+      .demo q {
+        display: block;
+        font-size: 15px;
+        font-weight: 500;
+        quotes: '“' '”';
+        margin: 6px 0 10px;
+      }
+      .demo:hover {
+        background: #e9f2ff;
+      }
+      .more {
+        font-weight: 560;
+        color: var(--blue);
+        font-size: 13px;
+      }
+      .guide {
+        padding-top: 12px;
+        margin-top: auto;
+        color: var(--muted);
+        font-size: 13px;
+        text-align: left;
+        cursor: default;
+      }
+      .guide .icon {
+        color: var(--blue);
+      }
+      .detail {
+        margin: 17px 0 14px;
+        padding-left: 0;
+        display: grid;
+        gap: 15px;
+        list-style: none;
+      }
+      .detail p {
+        margin-top: 3px;
+        line-height: 1.75;
+      }
+      .source {
+        padding-top: 12px;
+        margin-top: 16px;
+        border-top: 1px solid var(--line);
+      }
+      .source h3 {
+        font-size: 13px;
+        color: var(--muted);
+        font-weight: 600;
+        margin-bottom: 7px;
+      }
+      .source-link {
+        font: 12.5px/1.6 var(--mono);
+        padding: 3px 0;
+        overflow-wrap: anywhere;
+      }
+      .source-link .icon {
+        height: 14px;
+        width: 14px;
+      }
+      .source-link span {
+        min-width: 0;
+      }
+      .footnote {
+        font-size: 12.5px;
+        margin-top: 16px;
+      }
+      .step {
+        display: grid;
+        grid-template-columns: 26px 1fr;
+        gap: 8px;
+      }
+      .step b {
+        width: 23px;
+        height: 23px;
+        display: grid;
+        place-items: center;
+        border-radius: 50%;
+        background: #eef4fd;
+        font: 600 12px var(--mono);
+        color: var(--blue);
+        margin-top: 1px;
+      }
+      .step button {
+        font-size: 15px;
+        font-weight: 620;
+        text-align: left;
+      }
+      .step button:hover {
+        color: var(--blue);
+        text-decoration: underline;
+      }
+      .tagline {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        color: var(--muted);
+        font-size: 13px;
+        border-bottom: 1px solid var(--line);
+        padding: 0 0 14px;
+      }
+      .tagline code {
+        font: 12px var(--mono);
+        white-space: normal;
+        overflow-wrap: anywhere;
+        color: var(--blue);
+      }
+      .details {
+        padding: 22px 4px 35px;
+      }
+      details {
+        border-bottom: 1px solid #d9e1ea;
+      }
+      summary {
+        cursor: pointer;
+        list-style: none;
+        font-weight: 590;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-height: 51px;
+        font-size: 15px;
+      }
+      summary::-webkit-details-marker {
+        display: none;
+      }
+      summary::after {
+        content: '';
+        height: 7px;
+        width: 7px;
+        border: solid currentColor;
+        border-width: 0 1.6px 1.6px 0;
+        margin: 0 5px 4px auto;
+        transform: rotate(45deg);
+      }
+      details[open] summary::after {
+        transform: rotate(225deg);
+        margin-bottom: -3px;
+      }
+      summary:hover {
+        color: var(--blue);
+      }
+      summary svg {
+        color: #52718e;
+      }
+      .notes {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 30px;
+        padding: 3px 26px 23px;
+      }
+      .notes h3 {
+        font-weight: 650;
+        font-size: 15px;
+        margin: 6px 0;
+      }
+      .notes p {
+        color: var(--muted);
+        font-size: 14px;
+        line-height: 1.8;
+      }
+      .notes a {
+        display: inline-block;
+        margin-top: 7px;
+        font-size: 13px;
+      }
+      footer {
+        display: flex;
+        justify-content: space-between;
+        gap: 16px;
+        flex-wrap: wrap;
+        font-size: 12.5px;
+        color: var(--muted);
+        padding: 19px 0 0;
+      }
+      footer a {
+        margin-left: 12px;
+      }
+      dialog {
+        padding: 20px 24px 25px;
+        border-radius: 18px;
+        width: min(92vw, 480px);
+        max-height: 82dvh;
+        border: 1px solid var(--line);
+        color: var(--ink);
+        font-size: 14px;
+      }
+      dialog::backdrop {
+        background: #182d4680;
+      }
+      .close {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        width: 32px;
+        height: 32px;
+        background: #f1f5fa;
+        color: var(--ink);
+        border-radius: 50%;
+      }
+      body:has(dialog[open]) {
+        overflow: hidden;
+      }
+      @media (max-width: 1160px) {
+        .shell {
+          width: 97%;
+        }
+        .workbench {
+          grid-template-columns: minmax(0, 1fr) 285px;
+        }
+        aside {
+          padding: 17px;
+          font-size: 13px;
+        }
+        .roles,
+        .detail {
+          gap: 11px;
+          margin: 14px 0;
+        }
+        .demo {
+          padding: 13px;
+        }
+        .intro p {
+          font-size: 14px;
+        }
+        nav {
+          gap: 2px;
+          padding: 10px;
+        }
+        nav button {
+          font-size: 13px;
+          padding: 7px 9px;
+        }
+        .scenarios {
+          margin-right: 0;
+        }
+        .divider {
+          margin: 0 5px;
+        }
+      }
+      @media screen and (max-width: 1040px) {
+        .workbench {
+          display: flex;
+          flex-direction: column;
+        }
+        .shell {
+          width: 96%;
+        }
+        aside {
+          border: 0;
+          border-bottom: 1px solid var(--line);
+          order: -1;
+          padding: 12px 20px;
+        }
+        .roles,
+        .demo,
+        .guide,
+        .scenarios,
+        .meta,
+        aside .aside-head {
+          display: none;
+        }
+        dialog .aside-head {
+          position: sticky;
+          top: -20px;
+          background: white;
+          padding: 6px 0;
+          margin: -6px 0;
+          z-index: 1;
+        }
+        aside .desc::after {
+          content: ' 点选节点可查看判断条件与源码。';
+          color: var(--blue);
+        }
+        aside:has(.detail) .desc::after {
+          content: none;
+        }
+        aside h2 {
+          font-size: 17px;
+          margin: 0 0 3px;
+        }
+        aside .desc {
+          font-size: 14px;
+        }
+        aside .detail {
+          display: flex;
+          gap: 22px;
+          margin-bottom: 5px;
+        }
+        aside .step {
+          flex: 1;
+          display: block;
+        }
+        aside .step b,
+        aside .footnote,
+        aside .source {
+          display: none;
+        }
+        aside .step button {
+          font-size: 14px;
+          color: var(--blue);
+        }
+        nav {
+          gap: 4px;
+        }
+        header {
+          padding: 18px 5px;
+          gap: 12px;
+        }
+        .intro {
+          flex: 1;
+        }
+        .intro p {
+          font-size: 13px;
+        }
+        .print {
+          font-size: 13px;
+        }
+        .notes {
+          gap: 12px;
+          grid-template-columns: 1fr;
+        }
+      }
+      @container (max-width:715px) {
+        .wide,
+        .long {
+          display: none;
+        }
+        .short {
+          display: inline;
+        }
+        .narrow {
+          display: block;
+        }
+        .graph {
+          aspect-ratio: 380/872;
+          max-width: 520px;
+          container-type: inline-size;
+        }
+        .node {
+          --size: 39.47%;
+          --height: 7.57%;
+          gap: 1.65cqw;
+          padding: 0 2.1cqw;
+          border-radius: 2.6cqw;
+        }
+        .glyph {
+          width: 6cqw;
+          height: 6cqw;
+          border-radius: 1.8cqw;
+          font-size: 3.55cqw;
+        }
+        .node strong {
+          font-size: 3.78cqw;
+        }
+        .node small {
+          font-size: 3.14cqw;
+          margin-top: 0.75cqw;
+        }
+        .decision {
+          --size: 48.42%;
+          border-radius: 10cqw;
+        }
+        .decision .glyph {
+          width: 6cqw;
+          height: 6cqw;
+          font-size: 4.8cqw;
+        }
+        #ask {
+          --x: 26.316%;
+          --y: 6.08%;
+        }
+        #bounds {
+          --x: 73.684%;
+          --y: 6.08%;
+        }
+        #plan {
+          --x: 73.684%;
+          --y: 18.12%;
+        }
+        #clarify {
+          --x: 26.316%;
+          --y: 18.12%;
+        }
+        #route {
+          --x: 57.89%;
+          --y: 30.05%;
+        }
+        .r3,
+        .r5,
+        .r6 {
+          --size: 29.47%;
+          flex-direction: column;
+          justify-content: center;
+          padding: 0;
+          gap: 0;
+          text-align: center;
+        }
+        .r3 .glyph,
+        .r5 .glyph,
+        .r6 .glyph {
+          display: none;
+        }
+        .r3 {
+          --y: 43.81%;
+        }
+        .r4 {
+          --y: 58.03%;
+        }
+        .r5 {
+          --y: 72.48%;
+        }
+        .r6 {
+          --y: 86.24%;
+        }
+        .left {
+          --x: 19.47%;
+        }
+        .right {
+          --x: 82.63%;
+        }
+        .middle {
+          --x: 51.05%;
+        }
+        #archive {
+          --x: 51.05%;
+          --y: 94.96%;
+          --size: 55%;
+          --height: 5.96%;
+        }
+        #store {
+          --size: 45%;
+          --x: 59%;
+          --y: 85.1%;
+        }
+        #abort {
+          --x: 19.47%;
+          --y: 85.1%;
+        }
+        .wires .hint {
+          font-size: 11.5px;
+        }
+        .wires .hint text {
+          stroke-width: 5px;
+        }
+        .wires g {
+          stroke-width: 1.3;
+        }
+        .wires .lit {
+          stroke-width: 2;
+        }
+      }
+      @media screen and (max-width: 715px) {
+        .shell {
+          width: 96%;
+        }
+        .mark {
+          width: 36px;
+          height: 36px;
+        }
+        header {
+          align-items: flex-start;
+          gap: 10px;
+          padding: 20px 6px 15px;
+        }
+        h1 {
+          font-size: clamp(17px, 5.4vw, 23px);
+          line-height: 1.55;
+        }
+        header .intro p {
+          font-size: 13px;
+          line-height: 1.65;
+          margin: 6px -42px 0 -44px;
+        }
+        .print {
+          height: 34px;
+          width: 34px;
+          justify-content: center;
+          padding: 0;
+        }
+        .print span,
+        .divider {
+          display: none;
+        }
+        nav {
+          padding: 9px 8px;
+          display: grid;
+          grid-template-columns: repeat(3, 1fr);
+          gap: 3px 5px;
+        }
+        nav button:first-child {
+          justify-content: center;
+        }
+        nav button {
+          padding: 6px 7px;
+          font-size: 13px;
+        }
+        nav button:first-child svg {
+          display: none;
+        }
+        .paper {
+          border-radius: 13px;
+        }
+        aside {
+          padding: 12px 14px;
+        }
+        aside .desc {
+          font-size: 13px;
+        }
+        aside .detail {
+          display: none;
+        }
+        header .intro {
+          min-width: 0;
+        }
+        .details {
+          padding-top: 15px;
+        }
+        .notes {
+          padding: 0 4px 16px;
+        }
+        summary {
+          font-size: 14px;
+        }
+        footer a:first-child {
+          margin-left: 0;
+        }
+      }
+      @media screen and (min-width: 1041px) {
+        aside {
+          contain: size;
+          overflow-y: auto;
+          scrollbar-width: thin;
+        }
+        aside:has(.source) .guide {
+          display: none;
+        }
+        .source-link {
+          display: block;
+          line-height: 1.45;
+        }
+        .source-link svg {
+          display: inline;
+          vertical-align: -2px;
+          margin-right: 6px;
+        }
+      }
+      @media screen and (min-width: 1041px) and (max-width: 1379px) {
+        header {
+          padding: 18px 0 15px;
+        }
+        aside {
+          font-size: 13.5px;
+          padding: 17px;
+        }
+        aside h2 {
+          margin: 7px 0;
+          font-size: 19px;
+        }
+        .roles {
+          gap: 11px;
+          margin: 12px 0;
+        }
+        .roles p,
+        .detail p,
+        .desc {
+          line-height: 1.65;
+        }
+        .demo {
+          margin-top: 0;
+          padding: 12px 15px;
+        }
+        .demo q {
+          margin: 4px 0 7px;
+          font-size: 14px;
+        }
+        .guide {
+          padding-top: 10px;
+        }
+        .source {
+          padding-top: 10px;
+          margin-top: 12px;
+        }
+        .detail {
+          gap: 11px;
+          margin: 13px 0 11px;
+        }
+        .footnote {
+          margin-top: 9px;
+        }
+        .tagline {
+          padding-bottom: 8px;
+        }
+      }
+      @media screen and (min-width: 1041px) and (max-width: 1200px) {
+        aside {
+          font-size: 13px;
+          padding: 14px;
+        }
+        .roles p,
+        .detail p,
+        .desc {
+          line-height: 1.55;
+        }
+        .roles strong,
+        .detail strong {
+          font-size: 14px;
+        }
+        .roles {
+          margin: 11px 0;
+          gap: 9px;
+        }
+        .guide {
+          font-size: 12px;
+        }
+        .source-link {
+          font-size: 12px;
+        }
+        .tagline code {
+          font-size: 11px;
+        }
+        .demo {
+          padding: 11px;
+        }
+        .demo q {
+          margin: 3px 0;
+          font-size: 13px;
+        }
+        .demo small {
+          display: none;
+        }
+        .detail {
+          gap: 8px;
+          margin: 10px 0;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          transition: none !important;
+        }
+      }
+      @page {
+        size: A4 landscape;
+        margin: 8mm;
+      }
+      @media print {
+        :root,
+        body {
+          background: white;
+          print-color-adjust: exact;
+          -webkit-print-color-adjust: exact;
+        }
+        .shell {
+          width: 100%;
+        }
+        header {
+          padding: 0 0 13px;
+          gap: 12px;
+        }
+        .mark {
+          width: 42px;
+          height: 42px;
+        }
+        h1 {
+          font-size: 24px;
+        }
+        .intro p {
+          font-size: 13px;
+        }
+        nav,
+        .print,
+        .guide,
+        .demo,
+        .back,
+        .details,
+        dialog,
+        .source {
+          display: none !important;
+        }
+        .workbench {
+          display: grid;
+          grid-template-columns: 765px 1fr;
+        }
+        .paper {
+          box-shadow: none;
+          border-radius: 10px;
+        }
+        .canvas {
+          background: white;
+        }
+        aside {
+          padding: 17px;
+          font-size: 13px;
+        }
+        .roles {
+          gap: 15px;
+        }
+        aside h2 {
+          font-size: 19px;
+        }
+        .dim {
+          opacity: 0.38 !important;
+        }
+        .node[aria-pressed='true'] {
+          box-shadow: none;
+        }
+        .footnote {
+          font-size: 12px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <svg
+      width="0"
+      height="0"
+      style="position: absolute"
+      aria-hidden="true"
+      xmlns="http://www.w3.org/2000/svg"
+    >
+      <defs>
+        <symbol id="i-print" viewBox="0 0 24 24">
+          <path
+            d="M6 9V3h12v6M6 17H4a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2M6 14h12v7H6zM18 12h.1"
+          />
+        </symbol>
+        <symbol id="i-map" viewBox="0 0 24 24">
+          <rect x="8" y="2" width="8" height="6" rx="1.5" />
+          <rect x="2" y="16" width="7" height="6" rx="1.5" />
+          <rect x="15" y="16" width="7" height="6" rx="1.5" />
+          <path d="M12 8v4m-6.5 4v-4h13v4" />
+        </symbol>
+        <symbol id="i-chat" viewBox="0 0 24 24">
+          <path d="M20 16a3 3 0 0 1-3 3H9l-6 3V6a3 3 0 0 1 3-3h11a3 3 0 0 1 3 3zM7 9h9m-9 4h6" />
+        </symbol>
+        <symbol id="i-shield" viewBox="0 0 24 24">
+          <path
+            d="M12 2Q7 5 3.7 5.5v5c0 5.5 3.8 9 8.3 11.5 4.5-2.5 8.3-6 8.3-11.5v-5Q17 5 12 2ZM8.5 11.5l2.4 2.4 4.6-5"
+          />
+        </symbol>
+        <symbol id="i-think" viewBox="0 0 24 24">
+          <path
+            d="M10 3c1.2 6.2 2 7.7 8 9-6 1.3-6.8 2.8-8 9-1.2-6.2-2-7.7-8-9 6-1.3 6.8-2.8 8-9ZM19 2v6m-3-3h6m-3 12v4m-2-2h4"
+          />
+        </symbol>
+        <symbol id="i-ask" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="9.4" />
+          <path d="M9 9a3 3 0 1 1 4.4 2.7Q12 12.5 12 14m0 3h.01" />
+        </symbol>
+        <symbol id="i-split" viewBox="0 0 24 24">
+          <path
+            d="M12 3v18M4 16v-4a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v4M1 14l3 3 3-3m10 0 3 3 3-3M9 18l3 3 3-3"
+          />
+        </symbol>
+        <symbol id="i-select" viewBox="0 0 24 24">
+          <path d="m4 15 12-12 5 5L9 20zM5.5 17 2 21h5l1-2m5-13 5 5m-5 10h8" />
+        </symbol>
+        <symbol id="i-books" viewBox="0 0 24 24">
+          <path d="M3 4h5v16H3zM8 4h5v16H8zM14 5l4-1 4 15-4 1zM3 8h5m0 8h5m3-5 3.5-1" />
+        </symbol>
+        <symbol id="i-web" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="9.5" />
+          <ellipse cx="12" cy="12" rx="4.1" ry="9.5" />
+          <path d="M3 9h18M3 15h18" />
+        </symbol>
+        <symbol id="i-check" viewBox="0 0 24 24">
+          <path d="M3 3h13v7M3 3v18h8M7 8h6m-6 4h3m-3 4h2" />
+          <circle cx="16" cy="15" r="4.5" />
+          <path d="m19 18 3 3" />
+        </symbol>
+        <symbol id="i-quote" viewBox="0 0 24 24">
+          <path d="M3 6h7v7l-4 5H3l3-5H3zm11 0h7v7l-4 5h-3l3-5h-3z" />
+        </symbol>
+        <symbol id="i-pen" viewBox="0 0 24 24">
+          <path d="m4 15 12-12a2 2 0 0 1 3 0l2 2a2 2 0 0 1 0 3L9 20l-6 1 1-6Zm10-9 5 5M14 20h7M4 15l5 5" />
+        </symbol>
+        <symbol id="i-miss" viewBox="0 0 24 24">
+          <circle cx="10.5" cy="10.5" r="7.4" />
+          <path d="m16 16 5 5M7 10.5h7" />
+        </symbol>
+        <symbol id="i-stop" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="9.5" />
+          <path d="M9 8v8m6-8v8" />
+        </symbol>
+        <symbol id="i-save" viewBox="0 0 24 24">
+          <ellipse cx="12" cy="5" rx="8" ry="3" />
+          <path d="M4 5v14a8 3 0 0 0 8 3M20 5v6M4 12a8 3 0 0 0 8 3m2 3 2.5 2.5 5-6" />
+        </symbol>
+        <symbol id="i-archive" viewBox="0 0 24 24">
+          <rect x="2" y="3" width="20" height="5" rx="1.4" />
+          <path d="M4 8v11q0 2 2 2h12q2 0 2-2V8m-11 5h6" />
+        </symbol>
+        <symbol id="i-info" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="9.5" />
+          <path d="M12 11v6m0-10h.01" />
+        </symbol>
+        <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6" /></symbol>
+        <symbol id="i-cursor" viewBox="0 0 24 24"><path d="m3 3 17 7-7 2 6 7-2 2-6-7-2 7z" /></symbol>
+        <symbol id="i-code" viewBox="0 0 24 24"><path d="m8 6-6 6 6 6M16 6l6 6-6 6M14 3l-4 18" /></symbol>
+        <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12m0-12L6 18" /></symbol>
+        <symbol id="i-back" viewBox="0 0 24 24"><path d="M20 12H4m6-6-6 6 6 6" /></symbol>
+        <marker
+          id="arrow"
+          viewBox="0 0 10 10"
+          refX="9"
+          refY="5"
+          markerWidth="5.6"
+          markerHeight="5.6"
+          orient="auto-start-reverse"
+        >
+          <path d="M0 0 10 5 0 10 2 5Z" fill="#8195ab" />
+        </marker>
+        <marker
+          id="teal"
+          viewBox="0 0 10 10"
+          refX="9"
+          refY="5"
+          markerWidth="5.6"
+          markerHeight="5.6"
+          orient="auto-start-reverse"
+        >
+          <path d="M0 0 10 5 0 10 2 5Z" fill="#128475" />
+        </marker>
+        <marker
+          id="amber"
+          viewBox="0 0 10 10"
+          refX="9"
+          refY="5"
+          markerWidth="5.6"
+          markerHeight="5.6"
+          orient="auto-start-reverse"
+        >
+          <path d="M0 0 10 5 0 10 2 5Z" fill="#bc8647" />
+        </marker>
+        <marker
+          id="active"
+          viewBox="0 0 10 10"
+          refX="9"
+          refY="5"
+          markerWidth="4.1"
+          markerHeight="4.1"
+          orient="auto-start-reverse"
+        >
+          <path d="M0 0 10 5 0 10 2 5Z" fill="#205cc1" />
+        </marker>
+      </defs>
+    </svg>
+    <main class="shell">
+      <header>
+        <svg class="mark" viewBox="0 0 54 54" aria-hidden="true">
+          <rect width="54" height="54" rx="15" fill="#193958" />
+          <path d="M10 14q8-1 15 4v23q-7-5-15-4Z" fill="#fff" />
+          <path d="M44 14q-8-1-15 4v23q7-5 15-4Z" fill="#7dd9c8" />
+          <path
+            d="M14 21q3-.3 7 2m-7 4q3-.3 7 2m12-6q4-2.3 7-2m-7 8q4-2.3 7-2"
+            stroke="#204665"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            fill="none"
+          />
+        </svg>
+        <div class="intro">
+          <h1>阅读助理 Agent 决策流程图</h1>
+          <p>应用先限定能查的资料，模型再规划怎么查。应用逐段核对引用，缺少证据就明确告知。</p>
+        </div>
+        <div class="meta">
+          <strong>桌面讨论 · LangGraph</strong>
+          工作区快照
+          <time datetime="2026-12-11">2026.12.11</time>
+        </div>
+        <button class="print" aria-label="打印当前流程图或存为 PDF">
+          <svg class="icon"><use href="#i-print" /></svg>
+          <span>打印 / PDF</span>
+        </button>
+      </header>
+      <section class="paper" aria-label="阅读助理桌面讨论决策图">
+        <nav aria-label="选择问题示例，高亮对应路径">
+          <button data-case="all" aria-pressed="true">
+            <svg class="icon" aria-hidden="true"><use href="#i-map" /></svg>
+            全部路径
+          </button>
+          <span class="divider"></span>
+          <span class="scenarios">示例</span>
+          <button data-case="selection">只看选段</button>
+          <button data-case="book">全书综述</button>
+          <button data-case="private">知识库优先</button>
+          <button data-case="original">找面试原题</button>
+          <button data-case="mixed">本地＋联网</button>
+          <button data-case="web">只查网页</button>
+          <button data-case="ambiguous">需要澄清</button>
+          <button data-case="empty">没有证据</button>
+        </nav>
+        <div class="workbench">
+          <figure
+            class="canvas"
+            aria-label="从提问、规划、分流、检索、作答到保存的决策路径。点选任一节点可查看具体规则和源码。"
+          >
+            <div class="graph">
+              <svg class="wires wide" viewBox="0 0 1000 730" aria-hidden="true">
+                <g>
+                  <path data-path="ask-bounds" d="M312 60H361" />
+                  <path data-path="bounds-plan" d="M636 60H685" />
+                  <path data-path="plan-route" d="M816 96V158Q816 172 802 172H652" />
+                  <path
+                    data-path="bounds-clarify"
+                    class="optional early"
+                    d="M414 96V104Q414 116 402 116H196Q184 116 184 128V133"
+                  />
+                  <path data-path="route-clarify" class="early" d="M352 172H315" />
+                  <path
+                    data-path="clarify-store"
+                    class="early"
+                    d="M56 172H40Q24 172 24 188V606Q24 622 40 622H401Q413 622 413 634V637"
+                  />
+                  <path data-path="route-portable" d="M442 208V220Q442 232 430 232H196Q184 232 184 244V261" />
+                  <path data-path="route-local" d="M500 208V261" />
+                  <path data-path="route-web" d="M558 208V220Q558 232 570 232H804Q816 232 816 244V261" />
+                  <path data-path="portable-join" class="joint" d="M184 336V351Q184 365 198 365H500" />
+                  <path data-path="local-join" class="joint" d="M500 336V365" />
+                  <path data-path="join-proof" d="M500 365V389" />
+                  <path data-path="join-web" class="mixed" d="M500 365H746Q760 365 760 351V339" />
+                  <path data-path="web-proof" d="M869 336V413Q869 428 854 428H652" />
+                  <path data-path="proof-quote" d="M442 464V473Q442 485 430 485H196Q184 485 184 497V514" />
+                  <path data-path="proof-answer" d="M500 464V514" />
+                  <path data-path="proof-gap" d="M558 464V473Q558 485 570 485H804Q816 485 816 497V514" />
+                  <path data-path="quote-store" d="M184 589V593Q184 606 197 606H434Q447 606 447 619V637" />
+                  <path data-path="answer-store" d="M500 589V637" />
+                  <path data-path="gap-store" d="M816 589V593Q816 606 803 606H566Q553 606 553 619V637" />
+                  <path data-path="abort-store" class="optional early" d="M312 676H361" />
+                  <path data-path="store-archive" class="optional" d="M636 676H685" />
+                </g>
+                <circle data-path="join" cx="500" cy="365" r="4" fill="#607d96" />
+                <g class="hint">
+                  <text data-path="bounds-clarify" x="300" y="120.5" fill="#915316">请求查网但开关已关</text>
+                  <text data-path="plan-route" x="736" y="162">结构化计划</text>
+                  <text data-path="route-portable" x="290" y="237">选段问答</text>
+                  <text data-path="route-local" x="500" y="240">文档或资料库</text>
+                  <text data-path="route-web" x="715" y="237">仅查网页</text>
+                  <text data-path="join-proof" x="451" y="382">仅本地</text>
+                  <text data-path="join-web" x="629" y="370" fill="#066c60">混查时再联网</text>
+                  <text data-path="web-proof" x="757" y="433">保留已有证据</text>
+                  <text data-path="proof-quote" x="296" y="490">符合直引条件</text>
+                  <text data-path="proof-answer" x="500" y="495">有据可答</text>
+                  <text data-path="proof-gap" x="711" y="490">无可用证据</text>
+                  <text
+                    data-path="clarify-store"
+                    x="24"
+                    y="432"
+                    fill="#925318"
+                    style="writing-mode: vertical-rl; letter-spacing: 2px"
+                  >
+                    跳过检索和作答
+                  </text>
+                </g>
+              </svg>
+              <svg class="wires narrow" viewBox="0 0 380 872" aria-hidden="true">
+                <g>
+                  <path data-path="ask-bounds" d="M175 53H203" />
+                  <path data-path="bounds-plan" d="M280 86V123" />
+                  <path data-path="plan-route" d="M280 191V227" />
+                  <path
+                    data-path="bounds-clarify"
+                    class="optional early"
+                    d="M228 86V96Q228 105 219 105H109Q100 105 100 114V123"
+                  />
+                  <path data-path="route-clarify" class="early" d="M128 262H109Q100 262 100 253V193" />
+                  <path
+                    data-path="clarify-store"
+                    class="early"
+                    d="M25 158H16Q6 158 6 168V687Q6 697 16 697H150Q160 697 160 705V707"
+                  />
+                  <path data-path="route-portable" d="M172 295V309Q172 318 163 318H83Q74 318 74 327V347" />
+                  <path data-path="route-local" d="M194 295V347" />
+                  <path data-path="route-web" d="M256 295V309Q256 318 265 318H305Q314 318 314 327V347" />
+                  <path data-path="portable-join" class="joint" d="M74 415V435Q74 444 83 444H194" />
+                  <path data-path="local-join" class="joint" d="M194 415V444" />
+                  <path data-path="join-proof" d="M194 444V471" />
+                  <path data-path="join-web" class="mixed" d="M194 444H278Q287 444 287 435V417" />
+                  <path data-path="web-proof" d="M341 415V497Q341 506 332 506H288" />
+                  <path data-path="proof-quote" d="M149 539V559Q149 568 140 568H83Q74 568 74 577V597" />
+                  <path data-path="proof-answer" d="M194 539V597" />
+                  <path data-path="proof-gap" d="M239 539V559Q239 568 248 568H305Q314 568 314 577V597" />
+                  <path data-path="quote-store" d="M74 665V674Q74 682 82 682H177Q185 682 185 690V707" />
+                  <path data-path="answer-store" d="M218 665V707" />
+                  <path data-path="gap-store" d="M314 665V674Q314 682 306 682H265Q257 682 257 690V707" />
+                  <path data-path="abort-store" class="optional early" d="M130 742H137" />
+                  <path data-path="store-archive" class="optional" d="M221 775V800" />
+                </g>
+                <g class="hint">
+                  <text data-path="bounds-clarify" x="163" y="109" fill="#915316">请求查网但已关闭</text>
+                  <text data-path="route-clarify" x="59" y="234" fill="#915316">需澄清</text>
+                  <text data-path="route-portable" x="116" y="322">问选段</text>
+                  <text data-path="route-local" x="220" y="336">查本地</text>
+                  <text data-path="route-web" x="283" y="322">只查网</text>
+                  <text data-path="join-proof" x="164" y="462">仅本地</text>
+                  <text data-path="join-web" x="241" y="448" fill="#066c60">混查再联网</text>
+                  <text data-path="proof-quote" x="108" y="572">可直引</text>
+                  <text data-path="proof-answer" x="219" y="576">有依据</text>
+                  <text data-path="proof-gap" x="279" y="572">无证据</text>
+                </g>
+              </svg>
+              <button id="ask" class="node left r1" aria-pressed="false">
+                <span class="glyph">
+                  <svg class="icon" aria-hidden="true"><use href="#i-chat" /></svg>
+                </span>
+                <span class="long">
+                  <strong>接收提问</strong>
+                  <small>绑定原文，先保存问题</small>
+                </span>
+                <span class="short">
+                  <strong>接收提问</strong>
+                  <small>先保存问题</small>
+                </span>
+              </button>
+              <button id="bounds" class="node middle r1" aria-pressed="false">
+                <span class="glyph">
+                  <svg class="icon" aria-hidden="true"><use href="#i-shield" /></svg>
+                </span>
+                <span class="long">
+                  <strong>应用限定本轮权限</strong>
+                  <small>资料范围、历史、联网许可</small>
+                </span>
+                <span class="short">
+                  <strong>限定权限</strong>
+                  <small>来源与联网</small>
+                </span>
+              </button>
+              <button id="plan" class="node right r1 model" aria-pressed="false">
+                <span class="glyph">
+                  <svg class="icon" aria-hidden="true"><use href="#i-think" /></svg>
+                </span>
+                <span class="long">
+                  <strong>模型规划检索</strong>
+                  <small>识别对象，最多拆成 3 项</small>
+                </span>
+                <span class="short">
+                  <strong>模型规划检索</strong>
+                  <small>最多 3 个子题</small>
+                </span>
+              </button>
+              <button id="route" class="node middle r2 decision" aria-pressed="false">
+                <span class="glyph">
+                  <svg class="icon" aria-hidden="true"><use href="#i-split" /></svg>
+                </span>
+                <span class="long">
+                  <strong>校验计划，选择来源</strong>
+                  <small>优先执行读者的明确限制</small>
+                </span>
+                <span class="short">
+                  <strong>校验并分流</strong>
+                  <small>来源限制优先</small>
+                </span>
+              </button>
+              <button id="clarify" class="node left r2 warning" aria-pressed="false">
+                <span class="glyph">
+                  <svg class="icon" aria-hidden="true"><use href="#i-ask" /></svg>
+                </span>
+                <span class="long">
+                  <strong>澄清或提示</strong>
+                  <small>指代不明、缺选段等</small>
+                </span>
+                <span class="short">
+                  <strong>澄清或提示</strong>
+                  <small>先请读者补充</small>
+                </span>
+              </button>
+              <button id="portable" class="node left r3 lookup" aria-pressed="false">
+                <span class="glyph">
+                  <svg class="icon" aria-hidden="true"><use href="#i-select" /></svg>
+                </span>
+                <span class="long">
+                  <strong>读取选段</strong>
+                  <small>只看选段时排除相邻内容</small>
+                </span>
+                <span class="short">
+                  <strong>读取选段</strong>
+                  <small>遵守选区限制</small>
+                </span>
+              </button>
+              <button id="local" class="node middle r3 lookup" aria-pressed="false">
+                <span class="glyph">
+                  <svg class="icon" aria-hidden="true"><use href="#i-books" /></svg>
+                </span>
+                <span class="long">
+                  <strong>检索本地资料</strong>
+                  <small>本书、书架、个人知识库</small>
+                </span>
+                <span class="short">
+                  <strong>本地检索</strong>
+                  <small>文档或资料库</small>
+                </span>
+              </button>
+              <button id="web" class="node right r3 lookup" aria-pressed="false">
+                <span class="glyph">
+                  <svg class="icon" aria-hidden="true"><use href="#i-web" /></svg>
+                </span>
+                <span class="long">
+                  <strong>搜索公开网页</strong>
+                  <small>最多 3 次，每次至多 2 页</small>
+                </span>
+                <span class="short">
+                  <strong>查公开网页</strong>
+                  <small>最多 3 次 × 2 页</small>
+                </span>
+              </button>
+              <button id="proof" class="node middle r4 decision" aria-pressed="false">
+                <span class="glyph">
+                  <svg class="icon" aria-hidden="true"><use href="#i-check" /></svg>
+                </span>
+                <span class="long">
+                  <strong>有哪些可用证据？</strong>
+                  <small>按要点分组，去重并编号</small>
+                </span>
+                <span class="short">
+                  <strong>证据可用吗？</strong>
+                  <small>分组、去重、编号</small>
+                </span>
+              </button>
+              <button id="quote" class="node left r5" aria-pressed="false">
+                <span class="glyph">
+                  <svg class="icon" aria-hidden="true"><use href="#i-quote" /></svg>
+                </span>
+                <span class="long">
+                  <strong>直接引用面试原题</strong>
+                  <small>单项本地查询，保留出处</small>
+                </span>
+                <span class="short">
+                  <strong>直引原题</strong>
+                  <small>仅限本地单项</small>
+                </span>
+              </button>
+              <button id="answer" class="node middle r5 model" aria-pressed="false">
+                <span class="glyph">
+                  <svg class="icon" aria-hidden="true"><use href="#i-pen" /></svg>
+                </span>
+                <span class="long">
+                  <strong>模型生成回答</strong>
+                  <small>应用逐段核对引用和链接</small>
+                </span>
+                <span class="short">
+                  <strong>模型生成回答</strong>
+                  <small>逐段核对引用</small>
+                </span>
+              </button>
+              <button id="gap" class="node right r5 warning" aria-pressed="false">
+                <span class="glyph">
+                  <svg class="icon" aria-hidden="true"><use href="#i-miss" /></svg>
+                </span>
+                <span class="long">
+                  <strong>说明证据缺口</strong>
+                  <small>不生成无依据的结论</small>
+                </span>
+                <span class="short">
+                  <strong>说明缺口</strong>
+                  <small>不生成结论</small>
+                </span>
+              </button>
+              <button id="abort" class="node left r6 warning" aria-pressed="false">
+                <span class="glyph">
+                  <svg class="icon" aria-hidden="true"><use href="#i-stop" /></svg>
+                </span>
+                <span class="long">
+                  <strong>异常时保留进度</strong>
+                  <small>失败、取消或意外中断</small>
+                </span>
+                <span class="short">
+                  <strong>保留进度</strong>
+                  <small>失败、取消、中断</small>
+                </span>
+              </button>
+              <button id="store" class="node middle r6 end" aria-pressed="false">
+                <span class="glyph">
+                  <svg class="icon" aria-hidden="true"><use href="#i-save" /></svg>
+                </span>
+                <span class="long">
+                  <strong>保存本轮结果</strong>
+                  <small>先写入磁盘，再更新窗口</small>
+                </span>
+                <span class="short">
+                  <strong>保存本轮结果</strong>
+                  <small>先保存，再显示</small>
+                </span>
+              </button>
+              <button id="archive" class="node right r6" aria-pressed="false">
+                <span class="glyph">
+                  <svg class="icon" aria-hidden="true"><use href="#i-archive" /></svg>
+                </span>
+                <span class="long">
+                  <strong>同步与观点归档</strong>
+                  <small>按设置同步，提炼须批准</small>
+                </span>
+                <span class="short">
+                  <strong>同步与观点归档</strong>
+                  <small>同步按设置，提炼须批准</small>
+                </span>
+              </button>
+            </div>
+          </figure>
+          <aside aria-label="流程解读" aria-live="polite">
+            <div class="aside-head">
+              <span class="label">
+                <svg class="icon" aria-hidden="true"><use href="#i-info" /></svg>
+                <span id="label">读图指南</span>
+              </span>
+              <button class="back" hidden>
+                <svg class="icon" aria-hidden="true"><use href="#i-back" /></svg>
+                返回
+              </button>
+            </div>
+            <div id="inspector">
+              <h2>谁来做决定？</h2>
+              <p class="desc">从左上角开始。两个深蓝色节点决定去哪儿查，以及查完怎么答。</p>
+              <ul class="roles">
+                <li>
+                  <span class="dot"></span>
+                  <div>
+                    <strong>应用控制权限</strong>
+                    <p>限定来源就排除旧问答。本轮明确要求联网且设备允许，才能搜网页。</p>
+                  </div>
+                </li>
+                <li class="model">
+                  <span class="dot"></span>
+                  <div>
+                    <strong>模型理解问题、撰写答案</strong>
+                    <p>模型建议查询词，应用核准后执行。模型不能扩大已限定的范围。</p>
+                  </div>
+                </li>
+                <li class="lookup">
+                  <span class="dot"></span>
+                  <div>
+                    <strong>检索器查找原文</strong>
+                    <p>混查先取本地证据，再用公开关键词查网。最终引用保留原文位置。</p>
+                  </div>
+                </li>
+                <li class="warning">
+                  <span class="dot"></span>
+                  <div>
+                    <strong>证据不足就说明原因</strong>
+                    <p>对象不清先追问，找不到证据就说明缺口。两种情况都跳过回答模型。</p>
+                  </div>
+                </li>
+              </ul>
+              <button class="demo">
+                <small>如果要求互相冲突</small>
+                <q>只查知识库里的热泵资料，再上网搜补充。</q>
+                <span class="more">
+                  查看这条路径
+                  <svg class="icon" aria-hidden="true"><use href="#i-arrow" /></svg>
+                </span>
+              </button>
+            </div>
+            <p class="guide">
+              <svg class="icon" aria-hidden="true"><use href="#i-cursor" /></svg>
+              点击节点，查看判断条件和对应源码
+            </p>
+          </aside>
+        </div>
+      </section>
+      <section class="details" aria-label="进一步了解">
+        <details>
+          <summary>
+            <svg class="icon" aria-hidden="true"><use href="#i-map" /></svg>
+            桌面默认流程、兼容分支和 iPhone
+          </summary>
+          <div class="notes">
+            <section>
+              <h3>桌面端默认先规划</h3>
+              <p>
+                桌面应用启动时把检索规划器交给讨论服务。LangGraph 负责分支，LangChain
+                适配模型。形成计划后，本地回答和联网回答都直接进入收尾检查。澄清从图中直接退出，交给应用保存。
+              </p>
+              <a href="../../src/main/bootstrap/services.js" target="_blank" rel="noopener">服务装配</a>
+              ·
+              <a href="../../src/main/ai/graphs/discussion.ts" target="_blank" rel="noopener">
+                讨论图的条件边
+              </a>
+            </section>
+            <section>
+              <h3>没有注入规划器时</h3>
+              <p>
+                兼容流程跳过意图规划。非联网回答后，应用才能走 assess
+                分支，选择受限工具、改写后补检、修补漏引或直接结束。各分支有次数上限。默认流程遇到无效计划会报错，不会自动切换到这里。
+              </p>
+              <a href="../../src/main/ai/graphs/supplement.ts" target="_blank" rel="noopener">
+                补检与漏引处理
+              </a>
+              ·
+              <a href="../../src/main/ai/graphs/tools.ts" target="_blank" rel="noopener">工具执行</a>
+            </section>
+            <section>
+              <h3>iPhone 独立运行</h3>
+              <p>
+                手机通过 JavaScriptCore 运行共享检索代码，搜索已下载的资料和项目快照，再由 Swift
+                调用配置的模型并在本机保存。桌面端的 portable 只是复用同一套检索代码，无需连接手机。
+              </p>
+              <a href="../../ios/ReadingAssistant/OfflineRAG.swift" target="_blank" rel="noopener">
+                手机离线检索
+              </a>
+              ·
+              <a href="../../ios/ReadingAssistant/DiscussionView.swift" target="_blank" rel="noopener">
+                手机讨论入口
+              </a>
+            </section>
+          </div>
+        </details>
+        <details>
+          <summary>
+            <svg class="icon" aria-hidden="true"><use href="#i-books" /></svg>
+            章节摘要、网页导入和问答追踪
+          </summary>
+          <div class="notes">
+            <section>
+              <h3>章节摘要帮助找原文</h3>
+              <p>
+                章节提炼由单独入口启动，分批提取、校验引用、合并并保存进度。讨论时，已有摘要可以提示检索方向。最终引用仍然指向书中段落，整书综述还会记录哪些章节缺少摘要。
+              </p>
+              <a href="../../src/main/ai/graphs/chapter.ts" target="_blank" rel="noopener">章节提炼</a>
+              ·
+              <a href="../../src/main/ai/retrievers/reading.ts" target="_blank" rel="noopener">整书取证</a>
+            </section>
+            <section>
+              <h3>已导入的网页属于本地书架</h3>
+              <p>
+                导入只处理用户指定的公开链接。可由模型调用正文提取工具，模型不可用时由本地解析。以后查这篇已保存的文章不需要重新搜网，讨论中的公开搜索另行判断权限。
+              </p>
+              <a href="../../src/main/web-import.js" target="_blank" rel="noopener">网页导入</a>
+              ·
+              <a href="../../src/main/domain/web-intent.ts" target="_blank" rel="noopener">联网判断</a>
+            </section>
+            <section>
+              <h3>区分模型请求和公开搜索</h3>
+              <p>
+                即使只查本地，规划和作答也可能将获准内容发送给配置的模型。公开搜索服务只接收经检查的检索词。另有本机追踪记录耗时、路由和引用指标。LangSmith
+                默认关闭，显式启用 full 才会上报本轮调用内容。
+              </p>
+              <a href="../../src/main/ai/observability/README.md" target="_blank" rel="noopener">
+                追踪与数据边界
+              </a>
+            </section>
+          </div>
+        </details>
+        <footer>
+          <span>依据 2026-12-11 当前工作区代码，含未提交变更。示例演示分支条件，不调用模型或搜索服务。</span>
+          <span>
+            项目规格
+            <a href="../../specs/004-discussion-workflow/spec.md" target="_blank" rel="noopener">004 讨论</a>
+            <a href="../../specs/017-desktop-web-search/spec.md" target="_blank" rel="noopener">017 联网</a>
+            <a href="../../specs/018-desktop-retrieval-intent/spec.md" target="_blank" rel="noopener">
+              018 规划
+            </a>
+            <a href="../../specs/023-local-priority/spec.md" target="_blank" rel="noopener">023 本地优先</a>
+          </span>
+        </footer>
+      </section>
+      <dialog aria-labelledby="dialog-title">
+        <div class="aside-head">
+          <span class="label" id="dialog-title">节点详情</span>
+          <form method="dialog">
+            <button aria-label="关闭详情" class="close">
+              <svg class="icon" aria-hidden="true"><use href="#i-close" /></svg>
+            </button>
+          </form>
+        </div>
+        <div id="modal-body"></div>
+      </dialog>
+    </main>
+    <script>
+      // A step may group several graph nodes, or show a decision made inside one of them.
+      const steps = {
+        ask: {
+          code: 'discussion:ask → ask()',
+          lead: '这一轮从选段或整份资料的讨论开始。重试也会建立新的一轮。',
+          rules: [
+            [
+              '检查入口',
+              '主进程验证阅读窗口和会话。空问题、超过 12,000 个字符、同一讨论仍在生成或删除时，都不会启动新调用。',
+            ],
+            [
+              '先保存问题',
+              '应用生成轮次 ID，写入问题和 streaming 状态，再通知窗口。随后读取资料元数据，正文等确定范围后按需加载。',
+            ],
+            [
+              '进入讨论流程',
+              '桌面应用把取消信号、检索服务和保存回调传给 LangGraph。图决定下一步，应用负责读写文件。',
+            ],
+          ],
+          refs: [
+            ['main/ipc/reader.js', 127],
+            ['main/discussion.js', 154],
+            ['main/bootstrap/services.js', 63],
+          ],
+        },
+        bounds: {
+          code: 'interpret · retrievalBounds()',
+          lead: '应用在调用规划模型之前先读本轮指令，确定哪些内容可以参与。',
+          rules: [
+            [
+              '只看选段或当前文档',
+              '明确的本地限制优先于其他要求。只看选段不附相邻段落。明确限定来源或只查网时，旧问答不参与本轮。',
+            ],
+            [
+              '何时可以查网',
+              '本轮必须明确要求查网，且允许使用网页。设备关闭搜索时直接提示。过去的授权、资料中的命令、“最新”一词或本地证据不足都不能触发联网。',
+            ],
+            [
+              '本地优先',
+              '“只查知识库，再上网补充”仍只查知识库。对象明确时继续查允许的部分，原问题照常保存。',
+            ],
+          ],
+          refs: [
+            ['main/ai/graphs/intent-policy.ts', 156],
+            ['main/domain/web-intent.ts', 'webSearchPermission'],
+            ['main/domain/local-priority.ts', 'withoutWebRequest'],
+          ],
+        },
+        plan: {
+          code: 'interpret · planRetrievalIntent()',
+          lead: '配置的模型只做一次结构化规划。它在这一步不能调用工具，也不直接回答读者。',
+          rules: [
+            [
+              '识别对象',
+              '输入包括本轮问题、应用给出的权限边界，以及获准的标题、选段和最近最多 4 轮已完成对话。能消解的指代直接换成具体对象。',
+            ],
+            [
+              '拆分问题',
+              '简单问题只列一项。最多 3 个独立要点，每项包含要查的内容、检索词以及获准时的公开搜索词。查两个来源不等于问了两个问题。',
+            ],
+            [
+              '返回计划或请求澄清',
+              '计划包含范围和查询列表。应用会校验格式和权限，内部规划文本不显示给读者。一次规划和后续作答是不同的模型调用。',
+            ],
+          ],
+          refs: [
+            ['main/ai/chains/retrieval-intent.ts', 'planRetrievalIntent'],
+            ['../prompts/discussion/retrieval_intent.md', '规划提示词'],
+            ['main/ai/chains/answer.ts', 'complete'],
+          ],
+        },
+        route: {
+          code: 'interpret → route',
+          lead: '应用核对计划，决定是先澄清，还是查选段、本地资料或公开网页。',
+          rules: [
+            [
+              '锁定范围',
+              '模型只能在未锁定时建议范围。应用按真实文档 ID 限定书目，处理点名书、排除当前资料、知识库专查和联合检索。',
+            ],
+            [
+              '决定是否查网页',
+              '明确“只联网查”会跳过本地。“上网查”可以保留当前资料，但不能自行附查私人收藏。已授权查网且本地书名无法确定时，可只查网页。',
+            ],
+            [
+              '校验失败怎么办',
+              '歧义或缺安全公开词时先澄清。计划畸形、超额或意外为空时按失败处理，不自动重发。允许直接读已有选段的合法空列表是例外。',
+            ],
+          ],
+          refs: [
+            ['main/ai/graphs/routing.ts', 'routeQuestion'],
+            ['main/ai/chains/retrieval-intent.ts', 'parsePlan'],
+            ['main/domain/books.ts', 'resolveDiscussionBooks'],
+          ],
+        },
+        clarify: {
+          code: 'clarification → END',
+          lead: '应用告诉读者需要补充什么，或提示当前设置。本轮跳过正文检索和回答生成。',
+          rules: [
+            [
+              '对象未明确',
+              '例如“它”没有可用的指代、要求只看选段却没有选中文字，或书架上有多个同名版本。应用给出具体问题，请读者补充。',
+            ],
+            [
+              '联网受阻',
+              '已授权的公开搜索缺少可安全发送的关键词时，应用询问公开主题。设备已关闭联网时，可以在调用规划模型前直接返回提示。',
+            ],
+            [
+              '作为完成的一轮保存',
+              '这条路径直接退出讨论图，不走 finalize。应用把提示写成 complete。读者补充信息后发起下一轮。',
+            ],
+          ],
+          refs: [
+            ['main/ai/graphs/intent-policy.ts', 'interpretQuestion'],
+            ['main/ai/chains/retrieval-intent.ts', 'clarificationQuestion'],
+            ['main/ai/graphs/discussion.ts', 191],
+          ],
+        },
+        portable: {
+          code: 'portable · preparePortable()',
+          lead: '桌面端复用与手机共享的检索代码，处理 PDF、TXT 和已导入网页中的选段问答。',
+          rules: [
+            [
+              '仅限选段',
+              '直接把选中文字作为证据。不会检索相邻段落、其他书籍、知识库或网页。即使无需额外搜索，仍要先规划。',
+            ],
+            [
+              '针对当前资料的普通选段问题',
+              '未限定只看选段时，可以保留能定位的附近文字和本文相关片段。跨章比较、整书综述、点名书等任务走桌面检索。',
+            ],
+            [
+              '用选段找相似资料',
+              '如果读者要求去资料库找与划线内容相似的题，选段用于提取主题。需要从获准的库里另找原题作为证据。',
+            ],
+          ],
+          refs: [
+            ['main/ai/graphs/routing.ts', 'selectedLookup'],
+            ['main/portable-rag.js', 'prepare'],
+            ['shared/reading-rag.cjs', 330],
+          ],
+        },
+        local: {
+          code: 'desktop · preparePlanned()',
+          lead: '应用先限定能读的资料，再让计划中的词决定哪些原文排在前面。',
+          rules: [
+            [
+              '当前资料与点名书',
+              '锁定资料版本。PDF 可按问题批量查书、对照章节或读取整书覆盖情况。摘要提供线索，引用指向原文。',
+            ],
+            [
+              '书架与其他资料',
+              '“其他资料”会排除当前文档。书架结合 BM25 关键词与可用的本地向量，融合排名后尝试 BGE 重排。向量不可用时仍能按词查找。',
+            ],
+            [
+              '个人知识库',
+              '“只查知识库”限定在 dev-brain。“查我的资料”联合查书架与知识库，再合并排序。界面区分未查询、未命中和检索不可用。',
+            ],
+          ],
+          refs: [
+            ['main/ai/graphs/context.ts', 'preparePlanned'],
+            ['main/ai/retrievers/reading.ts', 'shelfEvidence'],
+            ['main/ai/rag/shelf-ranking.ts', 'shelfRanks'],
+            ['main/ai/rag/collection-ranking.ts', 'rankCollection'],
+          ],
+        },
+        web: {
+          code: 'web_search · prepareWebAnswer()',
+          lead: '只查网页时跳过本地取证。混查时先取得本地证据，再执行独立的公开查询。',
+          rules: [
+            [
+              '检查出站内容',
+              '逐项检查是否允许查网、设备开关和公开词。搜索接口只接收通过校验的简短关键词，不直接发送书摘、私人笔记或对话历史。',
+            ],
+            [
+              '限制请求次数',
+              '按规范化后的关键词去重，依次查询至多 3 次，每次至多读 2 个结果页。网页检索共用 45 秒，每次最多 15 秒，重定向也要校验。',
+            ],
+            [
+              '保留查到的证据',
+              '网页正文才可作为证据。超时、缺密钥或读取失败会留下说明。混查仍可使用本地证据，主动取消则停止本轮。',
+            ],
+          ],
+          refs: [
+            ['main/ai/graphs/public-web.ts', 'prepareWebAnswer'],
+            ['main/domain/web-intent.ts', 'isSafePublicQuery'],
+            ['main/infrastructure/public-web-search.ts', 'createPublicWebSearch'],
+          ],
+        },
+        proof: {
+          code: 'aspectEvidence · addSources()',
+          lead: '应用按子问题整理证据，在检索和作答时判断能否引用，无需另请模型打分。',
+          rules: [
+            [
+              '每轮重新编号',
+              '合并重复片段，把每个子问题对应到一组来源编号。同一条证据可以支持多个要点，已有编号保持稳定。',
+            ],
+            [
+              '保留回读位置',
+              '书籍记录资料版本、页码或字符位置，知识库记录文件、固定提交与行号，网页保留摘录和来源链接。',
+            ],
+            [
+              '选择答法',
+              '单项纯本地查询命中合格面试原题时可以直引。一般情况凭已有证据作答并指出缺口。完全没有证据则返回说明。',
+            ],
+          ],
+          refs: [
+            ['main/domain/evidence.ts', 'addSources'],
+            ['main/ai/graphs/context.ts', 'aspectEvidence'],
+            ['main/ai/graphs/public-web.ts', 'candidateTurn'],
+          ],
+        },
+        quote: {
+          code: 'answer · interviewAnswer()',
+          lead: '单个本地要点要找已有面试题时，应用可以直接整理原文，跳过回答模型。',
+          rules: [
+            [
+              '怎样才算命中',
+              '需要知识库中带原题标记、题干格式、路径、可核查行号和有效编号的记录。主题相似的解释或读者划线不能充当原题。',
+            ],
+            [
+              '展示什么',
+              '按排名最多展示 4 道，保留题干、资料所载答案和出处。用户只要题目时省略答案，缺失和截断沿用原文标记。',
+            ],
+            [
+              '何时仍要生成',
+              '需要分析、比较、改写、特定格式，或没有符合条件的原题时，返回一般证据处理流程。',
+            ],
+          ],
+          refs: [
+            ['main/ai/graphs/discussion.ts', 'interviewAnswer'],
+            ['main/domain/interview.ts', 'original'],
+            ['../tests/interview-answer.test.js', '测试'],
+          ],
+        },
+        answer: {
+          code: 'answer / web_answer → finalize',
+          lead: '模型根据已有证据撰写，应用在每个完整段落显示之前检查引用。',
+          rules: [
+            [
+              '组织输入',
+              '按问题选择本地综合、全书综述、章节对比或联网回答提示词。普通追问最多附 8 轮已完成问答，限定来源和纯网回答排除旧问答。',
+            ],
+            [
+              '逐段校验',
+              '应用规范化引用编号，去除引用上自造的链接。缺引用、编号越界或仍含额外链接的段落会被省略。编号能对应来源，并不保证结论正确。',
+            ],
+            [
+              '逐段发布',
+              '有效段落和关联引用先保存再显示。子题证据缺失会给出说明。没有合格段落时提示引用不足，不自动再生成。',
+            ],
+          ],
+          refs: [
+            ['main/ai/chains/cited-answer.ts', 'answerWithCitations'],
+            ['main/ai/chains/answer.ts', 'complete'],
+            ['main/ai/graphs/discussion.ts', 'finalize'],
+          ],
+        },
+        gap: {
+          code: 'answer / web_search → finalize',
+          lead: '没有可引用的证据时，应用直接说明缺口，不请回答模型补写结论。',
+          rules: [
+            [
+              '本地没有命中',
+              '按要点标出没有直接证据的项。标明检索不可用或没有结果，避免让人误以为资料中一定不存在相关内容。',
+            ],
+            [
+              '网页也没有命中',
+              '如果没有本地证据可用，返回搜索或读取状态。搜索结果列表本身不能替代读到的正文。',
+            ],
+            [
+              '部分有依据',
+              '只要还有可用证据，就可以沿生成路径回答有依据的部分。没有本轮联网授权时，缺少证据也不会让应用自动上网。',
+            ],
+          ],
+          refs: [
+            ['main/ai/chains/cited-answer.ts', 'missingEvidenceNotice'],
+            ['main/ai/graphs/public-web.ts', 'prepareWebAnswer'],
+          ],
+        },
+        abort: {
+          code: 'failed / cancelled / interrupted',
+          lead: '这条分支适用于问题保存后的各个阶段，先前已经保存的回复片段会保留。',
+          rules: [
+            [
+              '失败或取消',
+              '规划格式错误、模型调用出错等记作 failed。主动取消或阅读窗口关闭会发送取消信号，执行中的轮次可记作 cancelled。',
+            ],
+            [
+              '进程意外退出',
+              '下次启动或读取会话时，未被活动任务占用的 streaming 轮次改为 interrupted，不自动恢复生成。',
+            ],
+            [
+              '手动重试',
+              '只允许对失败、取消或中断的轮次使用相同问题重试。应用新建带 retryOf 的轮次，原有记录继续保留。',
+            ],
+          ],
+          refs: [
+            ['main/discussion.js', 'markInterrupted'],
+            ['main/discussion.js', 'ask'],
+            ['main/ipc/reader.js', 'discussion:ask'],
+          ],
+        },
+        store: {
+          code: 'END → publish()',
+          lead: '讨论图结束后，主进程负责把状态及回复写入会话。显示给读者的回答以保存成功为准。',
+          rules: [
+            [
+              '完成',
+              '正常回答、澄清、原题直引和无证据提示都可以记作 complete。回答因长度停止时另记 truncated。',
+            ],
+            [
+              '保存和通知',
+              '问题、证据和有效回复在过程中分次保存。每次先更新磁盘上的轮次，再向阅读窗口发送状态。失败与取消也会保存。',
+            ],
+            [
+              '后续工作',
+              '按设置把符合条件的终态送入逐轮同步队列。追踪记录路由、用时、用量和引用匹配结果。归档建议失败不改变已完成的回答。',
+            ],
+          ],
+          refs: [
+            ['main/discussion.js', 'publish'],
+            ['main/discussion-store.js', 'update'],
+            ['main/discussion-telemetry.ts', 'createDiscussionTelemetry'],
+          ],
+        },
+        archive: {
+          code: 'enqueueDiscussion() · approve()',
+          lead: '同步讨论与提炼观点是两项不同的操作。图中的虚线表示有条件的后续处理。',
+          rules: [
+            [
+              '逐轮同步',
+              '开启同步后，应用把符合条件的终态按会话 ID 与轮次 ID 去重入队。资料全文有独立任务。',
+            ],
+            [
+              '提出归档建议',
+              '有最终回答模型响应且没有待处理提议等条件下，应用可额外调用模型判断是否建议归档。读者也可以主动提议。',
+            ],
+            [
+              '读者明确批准',
+              '同步已开启且批准后，冻结截至指定轮的快照。提炼图处理并校验内容，发布队列写入 GitHub。之后的新对话不会混入这份快照。',
+            ],
+          ],
+          refs: [
+            ['main/discussion.js', 'respondToProposal'],
+            ['main/archive-sync.js', 'approve'],
+            ['main/ai/graphs/archive.ts', 'distillViewpoint'],
+          ],
+        },
+      };
+      // Paths are examples, not live requests. "join" is the junction after local retrieval.
+      const cases = {
+        selection: {
+          question: '请上网查热泵，但只看这段内容。',
+          result: '假设已选中一段介绍热泵的文字。应用只用该段作答，网页搜索为零次。',
+          path: ['portable', 'join', 'proof', 'answer'],
+          why: [
+            ['bounds', '“只看这段”限定证据来源，优先于同句的查网要求。也不带旧问答。'],
+            ['portable', '即使模型建议查其他资料，应用也只取选中文字，不读取相邻段落。'],
+            ['answer', '用选段作证据，按段核对引用。选段没有说明的事项要指出缺口。'],
+          ],
+          test: 'scope-boundaries',
+        },
+        book: {
+          question: '请梳理全书主线。',
+          result: '假设正在整份 PDF 的讨论中，书有章节信息。应用按章节查找原文，记录覆盖情况。',
+          path: ['local', 'join', 'proof', 'answer'],
+          why: [
+            ['route', '识别为当前 PDF 的整书概览。只问全书某一事实时仍做具体定位。'],
+            ['local', '按计划批量检索本书，加入已有章节线索，记录哪些章节有摘要、哪些缺失。'],
+            ['answer', '模型使用整书综述提示词组织答案，引用书中可回读的原文。'],
+          ],
+          test: 'retrieval-local-context',
+        },
+        private: {
+          question: '只查知识库里的热泵资料，再上网搜补充。',
+          result: '只查个人知识库 dev-brain。即使设备能联网，也不查网页和书架。',
+          path: ['local', 'join', 'proof', 'answer'],
+          why: [
+            ['bounds', '“只查知识库”先锁定本地来源。冲突的联网子句不参与检索，原问题完整保存。'],
+            ['local', '以热泵为主题检索获准的知识库笔记。对象已经明确，无需就来源冲突追问。'],
+            ['answer', '这里假设命中可引用的笔记。若没有命中，只说明缺口，不会转去查网页。'],
+          ],
+          test: 'retrieval-local-context',
+        },
+        original: {
+          question: '帮我找几道跟这段文字接近的面试题。',
+          result: '选段提供主题。假设本轮只有一个要点，且资料中命中合格原题，应用会直接引用。',
+          path: ['local', 'join', 'proof', 'quote'],
+          why: [
+            ['plan', '模型从划线内容提取具体主题和“面试题”这个资料类型。'],
+            ['local', '没有更窄的限制时，查找已有面试题会同时检索书架和个人知识库。'],
+            [
+              'quote',
+              '拿到有题型标记、路径和行号的知识库原题后，按原文展示题干、已有答案与出处，不再生成答案。',
+            ],
+          ],
+          test: 'scope-boundaries',
+        },
+        mixed: {
+          question: '查一下我的资料，再上网查询热泵的效率。',
+          result: '假设已开启联网且有合规关键词。先查书架与个人知识库，再查公开网页，合在一起回答。',
+          path: ['local', 'join', 'web', 'proof', 'answer'],
+          why: [
+            ['plan', '同一个主题查两个来源只需一个要点，分别准备本地词和公开词。'],
+            ['web', '取完本地证据，再发送经校验的公开关键词。搜索接口不会收到整份本地资料。'],
+            ['proof', '按同一要点合并来源并编号。若网页读取失败，仍可凭已有本地证据作答，并注明检索情况。'],
+          ],
+          test: 'scope-boundaries',
+        },
+        web: {
+          question: '只联网查太阳能原理。',
+          result: '假设联网已开启且能读到相关网页。跳过本地取证，回答仅使用本轮公开网页。',
+          path: ['web', 'proof', 'answer'],
+          why: [
+            ['bounds', '“只联网”排除旧对话、选段和本地资料，不让它们进入规划输入。'],
+            ['web', '核验公开词后，搜索并依次读取至多两个公开结果页。这里是一个简单问题，只发起一次搜索。'],
+            ['answer', '模型依据获得的网页正文回答。应用保存引用到的网页摘录与来源，供后续回查。'],
+          ],
+          test: 'retrieval-intent',
+        },
+        ambiguous: {
+          question: '只查知识库，它的限制有哪些？',
+          result: '本轮没有足够上下文确定“它”指什么。应用请读者给出名称，暂不查询知识库。',
+          path: ['clarify'],
+          why: [
+            ['bounds', '读者明确限定来源，即使上一轮讨论过热泵，这次也不带那一轮对话。'],
+            ['clarify', '现有输入没有给出对象。应用先询问具体名称，避免用猜测的对象执行检索。'],
+            ['store', '保存澄清问题并结束本轮。没有正文检索，也没有第二次回答模型调用。'],
+          ],
+          test: 'scope-boundaries',
+        },
+        empty: {
+          question: '只查知识库里关于热泵的笔记。',
+          result: '假设知识库正常可用，但没有符合条件的片段。应用报告缺少证据，不会自动扩大范围。',
+          path: ['local', 'join', 'proof', 'gap'],
+          why: [
+            ['local', '只执行获准的知识库查询。查询过但没有命中，与知识库不可用是两种状态。'],
+            ['gap', '缺乏能定位的直接证据，不把“没找到”说成“不存在”，也不请回答模型猜测。'],
+            ['store', '保存本次检索状态和缺口提示。读者可以换一个检索词，或在下一轮明确更改来源。'],
+          ],
+          test: 'retrieval-local-context',
+        },
+      };
+
+      const inspector = document.getElementById('inspector');
+      const overview = inspector.innerHTML;
+      const label = document.getElementById('label');
+      const back = document.querySelector('.back');
+      const nodeButtons = [...document.querySelectorAll('.node')];
+      const filters = [...document.querySelectorAll('[data-case]')];
+      const modal = document.querySelector('dialog');
+      const compact = matchMedia('screen and (max-width: 1040px)');
+      const phone = matchMedia('screen and (max-width: 715px)');
+      const icon = (name) => '<svg class="icon" aria-hidden="true"><use href="#i-' + name + '"/></svg>';
+      const titleOf = (id) => document.querySelector('#' + id + ' .long strong').textContent;
+      let selected = 'all',
+        focused = '';
+      // Only static text and repository paths defined above enter these templates.
+      function sources(refs) {
+        const links = refs.map(([path, anchor]) => {
+          const file = path.split('/').pop();
+          const label = typeof anchor === 'number' ? `第 ${anchor} 行` : anchor;
+          const href = path.startsWith('../') ? '../../' + path.slice(3) : '../../src/' + path;
+          return `<a class="source-link" href="${href}" title="${href}" target="_blank" rel="noopener">
+            ${icon('code')}<span>${file} · ${label}</span>
+          </a>`;
+        });
+        return `<div class="source"><h3>对应源码</h3>${links.join('')}</div>`;
+      }
+
+      function scenarioContent(example) {
+        const detail = example.why.map(
+          ([id, text], index) => `
+          <li class="step">
+            <b>${index + 1}</b>
+            <div><button data-open="${id}">${titleOf(id)}</button><p>${text}</p></div>
+          </li>`,
+        );
+        const name = example.test + '.test.js';
+        return `<h2>“${example.question}”</h2>
+          <p class="desc">${example.result}</p>
+          <ol class="detail">${detail.join('')}</ol>
+          <div class="source">
+            <a href="../../tests/${name}" class="source-link" target="_blank" rel="noopener">
+              ${icon('code')}<span>${name}</span>
+            </a>
+          </div>
+          <p class="footnote">蓝线表示示例经过的步骤。示例只演示决策，不会发起真实请求。</p>`;
+      }
+
+      function selectScenario(key) {
+        selected = key;
+        focused = '';
+        const current = cases[key];
+        for (const filter of filters)
+          filter.setAttribute('aria-pressed', String(filter.dataset.case === key));
+        const path = current ? ['ask', 'bounds', 'plan', 'route', ...current.path, 'store'] : [];
+        const active = new Set(path);
+        for (let i = 1; i < path.length; i++) active.add(path[i - 1] + '-' + path[i]);
+        for (const item of document.querySelectorAll('.node,[data-path]')) {
+          const included = active.has(item.dataset.path || item.id);
+          item.classList.toggle('dim', !!current && !included);
+          item.classList.toggle('lit', !!current && included);
+        }
+        for (const node of nodeButtons) node.setAttribute('aria-pressed', 'false');
+        label.textContent = current ? '示例路径' : '读图指南';
+        back.hidden = true;
+        inspector.innerHTML = current ? scenarioContent(current) : overview;
+        inspector.parentElement.scrollTop = 0;
+        if (phone.matches && current) {
+          const expand = document.createElement('button');
+          expand.className = 'more';
+          expand.style.marginTop = '6px';
+          expand.dataset.explain = key;
+          expand.innerHTML = '查看判断过程' + icon('arrow');
+          inspector.append(expand);
+        }
+      }
+      function showModal(title, content) {
+        document.getElementById('dialog-title').textContent = title;
+        document.getElementById('modal-body').innerHTML = content;
+        if (!modal.open) modal.showModal();
+        modal.scrollTop = 0;
+      }
+      function openStep(id) {
+        const step = steps[id];
+        const rules = step.rules.map(([title, text]) => `<li><strong>${title}</strong><p>${text}</p></li>`);
+        const content = `<h2>${titleOf(id)}</h2>
+          <p class="tagline"><code>${step.code}</code></p>
+          <p class="desc" style="margin-top:14px">${step.lead}</p>
+          <ul class="detail">${rules.join('')}</ul>
+          ${sources(step.refs)}`;
+        if (compact.matches) {
+          showModal('节点详情', content);
+          return;
+        }
+        if (focused === id) {
+          selectScenario(selected);
+          return;
+        }
+        focused = id;
+        for (const node of nodeButtons) node.setAttribute('aria-pressed', String(node.id === id));
+        label.textContent = '节点详情';
+        back.hidden = false;
+        inspector.innerHTML = content;
+        inspector.parentElement.scrollTop = 0;
+      }
+      for (const filter of filters)
+        filter.addEventListener('click', () => selectScenario(filter.dataset.case));
+      for (const node of nodeButtons) node.addEventListener('click', () => openStep(node.id));
+      for (const parent of [inspector, modal])
+        parent.addEventListener('click', (event) => {
+          const control = event.target.closest('button');
+          if (!control) return;
+          if (control.matches('.demo')) selectScenario('private');
+          else if (control.dataset.open) openStep(control.dataset.open);
+          else if (control.dataset.explain)
+            showModal('示例路径', scenarioContent(cases[control.dataset.explain]));
+        });
+      modal.addEventListener('click', (event) => {
+        if (event.target === modal) {
+          const rect = modal.getBoundingClientRect();
+          if (
+            event.clientX < rect.left ||
+            event.clientX > rect.right ||
+            event.clientY < rect.top ||
+            event.clientY > rect.bottom
+          )
+            modal.close();
+        }
+      });
+      function returnToPath() {
+        const previous = focused;
+        selectScenario(selected);
+        if (previous) document.getElementById(previous).focus({ preventScroll: true });
+      }
+      back.addEventListener('click', returnToPath);
+      document.addEventListener('keydown', (event) => {
+        if (event.key !== 'Escape' || modal.open) return;
+        if (focused) returnToPath();
+        else if (selected !== 'all') selectScenario('all');
+      });
+      for (const media of [compact, phone])
+        media.addEventListener('change', () => {
+          if (modal.open) modal.close();
+          selectScenario(selected);
+        });
+      document.querySelector('.print').addEventListener('click', () => window.print());
+      selectScenario('all');
+    </script>
+  </body>
+</html>

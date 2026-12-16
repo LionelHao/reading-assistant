@@ -214,7 +214,8 @@ const graph = new StateGraph(state, { context })
         turn.reply = /^需要补查原文[。.!！\s]*$/u.test(draft.trim())
           ? '当前找到的原文不足以回答这个问题。'
           : draft;
-      if (!turn.reply.trim()) throw new Error('模型未返回可显示的回复。');
+      if (!turn.reply.trim() && !turn.speeches?.some((s) => s.state === 'failed'))
+        throw new Error('模型未返回可显示的回复。');
       return {};
     }),
   )

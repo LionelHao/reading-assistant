@@ -1,6 +1,7 @@
 """Offline regression suite for the reader's mirror adapter (uses the existing brainrag environment)."""
 from array import array
 from contextlib import closing
+from datetime import datetime
 import importlib.util
 import json
 import os
@@ -79,6 +80,238 @@ esac
 
     def prefs(self, daily, inbox):
         (self.db.parent / "dev-brain-preferences.json").write_text(json.dumps(dict(daily=daily, inbox=inbox)))
+
+    def local(self, query="Orbit", project="", inventory=False, **scope):
+        permissions = dict(current=True, shelf=True, work=True, viewpoints=False, daily=False, inbox=False)
+        return reader.main("snapshot-search", str(self.db), query, project, "false",
+                           json.dumps({**permissions, **scope}), str(inventory).lower(), "false")
+
+    def test_snapshot_inventory_exact_followup_and_outdated_document(self):
+        design = "10-Projects/小舟 09/design.md"
+        for name in [f"p{i}" for i in range(8)] + ["小舟 09"]:
+            self.put(f"10-Projects/{name}/{name}.md", f"{name} homepage")
+        self.put(design, "Orbit original design")
+        self.put("10-Projects/p1/design.md", "Orbit other project")
+        self.put("10-Projects/小舟 09/观点/private.md", "Orbit personal")
+        self.put("10-Projects/小舟 09/讨论/private.md", "Orbit history")
+        old = self.commit()
+        adapter.refresh(self.db)
+        synced = adapter.metadata(self.db)["synced_at"]
+        self.assertIsNotNone(datetime.fromisoformat(synced).utcoffset())
+        self.calls.write_text("")
+        self.embed.reset_mock()
+        first = self.local("", inventory=True)
+        self.assertEqual(first["projectCount"], 9)
+        self.assertNotIn("note", first)
+        self.assertEqual([row["path"] for row in self.local("p1 项目 Orbit", "小舟 09")["hits"]], [design])
+        self.assertEqual([row["text"] for row in self.local("unmatched", "小舟 09")["hits"]], ["小舟 09 homepage"])
+        self.assertEqual(self.local(project="missing")["hits"], [])
+        with self.assertRaises(ValueError):
+            self.local(project="../p1")
+        with self.assertRaises(ValueError):
+            self.local(inventory=True, work=False)
+        self.assertEqual(self.local(work=False)["hits"], [])
+        self.assertEqual(self.calls.read_text(), "")
+        self.embed.assert_not_called()
+
+        self.put(design, "Orbit unretrieved revision")
+        self.put("10-Projects/小舟 09/观点/private.md", "Orbit personal change")
+        self.commit()
+        with patch.object(adapter.source, "head", side_effect=ConnectionError), self.assertRaises(ConnectionError):
+            adapter.refresh(self.db)
+        prior = self.local(inventory=True, viewpoints=True)
+        self.assertEqual(prior["hits"], first["hits"])
+        self.assertIn("小舟 09 · design.md", prior["note"])
+        self.assertNotIn("10-Projects", prior["note"])
+        self.assertIn(synced, prior["note"])
+        self.assertIn("同步失败", prior["note"])
+        self.assertNotIn("private", str(prior))
+        followup = self.local(project="小舟 09")
+        self.assertEqual([row["text"] for row in followup["hits"]], ["Orbit original design"])
+        self.assertIn("小舟 09 · design.md", followup["note"])
+        self.assertIn("小舟 09", followup["hits"][0]["title"])
+        self.assertIn(old, followup["hits"][0]["url"])
+        self.assertNotIn("小舟 09", self.local(project="p1")["note"])
+        self.assertEqual(self.calls.read_text(), "")
+
+    def test_v1_complete_manifest_is_readable_only_at_the_verified_tree(self):
+        for i in range(9):
+            self.put(f"10-Projects/p{i}/p{i}.md", "Orbit")
+        self.put("10-Projects/p0/讨论/private.md", "Private conversation")
+        self.commit()
+        adapter.refresh(self.db)
+        self.calls.write_text("")
+        with closing(sqlite3.connect(self.db)) as conn:
+            conn.execute("UPDATE meta SET value='mirror-v1' WHERE key='layout'")
+            conn.commit()
+            result = self.local("", inventory=True)
+            self.assertEqual(result["projectCount"], 9)
+            self.assertNotIn("Private conversation", json.dumps(result))
+            conn.execute("UPDATE files SET oid=? WHERE path='10-Projects/p0/p0.md'", ("0"*40,))
+            conn.commit()
+            with self.assertRaises(adapter.SnapshotUnavailable):
+                self.local("", inventory=True)
+        self.assertEqual(self.calls.read_text(), "")
+
+    def test_snapshot_legacy_time_incomplete_and_permission_changes(self):
+        self.put("10-Projects/p/p.md", "Orbit project")
+        self.put("Daily/private.md", "Orbit diary")
+        self.commit()
+        self.db.parent.mkdir()
+        self.prefs(True, False)
+        adapter.refresh(self.db)
+        self.db.with_suffix(".error").write_text("source")
+        self.calls.write_text("")
+        local = self.local()
+        self.assertIn(adapter.metadata(self.db)["synced_at"], local["note"])
+        self.assertEqual([hit["text"] for hit in local["hits"]], ["Orbit project"])
+        with closing(sqlite3.connect(self.db)) as conn:
+            conn.execute("DELETE FROM meta WHERE key='synced_at'")
+            conn.commit()
+        self.assertIn("同步时间未知", self.local(inventory=True)["note"])
+        self.assertEqual(self.calls.read_text(), "")
+        self.db.with_suffix(".error").rename(self.root / "previous-error")
+        adapter.refresh(self.db, poll=True)
+        self.assertIn("同步时间未知", self.local(inventory=True)["note"])
+        self.assertEqual(self.calls.read_text(), "")
+        self.prefs(False, False)
+        with self.assertRaises(adapter.SnapshotUnavailable):
+            self.local(daily=True)
+        self.prefs(True, False)
+        prefs = {"daily": True, "inbox": False}
+        with patch.object(adapter, "preferences", side_effect=[prefs, adapter.DEFAULT_PREFS]), \
+                self.assertRaises(adapter.SnapshotUnavailable):
+            self.local(daily=True)
+        adapter.refresh(self.db)
+        self.assertIn("synced_at", adapter.metadata(self.db))
+        with closing(sqlite3.connect(self.db)) as conn:
+            conn.execute("DELETE FROM chunks WHERE path='Daily/private.md'")
+            conn.commit()
+        with self.assertRaises(adapter.SnapshotUnavailable):
+            self.local(inventory=True)
+
+    def test_snapshot_dropped_paths_and_wrong_mirror_are_not_authorized(self):
+        self.put("10-Projects/p/p.md", "Orbit")
+        self.put("10-Projects/q/q.md", "Visible")
+        self.commit()
+        adapter.refresh(self.db)
+        (self.repo / "10-Projects/p/p.md").rename(self.repo / ".hidden.md")
+        self.commit()
+        local = self.local(inventory=True)
+        self.assertEqual([row["text"] for row in local["hits"]], ["Visible"])
+        self.assertEqual(self.local(project="p")["hits"], [])
+        self.git("remote", "set-url", "origin", "https://example.invalid/private.git")
+        with self.assertRaises(adapter.SnapshotUnavailable):
+            self.local(inventory=True)
+
+    def test_project_inventory(self):
+        for i in range(9):
+            self.put(f"10-Projects/p{i}/p{i}.md", "---\nstatus: draft\n---\n# Title\nLinks\n## 这个项目是什么\n" + f"Purpose {i}")
+            self.put(f"10-Projects/p{i}/other.md", "Duplicate topic")
+        self.put("10-Projects/extra/doc/guide.md", "A working note")
+        self.put("10-Projects/extra/doc/design.md", "Unique term Orbit")
+        self.put("10-Projects/top.md", "Not a project")
+        self.put("10-Projects/private/讨论/old.md", "Hidden")
+        self.put("10-Projects/private/观点/old.md", "Hidden")
+        self.put("10-Projects/blank/blank.md", "---\nstatus: draft\n---\n# Empty\n")
+        self.put("20-Areas/p1/p1.md", "Hidden")
+        sha = self.commit()
+        adapter.refresh(self.db)
+        self.embed.reset_mock()
+        result = reader.main("project-inventory", str(self.db), "Orbit")
+        self.embed.assert_not_called()
+        self.assertEqual(result["projectCount"], 10)
+        hits = result["hits"]
+        self.assertEqual([hit["text"] for hit in hits], ["Unique term Orbit"] + [
+            f"## 这个项目是什么\nPurpose {i}" for i in range(9)])
+        self.assertTrue(all(sha in hit["url"] and hit["locator"] in hit["url"] for hit in hits))
+        self.head.write_text("a" * 40)
+        with self.assertRaises(ValueError):
+            reader.project_inventory(self.db, "Orbit")
+
+    def test_inventory_while_discussion_syncs(self):
+        self.put("10-Projects/alpha/alpha.md", "Existing purpose")
+        original = self.commit()
+        adapter.refresh(self.db)
+        tree = self.git("rev-parse", original + ":10-Projects")
+        latest = "b" * 40
+        self.head.write_text(latest)
+        # The remote commit has not reached the local mirror. Only metadata is available.
+        api = adapter.source.api
+        calls = []
+
+        def read(path):
+            calls.append(path)
+            if path == "/git/trees/" + latest:
+                return {"truncated": False, "tree": [
+                    {"path": "10-Projects", "type": "tree", "mode": "040000", "sha": tree}]}
+            return api(path)
+
+        with patch.object(adapter.source, "api", side_effect=read):
+            result = reader.project_inventory(self.db, "敏感查询词")
+            self.assertEqual([x["text"] for x in result["hits"]], ["Existing purpose"])
+            self.assertIn(latest, result["hits"][0]["url"])
+            self.assertEqual({*calls}, {"", "/commits/main", "/git/trees/" + latest})
+            with self.assertRaises(ValueError):
+                reader.evidence_for_query(self.db, "purpose", "", False)
+
+        # The mirror has advanced, but the search index is still at the old revision.
+        self.put("20-Areas/other.md", "Unrelated update")
+        next_sha = self.commit()
+        result = reader.project_inventory(self.db, "purpose")
+        self.assertIn(next_sha, result["hits"][0]["url"])
+        self.assertEqual(adapter.metadata(self.db)["sha"], original)
+        self.assertFalse(adapter.status(self.db)["current"])
+
+    def test_inventory_rejects_unverified_project_changes(self):
+        self.put("10-Projects/p/p.md", "Do not expose stale text")
+        before = self.commit()
+        adapter.refresh(self.db)
+        tree = self.git("rev-parse", before + ":10-Projects")
+        entry = {"path": "10-Projects", "type": "tree", "mode": "040000", "sha": tree}
+        other = "b" * 40
+        with patch.object(adapter.source, "head", return_value=other):
+            for doc in [
+                {"truncated": True, "tree": [entry]},
+                {"truncated": False, "tree": [entry, entry]},
+                {"truncated": False, "tree": [dict(entry, sha="d" * 40)]},
+                {"truncated": False, "tree": [dict(entry, type="blob")]},
+                {"truncated": False, "tree": [dict(entry, sha=None)]},
+                {"truncated": False, "tree": []},
+                {},
+            ]:
+                with patch.object(adapter.source, "api", return_value=doc), self.assertRaises(adapter.SnapshotUnavailable):
+                    reader.project_inventory(self.db, "purpose")
+        with patch.object(adapter.source, "head", side_effect=[before, other]), self.assertRaises(adapter.SnapshotUnavailable):
+            reader.project_inventory(self.db, "purpose")
+        with patch.object(adapter, "preferences", side_effect=[adapter.DEFAULT_PREFS, {"daily": True, "inbox": False}]), self.assertRaises(adapter.SnapshotUnavailable):
+            reader.project_inventory(self.db, "purpose")
+        self.put("10-Projects/p/p.md", "Changed")
+        self.commit()
+        with self.assertRaises(adapter.SnapshotUnavailable):
+            reader.project_inventory(self.db, "purpose")
+
+    def test_inventory_count_is_not_excerpt_limit(self):
+        self.put("20-Areas/plain.md", "No projects yet")
+        self.commit()
+        adapter.refresh(self.db)
+        self.assertEqual(reader.project_inventory(self.db, "用途"), dict(hits=[], projectCount=0))
+        for i in range(27):
+            self.put(f"10-Projects/x{i}/intro.md", "Short project description")
+        self.commit()
+        adapter.refresh(self.db)
+        result = reader.project_inventory(self.db, "用途")
+        self.assertEqual(result["projectCount"], 27)
+        self.assertEqual(len(result["hits"]), 24)
+        directory = self.local("", inventory=True)
+        self.assertEqual(directory["projectIds"], sorted(f"x{i}" for i in range(27)))
+        self.assertEqual([row["path"].split("/")[1] for row in directory["hits"]], directory["projectIds"][:24])
+        last = directory["projectIds"][-1]
+        self.assertEqual([row["path"] for row in self.local("description", last)["hits"]],
+                         [f"10-Projects/{last}/intro.md"])
+        self.prefs(True, False)
+        with self.assertRaises(adapter.SnapshotUnavailable):
+            reader.project_inventory(self.db, "用途")
 
     def test_incremental_versions_and_search(self):
         homepage = "10-Projects/comet/comet.md"

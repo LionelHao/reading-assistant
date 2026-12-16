@@ -6,7 +6,7 @@
 
 ## 兼容与回滚
 
-依赖现有桌面检索、Git 镜像、讨论记录、Python 和 Electron。保持知识库 SQLite 和移动端快照契约；旧客户端可忽略新增字段。正式位置为 ~/Applications/阅读助理.app，本轮候选与验证输出位于 $TMPDIR/reading-020.XXXXXX。上一版持续可用直至验收通过并替换。
+依赖现有桌面检索、Git 镜像、讨论记录、Python 和 Electron。保持知识库 SQLite 和移动端快照契约；旧客户端可忽略新增字段。正式位置为 ~/Applications/阅读助理.app，本轮候选与验证输出位于 /var/folders/mz/s9p7cckx751ff_lpj9ppps440000gn/T/reading-020.LYExYM9Z。上一版持续可用直至验收通过并替换。
 
 ## 数据边界
 

@@ -4,11 +4,17 @@ import type { Message } from '../../types.ts';
 import { prompt } from '../prompts/index.ts';
 import type { DiscussionRun } from '../graphs/ports.ts';
 
+// Only a failed provider response is isolated per speaker. A denied request,
+// cancelled turn or storage failure must still stop the entire graph.
+export class ModelResponseError extends Error {}
+
 export interface AnswerRequest {
   promptId: string;
   messages: Message[];
   tools?: ModelRequest['tools'];
   choice?: ModelRequest['toolChoice'];
+  localMetricsOnly?: boolean;
+  maxOutputTokens?: number;
   mode?: 'stream' | 'buffer' | 'ignore';
 }
 export function withEvidence(promptId: string, history: Message[], data: unknown): AnswerRequest {
@@ -44,13 +50,22 @@ export async function complete(
       tools,
       toolChoice: choice,
       signal,
-      observeExchange,
+      observeExchange: request.localMetricsOnly ? undefined : observeExchange,
+      localMetricsOnly: request.localMetricsOnly,
+      maxOutputTokens: request.maxOutputTokens,
       phase,
       promptId,
     });
     let first = true;
+    let toolFirst = false;
     for await (const event of events) {
-      if (event.type !== 'text_delta' || mode === 'ignore') continue;
+      if (event.type === 'toolcall_start' && first) toolFirst = true;
+      if (
+        event.type !== 'text_delta' ||
+        mode === 'ignore' ||
+        (toolFirst && mode === 'buffer' && tools.length)
+      )
+        continue;
       if (first) span?.setAttribute('firstTextMs', Math.round(performance.now() - started));
       if (mode === 'buffer' && onBufferedText) await onBufferedText(event.delta);
       if (mode === 'stream' && !signal.aborted) {
@@ -68,7 +83,7 @@ export async function complete(
       ...(result.usage && { usage: result.usage }),
     });
     signal.throwIfAborted();
-    if (result.errorMessage) throw new Error(result.errorMessage);
+    if (result.errorMessage) throw new ModelResponseError(result.errorMessage);
     if (result.stopReason === 'toolUse' && (choice === 'none' || !tools.length))
       throw new Error('模型未完成基于资料的回复。');
     return result;

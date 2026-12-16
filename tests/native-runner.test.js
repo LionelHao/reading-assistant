@@ -74,7 +74,10 @@ test('037 AC-1 重放 M05 原规划和错引，对照同一材料下的合成发
     assert.equal(calls.length, 2);
     assert.doesNotMatch(JSON.stringify(calls[0].body), /画廊日记|我每次看画/u);
     const messages = calls[1].body.messages;
-    assert.deepEqual(JSON.parse(messages.at(-1).content).recalledDiscussion, history);
+    assert.deepEqual(
+      JSON.parse(messages.at(-1).content).recalledDiscussion,
+      history.map((r) => ({ ...r, number: '[本轮' + r.number + ']' })),
+    );
     assert.match(messages[0].content, /假设还是亲历/u);
     const checks = flat(row.root).filter((span) => span.name === 'citation.check');
     assert.equal(checks[0].outputs.reason, first);
@@ -111,10 +114,10 @@ test('036 AC-1/3 重放 J13 原规划，合成发言只收到原选段，完成�
   const input = JSON.parse(calls[1].body.messages.at(-1).content);
   assert.equal(input.scope, 'selection');
   assert.equal(input.selection, selection);
-  assert.deepEqual(input.evidence, [{ number: 1, title: '夜校备课簿', text: selection, page: 14 }]);
+  assert.deepEqual(input.evidence, [{ number: '[本轮1]', title: '夜校备课簿', text: selection, page: 14 }]);
   assert.deepEqual(
     input.aspectEvidence.map((a) => a.sources),
-    [[1]],
+    [['[本轮1]']],
   );
   assert.equal(input.history, undefined);
   assert.equal(input.recalledDiscussion, undefined);
@@ -150,10 +153,10 @@ test('036 AC-2/3 重放 T10 原规划及原发言，仅错算时拦截首段，�
     assert.equal(stats.stop, null);
     assert.equal(row.root.outputs.toolCalls, 2);
     assert.equal(row.root.outputs.blocked, 0);
-    assert.deepEqual(
-      JSON.parse(calls[1].body.messages.at(-1).content),
-      JSON.parse(original[1].inputs.messages.at(-1).content),
-    );
+    const expected = JSON.parse(original[1].inputs.messages.at(-1).content);
+    for (const row of expected.evidence) row.number = '[本轮' + row.number + ']';
+    for (const row of expected.aspectEvidence) row.sources = row.sources.map((n) => '[本轮' + n + ']');
+    assert.deepEqual(JSON.parse(calls[1].body.messages.at(-1).content), expected);
     const spans = flat(row.root);
     assert.deepEqual(
       spans.filter((n) => n.name === 'citation.check').map((n) => n.outputs.reason),
@@ -250,6 +253,18 @@ test('035 全套模拟题有分层时钟和观测，未授权回看不得记录�
     const row = await run(c);
     assert.equal(row.root.outputs.failed, 0, c.id);
     assert.equal(row.root.outputs.blocked, 0);
+    if (c.id === 'W06') {
+      // 053 validates the old room and the venue's new room against separate cards.
+      assert.deepEqual(
+        flat(row.root)
+          .filter((n) => n.name === 'citation.check')
+          .map((n) => n.outputs),
+        [
+          { index: 1, reason: 'accepted', numbers: [1] },
+          { index: 2, reason: 'accepted', numbers: [2] },
+        ],
+      );
+    }
     for (const n of flat(row.root)) {
       assert.ok(!ids.has(n.id));
       ids.add(n.id);
@@ -261,7 +276,8 @@ test('035 全套模拟题有分层时钟和观测，未授权回看不得记录�
     }
   }
   assert.equal(models, 208);
-  assert.equal(paragraphs, 123);
+  // M05/M06 and F03/F04 now include an independent stance alongside the question.
+  assert.equal(paragraphs, 123 + 4 + 1); // W06 has two independently cited facts.
 });
 
 test('035 模拟真实传输线程核对发出的请求，SSE 能送达且不接受重复请求', async () => {

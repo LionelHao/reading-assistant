@@ -59,6 +59,7 @@ async function exercise(paragraphs, observeParagraph, withEvidence = true) {
     [],
     false,
     false,
+    evidence,
   );
   let calls = 0;
   await offline.withReceiver(

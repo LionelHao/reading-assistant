@@ -109,7 +109,7 @@ function localReply(id, input) {
   };
   const [needle, claim] = claims[id];
   const row = input.evidence?.find((x) => x.text.includes(needle));
-  return row ? '【事实】' + claim + '[' + row.number + ']' : '缺少相关原文。';
+  return row ? '【事实】' + claim + row.number : '缺少相关原文。';
 }
 
 function localCase(c) {
@@ -290,7 +290,7 @@ async function local(c, h) {
       input &&
         covers(
           target.map((row, i) =>
-            input.evidence?.some((e) => e.text === row.text && e.number === cards[i]?.number),
+            input.evidence?.some((e) => e.text === row.text && e.number === '[本轮' + cards[i]?.number + ']'),
           ),
         ),
     );

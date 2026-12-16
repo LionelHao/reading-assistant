@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { canReadTurn } from '../domain/companion-context.ts';
+import { canReadWithMemory, type HistoryMemory } from '../domain/agent-history.ts';
 import { speechTranscript, type CompanionRun } from '../domain/companions.ts';
 import {
   recallIntent,
@@ -54,6 +54,7 @@ interface Ports {
     options?: DiscoveryOptions,
   ): Promise<unknown>;
   read(session: string): Promise<Session | undefined>;
+  memory?(session: string): Promise<HistoryMemory | undefined>;
   removed(session: string): Promise<boolean>;
   visible(origin: string, document: string): boolean;
   versionVisible(origin: string, version: string): boolean;
@@ -118,7 +119,7 @@ function signature(input: Input) {
     current.turns.at(-1)?.id,
     current.turns.length,
     question,
-    companions.profiles.map((p) => p.id),
+    companions.profiles.map((p) => [p.id, p.name, p.version]),
     companions.mode,
     companions.preferences.sources,
     input.contextKey,
@@ -126,7 +127,14 @@ function signature(input: Input) {
   ]);
 }
 
-function localWords(session: Session, row: Row, round: number, input: Input, ports: Ports) {
+function localWords(
+  session: Session,
+  row: Row,
+  round: number,
+  input: Input,
+  ports: Ports,
+  memory?: HistoryMemory,
+) {
   const turn = session.turns[round - 1];
   if (
     !turn ||
@@ -136,8 +144,9 @@ function localWords(session: Session, row: Row, round: number, input: Input, por
     !turn.question.trim() ||
     !turn.reply.trim() ||
     (turn.createdAt ?? session.createdAt).slice(0, 10) !== row.date ||
-    !canReadTurn(
+    !canReadWithMemory(
       turn,
+      memory,
       input.companions.preferences.sources,
       input.current.document,
       input.current.anchor,
@@ -196,6 +205,7 @@ async function select(rows: Row[], input: Input, ports: Ports, approved: boolean
       )
         continue;
     } else if (!ports.versionVisible(current.document, version)) continue;
+    const memory = local ? await ports.memory?.(id) : undefined;
     const candidate: Candidate = {
       session: id,
       document: local?.document,
@@ -208,7 +218,7 @@ async function select(rows: Row[], input: Input, ports: Ports, approved: boolean
       const round = Number(pathPattern.exec(row.path)?.[4]);
       if (!round || candidate.rows.some((entry) => entry.path === row.path)) continue;
       const words = local
-        ? localWords(local, row, round, input, ports)
+        ? localWords(local, row, round, input, ports, memory)
         : row.standalone && row.original && ports.hash(row.original) === row.oid
           ? standaloneWords(row.original, round)
           : undefined;
@@ -336,9 +346,10 @@ export function createRecallGate(ports: Ports) {
           const session = await ports.read(origin.session);
           if (!session && !origin.document) continue;
           if (!session || session.id !== origin.session || session.document !== origin.document) return false;
+          const memory = await ports.memory?.(origin.session);
           for (const row of origin.rows) {
             const round = Number(pathPattern.exec(row.path)?.[4]);
-            if (!round || !localWords(session, row, round, input, ports)) return false;
+            if (!round || !localWords(session, row, round, input, ports, memory)) return false;
           }
         }
         return true;

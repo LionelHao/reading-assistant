@@ -16,6 +16,9 @@ export interface Companion {
   description: string;
   promptId: string;
   version: number;
+  /** Only local edits carry text. Never copy it to a speech, history, trace tags or a candidate. */
+  soul?: string;
+  invite?: boolean;
 }
 export type CompanionRequest =
   | {
@@ -41,6 +44,7 @@ export interface CompanionSpeech {
   text: string;
   state: 'pending' | 'streaming' | 'complete' | 'cancelled' | 'failed' | 'interrupted';
   replyTo?: string;
+  sourceNumbers?: number[];
 }
 export type CompanionSuggestion =
   { kind: 'invite'; partnerId: string; reason: string } | { kind: 'web'; query: string; reason: string };

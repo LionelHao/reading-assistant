@@ -1,0 +1,131 @@
+.discussion-origin-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.discussion-origin-actions:not(:has(button:not([hidden]))) {
+  display: none;
+}
+#quality-mode {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--green);
+  padding: 6px 9px;
+}
+#quality-mode span {
+  width: 28px;
+  height: 17px;
+  border-radius: 10px;
+  background: #b9bfb5;
+  padding: 2px;
+}
+#quality-mode span::after {
+  content: '';
+  display: block;
+  border-radius: 50%;
+  width: 13px;
+  height: 13px;
+  box-shadow: 0 1px 3px #132b1d1a;
+  background: white;
+}
+#quality-mode[aria-checked='true'] {
+  background: #edf2e9;
+  border-color: #9db9a4;
+}
+#quality-mode[aria-checked='true'] span {
+  background: var(--green);
+}
+#quality-mode[aria-checked='true'] span::after {
+  transform: translateX(11px);
+}
+#quality-overview {
+  flex-shrink: 0;
+}
+#quality-all,
+#quality-summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+}
+#quality-all {
+  width: 100%;
+  padding: 7px 10px;
+  text-align: left;
+  background: #edf2e9;
+  border-color: transparent;
+  color: var(--green);
+}
+#quality-all:hover {
+  border-color: #9db9a4;
+}
+#quality-range,
+#quality-count,
+#quality-status {
+  color: var(--muted);
+  font-size: 12px;
+  margin: 0;
+}
+#quality-range {
+  display: block;
+}
+#quality-result {
+  font-size: 13px;
+}
+#quality-result::after,
+#quality-preview::after {
+  content: ' ›';
+}
+#quality-preview {
+  color: var(--green);
+  border: 0;
+  font-size: 12px;
+  padding: 5px 3px 0;
+}
+.quality-rate {
+  margin-left: auto;
+  font-size: 12px;
+  padding: 3px 8px;
+  color: var(--green);
+}
+.quality-rate.quality-rated {
+  background: #edf2e9;
+  border-color: transparent;
+}
+.quality-active {
+  background: #edf2e9;
+  box-shadow: 0 0 0 4px #edf2e9;
+  border-radius: 4px;
+}
+/* 面板本身可以滚动。小窗口先为问题、回复和标注按钮留出阅读空间。 */
+#discussion-panel:has(#quality-mode[aria-checked='true']) .discussion-messages:not(:empty) {
+  min-height: clamp(165px, 40dvh, 200px);
+}
+body:has(#quality-dialog[open])
+  #discussion-panel
+  :is(.discussion-origin-actions, #quality-summary, .companion-speech:not(.quality-active) .quality-rate) {
+  opacity: 0.6;
+}
+@media (max-height: 640px) {
+  #discussion-context:has(#quality-mode:not([hidden])) {
+    display: contents;
+  }
+  #discussion-context:has(#quality-mode:not([hidden])) #discussion-anchor {
+    flex: 0 0 auto;
+    max-height: 34px;
+  }
+  #quality-mode {
+    padding: 3px 7px;
+  }
+  #quality-all {
+    padding-block: 4px;
+  }
+  #quality-range {
+    display: inline;
+    margin-left: 7px;
+  }
+}

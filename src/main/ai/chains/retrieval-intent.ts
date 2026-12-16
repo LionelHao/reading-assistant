@@ -1,14 +1,15 @@
 import { z } from 'zod';
-import type { RetrievalBounds, RetrievalPlan } from '../../domain/reading.ts';
+import { discussionRequest } from '../../domain/discussion-request.ts';
+import type { AnswerGoal, RetrievalBounds, RetrievalPlan } from '../../domain/reading.ts';
 import { publicQueryGuards } from '../../domain/companion-turn.ts';
 import { isSafePublicQuery } from '../../domain/web-intent.ts';
 import type { DiscussionRun } from '../graphs/ports.ts';
 import {
   automaticSources,
-  comparesSelection,
-  excludesShelfOrigin,
+  localCommands,
+  planningAccess,
   permitsDiscussion,
-  selectionIsLookupTopic,
+  requestsProjectAdvice,
 } from '../graphs/intent-policy.ts';
 import { companionWindow } from '../graphs/companion-context.ts';
 import { complete, withEvidence } from './answer.ts';
@@ -19,7 +20,17 @@ const field = z
   .min(1)
   .max(256)
   .regex(/^[^\p{Cc}]+$/u);
+const shelfMaterial = z.enum(['books', 'articles', 'any']);
 const proposal = z.strictObject({
+  goal: z.enum(['fact', 'explain', 'discussion', 'opinion', 'mixed', 'explore', 'reflect']).optional(),
+  task: z
+    .strictObject({
+      selection: z.enum(['none', 'topic', 'evidence']),
+      operation: z.enum(['search', 'inventory', 'direct']),
+      material: field.optional(),
+      subject: field.optional(),
+    })
+    .optional(),
   discussion: z.enum(['reflect', 'explore']).optional(),
   scope: z.enum(['selection', 'current', 'other', 'shelf', 'projects', 'all']),
   queries: z
@@ -35,7 +46,63 @@ const proposal = z.strictObject({
 const invalid = '检索规划格式无效，本轮未执行检索。';
 const needsPublicTerms = '请给出本轮可以公开搜索的对象或关键词。';
 
-function parsePlan(text: string, onlyWeb: boolean) {
+// Some models repeat the retrieval mode in both fields. Recover only the
+// objective the host already recognizes. Never infer scope, tools or queries
+// from a misplaced value, or repair an otherwise conflicting proposal.
+function validatedGoal(
+  plan: z.infer<typeof proposal>,
+  run: DiscussionRun,
+  bounds: RetrievalBounds,
+): AnswerGoal | undefined {
+  if (plan.task) {
+    if (!run.companions || !plan.goal || plan.goal === 'explore' || plan.goal === 'reflect')
+      throw new Error(invalid);
+    const direct = plan.task.operation === 'direct';
+    if (plan.discussion && direct !== (plan.discussion === 'reflect')) throw new Error(invalid);
+    if (
+      direct &&
+      (!planningAccess(run, bounds).direct ||
+        plan.queries.length ||
+        (plan.goal !== 'opinion' && plan.goal !== 'discussion'))
+    )
+      throw new Error(invalid);
+    return plan.goal === 'opinion' ? 'discussion' : plan.goal;
+  }
+  if (plan.goal === 'opinion') throw new Error(invalid);
+  if (plan.goal !== 'reflect' && plan.goal !== 'explore') return plan.goal;
+  if (
+    run.companions &&
+    bounds.locked &&
+    bounds.omitHistory &&
+    !bounds.allowWeb &&
+    !bounds.onlyWeb &&
+    bounds.scope === 'projects' &&
+    plan.scope === bounds.scope &&
+    plan.goal === 'explore' &&
+    (!plan.discussion || plan.discussion === 'explore') &&
+    !plan.clarification &&
+    plan.queries.length &&
+    plan.queries.every((q) => q.localQuery && q.webQuery === undefined) &&
+    requestsProjectAdvice(run.turn.question)
+  )
+    return 'mixed';
+  const request = discussionRequest(localCommands(run.turn.question));
+  if (
+    plan.goal !== plan.discussion ||
+    plan.scope !== bounds.scope ||
+    plan.clarification ||
+    (plan.goal === 'explore') !== Boolean(plan.queries.length) ||
+    plan.queries.some((q) => q.webQuery !== undefined) ||
+    !request.judgment ||
+    request.check ||
+    !permitsDiscussion(run, bounds)
+  )
+    throw new Error(invalid);
+  return 'discussion';
+}
+
+function parsePlan(text: string, run: DiscussionRun, bounds: RetrievalBounds) {
+  const onlyWeb = bounds.onlyWeb && bounds.allowWeb;
   if (text.length > 4096) throw new Error(invalid);
   let value: unknown;
   try {
@@ -45,10 +112,25 @@ function parsePlan(text: string, onlyWeb: boolean) {
   }
   const result = proposal.safeParse(value);
   if (!result.success) throw new Error(invalid);
-  const { queries, ...plan } = result.data;
+  const { queries, task, ...plan } = result.data;
   if (queries.length && plan.clarification) throw new Error(invalid);
+  // Validate optional constraints against the tool that will consume them.
+  // A book filter cannot affect a locked non-shelf route. Never carry unused
+  // hints forward, or silently broaden a shelf lookup with a bad filter.
+  const scope = bounds.locked || bounds.onlyWeb ? bounds.scope : plan.scope;
+  const filtersShelf = !bounds.onlyWeb && ['shelf', 'other', 'all'].includes(scope);
+  const material = shelfMaterial.optional().safeParse(filtersShelf ? task?.material : undefined);
+  if (!material.success) throw new Error(invalid);
   return {
     ...plan,
+    task: task && {
+      operation: task.operation,
+      selection: task.selection,
+      ...(material.data && { material: material.data }),
+      ...(task.subject && { subject: task.subject }),
+      requiresJudgment: plan.goal === 'opinion' || plan.goal === 'mixed',
+    },
+    goal: validatedGoal(result.data, run, bounds),
     queries: queries.map(({ aspect, localQuery, webQuery }) => {
       // The public-only route never executes local retrieval. Keep the internal
       // schema complete without falling back from a private term to a public query.
@@ -123,19 +205,15 @@ export async function planRetrievalIntent(
     originAllowed && bounds.scope !== 'selection' && sources?.current !== false
       ? run.item.title.slice(0, 180)
       : '';
-  const useSelection =
-    !bounds.onlyWeb &&
-    !excludesShelfOrigin(run, bounds.scope) &&
-    (originAllowed ||
-      selectionIsLookupTopic(question, bounds.scope) ||
-      (!bounds.allowWeb && comparesSelection(run, bounds.scope)));
-  const selection = useSelection ? run.anchor.text.slice(0, 1600) : '';
+  const access = planningAccess(run, bounds, question);
+  const selection = access.selection === 'none' ? '' : run.anchor.text.slice(0, 1600);
   const context = {
     question,
     bounds,
     ...(currentDocument && { currentDocument }),
     ...(selection && { selection }),
     ...(run.companions && {
+      access,
       companions: run.companions.profiles.map(({ name, description }) => ({ name, description })),
       ...(sources && !bounds.onlyWeb && { allowedSources: sources }),
     }),
@@ -164,27 +242,42 @@ export async function planRetrievalIntent(
   }
   const plan = parsePlan(
     response.content.flatMap((block) => (block.type === 'text' ? [block.text] : [])).join(''),
-    bounds.onlyWeb && bounds.allowWeb,
+    run,
+    bounds,
   );
   const scope = bounds.locked || bounds.onlyWeb ? bounds.scope : plan.scope;
-  if (plan.discussion && !run.companions) throw new Error(invalid);
-  const discussion = permitsDiscussion(run, bounds) ? plan.discussion : undefined;
+  if ((plan.discussion || plan.goal) && !run.companions) throw new Error(invalid);
+  const goal = { ...(plan.goal && { goal: plan.goal }), ...(plan.task && { task: plan.task }) };
+  const discussion = plan.task ? undefined : permitsDiscussion(run, bounds) ? plan.discussion : undefined;
   const privateContext = [
     selection,
     currentDocument,
     ...history.flatMap((turn) => [turn.question, turn.reply]),
   ].filter(Boolean);
-  if (plan.clarification || (!selection.trim() && !history.length && missingReferent(question))) {
+  if (
+    plan.clarification ||
+    (!plan.task && !selection.trim() && !history.length && missingReferent(question))
+  ) {
     return {
       scope,
       queries: [],
       clarification: clarificationQuestion(plan.clarification ?? '', question, privateContext, bounds),
     };
   }
+  if (plan.task?.operation === 'direct')
+    return {
+      scope: bounds.scope === 'selection' ? 'selection' : 'current',
+      queries: [],
+      discussion: 'reflect',
+      ...goal,
+    };
   const fixedSelection = bounds.locked && bounds.scope === 'selection';
   if (plan.discussion === 'reflect') {
-    if (discussion && !plan.queries.length) return { scope, queries: [], discussion };
-    // A locked selection already forbids direct discussion. Keep the validated
+    if (discussion && !plan.queries.length) {
+      if (plan.goal && plan.goal !== 'discussion') throw new Error(invalid);
+      return { scope, queries: [], discussion, ...goal };
+    }
+    // A non-empty selection lookup cannot be a direct discussion. Keep the validated
     // local queries only when they can use that same excerpt and nothing else.
     if (
       !fixedSelection ||
@@ -213,14 +306,14 @@ export async function planRetrievalIntent(
       bounds.onlyWeb
     )
       throw new Error(invalid);
-    return { scope, queries: [{ aspect: '选段原文', localQuery: '选段原文' }] };
+    return { scope, queries: [{ aspect: '选段原文', localQuery: '选段原文' }], ...goal };
   }
   const entries = new Set<string>();
   const queries: RetrievalPlan['queries'] = [];
   // Never use the budgeted subset as the leak check for a public search.
   const protectedContext =
     run.companions && bounds.allowWeb
-      ? publicQueryGuards(run.item.title, run.anchor.text, run.history, run.turn)
+      ? publicQueryGuards(run.item.title, run.anchor.text, run.history, run.turn, run.companions)
       : privateContext;
   for (const { aspect, localQuery, webQuery } of plan.queries) {
     const publicQuery = bounds.allowWeb ? webQuery : undefined;
@@ -238,5 +331,5 @@ export async function planRetrievalIntent(
   }
   if (bounds.allowWeb && !queries.some((entry) => entry.webQuery))
     return { scope, queries: [], clarification: needsPublicTerms };
-  return { scope, queries, ...(discussion && { discussion }) };
+  return { scope, queries, ...(discussion === 'explore' && { discussion }), ...goal };
 }

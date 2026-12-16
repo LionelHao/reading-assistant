@@ -6,6 +6,9 @@
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self'; img-src 'self' data: blob:; font-src 'self' data: blob:; form-action 'none'; base-uri 'none'">
     <title>阅读助理</title>
     <link rel="stylesheet" href="./styles.css">
+    <link rel="stylesheet" href="./companion-editor.css">
+    <link rel="stylesheet" href="./discussion-quality.css">
+    <link rel="stylesheet" href="./quality-dialog.css">
     <link rel="stylesheet" href="./reflection.css">
     <link rel="stylesheet" href="./trace-dashboard.css">
     <script src="./index.js" defer></script>
@@ -168,8 +171,24 @@
         <button id="discuss-document" type="button" hidden>讨论整份资料</button>
         <div id="discussion-context">
           <blockquote id="discussion-anchor" hidden></blockquote>
-          <button id="discussion-origin" type="button" hidden>回到原文选区</button>
+          <div class="discussion-origin-actions">
+            <button id="discussion-origin" type="button" hidden>回到原文选区</button>
+            <button id="quality-mode" type="button" role="switch" aria-checked="false" aria-controls="quality-overview discussion-messages" hidden>
+              质量标注<span aria-hidden="true"></span>
+            </button>
+          </div>
         </div>
+        <div id="quality-overview" hidden>
+          <button id="quality-all" type="button" aria-haspopup="dialog">
+            <span><strong id="quality-all-title">标注整场讨论</strong><span id="quality-range"></span></span>
+            <span id="quality-result"></span>
+          </button>
+          <div id="quality-summary" hidden>
+            <span id="quality-count"></span>
+            <button id="quality-preview" type="button" aria-haspopup="dialog">预览反馈</button>
+          </div>
+        </div>
+        <p id="quality-status" role="status" hidden></p>
         <div id="discussion-messages" class="discussion-messages" aria-live="polite"></div>
         <p id="discussion-status" role="status"></p>
         <div id="discussion-deletion-status" hidden>
@@ -430,7 +449,12 @@
         <p id="settings-model-status" class="settings-note" role="status" aria-live="polite"></p>
       </form>
       <form id="settings-companions-form" class="settings-dependencies">
-        <h3>阅读伙伴</h3>
+        <div class="settings-header">
+          <h3>阅读伙伴</h3>
+          <button type="button" id="settings-manage-companions" aria-haspopup="dialog" disabled>管理伙伴</button>
+        </div>
+        <p class="settings-note">新建、复制伙伴或编辑 SOUL。修改只保存在这台 Mac 上。</p>
+        <p id="settings-companion-warnings" class="settings-note settings-error" role="status"></p>
         <fieldset id="settings-companion-fields" disabled>
           <label for="settings-default-companion">新讨论默认邀请</label>
           <select id="settings-default-companion" required></select>
@@ -444,7 +468,7 @@
             <label><input type="checkbox" name="daily"> 日记</label>
             <label><input type="checkbox" name="inbox"> 收件箱</label>
           </fieldset>
-          <p class="settings-note">命中片段会发给所选模型。选中的原文始终可读。明确要求查找时，按本机已授权的范围检索。</p>
+          <p class="settings-note">选中的原文始终可读。已读片段可随本场历史提供给所选模型。关闭工作笔记的主动查阅后，每次新查阅前会请求本次提问的授权。</p>
           <p class="settings-note">日记和收件箱还需在下方加入知识库索引。这里的选择不会扩大索引范围。</p>
           <button id="settings-save-companions" type="submit">保存伙伴设置</button>
         </fieldset>
@@ -452,7 +476,7 @@
       </form>
       <form id="settings-vault-form" class="settings-dependencies">
         <h3>个人知识库 · dev-brain</h3>
-        <p class="settings-note">查我的资料会一起检索书架和知识库。工作笔记默认可查，以下范围仅用于 Mac 检索。</p>
+        <p class="settings-note">以下设置决定这台 Mac 的索引范围。伙伴能主动查阅哪些资料，取决于上方的选择。</p>
         <label><input id="settings-vault-daily" type="checkbox" disabled> 包含日记（Daily）</label>
         <label><input id="settings-vault-inbox" type="checkbox" disabled> 包含收件箱（00-Inbox）</label>
         <div class="form-actions">
@@ -493,6 +517,67 @@
         <p id="settings-dependencies-status" class="settings-note" role="status"></p>
         <dl id="settings-dependency-results" aria-live="polite"></dl>
       </section>
+    </dialog>
+    <dialog id="companion-editor" aria-labelledby="companion-editor-title">
+      <header class="partner-header">
+        <h2 id="companion-editor-title">阅读伙伴</h2>
+        <span>本机管理</span>
+        <button type="button" id="companion-editor-close" aria-label="关闭伙伴管理" title="关闭">×</button>
+      </header>
+      <div class="partner-layout">
+        <nav class="partner-nav" aria-label="选择要编辑的伙伴">
+          <button type="button" id="companion-new">＋ 新建伙伴</button>
+          <div id="companion-list"></div>
+        </nav>
+        <form id="companion-editor-form" novalidate>
+          <fieldset id="companion-editor-fields" disabled>
+            <div class="partner-body">
+              <div class="partner-line">
+                <h3 id="companion-editor-heading">编辑伙伴</h3>
+                <button type="button" id="companion-copy">复制为新伙伴</button>
+              </div>
+              <div class="partner-identity">
+                <label for="companion-name">名字
+                  <input id="companion-name" type="text" maxlength="16" required autocomplete="off" placeholder="如 望舒">
+                </label>
+                <label for="companion-description">一句话简介
+                  <input id="companion-description" type="text" maxlength="120" required autocomplete="off" placeholder="他习惯从什么角度读书？">
+                </label>
+              </div>
+              <div class="partner-line partner-soul-line">
+                <label for="companion-soul">SOUL.md</label>
+                <span id="companion-count"></span>
+                <button type="button" id="companion-preview-toggle" aria-controls="companion-preview" aria-pressed="false">预览</button>
+              </div>
+              <p class="partner-note" id="companion-hint">名字会自动带入。写下这位伙伴怎么想，什么证据能让他改口。支持 Markdown。</p>
+              <textarea id="companion-soul" aria-describedby="companion-hint companion-count" spellcheck="false" maxlength="6000" required></textarea>
+              <article id="companion-preview" aria-label="SOUL 预览" tabindex="0" hidden></article>
+              <label class="partner-invite">
+                <input type="checkbox" id="companion-invite" aria-describedby="companion-invite-note">
+                允许其他伙伴建议邀请这位伙伴
+              </label>
+              <p class="partner-note" id="companion-invite-note">开启后，其他伙伴讨论时也可能把这位伙伴的名字和简介发给模型。改名或修改简介后需重新勾选。</p>
+              <p class="partner-note">点名后，模型可用名字和简介规划查阅范围。只有这位伙伴发言时才会发送完整 SOUL。请勿填写密钥或隐私信息。</p>
+            </div>
+            <div class="partner-footer">
+              <p id="companion-editor-status" role="status"></p>
+              <div class="partner-actions">
+                <button type="button" id="companion-restore" hidden>恢复内置版本</button>
+                <button type="button" id="companion-cancel">取消</button>
+                <button type="submit" id="companion-save" class="primary" title="保存伙伴 (⌘S)">保存伙伴</button>
+              </div>
+            </div>
+          </fieldset>
+        </form>
+      </div>
+    </dialog>
+    <dialog id="companion-confirm" class="action-dialog" aria-labelledby="companion-confirm-title" aria-describedby="companion-confirm-detail">
+      <h3 id="companion-confirm-title"></h3>
+      <p id="companion-confirm-detail"></p>
+      <div class="form-actions">
+        <button type="button" id="companion-confirm-cancel" autofocus>继续编辑</button>
+        <button type="button" id="companion-confirm-accept" class="primary">放弃修改</button>
+      </div>
     </dialog>
   </body>
 </html>

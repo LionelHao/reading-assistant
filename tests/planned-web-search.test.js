@@ -251,3 +251,29 @@ test('模型明确表示当前原文不足时保留缺证语义，未知编号�
   assert.doesNotMatch(run.turn.searchNote, /undefined|99/);
   assert.match(run.turn.searchNote, /已省略/);
 });
+
+test('053 AC-3 人物查证首次与重试按实际去重证据汇总，失败只指向相应要点', async () => {
+  const note = '未取得可引用的网页正文。部分候选网页未能取得与主题相关的可引用正文。';
+  for (const n of [3, 2, 1]) {
+    let calls = 0;
+    const { run, prepared } = discussion(
+      async () => {
+        const i = ++calls;
+        return i === n ? { sources: [], note } : { sources: [web(i * 2), web(i * 2 + 1)] };
+      },
+      rows.slice(0, n),
+    );
+    const { request } = await prepareWebAnswer(run, policy, prepared);
+    const input = JSON.parse(request.messages.at(-1).content);
+    assert.equal(input.searchNote, run.turn.searchNote);
+    assert.equal(calls, n);
+    assert.equal(input.evidence.filter((s) => s.kind === 'web').length, (n - 1) * 2);
+    assert.ok(input.searchNote.includes('第 ' + n + ' 项检索'));
+    assert.match(input.searchNote, /部分候选网页/);
+    if (n === 1) assert.match(input.searchNote, /没有找到可引用/);
+    else {
+      assert.ok(input.searchNote.includes('取得 ' + (n - 1) * 2 + ' 条'));
+      assert.doesNotMatch(input.searchNote, /没有找到|未取得可引用/);
+    }
+  }
+});

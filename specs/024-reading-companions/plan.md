@@ -85,7 +85,7 @@ flowchart TD
 ### 新增伙伴
 
 1. 向 [profiles.json](../../prompts/companions/profiles.json) 追加唯一的稳定 ID、名称和一句话描述。保留原 ID 即可修改名字，旧发言显示当时的署名。
-2. 添加同 ID 的 Markdown 人格文件，在 [manifest.json](../../prompts/manifest.json) 注册 `companions.<id>`、契约、版本与测试。用 `node scripts/check-prompts.js --update` 生成哈希并复核差异。模型调用、工具和权限仍由宿主定义。
+2. 按 [048](../048-companion-souls/spec.md) 在 `prompts/companions/<id>/SOUL.md` 维护人格，在 [manifest.json](../../prompts/manifest.json) 注册 `companions.<id>`、契约、版本与测试。用 `node scripts/check-prompts.js --update` 生成哈希并复核差异。模型调用、工具和权限仍由宿主定义。
 3. 在[同题测试](../../tests/companion-graph.test.js)和盲评题里加入新伙伴。运行 `npm run check`。单人和多选人数随列表变化，交叉回应仍限两位。
 
 ## 数据边界

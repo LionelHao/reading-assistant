@@ -1,7 +1,7 @@
 import { loadPromptCatalog } from './catalog.ts';
 
 const catalog = loadPromptCatalog();
-export const { prompt, promptMetadata } = catalog;
+export const { prompt, promptMetadata, roster } = catalog;
 export const chapterPromptRevision = catalog.manifest.chapterPromptRevision;
 export type { PromptMetadata } from './catalog.ts';
 

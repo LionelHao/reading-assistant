@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-__DIGEST__'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+  <title>阅读伙伴 · 题库审阅 · __VOLUME__</title>
+  <style>__CSS__</style>
+</head>
+<body>
+  <div id="review-040">
+    <header class="mast">
+      <a class="brand" href="index.html" aria-label="回到题库总览">
+        <span class="stamp" aria-hidden="true">阅</span>
+        <div><h1>题库审阅</h1><div class="bread">阅读伙伴 · 040 综合卷</div></div>
+      </a>
+      <div class="volumes"><a href="index.html">分卷目录</a> / <strong id="rv-volume"></strong></div>
+      <div class="actions">
+        <button type="button" data-act="backup" class="flat">备份进度</button>
+        <button type="button" data-act="restore" class="flat">导入进度</button>
+        <input type="file" id="rv-import" accept=".json,application/json" hidden>
+        <button type="button" class="primary" id="rv-inbox" data-act="queue">批注清单</button>
+      </div>
+    </header>
+    <div id="rv-storage" role="status"></div>
+    <div id="rv-msg" role="status" aria-live="polite"></div>
+    <div id="rv-body"></div>
+    <noscript>请允许浏览器在此本地文件中运行脚本，以查看题库和批注。</noscript>
+  </div>
+  <script id="rv-data" type="application/json">__DATA__</script>
+  <script>__SCRIPT__</script>
+</body>
+</html>

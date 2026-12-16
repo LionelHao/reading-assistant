@@ -2,18 +2,18 @@
 
 2026-12-11，Mac 版 `20261211.22`。在 021 冻结的 61 道正式题上，最终通过 **60 道（98.4%）**，基线通过 48 道（78.7%）。原先失败的 13 道全部通过，新增 1 道退步 N07。两道探索题均查到了书架和知识库两个来源。正式门槛已通过，额外场景 AC-10 仍有一处未通过。
 
-LangSmith 基线与最终版（工作区内查看） · 六次实验并排（工作区内查看） · [每轮修复和退步题号](comparison.json) · [复测命令](../../evals/README.md)
+[LangSmith 基线与最终版](https://smith.langchain.com/o/9597b6cd-7a50-4508-80d3-c24625b2c789/a/-/datasets/bf048fdb-b094-4440-84a6-32f1a60b975a/compare?selectedSessions=1f149088-6f03-4e73-aa75-03a56023c434%2C5ca87b0d-d50b-4b31-b9b4-0cab5961f1ef&source=1f149088-6f03-4e73-aa75-03a56023c434) · [六次实验并排](https://smith.langchain.com/o/9597b6cd-7a50-4508-80d3-c24625b2c789/a/-/datasets/bf048fdb-b094-4440-84a6-32f1a60b975a/compare?selectedSessions=1f149088-6f03-4e73-aa75-03a56023c434%2C8894f2bf-c529-48de-b708-5164eee83a70%2C7aa3c355-aa62-44d2-b23a-7b9dd16f4178%2C5491020f-8056-45a5-8832-76dc8861cc83%2Cb2a79f50-7b9d-4816-acb0-620c42d89ad9%2C5ca87b0d-d50b-4b31-b9b4-0cab5961f1ef&source=1f149088-6f03-4e73-aa75-03a56023c434) · [每轮修复和退步题号](comparison.json) · [复测命令](../../evals/README.md)
 
 ## 同一题集的逐轮结果
 
 | 逐题记录 | LangSmith | 门槛 | 综合 | 必过 | 本地范围 | 主题 | 应查网 | 不查网且完成 | 联网次数 | 模型调用 | 失分题 |
 | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
-| [基线](../021-intent-evaluation/baseline.jsonl.md) | 实验（工作区内查看） | 未通过 | 48/61 | 13/16 | 55/61 | 41/49 | 11/14 | 46/47 | 11/14 | 77 | 13 题 |
-| [第 1 轮](round-1.jsonl.md) | 实验（工作区内查看） | 通过 | 59/61 | 16/16 | 61/61 | 49/49 | 14/14 | 47/47 | 12/14 | 71 | W05、W06 |
-| [第 2 轮](round-2.jsonl.md) | 实验（工作区内查看） | 未通过 | 60/61 | 16/16 | 60/61 | 49/49 | 14/14 | 46/47 | 14/14 | 70 | N12 |
-| [第 3 轮](round-3.jsonl.md) | 实验（工作区内查看） | 未通过 | 58/61 | 16/16 | 60/61 | 48/49 | 13/14 | 45/47 | 13/14 | 70 | W01、N06、C05 |
-| [第 4 轮](round-4.jsonl.md) | 实验（工作区内查看） | 通过 | 59/61 | 16/16 | 60/61 | 47/49 | 14/14 | 47/47 | 14/14 | 71 | N07、C06 |
-| [第 5 轮](round-5.jsonl.md) | 实验（工作区内查看） | 通过 | 60/61 | 16/16 | 60/61 | 48/49 | 14/14 | 47/47 | 14/14 | 71 | N07 |
+| [基线](../021-intent-evaluation/baseline.jsonl.md) | [实验](https://smith.langchain.com/o/9597b6cd-7a50-4508-80d3-c24625b2c789/a/-/datasets/bf048fdb-b094-4440-84a6-32f1a60b975a/compare?selectedSessions=1f149088-6f03-4e73-aa75-03a56023c434&source=1f149088-6f03-4e73-aa75-03a56023c434) | 未通过 | 48/61 | 13/16 | 55/61 | 41/49 | 11/14 | 46/47 | 11/14 | 77 | 13 题 |
+| [第 1 轮](round-1.jsonl.md) | [实验](https://smith.langchain.com/o/9597b6cd-7a50-4508-80d3-c24625b2c789/a/-/datasets/bf048fdb-b094-4440-84a6-32f1a60b975a/compare?selectedSessions=8894f2bf-c529-48de-b708-5164eee83a70&source=8894f2bf-c529-48de-b708-5164eee83a70) | 通过 | 59/61 | 16/16 | 61/61 | 49/49 | 14/14 | 47/47 | 12/14 | 71 | W05、W06 |
+| [第 2 轮](round-2.jsonl.md) | [实验](https://smith.langchain.com/o/9597b6cd-7a50-4508-80d3-c24625b2c789/a/-/datasets/bf048fdb-b094-4440-84a6-32f1a60b975a/compare?selectedSessions=7aa3c355-aa62-44d2-b23a-7b9dd16f4178&source=7aa3c355-aa62-44d2-b23a-7b9dd16f4178) | 未通过 | 60/61 | 16/16 | 60/61 | 49/49 | 14/14 | 46/47 | 14/14 | 70 | N12 |
+| [第 3 轮](round-3.jsonl.md) | [实验](https://smith.langchain.com/o/9597b6cd-7a50-4508-80d3-c24625b2c789/a/-/datasets/bf048fdb-b094-4440-84a6-32f1a60b975a/compare?selectedSessions=5491020f-8056-45a5-8832-76dc8861cc83&source=5491020f-8056-45a5-8832-76dc8861cc83) | 未通过 | 58/61 | 16/16 | 60/61 | 48/49 | 13/14 | 45/47 | 13/14 | 70 | W01、N06、C05 |
+| [第 4 轮](round-4.jsonl.md) | [实验](https://smith.langchain.com/o/9597b6cd-7a50-4508-80d3-c24625b2c789/a/-/datasets/bf048fdb-b094-4440-84a6-32f1a60b975a/compare?selectedSessions=b2a79f50-7b9d-4816-acb0-620c42d89ad9&source=b2a79f50-7b9d-4816-acb0-620c42d89ad9) | 通过 | 59/61 | 16/16 | 60/61 | 47/49 | 14/14 | 47/47 | 14/14 | 71 | N07、C06 |
+| [第 5 轮](round-5.jsonl.md) | [实验](https://smith.langchain.com/o/9597b6cd-7a50-4508-80d3-c24625b2c789/a/-/datasets/bf048fdb-b094-4440-84a6-32f1a60b975a/compare?selectedSessions=5ca87b0d-d50b-4b31-b9b4-0cab5961f1ef&source=5ca87b0d-d50b-4b31-b9b4-0cab5961f1ef) | 通过 | 60/61 | 16/16 | 60/61 | 48/49 | 14/14 | 47/47 | 14/14 | 71 | N07 |
 
 冻结模型 `deepseek-flash`，数据集 `reading-intent-v1-a6703c5892fc`，ID `bf048fdb-b094-4440-84a6-32f1a60b975a`。每轮题集、标注、评分、目标适配器与基线保持一致。每轮均从 LangSmith 回读 63 份输入与标注、63 条运行的来源与公开查询次数及正式题主评分，13 项正式反馈均值均与本地一致。可查[第一轮](round-1.jsonl.verified.json)、[第二轮](round-2.jsonl.verified.json)、[第三轮](round-3.jsonl.verified.json)、[第四轮](round-4.jsonl.verified.json)、[第五轮](round-5.jsonl.verified.json)。平台汇总有延迟，重读统计未重发生成请求。
 
@@ -48,7 +48,7 @@ LangSmith 基线与最终版（工作区内查看） · 六次实验并排（工
 - AC-2 通过。原有联合查找、否定“只查”、划线和澄清失分题均恢复。联合来源 10/10，专查 14/15，后者的 N07 见 AC-10。
 - AC-3 通过。原有题答评分 2/4 提升到 4/4。独立补充检查要求引用对应的完整合成题答，同时检查未知编号和常见矛盾拒答。基线 1/4，五轮均 4/4。检查保留在本地，覆盖范围限于已知表述。[补充检查](../../evals/intent-compare.js)
 - AC-4 通过。每轮的原始 JSONL、逐题报告、实验回执和回读结果均已保留。仅在达到原门槛后验收 Mac 版本。
-- AC-5 通过。正式包位于 `~/Applications/阅读助理.app`，SHA-256 为 `d6118feaa6fd15754cf3c87abcce329850e14ab3f85c33addd9824310ccafbfe`。签名、安装前后哈希及正式版本原生启动复核通过。原开发窗口空闲且无未提交输入，重启后恢复原书第 28 页和原讨论。
+- AC-5 通过。正式包位于 `/Users/leo/Applications/阅读助理.app`，SHA-256 为 `d6118feaa6fd15754cf3c87abcce329850e14ab3f85c33addd9824310ccafbfe`。签名、安装前后哈希及正式版本原生启动复核通过。原开发窗口空闲且无未提交输入，重启后恢复原书第 28 页和原讨论。
 - AC-6 通过。W05、W06 均各执行一次知识库查询和一次公开查询，W07 执行两个不同的公开查询。
 - AC-7 通过。局部限定不会触发个人收藏或公开检索。章节请求的边界是当前文档，未新增按章隔离。否定、假设、只要题目、数组下标、泛型和比较运算的测试通过。
 - AC-8 通过。N12 只读取选段，没有触发额外来源。对照测试仍拦截其他范围的无效空计划。

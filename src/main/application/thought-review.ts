@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { recallChoice } from './companion-input.ts';
 import type { ApprovedRecall, createRecallGate, DiscoveryOptions } from './discussion-recall.ts';
-import { allocateSpeeches, stopSpeech } from '../domain/companion-turn.ts';
+import { allocateSpeeches, rosterForTurn, stopSpeech } from '../domain/companion-turn.ts';
 import type { Companion, CompanionPreferences, CompanionRun } from '../domain/companions.ts';
 import type { Turn } from '../domain/reading.ts';
 import type { DiscussionRun } from '../ai/graphs/ports.ts';
@@ -64,7 +64,8 @@ interface Ports {
   nonce(): string;
   gate: ReturnType<typeof createRecallGate>;
   settings(): Promise<CompanionPreferences>;
-  roster: Companion[];
+  roster(): Companion[];
+  partnerNames(): readonly string[];
   lookup(): {
     questions: Question[];
     research?: ResearchProject[];
@@ -136,6 +137,7 @@ export function createThoughtReview(ports: Ports) {
       const scope = explicitLocalScope(topic);
       if (!recallIntent(topic, scope, true) || webSearchPermission(topic).requested)
         throw new Error('本次限定了资料范围或要求联网。思想回顾仅使用你选择的旧讨论，请调整主题。');
+      const roster = ports.roster();
       const preferences = await ports.settings();
       const { questions, reviews } = ports.lookup();
       const question = questions.find((q) => q.id === questionId);
@@ -174,7 +176,7 @@ export function createThoughtReview(ports: Ports) {
       const companions: CompanionRun = {
         profiles: [],
         preferences,
-        roster: ports.roster,
+        roster: rosterForTurn(roster, ids, false),
         mode,
         suggest: false,
         reflection: true,
@@ -266,6 +268,7 @@ export function createThoughtReview(ports: Ports) {
                 date,
                 text: grant.material[i].record.question,
               })),
+              ports.partnerNames(),
             )
           )
             append = { questionId, ...research, finding };
@@ -281,7 +284,8 @@ export function createThoughtReview(ports: Ports) {
         });
         if (research) await validate();
         signal.throwIfAborted();
-        state = 'complete';
+        // A failed generation cannot authorize appending a research revision.
+        state = speeches.some((s) => s.state === 'failed') ? 'failed' : 'complete';
       } catch (error) {
         state = signal.aborted ? 'cancelled' : 'failed';
         stopSpeech(turn, state);
@@ -304,9 +308,12 @@ export function createThoughtReview(ports: Ports) {
       return {
         review: { ...record(), invalid: [] },
         ...(research && {
-          researchNote: append
-            ? '本机研究档案已增加一版，猜想待你判断。'
-            : '本次没有足够依据推进研究。已保留回顾，档案未增加版本。',
+          researchNote:
+            state !== 'complete'
+              ? '本次回顾未完成，研究档案未增加版本。'
+              : append
+                ? '本机研究档案已增加一版，猜想待你判断。'
+                : '本次没有足够依据推进研究。已保留回顾，档案未增加版本。',
         }),
       };
     } catch (error) {

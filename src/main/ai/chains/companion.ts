@@ -1,4 +1,13 @@
+import { answerPolicy, type AnswerPolicy } from '../graphs/answer-policy.ts';
+import type { SpeechOutcome } from '../../domain/answer-units.ts';
+import {
+  bindEvidence,
+  citationMarker,
+  historicalText,
+  requestCitations,
+} from '../../domain/request-citations.ts';
 import { z } from 'zod';
+import { checkCalendar, supportedCalendarYear } from '../../domain/cited-dates.ts';
 import { supportsPercentage } from '../../domain/cited-percentage.ts';
 import { publicQueryGuards } from '../../domain/companion-turn.ts';
 import type {
@@ -10,7 +19,7 @@ import type {
 import { normalized } from '../../domain/evidence.ts';
 import type { Evidence } from '../../domain/reading.ts';
 import { isSafePublicQuery, maySuggestWeb } from '../../domain/web-intent.ts';
-import { limitsHistory } from '../graphs/intent-policy.ts';
+import { limitsHistory, requestsProjectAdvice } from '../graphs/intent-policy.ts';
 import type { DiscussionRun } from '../graphs/ports.ts';
 import { prompt } from '../prompts/index.ts';
 import type { AnswerRequest } from './answer.ts';
@@ -26,7 +35,7 @@ const suggestion = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('web'), query: z.string().trim().min(1).max(128), reason }),
 ]);
 
-function parseSuggestion(raw: string): CompanionSuggestion | undefined {
+export function parseSuggestion(raw: string): CompanionSuggestion | undefined {
   if (raw.length > 640 || /https?:|www\./iu.test(raw)) return;
   let value: unknown;
   try {
@@ -50,13 +59,13 @@ const factualClaim =
 const authorAsListener =
   /(?<=(?:想|会|愿意|打算|希望)(?:对|向)(?:这位|那位)?)作者(?=说(?:什么|哪句话|的话)?(?:[。.!?，,]|$))/gu;
 
-function canReason(kind: string | undefined, text: string) {
+export function canReason(kind: string | undefined, text: string) {
   if (!kind || kind === '事实') return false;
   const claim = text.normalize('NFKC').replace(authorAsListener, '对方');
   if (externalAttribution.test(claim) || factualClaim.test(claim)) return false;
   if (
-    /(?:[【［\[]\s*[0-9０-９]|[【［\[]\s*(?:来源|引用|参考)|[\p{L}]说[过道]?[：:]?[“「])|(?:出生|成立|位|始|发源)于/u.test(
-      text,
+    /(?:[【［\[]\s*[0-9０-９]|[【［\[]\s*(?:来源|引用|参考|本轮|旧引)|[\p{L}]说[过道]?[：:]?[“「])|(?:出生|成立|位|始|发源)于/u.test(
+      claim,
     )
   )
     return false;
@@ -66,17 +75,33 @@ function canReason(kind: string | undefined, text: string) {
 
 // A real card number cannot authenticate a fabricated quotation or figure.
 // Quoted equations still require a literal match in the cited text.
-export function unsupportedDetail(text: string, cited: Evidence[]) {
+export function unsupportedDetail(text: string, cited: Evidence[], allowProjectTitle = false) {
   const claim = normalized(text);
-  const details = claim.matchAll(
-    /“([^”]{4,})”|「([^」]{4,})」|"([^"]{4,})"|([+−-]?\d+(?:\.\d+)?(?:%|年|万|亿|倍))/gu,
+  const checked = checkCalendar(claim, cited);
+  if (checked === undefined) return 'unsupported_number';
+  const details = checked.matchAll(
+    /“[^”]+”|「[^」]+」|『[^』]+』|"[^"]+"|(?<quantity>[+−-]?\d+(?:\.\d+)?(?:%|年|人|万|亿|倍))/gu,
   );
   for (const match of details) {
-    const value = match[1] ?? match[2] ?? match[3] ?? match[4];
-    if (match[4]?.endsWith('%')) {
+    const quantity = match.groups?.quantity;
+    const value = quantity ?? claim.slice(match.index + 1, match.index + match[0].length - 1);
+    if (quantity?.endsWith('%')) {
       if (!supportsPercentage(text, match.index, value, cited)) return 'unsupported_percentage';
-    } else if (!cited.some((source) => normalized(source.text).includes(value))) {
-      return match[4] ? 'unsupported_number' : 'unsupported_quote';
+    } else if (
+      !cited.some((source) => {
+        const original = normalized(source.text);
+        if (!quantity)
+          return (
+            original.includes(value) ||
+            (allowProjectTitle && source.kind === 'project' && normalized(source.title) === value)
+          );
+        if (supportedCalendarYear(value, source.text, claim.slice(0, match.index))) return true;
+        return Array.from(original.matchAll(/[+−-]?\d+(?:\.\d+)?(?:年|人|万|亿|倍)/gu)).some(
+          ([token]) => token === value,
+        );
+      })
+    ) {
+      return quantity ? 'unsupported_number' : 'unsupported_quote';
     }
   }
 }
@@ -143,18 +168,32 @@ function supportsRecall(
 
 /** One parser per speaker. Only the optional final line can carry a suggestion. */
 function outputPolicy(
-  explore: boolean,
+  policy: AnswerPolicy,
+  citations: ReturnType<typeof requestCitations>,
+  aspects: readonly { aspect: string; sources: readonly number[] }[],
   candidates: Companion[],
   webAllowed: boolean,
   run: DiscussionRun,
   speaker: string,
   recall: readonly RecalledRound[],
 ) {
+  const explore = policy.reasoning;
+  let outcome: SpeechOutcome | undefined;
   let trailer: string | undefined;
   let visible = false;
   const introduced = new Set<string>();
   return {
+    ...policy,
+    aspects,
+    resolve: citations.resolve,
+    finish(result: SpeechOutcome) {
+      outcome = result;
+    },
+    outcome: () => outcome,
     allowEmptyEvidence: explore || webAllowed,
+    offer(raw: string) {
+      trailer = trailer === undefined ? raw : '';
+    },
     parse(paragraph: string) {
       if (trailer !== undefined) {
         if (paragraph.trim()) trailer = '';
@@ -184,13 +223,74 @@ function outputPolicy(
       if (proposed?.kind === 'invite')
         return visible && candidates.some((c) => c.id === proposed.partnerId) ? proposed : undefined;
       if (proposed?.kind !== 'web' || !webAllowed || (explore && !visible)) return;
-      const context = publicQueryGuards(run.item.title, run.anchor.text, run.history, run.turn);
+      const context = publicQueryGuards(
+        run.item.title,
+        run.anchor.text,
+        run.history,
+        run.turn,
+        run.companions,
+      );
       if (isSafePublicQuery(proposed.query, context, run.turn.question)) return proposed;
     },
   };
 }
 
-export type CompanionOutput = ReturnType<typeof outputPolicy>;
+export type CompanionOutput = Awaited<ReturnType<typeof prepareSpeech>>['output'];
+
+// Only project structural source references. Page numbers, chapter positions,
+// dates and literal text within the authorized excerpts must remain intact.
+const sourceId = z.number().int().positive();
+const sourceRows = z.array(z.record(z.string(), z.unknown()));
+function projectEvidence(
+  input: Record<string, unknown>,
+  evidence: readonly Evidence[],
+  cards: readonly Evidence[],
+) {
+  const exposed = new Set<number>();
+  const excerpts = new Map<number, string>();
+  const aspects = z
+    .array(z.object({ aspect: z.string(), sources: z.array(sourceId) }))
+    .parse(input.aspectEvidence ?? []);
+  if (input.evidence !== undefined)
+    input.evidence = sourceRows.parse(input.evidence).map((row) => {
+      const number = sourceId.parse(row.number);
+      if (exposed.has(number)) throw new Error('本轮证据编号重复。');
+      // The formatter may shorten text from the end and omit private metadata.
+      // Recalled records use a separate projection and web cards can be unsaved.
+      const issued = evidence.find((source) => source.number === number);
+      const saved = cards.find((source) => source.number === number);
+      function corresponds(source: Evidence) {
+        const fields = new Map<string, unknown>(Object.entries(source));
+        return (
+          row.title === source.title &&
+          row.page === source.page &&
+          typeof row.text === 'string' &&
+          row.text.length > 0 &&
+          source.text.startsWith(row.text) &&
+          Object.entries(row).every(([key, value]) => key === 'text' || fields.get(key) === value)
+        );
+      }
+      if (!issued || !corresponds(issued) || (saved && !corresponds(saved)))
+        throw new Error('本轮证据与发言材料不一致。');
+      exposed.add(number);
+      if (typeof row.text === 'string') excerpts.set(number, row.text);
+      return { ...row, number: citationMarker(number) };
+    });
+  for (const key of ['aspectEvidence', 'chapterContext', 'groups']) {
+    if (input[key] === undefined) continue;
+    input[key] = sourceRows.parse(input[key]).map((group) => ({
+      ...group,
+      sources: z
+        .array(sourceId)
+        .parse(group.sources)
+        .map((number) => {
+          if (!exposed.has(number)) throw new Error('分组中的证据编号不在本轮材料中。');
+          return citationMarker(number);
+        }),
+    }));
+  }
+  return { aspects, exposed, excerpts };
+}
 
 export async function prepareSpeech(
   run: DiscussionRun,
@@ -200,6 +300,7 @@ export async function prepareSpeech(
   firstRound: readonly CompanionSpeech[],
   web: boolean,
   missing: boolean,
+  evidence: readonly Evidence[] = run.turn.sources,
 ) {
   const { companions, turn } = run;
   const system = request.messages[0];
@@ -207,7 +308,56 @@ export async function prepareSpeech(
   if (!companions || system?.role !== 'system' || data?.role !== 'user')
     throw new Error('阅读伙伴的讨论上下文无效。');
   const recall = !web && turn.action === 'recall' && companions.recall?.length ? companions.recall : [];
-  const explore = !web && Boolean(run.retrievalPlan?.discussion);
+  const policy = answerPolicy(run);
+  const explore = policy.reasoning;
+  const input = z.record(z.string(), z.unknown()).parse(JSON.parse(data.content));
+  delete input.recalledDiscussion;
+  // Only the reader side of the already bounded, authorized request can
+  // supply operands for follow-up calculations. Never reopen stored history.
+  const recentReaderQuestions = request.messages.slice(1, -1).flatMap((message) => {
+    if (message.role !== 'user') return [];
+    const reader = z
+      .object({ round: z.number().int().positive(), question: z.string() })
+      .safeParse(JSON.parse(message.content));
+    return reader.success ? [reader.data.question] : [];
+  });
+  const history = request.messages
+    .slice(1, -1)
+    .flatMap((m) =>
+      m.role === 'assistant'
+        ? m.content.flatMap((b) => (b.type === 'text' ? [b.text] : []))
+        : m.role === 'user'
+          ? [m.content]
+          : [],
+    );
+  if (typeof input.previousAnswer === 'string') {
+    const prior = historicalText(input.previousAnswer);
+    history.push(prior);
+    input.previousAnswer = prior;
+  }
+  const priorRound = firstRound.map(({ name, partnerId, text }) => ({
+    name,
+    partnerId,
+    text: historicalText(text),
+  }));
+  const originalQuestion = historicalText(companions.originalQuestion ?? '');
+  const invitationReason = historicalText(companions.invitationReason ?? '');
+  const records = recall.map((row) => ({
+    ...row,
+    number: citationMarker(row.number),
+    question: historicalText(row.question),
+    replies: row.replies.map((r) => ({ ...r, text: historicalText(r.text) })),
+  }));
+  history.push(
+    originalQuestion,
+    invitationReason,
+    ...priorRound.map((r) => r.text),
+    ...records.flatMap((r) => [r.question, ...r.replies.map((x) => x.text)]),
+  );
+  const { aspects, exposed, excerpts } = projectEvidence(input, evidence, turn.sources);
+  for (const row of recall) exposed.add(row.number);
+  const citations = requestCitations(history, [...exposed]);
+  const matches = bindEvidence(evidence, turn.sources);
   const suggest =
     !web &&
     !turn.action &&
@@ -216,7 +366,8 @@ export async function prepareSpeech(
     companions.suggest &&
     companions.profiles.length === 1 &&
     speech.phase === 'first';
-  const candidates = suggest && explore ? companions.roster.filter((c) => c.id !== profile.id) : [];
+  const candidates =
+    suggest && explore ? companions.roster.filter((c) => c.id !== profile.id && c.invite !== false) : [];
   const webAllowed = Boolean(
     suggest && (explore || missing) && maySuggestWeb(turn.question) && (await run.publicWeb?.enabled()),
   );
@@ -229,19 +380,48 @@ export async function prepareSpeech(
     }),
     webAllowed,
   });
-  const contract = [
-    ...(explore ? (recall.length ? [] : [prompt('companions.explore')]) : [system.content]),
-    ...(recall.length ? [prompt('companions.memory')] : []),
-    ...(recall.length && companions.reflection ? [prompt('companions.reflection')] : []),
-    ...(candidates.length || webAllowed ? [prompt('companions.suggest')] : []),
-  ].join('\n\n');
+  // Authorized recollections have a separate attribution protocol. They
+  // never appear in the list of book or project excerpts.
+  const task = recall.length ? undefined : run.retrievalPlan?.task;
+  // The model and the delivery check see the same obligations. Empty
+  // retrieval groups already have a host-generated missing-evidence notice.
+  const checks =
+    policy.goal === 'discussion'
+      ? []
+      : aspects.flatMap(({ sources }, index) => (sources.length ? [index + 1] : []));
+  const contract = task
+    ? [
+        prompt('delivery.records'),
+        ...(candidates.length || webAllowed ? [prompt('companions.suggest')] : []),
+      ].join('\n\n')
+    : [
+        ...(explore
+          ? recall.length
+            ? []
+            : [prompt('companions.explore')]
+          : [system.content.replace(/\[(\d+|编号)\]/gu, '[本轮$1]')]),
+        ...(explore && policy.limited ? [prompt('delivery.limited')] : []),
+        ...(explore && !recall.length && policy.goal === 'mixed' ? [prompt('delivery.mixed')] : []),
+        ...(policy.requiresJudgment ? [prompt('delivery.judgment')] : []),
+        ...(recall.length ? [prompt('companions.memory')] : []),
+        ...(exposed.size || citations.old.length ? [prompt('delivery.markers')] : []),
+        ...(!web &&
+        !recall.length &&
+        policy.goal === 'mixed' &&
+        run.retrievalPlan?.scope === 'projects' &&
+        requestsProjectAdvice(turn.question)
+          ? [prompt('delivery.project_advice')]
+          : []),
+        ...(recall.length && companions.reflection ? [prompt('companions.reflection')] : []),
+        ...(candidates.length || webAllowed ? [prompt('companions.suggest')] : []),
+      ].join('\n\n');
   const promptId = 'companions.speak';
-  const content = prompt(promptId, { participant, persona: prompt(profile.promptId), contract });
-  // Only trusted profile data is interpolated into the system message.
-  // Previous answers remain inert input alongside the authorized book text.
-  const input = z.record(z.string(), z.unknown()).parse(JSON.parse(data.content));
-  // Only the host may populate this field, even if a request contains a namesake.
-  delete input.recalledDiscussion;
+  // Local preferences are literal text, never a template or a source of tool permissions.
+  const persona =
+    profile.soul === undefined
+      ? prompt(profile.promptId)
+      : prompt('companions.identity', { name: profile.name, soul: JSON.stringify(profile.soul) });
+  const content = prompt(promptId, { participant, persona, contract });
   const answer: AnswerRequest = {
     promptId,
     messages: [
@@ -251,15 +431,43 @@ export async function prepareSpeech(
         role: 'user',
         content: JSON.stringify({
           ...input,
-          ...(recall.length && { recalledDiscussion: recall }),
-          ...(companions.originalQuestion && { originalQuestion: companions.originalQuestion }),
-          ...(companions.invitationReason && { invitationReason: companions.invitationReason }),
+          ...(task && {
+            assignment: {
+              goal: task.requiresJudgment && policy.goal === 'discussion' ? 'opinion' : policy.goal,
+              selection:
+                web && run.webIntent?.kind === 'search' && run.webIntent.onlyWeb ? 'none' : task.selection,
+              operation: task.operation,
+              limited: policy.limited,
+              checks,
+              requiresJudgment: policy.requiresJudgment,
+              allowedKinds: policy.reasoning
+                ? ['fact', 'quote', 'gap', 'judgment', 'hypothesis', 'question']
+                : ['fact', 'quote', 'gap'],
+            },
+          }),
+          ...(recall.length && { recalledDiscussion: records }),
+          ...(originalQuestion && { originalQuestion }),
+          ...(invitationReason && { invitationReason }),
           ...(firstRound.length && {
-            firstRound: firstRound.map(({ name, partnerId, text }) => ({ name, partnerId, text })),
+            firstRound: priorRound,
           }),
         }),
       },
     ],
   };
-  return { answer, output: outputPolicy(explore, candidates, webAllowed, run, profile.id, recall) };
+  return {
+    answer,
+    output: {
+      ...outputPolicy(policy, citations, aspects, candidates, webAllowed, run, profile.id, recall),
+      recordProtocol: Boolean(task),
+      checks,
+      excerpts,
+      recentReaderQuestions,
+      readerContext: [input.question, input.selection].filter(
+        (value): value is string => typeof value === 'string',
+      ),
+      matches: (number: number, current: readonly Evidence[], visible: readonly Evidence[]) =>
+        exposed.has(number) && matches(number, current, visible),
+    },
+  };
 }

@@ -156,11 +156,18 @@ export function otherBooks(run: DiscussionRun, query: string) {
   );
 }
 
-export function projectNotes(run: DiscussionRun, query: string, project?: string, overview?: boolean) {
+export function projectNotes(
+  run: DiscussionRun,
+  query: string,
+  project?: string,
+  overview?: boolean,
+  inventory = false,
+) {
   const { signal, tracing, projects, turn } = run;
   signal.throwIfAborted();
   const sources = automaticSources(run);
-  if (sources && !hasNotes(sources)) return Promise.resolve({ hits: [], note: undefined });
+  if (sources && !hasNotes(sources))
+    return Promise.resolve({ hits: [], note: undefined, projectCount: undefined });
   return tracing.stage('reading.retrieval', { scope: 'projects', phase: 'tool' }, async (span) => {
     traceData(() => ({ inputs: { query, project, overview } }));
     const retrieve = RunnableLambda.from(async (q: string) => {
@@ -171,22 +178,24 @@ export function projectNotes(run: DiscussionRun, query: string, project?: string
         signal,
         run.retrievalPlan?.localQuestion ?? turn.question,
         sources,
+        inventory,
       );
       // An explicit vault search may span work folders. Neither a per-turn transcript
       // nor a second copy of an approved discussion grants cross-session consent.
       const hits = result.hits.filter((hit) => {
+        if (inventory && !/^10-Projects\/[^/]+\/(?!观点\/|讨论\/)/u.test(hit.path ?? '')) return false;
         if (sources && !allowedNote(hit, sources)) return false;
         if (!run.companions) return true;
         return !/^(?:20-Areas\/阅读\/书籍\/[^/]+|10-Projects\/[^/]+)\/讨论\//u.test(hit.path ?? '');
       });
-      return { hits: hits.map(toDocument), note: result.note };
+      return { hits: hits.map(toDocument), note: result.note, projectCount: result.projectCount };
     });
     const result = await retrieve.invoke(query, { signal, runName: 'project_notes' });
     signal.throwIfAborted();
     span?.setAttribute('candidateCount', result.hits.length);
     const hits = result.hits.map(fromDocument);
     traceDocuments(hits);
-    return { hits, note: result.note };
+    return { hits, note: result.note, projectCount: result.projectCount };
   });
 }
 

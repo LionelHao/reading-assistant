@@ -1,9 +1,10 @@
 import { citationNumbers } from '../shared/citations.js';
 import { lookupLabels } from './lookup-status.js';
 import { createCompanionPicker } from './companion-picker.js';
-import { appendDiscussionMessages, appendSuggestion, recallCard } from './companion-messages.js';
+import { appendDiscussionMessages, appendSuggestion, recallCard, workPermissionCard } from './companion-messages.js';
 import { createReflectionPanel } from './reflection-panel.js';
 import { deletionChoices } from './reflection-fields.js';
+import { createDiscussionQualityPanel } from './discussion-quality.js';
 
 const discussion = window.readingAssistant.discussion;
 const openButton = document.querySelector('#open-discussion');
@@ -37,6 +38,25 @@ const deletionRetry = document.querySelector('#discussion-deletion-retry');
 const deletionLink = document.querySelector('#discussion-deletion-link');
 const sync = window.readingAssistant.sync;
 const states = { failed: '生成失败', cancelled: '已停止', interrupted: '上次生成中断', streaming: '正在回复' };
+const missingCitation = '未找到对应的引用来源';
+
+function webCard(source, openSource) {
+  const details = document.createElement('details');
+  const summary = document.createElement('summary');
+  summary.className = 'discussion-source';
+  summary.textContent = `[${source.number}] 公开网页 · ${source.title}`;
+  const info = document.createElement('p');
+  info.textContent = [source.url, source.publishedAt && '发布于 ' + source.publishedAt.slice(0, 10),
+    source.retrievedAt && '查阅于 ' + source.retrievedAt.slice(0, 10)].filter(Boolean).join(' · ');
+  const excerpt = document.createElement('blockquote');
+  excerpt.textContent = source.text;
+  const open = document.createElement('button');
+  open.type = 'button';
+  open.textContent = '打开原网页';
+  open.addEventListener('click', openSource);
+  details.append(summary, info, excerpt, open);
+  return details;
+}
 
 /** 让历史讨论和当前选区共用同一对话面板。 */
 export function createDiscussionPanel({ openSource, onVisibility, onChanged, sameAnchor, getBooks }) {
@@ -46,7 +66,7 @@ export function createDiscussionPanel({ openSource, onVisibility, onChanged, sam
   let creating = false;
   let session;
   let generation = 0;
-  const running = new Set();
+  const running = new Map();
   let syncState;
   let focusedArchive;
   let changingArchive = false;
@@ -55,6 +75,7 @@ export function createDiscussionPanel({ openSource, onVisibility, onChanged, sam
   let deletionSelection;
   let deleted;
   const companions = createCompanionPicker(prompt);
+  const quality = createDiscussionQualityPanel(panel, messages);
   const reflection = createReflectionPanel(window.readingAssistant, { getBooks, openSource });
   const reflectionTools = document.querySelector('#discussion-reflection-tools');
   const reflectionButton = document.querySelector('#discussion-reflection');
@@ -64,8 +85,31 @@ export function createDiscussionPanel({ openSource, onVisibility, onChanged, sam
   let marking = false;
   let companionSettings;
   let settingsError = '';
+  let settingsRevision = 0;
   let suggestionId;
   let pendingRecall;
+  let permission;
+  let preview;
+
+  const settings = window.readingAssistant.settings;
+  settings?.onCompanionsChanged?.(async () => {
+    if (panel.hidden) return;
+    const revision = ++settingsRevision;
+    try {
+      const state = await settings.companions();
+      if (panel.hidden || revision !== settingsRevision) return;
+      companionSettings = state;
+      const priorError = settingsError;
+      settingsError = state.error ? '无法载入阅读伙伴，请检查设置。' + state.error : '';
+      if (session) companions.refresh(state, session.turns);
+      if (priorError || settingsError) {
+        status.textContent = settingsError;
+        render();
+      }
+    } catch (error) {
+      if (!panel.hidden && revision === settingsRevision) status.textContent = error.message;
+    }
+  });
 
   function releaseRecall(id, token) {
     void discussion.dismiss(id, token).catch(() => {
@@ -79,6 +123,39 @@ export function createDiscussionPanel({ openSource, onVisibility, onChanged, sam
     pendingRecall = undefined;
     card.remove();
     releaseRecall(id, token);
+  }
+
+  // 授权只属于正在等待的提问。切走时拒绝，停止或收到终态时直接撤掉按钮。
+  function clearPermission(id) {
+    if (!permission || permission.id !== id) return;
+    permission.card.remove();
+    permission = undefined;
+  }
+
+  function confirmWork(id, update, visible) {
+    const { token, turnId } = update;
+    const version = generation;
+    const answer = allowed => {
+      void discussion.respondPermission(id, token, allowed).catch(error => {
+        if (generation === version && session?.id === id && !panel.hidden) status.textContent = error.message;
+      });
+    };
+    const turn = session?.turns.at(-1);
+    if (!visible || update.kind !== 'work' || turn?.id !== turnId || turn.state !== 'streaming') {
+      answer(false);
+      return;
+    }
+    const decide = allowed => {
+      if (permission?.card !== card) return;
+      clearPermission(id);
+      answer(allowed);
+    };
+    const card = workPermissionCard(decide);
+    permission = { id, card, decide };
+    status.textContent = '';
+    messages.append(card);
+    messages.scrollTop = messages.scrollHeight;
+    card.querySelector('p').focus();
   }
 
   // 点击之前保留发送时的收件人与交叉讨论模式。编辑、切换或关闭均作废旧卡片。
@@ -168,14 +245,47 @@ export function createDiscussionPanel({ openSource, onVisibility, onChanged, sam
     }
   }
 
-  /** 排版模型回复，并用保存的来源编号生成可回查的引用卡片。 */
-  function renderTurn(turn, index) {
+  /** 新讨论只在点击时按发言查找来源，主进程对照本轮记录及当前权限。 */
+  async function openCitation(turn, speech, number, openPage = false) {
+    const version = generation;
+    const id = session.id;
+    try {
+      const source = Number.isSafeInteger(number) && number > 0 && speech.sourceNumbers?.includes(number)
+        ? await discussion.resolveCitation(id, turn.id, speech.id, number) : null;
+      if (generation !== version || session?.id !== id || panel.hidden) return;
+      if (!source || source.number !== number) {
+        status.textContent = missingCitation;
+        return;
+      }
+      if (status.textContent === missingCitation) status.textContent = '';
+      if (source.kind === 'web' && !openPage) {
+        const details = webCard(source, () => void openCitation(turn, speech, number, true));
+        details.open = true;
+        const card = document.createElement('div');
+        card.className = 'discussion-sources';
+        card.append(details);
+        preview = { turn: turn.id, speech: speech.id, card };
+        render();
+        details.querySelector('summary').focus();
+      } else await goToSource(source);
+    } catch (error) {
+      if (generation === version && session?.id === id) status.textContent = error.message;
+    }
+  }
+
+  /** 旧讨论沿用历史卡片，新讨论只在正文显示引用编号。 */
+  function renderTurn(turn, index, replies) {
     const node = document.createElement('section');
     node.className = 'discussion-turn';
     node.setAttribute('aria-label', `第 ${index + 1} 轮`);
-    appendDiscussionMessages(node, turn, session.turns);
+    const agent = turn.agentVersion === 1;
+    appendDiscussionMessages(node, turn, session.turns, {
+      onReply: reply => replies.push({ ...reply, turn, round: index + 1 }),
+      openCitation,
+      preview,
+    });
 
-    if (turn.sources.length && turn.reply) {
+    if (!agent && turn.sources.length && turn.reply) {
       const cited = citationNumbers(turn.reply);
       const references = document.createElement('div');
       references.className = 'discussion-sources';
@@ -183,21 +293,7 @@ export function createDiscussionPanel({ openSource, onVisibility, onChanged, sam
         if (!cited.has(source.number) && !(turn.state === 'complete' && !cited.size)) continue;
         if (source.kind === 'web') {
           if (!cited.has(source.number)) continue;
-          const details = document.createElement('details');
-          const summary = document.createElement('summary');
-          summary.className = 'discussion-source';
-          summary.textContent = `[${source.number}] 公开网页 · ${source.title}`;
-          const info = document.createElement('p');
-          info.textContent = [source.url, source.publishedAt && '发布于 ' + source.publishedAt.slice(0, 10),
-            source.retrievedAt && '查阅于 ' + source.retrievedAt.slice(0, 10)].filter(Boolean).join(' · ');
-          const excerpt = document.createElement('blockquote');
-          excerpt.textContent = source.text;
-          const open = document.createElement('button');
-          open.type = 'button';
-          open.textContent = '打开原网页';
-          open.addEventListener('click', () => void goToSource(source));
-          details.append(summary, info, excerpt, open);
-          references.append(details);
+          references.append(webCard(source, () => void goToSource(source)));
           continue;
         }
         const button = document.createElement('button');
@@ -211,16 +307,18 @@ export function createDiscussionPanel({ openSource, onVisibility, onChanged, sam
       }
       node.append(references);
     }
-    const lookups = lookupLabels(turn);
-    const coverage = turn.chapterCoverage;
+    const lookups = agent ? [] : lookupLabels(turn);
+    const coverage = !agent && turn.chapterCoverage;
     const chapterDetail = coverage && [
       `章节摘要覆盖 ${coverage.summarized.length} / ${coverage.total}`,
       coverage.missing.length ? `待提炼 ${coverage.missing.join('、')}` : '',
     ].filter(Boolean).join(' · ');
-    if (turn.searchNote || states[turn.state] || turn.truncated || lookups.length || chapterDetail) {
+    const state = agent && turn.state === 'streaming' ? '' : states[turn.state];
+    const note = !agent && turn.searchNote;
+    if (note || state || turn.truncated || lookups.length || chapterDetail) {
       const detail = document.createElement('p');
       detail.className = 'discussion-detail';
-      detail.textContent = [states[turn.state], turn.error, ...new Set(lookups), turn.searchNote, chapterDetail,
+      detail.textContent = [state, turn.error, ...new Set(lookups), note, chapterDetail,
         turn.truncated ? '回复达到长度上限' : ''].filter(Boolean).join(' · ');
       node.append(detail);
     }
@@ -231,15 +329,27 @@ export function createDiscussionPanel({ openSource, onVisibility, onChanged, sam
       note.textContent = turn.action === 'recall' ? '本次回看许可已使用。如需再看，请重新提问并确认。' :
         '本次联网许可已使用。如需再查，请重新提出联网要求。';
       node.append(note);
-    } else if (stopped && !session.turns.some(item => item.retryOf === turn.id)) {
-      const retry = document.createElement('button');
-      retry.type = 'button';
-      const target = turn.speeches?.find(item => ['failed','cancelled','interrupted'].includes(item.state));
-      retry.textContent = target ? `重试${target.name}的发言` : '重试';
-      if (turn.webRequested) retry.textContent = '同意重新联网并' + retry.textContent;
-      retry.disabled = running.has(session.id) || Boolean(pendingRecall) || Boolean(settingsError);
-      retry.addEventListener('click', () => void send(turn.question, turn.id, turn.webRequested ? { retryWeb: true } : undefined));
-      node.append(retry);
+    } else if (stopped) {
+      const targets = turn.speeches?.length
+        ? turn.speeches.filter(item => ['failed','cancelled','interrupted'].includes(item.state))
+        : [undefined];
+      const retries = session.turns.filter(item => item.retryOf === turn.id);
+      for (const target of targets) {
+        if (retries.some(item => !target || !item.retrySpeech || item.retrySpeech === target.id)) continue;
+        const retry = document.createElement('button');
+        retry.type = 'button';
+        retry.textContent = target ? `重试${target.name}的发言` : '重试';
+        if (turn.webRequested) retry.textContent = '同意重新联网并' + retry.textContent;
+        retry.disabled = running.has(session.id) || Boolean(pendingRecall) || Boolean(settingsError);
+        const options = targets.length > 1 || turn.webRequested ? {
+          ...(targets.length > 1 && { retrySpeech: target.id }),
+          ...(turn.webRequested && { retryWeb: true }),
+        } : undefined;
+        retry.addEventListener('click', () => {
+          if (retry.isConnected) void send(turn.question, turn.id, options);
+        });
+        node.append(retry);
+      }
     }
     if (validSuggestion(turn)) {
       appendSuggestion(node, turn, companions, options => {
@@ -271,8 +381,11 @@ export function createDiscussionPanel({ openSource, onVisibility, onChanged, sam
     deleteButton.hidden = Boolean(pendingRecall) || !session?.id || (!session.turns.length && !markOnly);
     deleteButton.textContent = markOnly ? '删除标记…' : '删除讨论…';
     deleteButton.disabled = deleting || creating || marking || Boolean(active);
-    messages.replaceChildren(...(session?.turns || []).map(renderTurn));
+    const replies = [];
+    messages.replaceChildren(...(session?.turns || []).map((turn, index) => renderTurn(turn, index, replies)));
+    quality.update(session, replies, Boolean(pendingRecall) || panel.hidden);
     if (pendingRecall) messages.append(pendingRecall.card);
+    if (permission) messages.append(permission.card);
     messages.scrollTop = follow ? messages.scrollHeight : previousScroll;
     renderArchive();
     renderDeletion();
@@ -386,6 +499,9 @@ export function createDiscussionPanel({ openSource, onVisibility, onChanged, sam
 
   /** 载入已保存的消息并恢复原始选区。 */
   async function showSession(id, version = ++generation) {
+    permission?.decide(false);
+    preview = undefined;
+    quality.reset();
     if (pendingRecall) {
       discardRecall();
       render();
@@ -405,6 +521,9 @@ export function createDiscussionPanel({ openSource, onVisibility, onChanged, sam
   function close(restoreFocus = true) {
     if (panel.hidden) return;
     generation += 1;
+    permission?.decide(false);
+    preview = undefined;
+    quality.reset();
     companions.closeMenu();
     suggestionId = undefined;
     discardRecall();
@@ -420,6 +539,8 @@ export function createDiscussionPanel({ openSource, onVisibility, onChanged, sam
   /** 首次提问前只预览选区。只有真实消息才形成书架标记。 */
   async function open({ anchor, ids, from = openButton } = {}) {
     if (!documentId) return;
+    permission?.decide(false);
+    preview = undefined;
     const owner = documentId;
     const version = ++generation;
     deleted = undefined;
@@ -437,13 +558,16 @@ export function createDiscussionPanel({ openSource, onVisibility, onChanged, sam
     fullDocument.hidden = true;
     closeButton.focus();
     try {
+      const revision = ++settingsRevision;
       const [records, state] = await Promise.all([
         discussion.list(owner),
         window.readingAssistant.settings?.companions?.().catch(error => ({ error: error.message })),
       ]);
       if (generation !== version) return;
-      companionSettings = state?.profiles ? state : undefined;
-      settingsError = state?.error ? '无法载入阅读伙伴，请检查设置。' + state.error : '';
+      if (revision === settingsRevision) {
+        companionSettings = state?.profiles ? state : undefined;
+        settingsError = state?.error ? '无法载入阅读伙伴，请检查设置。' + state.error : '';
+      }
       renderHistory(records, ids?.length > 1 ? ids : undefined);
       const matching = anchor ? records.find(record => sameAnchor(record.anchor, anchor)) :
         ids?.length === 1 ? records.find(record => record.id === ids[0]) : undefined;
@@ -507,27 +631,40 @@ export function createDiscussionPanel({ openSource, onVisibility, onChanged, sam
     const id = sentSession.id;
     const previousCount = sentSession.turns.length;
     let recorded = previousCount > 0;
-    running.add(id);
+    const run = { waiting: true, stopped: false };
+    running.set(id, run);
     if (session?.id === id) {
-      status.textContent = '正在读取当前资料…';
+      status.textContent = '';
       render();
     }
     try {
       const onUpdate = update => {
+        if (running.get(id) !== run) return;
+        if (update.type === 'permission') {
+          if (!run.stopped) confirmWork(id, update, generation === version && session?.id === id && !panel.hidden);
+          return;
+        }
         if (update.type === 'turn' && !recorded) {
           recorded = true;
           onChanged(owner);
         }
         if (session?.id !== id) return;
         if (update.type === 'progress') {
-          status.textContent = update.message;
+          if (run.waiting && !run.stopped && !permission) status.textContent = update.message;
           return;
         }
+        if (update.type !== 'turn') return;
         const old = session.turns.findIndex(turn => turn.id === update.turn.id);
         if (old >= 0 && session.turns[old].state !== 'streaming') return;
         if (old >= 0) session.turns[old] = update.turn;
         else session.turns.push(update.turn);
-        status.textContent = update.turn.state === 'streaming' ? '正在回复…' : '';
+        const turn = update.turn;
+        if (turn.state !== 'streaming') clearPermission(id);
+        if (turn.agentVersion !== 1) status.textContent = turn.state === 'streaming' ? '正在回复…' : '';
+        else if (run.waiting && (turn.state !== 'streaming' || turn.reply || turn.speeches?.some(s => s.text))) {
+          run.waiting = false;
+          status.textContent = '';
+        }
         render();
       };
       const result = retryOf && !options ? await discussion.ask(id, text, retryOf, onUpdate) :
@@ -555,6 +692,7 @@ export function createDiscussionPanel({ openSource, onVisibility, onChanged, sam
           prompt.value = text;
       }
     } finally {
+      clearPermission(id);
       running.delete(id);
       if (session?.id === id) {
         render();
@@ -586,6 +724,9 @@ export function createDiscussionPanel({ openSource, onVisibility, onChanged, sam
     document.querySelector('#delete-discussion-description').textContent = markOnly ? '这处高亮将从原文移除。' :
       localOnly ? '将删除本机的整条讨论及原文标记。' :
       '将删除本机的整条讨论及原文标记，并同步删除个人知识库中对应的讨论记录和提炼观点。';
+    if (!markOnly && session.anchor.text) {
+      document.querySelector('#delete-discussion-description').textContent += '本机保存的质量标注也会移除。';
+    }
     deleteConfirm.textContent = markOnly ? '删除标记' : '删除讨论';
     const excerpt = session.turns[0]?.question || session.anchor.text;
     document.querySelector('#delete-discussion-name').textContent = excerpt ?
@@ -652,7 +793,16 @@ export function createDiscussionPanel({ openSource, onVisibility, onChanged, sam
     void send(text, undefined, options);
   });
   cancel.addEventListener('click', () => {
-    if (session) void discussion.cancel(session.id).catch(error => { status.textContent = error.message; });
+    const run = running.get(session?.id);
+    if (!run || run.stopped) return;
+    const id = session.id;
+    run.stopped = true;
+    clearPermission(id);
+    status.textContent = '';
+    void discussion.cancel(id).catch(error => {
+      run.stopped = false;
+      if (session?.id === id) status.textContent = error.message;
+    });
   });
   offerArchive.addEventListener('click', async () => {
     if (!session || changingArchive) return;

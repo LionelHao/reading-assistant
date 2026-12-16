@@ -1,5 +1,6 @@
 """Maintain the reader's SQLite snapshot from the verified dev-brain Git mirror."""
-from contextlib import closing
+from contextlib import closing, contextmanager
+from datetime import datetime, timezone
 import fcntl
 import hashlib
 import json
@@ -46,8 +47,8 @@ def allowed(path, prefs):
     personal = (folder == "Daily" and prefs["daily"]) or (folder == "00-Inbox" and prefs["inbox"])
     if not source.allowed(path, personal):
         return False
-    # Only automatic lookups opt into this narrower scope. Never change the
-    # persisted index layout or let a query re-enable a disabled personal folder.
+    # Proactive lookups and the project inventory further narrow the indexed scope.
+    # A query cannot re-enable a disabled personal folder.
     scope = prefs.get("sources")
     if scope is None:
         return True
@@ -148,6 +149,99 @@ def require_scope(db, meta):
 def verify_source(root, sha):
     if mirror_head(root) != sha or source.head() != sha:
         raise SnapshotUnavailable("镜像与 GitHub main 版本不同，正在等待镜像刷新。")
+
+
+@contextmanager
+def local_snapshot(db, sources):
+    """Read one published revision. Freshness can lapse, authorization cannot."""
+    root = mirror_root()
+    mirror = mirror_head(root)
+    prefs = preferences(db)
+    with closing(connect_readonly(db)) as conn:
+        conn.row_factory = sqlite3.Row
+        conn.execute("BEGIN")
+        meta = dict(conn.execute("SELECT key, value FROM meta"))
+        if (meta.get("format") != index.FORMAT or meta.get("layout") not in (LAYOUT, "mirror-v1")
+                or not re.fullmatch(r"[0-9a-f]{40}", meta.get("sha", ""))
+                or indexed_prefs(meta) != prefs):
+            raise SnapshotUnavailable("本地副本格式或授权范围已变化。")
+        files = dict(conn.execute("SELECT path, oid FROM files"))
+        # Some v1 publishers also include a complete manifest. Trust those only after
+        # comparing every path and object with the local Git tree at the recorded SHA.
+        if meta["layout"] == "mirror-v1" and files != entries_at(root, meta["sha"], prefs):
+            raise SnapshotUnavailable("旧版知识库清单与原版本不符。")
+        chunks = conn.execute("SELECT count(*) FROM chunks").fetchone()[0]
+        if (len(files) != int(meta["files"]) or chunks != int(meta["chunks"])
+                or chunks != conn.execute("SELECT count(*) FROM ft").fetchone()[0]
+                or conn.execute("SELECT 1 FROM chunks WHERE path NOT IN (SELECT path FROM files) LIMIT 1").fetchone()):
+            raise SnapshotUnavailable("知识库本地副本不完整。")
+        scope = {**prefs, "sources": sources}
+        # A newer authorized tree may already be local even when indexing its
+        # blobs failed. Never read a deleted path or name a denied change.
+        current = entries_at(root, mirror, scope) if mirror != meta["sha"] else None
+        yield conn, meta, scope, files, current
+        if preferences(db) != prefs or mirror_head(root) != mirror:
+            raise SnapshotUnavailable("查阅期间知识库范围或镜像已变化。")
+
+
+def project_tree(root, revision):
+    if not re.fullmatch(r"[0-9a-f]{40}", revision):
+        raise SnapshotUnavailable("无法核对项目版本。")
+    entry = git(root, "ls-tree", revision, "--", "10-Projects")
+    match = re.fullmatch(rb"040000 tree ([0-9a-f]{40})\t10-Projects\n", entry)
+    if not match:
+        raise SnapshotUnavailable("无法核对项目目录。")
+    return match[1].decode("ascii")
+
+
+def remote_project_tree(revision):
+    # Read just the root entries at a verified, immutable commit. Never request
+    # note content or transmit the reader's question to GitHub.
+    try:
+        doc = source.api("/git/trees/" + revision)
+    except subprocess.SubprocessError as error:
+        raise SnapshotUnavailable("无法核对远端项目目录。") from error
+    rows = doc.get("tree") if isinstance(doc, dict) and doc.get("truncated") is False else None
+    if not isinstance(rows, list) or not all(isinstance(row, dict) for row in rows):
+        raise SnapshotUnavailable("远端目录不完整。")
+    entries = [row for row in rows if row.get("path") == "10-Projects"]
+    if len(entries) != 1 or entries[0].get("type") != "tree" or entries[0].get("mode") != "040000":
+        raise SnapshotUnavailable("无法核对远端项目目录。")
+    oid = entries[0].get("sha")
+    if not isinstance(oid, str) or not re.fullmatch(r"[0-9a-f]{40}", oid):
+        raise SnapshotUnavailable("远端项目目录版本无效。")
+    return oid
+
+
+@contextmanager
+def project_snapshot(db):
+    """A project-only view may advance its citations across unrelated commits."""
+    root = mirror_root()
+    mirror = mirror_head(root)
+    prefs = preferences(db)
+    with closing(connect_readonly(db)) as conn:
+        conn.row_factory = sqlite3.Row
+        conn.execute("BEGIN")
+        meta = dict(conn.execute("SELECT key, value FROM meta"))
+        if meta.get("format") != index.FORMAT or indexed_prefs(meta) != prefs:
+            raise SnapshotUnavailable("项目索引或授权范围已变化。")
+        latest = source.head()
+        if meta["sha"] != mirror or mirror != latest:
+            # A Git tree ID covers all child names, modes and contents, including
+            # additions and deletions. Comparing just the selected files is unsafe.
+            indexed = project_tree(root, meta["sha"])
+            if mirror != meta["sha"] and project_tree(root, mirror) != indexed:
+                raise SnapshotUnavailable("本机项目目录已变化，正在等待索引更新。")
+            if latest not in {meta["sha"], mirror} and remote_project_tree(latest) != indexed:
+                raise SnapshotUnavailable("远端项目目录已变化，正在等待镜像更新。")
+        work = {**prefs, "sources": dict(work=True, viewpoints=False, daily=False, inbox=False)}
+        conn.create_function("work_allowed", 1, lambda path: allowed(path, work), deterministic=True)
+        conn.execute("""CREATE TEMP VIEW chunks AS
+                        SELECT rowid, id, path, heading, locator, body FROM main.chunks
+                        WHERE path GLOB '10-Projects/*/*' AND work_allowed(path)""")
+        yield conn, latest
+        if source.head() != latest or mirror_head(root) != mirror or preferences(db) != prefs:
+            raise SnapshotUnavailable("查询期间知识库版本或范围已变化。")
 
 
 def prepare_candidate(conn, db):
@@ -286,11 +380,12 @@ def refresh_locked(db, poll):
         digest = index.model_digest()
     except (OSError, ValueError):
         digest = ""
-    if (meta.get("layout") == LAYOUT and meta["sha"] == sha and
+    if ((poll or meta.get("synced_at")) and meta.get("layout") == LAYOUT and meta["sha"] == sha and
             indexed_prefs(meta) == prefs and meta["model_digest"] == digest):
         if not poll:
             verify_source(root, sha)
-        # Polls only read local state on a no-op. Searches still verify remote freshness independently.
+        # An unchanged poll does not establish a new sync time. A legacy copy
+        # without one must pass a full refresh before we can report it.
         return dict(changedFiles=0, removedFiles=0, embeddedChunks=0)
     verify_source(root, sha)
     with tempfile.TemporaryDirectory(dir=db.parent, prefix=f".{db.name}.candidate-") as temp:
@@ -299,9 +394,12 @@ def refresh_locked(db, poll):
         with closing(sqlite3.connect(candidate)) as conn:
             prepare_candidate(conn, db)
             stats = update_candidate(conn, root, sha, prefs, meta, digest)
-        verify_source(root, sha)
-        if preferences(db) != prefs:
-            raise SnapshotUnavailable("更新期间知识库范围已变化，稍后重新建立索引。")
+            verify_source(root, sha)
+            if preferences(db) != prefs:
+                raise SnapshotUnavailable("更新期间知识库范围已变化，稍后重新建立索引。")
+            synced = datetime.now(timezone.utc).isoformat(timespec="seconds")
+            conn.execute("INSERT OR REPLACE INTO meta VALUES('synced_at', ?)", (synced,))
+            conn.commit()
         os.replace(candidate, db)
     return stats
 

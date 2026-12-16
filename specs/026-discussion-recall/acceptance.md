@@ -21,4 +21,4 @@
 
 ## 清理核对
 
-临时目录 `$TMPDIR/reading-recall.XXXXXX` 经参数文件比对和占用检查后删除隔离 node_modules、Node 编译缓存及两个依赖清单副本，保留测试日志。同卷可用 443,182,700 → 443,444,560 KiB，实测增加 261,860 KiB。Electron 和 iOS 验证目录已清除。递归核对工作区、报告和临时输出，无被替代的旧交付包。原有 `ios/build/iphoneos/ReadingAssistant.app` 未替换，主程序前后 SHA-256 均为 `082933eb3cb48ce9361d15d428f986f383049ae0b52c3b82b582a4d36a75321e`。项目活跃依赖及原始验收材料保留。
+临时目录 `/var/folders/mz/s9p7cckx751ff_lpj9ppps440000gn/T/reading-recall.5TnyHpOtqo` 经参数文件比对和占用检查后删除隔离 node_modules、Node 编译缓存及两个依赖清单副本，保留测试日志。同卷可用 443,182,700 → 443,444,560 KiB，实测增加 261,860 KiB。Electron 和 iOS 验证目录已清除。递归核对工作区、报告和临时输出，无被替代的旧交付包。原有 `ios/build/iphoneos/ReadingAssistant.app` 未替换，主程序前后 SHA-256 均为 `082933eb3cb48ce9361d15d428f986f383049ae0b52c3b82b582a4d36a75321e`。项目活跃依赖及原始验收材料保留。

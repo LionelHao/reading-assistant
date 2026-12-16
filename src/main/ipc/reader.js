@@ -5,12 +5,17 @@ import { runReadingRequest } from '../reading-request.ts';
 import { testConnection } from '../application/model-test.ts';
 import { prompt } from '../ai/prompts/index.ts';
 
+const discussionId = (id) =>
+  typeof id === 'string' && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(id);
+
 /** Limit every operation to the main frame of the app's own reader. */
 export function registerReaderIpc(services, rendererUrl) {
+  const permissions = new Map();
   const {
     library,
     modelSettings,
     companionSettings,
+    companionRegistry,
     telemetry,
     chapterStudy,
     shelf,
@@ -28,9 +33,25 @@ export function registerReaderIpc(services, rendererUrl) {
     const frame = event.senderFrame;
     return frame && !frame.parent && frame.url === rendererUrl.href;
   }
+  companionRegistry.onChanged(() => {
+    for (const window of BrowserWindow.getAllWindows()) {
+      if (!window.isDestroyed() && window.webContents.getURL() === rendererUrl.href)
+        window.webContents.send('companions:changed');
+    }
+  });
+  function companionAction(action) {
+    return (_event, ...args) => {
+      if (args.length !== 1) throw new Error('请检查伙伴资料。');
+      return action(args[0]);
+    };
+  }
   const actions = {
     'settings:companions': () => companionSettings.status(),
     'settings:save-companions': (_event, input) => companionSettings.save(input),
+    'settings:get-companion': companionAction(companionRegistry.get),
+    'settings:create-companion': companionAction(companionRegistry.create),
+    'settings:update-companion': companionAction(companionRegistry.update),
+    'settings:restore-companion': companionAction(companionRegistry.restoreDefault),
     'discussion:dismiss': (_event, id, turnId) => discussions.dismiss(id, turnId),
     'settings:vault': () => projects.vaultStatus(),
     'settings:save-vault': (_event, input) => projects.savePreferences(input),
@@ -118,6 +139,8 @@ export function registerReaderIpc(services, rendererUrl) {
     'discussion:create': (_event, id, anchor) => discussions.create(id, anchor),
     'discussion:list': (_event, id) => discussions.list(id),
     'discussion:get': (_event, id) => discussions.get(id),
+    'quality:read': (_event, owner) => services.quality.read(owner),
+    'quality:change': (_event, owner, command) => services.quality.change(owner, command),
     'discussion:remove': (_event, id, choice) => discussions.remove(id, choice),
     'reflection:snapshot': () => discussions.reflection.snapshot(),
     'reflection:dashboard': () => discussions.reflection.dashboard(),
@@ -140,6 +163,34 @@ export function registerReaderIpc(services, rendererUrl) {
       }
     },
     'discussion:cancel': (_event, id) => discussions.cancel(id),
+    'discussion:respond-permission': (event, ...args) => {
+      const [id, token, allowed] = args;
+      const pending = permissions.get(token);
+      if (
+        args.length !== 3 ||
+        !discussionId(id) ||
+        typeof token !== 'string' ||
+        !token ||
+        token.length > 256 ||
+        typeof allowed !== 'boolean' ||
+        pending?.id !== id ||
+        pending.frame !== event.senderFrame
+      )
+        throw new Error('本次查阅确认已失效。');
+      permissions.delete(token);
+      return discussions.respondPermission(id, token, allowed);
+    },
+    'discussion:resolve-citation': (_event, ...args) => {
+      const [id, turnId, speechId, number] = args;
+      if (
+        args.length !== 4 ||
+        ![id, turnId, speechId].every(discussionId) ||
+        !Number.isSafeInteger(number) ||
+        number < 1
+      )
+        return null;
+      return discussions.resolveCitation(id, turnId, speechId, number);
+    },
     'discussion:index-status': () => ({ shelf: shelfStatus(), projects: projects.status() }),
     'discussion:retry-index': (_event, ...args) => {
       if (args.length) throw new Error('只能重试当前书架的索引。');
@@ -163,22 +214,36 @@ export function registerReaderIpc(services, rendererUrl) {
     'discussion:ask': async (event, requestId, id, prompt, retryOf, options) => {
       if (typeof requestId !== 'string') throw new Error('无效的讨论请求。');
       const sender = event.sender;
+      const frame = event.senderFrame;
+      let permission;
       const controller = new AbortController();
       const abort = () => controller.abort();
       sender.once('destroyed', abort);
+      sender.once('did-start-loading', abort);
+      sender.once('render-process-gone', abort);
       try {
         return await discussions.ask(
           id,
           prompt,
           retryOf,
           (update) => {
-            if (!sender.isDestroyed()) sender.send('discussion:update', requestId, update);
+            if (controller.signal.aborted || sender.isDestroyed()) return;
+            if (update.type === 'permission') {
+              permission = update.token;
+              permissions.set(permission, { id, frame });
+            }
+            sender.send('discussion:update', requestId, update);
           },
           controller.signal,
           options,
         );
       } finally {
-        if (!sender.isDestroyed()) sender.removeListener('destroyed', abort);
+        permissions.delete(permission);
+        if (!sender.isDestroyed()) {
+          sender.removeListener('destroyed', abort);
+          sender.removeListener('did-start-loading', abort);
+          sender.removeListener('render-process-gone', abort);
+        }
       }
     },
   };

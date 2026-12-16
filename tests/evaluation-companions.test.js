@@ -68,6 +68,10 @@ test('真实宿主在隔离端覆盖所有脚本，负对照可被发现，诊�
   assert.equal(meta.blocked, 0);
   assert.equal(rows.length, 96);
   assert.equal(summary.total.applicable, 96);
+  assert.deepEqual(
+    rows.filter((r) => r.hard !== 'pass').map((r) => r.id),
+    [],
+  );
   assert.equal(report.diagnostics.length, 7);
   assert.equal(history.length, 12);
   assert.equal(summary.triples.length, 6);

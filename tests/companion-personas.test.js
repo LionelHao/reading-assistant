@@ -65,6 +65,13 @@ async function prepare(scenario, question, history = [], plan = reflect, pair) {
   return { run, request };
 }
 
+function assertOnlySpeakerSoul(content, speaker) {
+  for (const entry of roster) {
+    const occurrences = content.split(prompt(entry.promptId)).length - 1;
+    assert.equal(occurrences, entry.id === speaker ? 1 : 0, entry.id);
+  }
+}
+
 async function render({ run, request }, speech, firstRound = []) {
   const profile = run.companions.profiles.find((entry) => entry.id === speech.partnerId);
   const { answer } = await prepareSpeech(
@@ -79,10 +86,12 @@ async function render({ run, request }, speech, firstRound = []) {
   const [system, ...messages] = answer.messages;
   assert.equal(system.role, 'system');
   assert.equal(answer.promptId, 'companions.speak');
-  for (const entry of roster) {
-    assert.equal(system.content.includes(prompt(entry.promptId)), entry.id === profile.id, entry.id);
-  }
-  const contract = run.retrievalPlan.discussion ? prompt('companions.explore') : request.messages[0].content;
+  assertOnlySpeakerSoul(system.content, profile.id);
+  const contract = run.retrievalPlan.discussion
+    ? prompt('companions.explore')
+    : request.messages[0].content.replace('[2]', '[本轮2]').replace('[编号]', '[本轮编号]') +
+      '\n\n' +
+      prompt('delivery.markers');
   const participant = { id: profile.id, name: profile.name, phase: speech.phase, webAllowed: false };
   assert.equal(
     system.content,
@@ -94,6 +103,31 @@ async function render({ run, request }, speech, firstRound = []) {
   );
   return messages;
 }
+
+test('048 AC-3 邀请候选、获准回顾与联网后回答只注入发言者的人格一次', async () => {
+  const scenario = scenarios[0];
+  const { run, request } = await prepare(scenario, scenario.question);
+  for (const profile of roster) {
+    const companions = { ...run.companions, suggest: true };
+    const [speech] = allocateSpeeches(companions, [profile.id], () => 'single');
+    const recall = [
+      { number: 1, title: '合成读本', date: '2025-01-01', round: 1, question: '旧问', replies: [] },
+    ];
+    for (const action of ['suggest', 'recall', 'web']) {
+      const current = {
+        ...run,
+        turn: { ...run.turn, speeches: [speech], action: action === 'suggest' ? undefined : action },
+        companions: action === 'recall' ? { ...companions, recall, reflection: true } : companions,
+      };
+      const { answer } = await prepareSpeech(current, request, profile, speech, [], action === 'web', false);
+      const [system, data] = answer.messages;
+      assertOnlySpeakerSoul(system.content, profile.id);
+      assert.equal(system.content.includes('"candidates"'), action === 'suggest');
+      assert.equal(data.content.includes('旧问'), action === 'recall');
+      for (const other of roster) assert.ok(!data.content.includes(prompt(other.promptId)));
+    }
+  }
+});
 
 test('024 AC-12 保留内置角色的稳定 ID，发言署名和版本与实际注册表一致', async () => {
   for (const id of ['boyuan', 'yanqiu', 'wenchuan', 'mingbian', 'zhixing', 'qiuzhen'])
@@ -153,6 +187,18 @@ test('024 AC-12 限定选段时各伙伴保留查证契约，反证历史和相�
   });
   const expected = structuredClone(context.request.messages.slice(1));
   assert.equal(expected.length, 1);
+  const payload = JSON.parse(expected[0].content);
+  assert.deepEqual(
+    payload.evidence.map((row) => row.number),
+    [1],
+  );
+  assert.deepEqual(
+    payload.aspectEvidence.map((row) => row.sources),
+    [[1]],
+  );
+  payload.evidence[0].number = '[本轮1]';
+  payload.aspectEvidence[0].sources = ['[本轮1]'];
+  expected[0].content = JSON.stringify(payload);
   assert.deepEqual(
     JSON.parse(expected[0].content).evidence.map((item) => item.text),
     [s.selection],

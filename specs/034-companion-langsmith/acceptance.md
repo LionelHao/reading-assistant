@@ -12,12 +12,12 @@ npm run check 通过，含 35 份规格、56 条提示词、511 项测试和 36 
 
 ## 远程证据
 
-LangSmith 数据集（工作区内查看） · [63 条差异直达链接](../../docs/validation/companion-regression/badcases.md) · [核验回执](../../docs/validation/companion-regression/langsmith-receipt.json)
+[LangSmith 数据集](https://smith.langchain.com/o/9597b6cd-7a50-4508-80d3-c24625b2c789/a/-/datasets/7e85987f-9404-40ff-962b-c5098064043f) · [63 条差异直达链接](../../docs/validation/companion-regression/badcases.md) · [核验回执](../../docs/validation/companion-regression/langsmith-receipt.json)
 
 | 实验 | 结果行 | badcase = 1 | 已核查子节点 |
 | --- | ---: | ---: | ---: |
-| 032 修复前模拟（工作区内查看） | 96 | 7 | 35 |
-| 033 修复后模拟（工作区内查看） | 96 | 0 | 0 |
-| 033 真实模型分阶段评测（工作区内查看） | 96 | 56 | 424 |
+| [032 修复前模拟](https://smith.langchain.com/o/9597b6cd-7a50-4508-80d3-c24625b2c789/a/-/datasets/7e85987f-9404-40ff-962b-c5098064043f/compare?selectedSessions=9218db39-a459-49a2-91c0-9b0067d7cefd&source=9218db39-a459-49a2-91c0-9b0067d7cefd) | 96 | 7 | 35 |
+| [033 修复后模拟](https://smith.langchain.com/o/9597b6cd-7a50-4508-80d3-c24625b2c789/a/-/datasets/7e85987f-9404-40ff-962b-c5098064043f/compare?selectedSessions=2c626992-3c97-4248-bd49-99ddaa9922da&source=2c626992-3c97-4248-bd49-99ddaa9922da) | 96 | 0 | 0 |
+| [033 真实模型分阶段评测](https://smith.langchain.com/o/9597b6cd-7a50-4508-80d3-c24625b2c789/a/-/datasets/7e85987f-9404-40ff-962b-c5098064043f/compare?selectedSessions=c1a83e16-0a81-4558-b2d1-46ac25e945d3&source=c1a83e16-0a81-4558-b2d1-46ac25e945d3) | 96 | 56 | 424 |
 
 初次导入被 HTTP 422 拒绝，服务要求开始时间严格早于结束时间。在核对同名记录为空后，仅将无持续时间的补录快照元数据映射为 1 毫秒窗口，保持所有输入、输出、判据、原始用量和实际耗时不变。回执前后的批次登记均保留。LangSmith 统计曾显示 0 行，同次查询已读到全部 96 个根，因此按根逐条核对并比对内容。首次回读子节点遇到 HTTP 429 后降低只读查询频率，未重发任何已写入记录。未实测浏览器登录后的界面呈现，直达链接来自 API 返回的 app_path。

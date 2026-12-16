@@ -41,4 +41,5 @@ export const companionRequest = z.union([
     .refine(({ ids, mode }) => mode !== 'exchange' || ids.length === 2),
   z.strictObject({ accept: z.uuid(), query: z.string().trim().min(1).max(128).optional() }),
   z.strictObject({ retryWeb: z.literal(true) }),
+  z.strictObject({ retrySpeech: z.uuid(), retryWeb: z.literal(true).optional() }),
 ]);

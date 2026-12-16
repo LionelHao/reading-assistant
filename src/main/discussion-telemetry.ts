@@ -12,6 +12,7 @@ const maxFileBytes = 5 * 1024 * 1024;
 const toMilliseconds = ([seconds, nanoseconds]: [number, number]) => seconds * 1000 + nanoseconds / 1e6;
 const stages = new Set(['reading.model', 'reading.retrieval', 'reading.graph', 'reading.tool']);
 const events = new Set([
+  'reading.delivery',
   'reading.intent',
   'reading.route',
   'reading.chapter_coverage',
@@ -21,6 +22,35 @@ const events = new Set([
   'reading.supplement_result',
   'reading.citations',
 ]);
+
+// The remote projection never consumes this local event. Keep its allowlist
+// separate so the same keys cannot enter remote span metadata via another path.
+function localDelivery(input: Attributes) {
+  const counts: Record<string, number> = {};
+  for (const key of [
+    'generatedCount',
+    'cancelledCount',
+    'modelFailureCount',
+    'blockedCount',
+    'partialCount',
+    'gapCount',
+    'missingJudgmentCount',
+    'missingVerificationCount',
+    'staleCitationCount',
+    'recoveryCount',
+  ]) {
+    const value = input[key];
+    if (typeof value === 'number' && Number.isSafeInteger(value) && value >= 0) counts[key] = value;
+  }
+  const { answerGoal, evidencePlan } = input;
+  return {
+    ...counts,
+    ...(typeof answerGoal === 'string' &&
+      ['fact', 'explain', 'discussion', 'mixed'].includes(answerGoal) && { answerGoal }),
+    ...(typeof evidencePlan === 'string' &&
+      ['none', 'selection', 'local', 'web', 'local_web'].includes(evidencePlan) && { evidencePlan }),
+  };
+}
 
 function spanRecord(span: ReadableSpan, hasContent: boolean) {
   return {
@@ -35,7 +65,10 @@ function spanRecord(span: ReadableSpan, hasContent: boolean) {
     events: span.events.map((event) => ({
       name: event.name,
       atMs: toMilliseconds(event.time),
-      attributes: metricAttributes(event.attributes ?? {}),
+      attributes:
+        event.name === 'reading.delivery'
+          ? localDelivery(event.attributes ?? {})
+          : metricAttributes(event.attributes ?? {}),
     })),
   };
 }
