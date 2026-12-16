@@ -1,12 +1,18 @@
 import { z } from 'zod';
-import { ownerSchema, storedOverall, storedReply } from './discussion-quality.ts';
+import {
+  storedIdentity,
+  storedOverall,
+  storedReply,
+  validReasons,
+  writingSession,
+} from './discussion-quality.ts';
 import type { QualityRecord } from './discussion-quality.ts';
 
 const time = z.iso.datetime().nullable();
 const metadata = {
   version: z.literal(1),
   id: z.string(),
-  ...ownerSchema.shape,
+  ...storedIdentity,
   revision: z.int().positive(),
   createdAt: time,
   updatedAt: time,
@@ -32,6 +38,10 @@ export function parseQualityLog(text: string): QualityLogRow[] {
     const row = parsed.data;
     if (
       row.id !== row.session + ':' + row.target ||
+      !validReasons(row.document, row) ||
+      (row.document === 'writing') !== writingSession.safeParse(row.session).success ||
+      (row.document === 'writing' &&
+        ('range' in row ? row.range : [row.target]).some((id) => !z.uuid().safeParse(id).success)) ||
       seen.has(row.id) ||
       (row.createdAt !== null && row.updatedAt === null) ||
       ('range' in row && row.round < new Set(row.range.map((id) => id.split('/')[0])).size)

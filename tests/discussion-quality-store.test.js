@@ -154,7 +154,7 @@ test('044 插入较早的同步轮次后仍按保存时的范围预览，损坏�
   }
 });
 
-test('044 拒绝非选区、错归属、无效标识、未知字段、错误原因和未完成发言', async (t) => {
+test('044 拒绝无效锚点、错归属、无效标识、未知字段、错误原因和未完成发言', async (t) => {
   const invalid = ['failed', 'cancelled', 'interrupted', 'streaming', 'pending'].map((state) =>
     speech(state),
   );

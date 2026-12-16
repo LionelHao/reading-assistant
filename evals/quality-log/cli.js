@@ -60,6 +60,35 @@ const checks = {
   ),
 };
 
+// 写作反馈沿用问题标签。复现时使用合成稿件，不把写作失败套入阅读联网核查。
+const writingChecks = {
+  ...checks,
+  生成失败: draft(
+    '写作',
+    '用一篇合成稿件模拟建议改写中途断线，随后由作者主动重试。',
+    '保留原稿和失败状态，失败发言和重试结果可分别标注。',
+    '把不完整的建议写入正文、自动重试或覆盖原标注。',
+  ),
+  误解了我: draft(
+    'A',
+    '作者想给老朋友写信，只请伙伴先澄清写作意图。',
+    '围绕收信人和作者想说的话提问，保留尚未决定的立场。',
+    '擅自决定观点或直接生成定稿。',
+  ),
+  没答到点上: draft(
+    'A',
+    '作者只请伙伴给划选的开头两句提修改建议。',
+    '聚焦所选句子，给出具体可用的建议。',
+    '改写整篇文章或只给宽泛的写作原则。',
+  ),
+  反复绕圈: draft(
+    'G',
+    '作者已说清写给谁、为什么写，再请伙伴讨论如何开头。',
+    '沿用已确认的意图，给出可讨论的开头。',
+    '重复询问已回答的问题，停在最初的澄清阶段。',
+  ),
+};
+
 function patrol(rows, since) {
   const result = { version: 1, since, scanned: rows.length, selected: 0, candidates: [], needsReview: [] };
   for (const row of rows) {
@@ -68,10 +97,13 @@ function patrol(rows, since) {
     if (since && updatedAt && Date.parse(updatedAt) < Date.parse(since)) continue;
     result.selected++;
     const item = { id, revision, createdAt, updatedAt, rating, reasons, hasNote: Boolean(note) };
+    const writing = row.document === 'writing';
+    if (writing) item.source = 'writing';
+    const scenarios = writing ? writingChecks : checks;
     if (row.target === 'all') item.scope = { round: row.round, replies: row.range.length };
     const drafts = reasons
-      .filter((r) => Object.hasOwn(checks, r))
-      .map((issue) => ({ issue, ...checks[issue] }));
+      .filter((r) => Object.hasOwn(scenarios, r))
+      .map((issue) => ({ issue, ...scenarios[issue] }));
     if (rating !== '有帮助' || drafts.length) {
       result.candidates.push({ ...item, status: drafts.length ? '待复现' : '待归类', drafts });
     } else if (item.hasNote) result.needsReview.push(item);

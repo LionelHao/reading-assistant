@@ -2,10 +2,19 @@ import { randomUUID } from 'node:crypto';
 import { link, mkdir, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { redactPayload } from '../ai/observability/redaction.ts';
-import { checkedDiscussion, ownerSchema } from '../application/discussion-quality.ts';
-import type { QualityFiles, QualityRecord } from '../application/discussion-quality.ts';
+import {
+  checkedDiscussion,
+  checkedWriting,
+  ownerSchema,
+  storedIdentity,
+  writingSession,
+  type QualityFiles,
+  type QualityRecord,
+  type WritingRounds,
+} from '../application/discussion-quality.ts';
 import { parseQualityLog, projectQuality } from '../application/quality-log.ts';
 import type { QualityLogRow } from '../application/quality-log.ts';
+import { createQualityQueue } from '../application/quality-queue.ts';
 
 interface Discussions {
   read(id: string): Promise<unknown>;
@@ -21,25 +30,17 @@ function protectNote(note: string) {
 }
 
 // 不同讨论共用一份日志。不能在队列内再次申请讨论锁，否则会与删除讨论互相等待。
-const pending = new Map<string, Promise<void>>();
-function serialize(file: string, run: () => Promise<void>) {
-  const result = (pending.get(file) ?? Promise.resolve()).then(run);
-  const finish = () => {
-    if (pending.get(file) === tail) pending.delete(file);
-  };
-  const tail = result.then(finish, finish);
-  pending.set(file, tail);
-  return result;
-}
+const serialize = createQualityQueue();
 
 export function createQualityFiles(directory: string): QualityFiles & {
-  rebuild(store: Discussions): Promise<void>;
+  rebuild(store: Discussions, writing?: WritingRounds): Promise<void>;
 } {
   const log = directory + '.jsonl';
   let discussions: Discussions | undefined;
+  let writingRounds: WritingRounds | undefined;
 
   function path(id: string) {
-    if (!ownerSchema.shape.session.safeParse(id).success) throw new Error('无效的讨论标识。');
+    if (!storedIdentity.session.safeParse(id).success) throw new Error('无效的讨论标识。');
     return join(directory, id + '.json');
   }
 
@@ -59,15 +60,34 @@ export function createQualityFiles(directory: string): QualityFiles & {
     for (const entry of await readdir(directory, { withFileTypes: true })) {
       if (!entry.isFile() || !entry.name.endsWith('.json')) continue;
       const id = entry.name.slice(0, -5);
-      if (!ownerSchema.shape.session.safeParse(id).success || (await store.wasRemoved(id))) continue;
+      if (!storedIdentity.session.safeParse(id).success) continue;
+      const writing = writingSession.safeParse(id).success;
+      if (!writing && (await store.wasRemoved(id))) continue;
+      let work: ReturnType<typeof checkedWriting> | undefined;
+      if (writing) {
+        // 写作被停用或作品暂不可读时沿用已核验的日志，不能把它当作撤回。
+        if (writingRounds) {
+          try {
+            work = checkedWriting(id, writingRounds);
+          } catch {
+            console.warn('一场写作对话暂时无法核验，已保留已有标注日志。');
+          }
+        }
+        if (!work) {
+          for (const row of previous.values()) if (row.session === id) rows.push(row);
+          continue;
+        }
+      }
       // 存储暂时不可读时保留整份旧日志，避免巡查把一次读取失败当作撤回。
       const source = await readFile(path(id), 'utf8');
-      const session = await store.read(id).catch((error: unknown) => {
-        if (missing(error) || error instanceof SyntaxError) return undefined;
-        throw error;
-      });
+      const session = work
+        ? undefined
+        : await store.read(id).catch((error: unknown) => {
+            if (missing(error) || error instanceof SyntaxError) return undefined;
+            throw error;
+          });
       try {
-        const discussion = checkedDiscussion(session, id);
+        const discussion = work ?? checkedDiscussion(session, id);
         const record = discussion.load(JSON.parse(source));
         rows.push(...projectQuality(record, previous, null, protectNote));
       } catch {
@@ -157,11 +177,12 @@ export function createQualityFiles(directory: string): QualityFiles & {
     read,
     write: (record) => update(record.session, record),
     async remove(id) {
-      path(id);
+      if (!ownerSchema.shape.session.safeParse(id).success) throw new Error('无效的讨论标识。');
       await update(id);
     },
-    rebuild(store) {
+    rebuild(store, writing) {
       discussions = store;
+      writingRounds = writing;
       return update();
     },
   };

@@ -1,13 +1,7 @@
 export const ratings = ['有帮助', '部分有用', '没帮上'];
-export const singleReasons = [
-  '讲清了原文',
-  '有新角度',
-  '点出了盲点',
-  '误解了我',
-  '引用有误',
-  '没答到点上',
-  '太啰嗦',
-];
+const sharedReasons = ['有新角度', '点出了盲点', '误解了我', '引用有误', '没答到点上', '太啰嗦'];
+export const singleReasons = ['讲清了原文', ...sharedReasons];
+export const writingReasons = ['贴合写作意图', '保留了我的语气', ...sharedReasons];
 export const overallReasons = [
   '问题更清楚了',
   '有新思路',
