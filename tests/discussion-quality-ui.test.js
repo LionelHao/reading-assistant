@@ -131,19 +131,69 @@ async function fixture(t, ...sessions) {
   return { $, all, click, input, open, panel, quality, reads, changes, asks, other };
 }
 
-test('空划线、全文、未完成或空白回复均不提供质量标注', async (t) => {
+test('067 · 空选区和全文预览、未完成或空白回复显示等待提示，不能提前读写标注', async (t) => {
   const cases = [
     session([], { text: '仅高亮', highlighted: true }),
-    session([turn()], { scope: 'document', text: '' }),
-    session([turn({ state: 'cancelled' }), turn({ state: 'interrupted' }), turn({ state: 'streaming' }), turn({ reply: '   ' })]),
+    session([
+      turn({ state: 'cancelled' }),
+      turn({ state: 'interrupted' }),
+      turn({ state: 'truncated' }),
+      turn({ state: 'streaming' }),
+      turn({ reply: '   ' }),
+    ]),
   ];
-  const { open, $, reads } = await fixture(t, ...cases);
-  for (const item of cases) {
+  const { open, $, reads, changes } = await fixture(t, ...cases);
+  for (const item of [...cases, { anchor: { scope: 'document' } }, { anchor: { text: '新选区' } }]) {
     await open(item);
-    assert.ok($('#quality-mode').closest('[hidden]'));
+    assert.equal($('#quality-mode').closest('[hidden]'), null);
+    assert.ok($('#quality-mode').disabled);
+    assert.equal($('#quality-status').hidden, false);
+    assert.match($('#quality-status').textContent, /完整回复/);
+    $('#quality-mode').click();
     assert.equal($('.quality-rate'), null);
   }
+  assert.deepEqual([reads, changes], [[], []]);
+});
+
+test('067 · 全文讨论可标单条及整场，切换到不合法的锚点时退出并隐藏开关', async (t) => {
+  const full = session([turn(), turn({ state: 'failed', reply: '' })], { scope: 'document', text: '' });
+  const invalid = [
+    session([turn()], { scope: 'document', text: '越界选文' }),
+    session([turn()], { scope: 'selection', text: '   ' }),
+    session([turn()], { scope: 'other', text: '未知范围' }),
+  ];
+  const { open, $, click, reads, changes } = await fixture(t, full, ...invalid);
+  await open();
+  assert.equal($('#quality-mode').getAttribute('aria-checked'), 'false');
   assert.deepEqual(reads, []);
+  await click('#quality-mode');
+  await click('.quality-rate');
+  await click('.quality-scale button');
+  await click('#quality-save');
+  await click('#quality-all');
+  assert.doesNotMatch($('#quality-dialog').textContent, /划线/);
+  await click('.quality-scale button');
+  await click('#quality-save');
+  const owner = { document: book, session: full.id };
+  assert.deepEqual(
+    changes.map((entry) => entry.owner),
+    [owner, owner],
+  );
+  assert.equal(changes[0].command.target, full.turns[0].id);
+  assert.deepEqual(
+    changes[1].command.range,
+    full.turns.map((item) => item.id),
+  );
+  await click('#delete-discussion');
+  assert.match($('#delete-discussion-description').textContent, /本机保存的质量标注也会移除/);
+  await click('#cancel-delete-discussion');
+  for (const item of invalid) {
+    await open(item);
+    assert.ok($('#quality-mode').hidden);
+    assert.equal($('#quality-mode').getAttribute('aria-checked'), 'false');
+    assert.equal($('.quality-rate'), null);
+  }
+  assert.deepEqual(reads, [owner]);
 });
 
 test('读失败可重新开启，Esc 先处理未保存的说明，再退出标注而不关闭讨论', async (t) => {
@@ -348,6 +398,90 @@ test('整场可先评，续聊后只主动更新范围，预览不附带划线�
   assert.match($('#quality-all').textContent, /第\s*2\s*轮/);
 });
 
+test('067 · 追问的回看授权卡晚到时保留正在编辑的标注，待授权内容不计入评价', async (t) => {
+  const item = session();
+  const { open, $, all, click, input, changes, asks } = await fixture(t, item);
+  const pending = Promise.withResolvers();
+  window.readingAssistant.discussion.ask = async (id, question, retryOf, update, options) => {
+    asks.push({ id, question, retryOf, options });
+    return pending.promise;
+  };
+  await open();
+  await click('#quality-mode');
+  input('#discussion-question', '待授权的追问');
+  $('#discussion-form').requestSubmit();
+  await click('.quality-rate');
+  await click('.quality-scale button');
+  input('#quality-note', '正在写给上一条回复的说明');
+  pending.resolve({
+    recallOffer: {
+      token: uuid(),
+      partners: [profiles[0].name],
+      title: '待授权的回看资料',
+      rounds: [{ round: 3, date: '2026-12-10' }],
+    },
+  });
+  await settle();
+  assert.ok($('.discussion-recall'));
+  assert.equal($('.discussion-recall .quality-rate'), null);
+  assert.equal($('#quality-mode').getAttribute('aria-checked'), 'true');
+  assert.ok($('#quality-dialog').open);
+  assert.equal($('#quality-note').value, '正在写给上一条回复的说明');
+  await click('#quality-save');
+  assert.equal(changes[0].command.target, item.turns[0].id);
+  assert.equal(all('.quality-rate').length, 1);
+  await click('#quality-all');
+  await click('.quality-scale button');
+  await click('#quality-save');
+  assert.deepEqual(changes[1].command.range, [item.turns[0].id]);
+  assert.doesNotMatch(JSON.stringify(changes), /待授权/);
+  assert.equal(asks.length, 1);
+  assert.equal(asks[0].options.recall, undefined);
+  assert.ok($('.discussion-recall'));
+});
+
+test('067 · 历史载入失败恢复原菜单和标注入口，迟到失败不能重置后来打开的讨论', async (t) => {
+  const a = session();
+  const b = session([turn()], { text: '读取失败的选区' });
+  const c = session([turn()], { text: '后来打开的选区' });
+  const { open, $, click, input, reads } = await fixture(t, a, b, c);
+  const discussion = window.readingAssistant.discussion;
+  const get = discussion.get;
+  let pending = Promise.withResolvers();
+  discussion.get = (id) => (id === b.id ? pending.promise : get(id));
+  await open();
+  input('#discussion-question', '原讨论中的草稿');
+  await click('#quality-mode');
+  const history = $('#discussion-history');
+  function select(id) {
+    history.value = id;
+    history.dispatchEvent(new window.Event('change'));
+  }
+  select(b.id);
+  pending.reject(new Error('历史暂时不可读'));
+  await settle();
+  assert.equal(history.value, a.id);
+  assert.match($('#discussion-status').textContent, /历史暂时不可读/);
+  assert.equal($('#discussion-question').value, '原讨论中的草稿');
+  assert.equal($('#quality-mode').getAttribute('aria-checked'), 'false');
+  await click('#quality-mode');
+  assert.equal($('.quality-rate').dataset.target, a.turns[0].id);
+  pending = Promise.withResolvers();
+  select(b.id);
+  select(c.id);
+  await settle();
+  await click('#quality-mode');
+  pending.reject(new Error('迟到的错误'));
+  await settle();
+  assert.equal(history.value, c.id);
+  assert.doesNotMatch($('#discussion-status').textContent, /迟到的错误/);
+  assert.equal($('.quality-rate').dataset.target, c.turns[0].id);
+  assert.deepEqual(
+    reads.map(({ session }) => session),
+    [a.id, a.id, c.id],
+  );
+});
+
 test('慢读取在切换历史后到达，不会替换新讨论的标注或写入目标', async (t) => {
   const a = session(),
     b = session([turn()], { scope: 'selection', text: '新选区' });
@@ -417,7 +551,8 @@ test('保存未完成时双击只写一次，迟到的结果不关闭另一场�
 });
 
 test('053 AC-4 空白失败、重试及旧版失败均可评价，标注不会重发', async (t) => {
-  const failed = () => turn({ state: 'failed', reply: '', speeches: [speech(0, { state: 'failed', text: '' })] });
+  const failed = () =>
+    turn({ state: 'failed', reply: '', speeches: [speech(0, { state: 'failed', text: '' })] });
   const first = failed();
   const retry = { ...failed(), retryOf: first.id };
   const legacy = turn({ state: 'failed', reply: '' });
@@ -426,7 +561,10 @@ test('053 AC-4 空白失败、重试及旧版失败均可评价，标注不会�
   await open();
   await click('#quality-mode');
   const range = [first, retry].map((x) => x.id + '/' + x.speeches[0].id).concat(legacy.id);
-  assert.deepEqual(all('.quality-rate').map((b) => b.dataset.target), range);
+  assert.deepEqual(
+    all('.quality-rate').map((b) => b.dataset.target),
+    range,
+  );
   for (const target of range) {
     await click(`[data-target="${target}"]`);
     assert.match($('#quality-dialog blockquote').textContent, /生成失败/);

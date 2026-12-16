@@ -33,7 +33,7 @@ function followUpQuestions(reply) {
   return questions;
 }
 
-export function createReflectionPanel(api = window.readingAssistant, { getBooks, openSource } = {}) {
+export function createReflectionPanel(api = window.readingAssistant, { getBooks, openSource, writing } = {}) {
   const service = api.reflection;
   if (!service) return;
   const dashboard = service.dashboard ?? service.snapshot;
@@ -538,11 +538,21 @@ export function createReflectionPanel(api = window.readingAssistant, { getBooks,
   }
 
   function viewpoints() {
+    const version = generation;
     updateViewpoints = showViewpoints({
       page,
       dialog,
       getBooks,
       read: () => api.sync.viewpoints(),
+      write: writing?.fromViewpoint && ((id) =>
+        task(
+          '正在读取这条观点…',
+          () => writing.fromViewpoint(id, () => generation === version && dialog.open),
+          () => {
+            dialog.close();
+            get('writing-question')?.focus();
+          },
+        )),
       openLink: (url) =>
         task(
           '正在打开观点…',

@@ -4,6 +4,7 @@ import { configureModelMetrics } from '../ai/observability/metrics.ts';
 import { pilot } from '../icloud-pilot.js';
 import { createPortableRag } from '../portable-rag.js';
 import { createCloudShelf } from '../icloud-shelf.js';
+import { createWriting } from './writing.js';
 import { createLibrary } from '../library.js';
 import { createFeishuInbox } from '../feishu-inbox.js';
 import { createDiscussionStore } from '../discussion-store.js';
@@ -41,11 +42,6 @@ export function createServices({ home, cloudRoot, secureStorage, cloudChanged, i
   const discussionStore = createDiscussionStore(join(home, 'discussions'), {
     removeQuality: qualityFiles.remove,
   });
-  const quality = createDiscussionQuality(discussionStore, qualityFiles);
-  // 后续标注写入与补录串行，启动界面无需等待所有历史讨论。
-  void qualityFiles.rebuild(discussionStore).catch(() => {
-    console.warn('本机标注日志尚未更新，请检查存储并重启后再巡查。');
-  });
   const telemetry = createDiscussionTelemetry(join(home, 'telemetry', 'discussion-traces.jsonl'));
   const publisher = createGitHubPublisher();
   const reflections = createReflectionStore(join(home, 'reflection.sqlite3'), publisher);
@@ -66,6 +62,22 @@ export function createServices({ home, cloudRoot, secureStorage, cloudChanged, i
       console.warn('部分删除记录暂时无法核实，关联讨论已暂停回看。');
     });
   const portable = createPortableRag(library, projects);
+  const writing = createWriting({
+    home,
+    library,
+    shelf,
+    portable,
+    projects,
+    sync,
+    publisher,
+    companionRegistry,
+    modelSettings,
+  });
+  const quality = createDiscussionQuality(discussionStore, qualityFiles, writing?.qualityRounds);
+  // 后续标注写入与补录串行，启动界面无需等待所有历史讨论。
+  void qualityFiles.rebuild(discussionStore, writing?.qualityRounds).catch(() => {
+    console.warn('本机标注日志尚未更新，请检查存储并重启后再巡查。');
+  });
   const cloudShelf = createCloudShelf(cloudRoot, library, discussionStore, cloudChanged, portable);
   const refreshCloud = () => {
     void cloudShelf.refresh().catch(() => {});
@@ -192,6 +204,7 @@ export function createServices({ home, cloudRoot, secureStorage, cloudChanged, i
   function close() {
     closed = true;
     discussions.reflection?.cancel();
+    writing?.close();
     reflections.close();
     inbox.close();
     clearInterval(cloudTimer);
@@ -199,6 +212,7 @@ export function createServices({ home, cloudRoot, secureStorage, cloudChanged, i
     projects.close();
   }
   return {
+    writing,
     library,
     modelSettings,
     companionSettings,

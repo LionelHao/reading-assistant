@@ -59,7 +59,7 @@ function webCard(source, openSource) {
 }
 
 /** 让历史讨论和当前选区共用同一对话面板。 */
-export function createDiscussionPanel({ openSource, onVisibility, onChanged, sameAnchor, getBooks }) {
+export function createDiscussionPanel({ openSource, onVisibility, onChanged, sameAnchor, getBooks, writing }) {
   let documentId;
   let localOnly = false;
   let trigger;
@@ -76,7 +76,8 @@ export function createDiscussionPanel({ openSource, onVisibility, onChanged, sam
   let deleted;
   const companions = createCompanionPicker(prompt);
   const quality = createDiscussionQualityPanel(panel, messages);
-  const reflection = createReflectionPanel(window.readingAssistant, { getBooks, openSource });
+  const reflection = createReflectionPanel(window.readingAssistant, { getBooks, openSource, writing });
+  const expandViewpoint = document.querySelector('#archive-write');
   const reflectionTools = document.querySelector('#discussion-reflection-tools');
   const reflectionButton = document.querySelector('#discussion-reflection');
   const markButton = document.querySelector('#discussion-mark-later');
@@ -383,7 +384,7 @@ export function createDiscussionPanel({ openSource, onVisibility, onChanged, sam
     deleteButton.disabled = deleting || creating || marking || Boolean(active);
     const replies = [];
     messages.replaceChildren(...(session?.turns || []).map((turn, index) => renderTurn(turn, index, replies)));
-    quality.update(session, replies, Boolean(pendingRecall) || panel.hidden);
+    quality.update(session, replies, panel.hidden);
     if (pendingRecall) messages.append(pendingRecall.card);
     if (permission) messages.append(permission.card);
     messages.scrollTop = follow ? messages.scrollHeight : previousScroll;
@@ -450,6 +451,7 @@ export function createDiscussionPanel({ openSource, onVisibility, onChanged, sam
     offerArchive.hidden = localOnly || Boolean(pendingRecall) || !session?.turns.length || Boolean(offered) || running.has(session?.id);
     archiveApprove.hidden = archiveDecline.hidden = !offered;
     archiveLink.hidden = true;
+    if (expandViewpoint) expandViewpoint.hidden = true;
     if (offered) {
       const through = session.turns.findIndex(turn => turn.id === proposal.through) + 1;
       const range = through === 1 ? '第 1 轮' : `第 1 至第 ${through} 轮`;
@@ -464,6 +466,9 @@ export function createDiscussionPanel({ openSource, onVisibility, onChanged, sam
       archiveCaption.textContent = [proposal.project || syncState?.viewpointsFolder, labels[job?.status] || '待同步']
         .filter(Boolean).join(' · ');
       archiveLink.hidden = !job?.receipt?.url;
+      if (expandViewpoint && writing?.fromViewpoint && ['published', 'review'].includes(job?.status)) {
+        expandViewpoint.hidden = false;
+      }
     }
   }
 
@@ -498,7 +503,7 @@ export function createDiscussionPanel({ openSource, onVisibility, onChanged, sam
   }
 
   /** 载入已保存的消息并恢复原始选区。 */
-  async function showSession(id, version = ++generation) {
+  async function showSession(id, version) {
     permission?.decide(false);
     preview = undefined;
     quality.reset();
@@ -724,7 +729,7 @@ export function createDiscussionPanel({ openSource, onVisibility, onChanged, sam
     document.querySelector('#delete-discussion-description').textContent = markOnly ? '这处高亮将从原文移除。' :
       localOnly ? '将删除本机的整条讨论及原文标记。' :
       '将删除本机的整条讨论及原文标记，并同步删除个人知识库中对应的讨论记录和提炼观点。';
-    if (!markOnly && session.anchor.text) {
+    if (!markOnly) {
       document.querySelector('#delete-discussion-description').textContent += '本机保存的质量标注也会移除。';
     }
     deleteConfirm.textContent = markOnly ? '删除标记' : '删除讨论';
@@ -779,8 +784,17 @@ export function createDiscussionPanel({ openSource, onVisibility, onChanged, sam
     close(false);
     void goToSource(source);
   });
-  history.addEventListener('change', () => {
-    if (history.value) void showSession(history.value).catch(error => { status.textContent = error.message; });
+  history.addEventListener('change', async () => {
+    if (!history.value) return;
+    const version = ++generation;
+    try {
+      await showSession(history.value, version);
+    } catch (error) {
+      if (generation !== version) return;
+      history.value = session?.id || '';
+      status.textContent = error.message;
+      render();
+    }
   });
   fullDocument.addEventListener('click', () => void open({ anchor: { scope: 'document' } }));
   form.addEventListener('submit', event => {
@@ -818,6 +832,18 @@ export function createDiscussionPanel({ openSource, onVisibility, onChanged, sam
     }
   });
   archiveApprove.addEventListener('click', () => void respondArchive(true));
+  expandViewpoint?.addEventListener('click', async () => {
+    const id = session?.proposal?.jobId;
+    if (!id || !writing?.fromViewpoint || expandViewpoint.disabled) return;
+    expandViewpoint.disabled = true;
+    try {
+      await writing.fromViewpoint(id, () => session?.proposal?.jobId === id && !panel.hidden);
+    } catch (error) {
+      if (session?.proposal?.jobId === id) status.textContent = error.message;
+    } finally {
+      expandViewpoint.disabled = false;
+    }
+  });
   archiveDecline.addEventListener('click', () => void respondArchive(false));
   archiveLink.addEventListener('click', () => {
     const url = syncState?.jobs.find(item => item.id === session?.proposal?.jobId)?.receipt?.url;

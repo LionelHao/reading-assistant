@@ -8,7 +8,7 @@ const states = {
   published: '已同步',
 };
 
-function card(entry, source, openSource, openLink) {
+function card(entry, source, openSource, openLink, write) {
   const item = element('details', 'viewpoint-card');
   item.dataset.viewpoint = entry.id;
   const summary = element('summary');
@@ -28,6 +28,7 @@ function card(entry, source, openSource, openLink) {
     }),
   );
   const links = actions(back);
+  if (write) links.append(button('围绕观点写作', () => write(entry.id)));
   if (!source) {
     back.disabled = true;
     back.title = '原资料目前不在书架中';
@@ -38,7 +39,7 @@ function card(entry, source, openSource, openLink) {
   return item;
 }
 
-export function showViewpoints({ page, dialog, getBooks, read, openSource, openLink }) {
+export function showViewpoints({ page, dialog, getBooks, read, openSource, openLink, write }) {
   const status = note('正在读取观点…');
   status.id = 'viewpoints-status';
   status.setAttribute('role', 'status');
@@ -58,7 +59,7 @@ export function showViewpoints({ page, dialog, getBooks, read, openSource, openL
       const books = new Map((getBooks?.() ?? []).map((book) => [book.id, book]));
       const expanded = new Set([...list.querySelectorAll('details[open]')].map((el) => el.dataset.viewpoint));
       const cards = entries.map((entry) => {
-        const item = card(entry, books.get(entry.document), openSource, openLink);
+        const item = card(entry, books.get(entry.document), openSource, openLink, write);
         item.open = expanded.has(entry.id);
         return item;
       });

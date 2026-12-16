@@ -11,6 +11,7 @@
     <link rel="stylesheet" href="./quality-dialog.css">
     <link rel="stylesheet" href="./reflection.css">
     <link rel="stylesheet" href="./trace-dashboard.css">
+    <link rel="stylesheet" href="./writing/workspace.css">
     <script src="./index.js" defer></script>
     <script type="module" src="./shelf.js"></script>
     <script type="module" src="./sync-panel.js"></script>
@@ -22,6 +23,7 @@
       <header class="home-toolbar">
         <div class="app-title"><span class="app-mark" aria-hidden="true">阅</span>阅读助理</div>
         <div class="reader-actions">
+          <button id="jump-writing" type="button" hidden>我的创作</button>
           <button id="open-reflection" type="button" aria-haspopup="dialog" hidden>思想回顾</button>
           <button type="button" data-open-traces aria-haspopup="dialog">问答追踪</button>
           <button id="open-settings" type="button" data-open-settings>设置</button>
@@ -39,12 +41,19 @@
             </div>
           </div>
           <ul id="shelf-inbox" aria-label="飞书文章导入" aria-live="polite" hidden></ul>
-          <section class="continue-card" id="continue-card" aria-labelledby="continue-title" hidden>
-            <p>上次阅读</p>
-            <h2 id="continue-title"></h2>
-            <p id="continue-position"></p>
-            <button id="continue-reading" type="button">继续阅读 →</button>
-          </section>
+          <div class="home-entries">
+            <section class="continue-card" id="continue-card" aria-labelledby="continue-title" hidden>
+              <p>上次阅读</p>
+              <h2 id="continue-title"></h2>
+              <p id="continue-position"></p>
+              <button id="continue-reading" type="button">继续阅读 →</button>
+            </section>
+            <button id="start-writing" type="button" hidden aria-label="开始写作">
+              <span>共同创作</span><strong>从一个念头开始</strong>
+              <span>和伙伴聊聊，或直接动笔</span>
+              <b><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m14 6 4 4M4 20l5-1L21 7q1-1-1-3t-3-1L5 15zM4 20l4-4"/></svg>开始写作</b>
+            </button>
+          </div>
           <div class="shelf-tools">
             <div class="shelf-filters" role="group" aria-label="筛选书架">
               <button type="button" data-filter="all" aria-pressed="true">全部</button>
@@ -61,9 +70,25 @@
             <p id="shelf-empty-message"></p>
             <button class="primary" type="button" data-import id="import-empty">＋ 导入资料</button>
           </div>
+          <section id="writing-home" aria-label="我的创作" hidden></section>
         </div>
       </main>
     </div>
+
+    <main id="writing-view" aria-label="写作" hidden>
+      <header class="writing-toolbar">
+        <button id="writing-back" type="button">← 书架</button>
+        <div id="writing-context"></div>
+        <div id="writing-actions" class="writing-row"></div>
+      </header>
+      <div id="writing-status" role="status"></div>
+      <div id="writing-panes">
+        <div id="writing-paper" hidden></div>
+        <aside id="writing-chat" aria-label="共同创作"></aside>
+      </div>
+      <div id="writing-selection" class="writing-row" hidden></div>
+    </main>
+    <dialog id="writing-modal" aria-labelledby="writing-modal-title"></dialog>
 
     <button id="shelf-shade" class="shelf-shade" type="button" tabindex="-1" aria-label="收起书架侧栏" hidden></button>
     <aside id="shelf-drawer" class="shelf" aria-labelledby="drawer-title" tabindex="-1" hidden>
@@ -173,22 +198,8 @@
           <blockquote id="discussion-anchor" hidden></blockquote>
           <div class="discussion-origin-actions">
             <button id="discussion-origin" type="button" hidden>回到原文选区</button>
-            <button id="quality-mode" type="button" role="switch" aria-checked="false" aria-controls="quality-overview discussion-messages" hidden>
-              质量标注<span aria-hidden="true"></span>
-            </button>
           </div>
         </div>
-        <div id="quality-overview" hidden>
-          <button id="quality-all" type="button" aria-haspopup="dialog">
-            <span><strong id="quality-all-title">标注整场讨论</strong><span id="quality-range"></span></span>
-            <span id="quality-result"></span>
-          </button>
-          <div id="quality-summary" hidden>
-            <span id="quality-count"></span>
-            <button id="quality-preview" type="button" aria-haspopup="dialog">预览反馈</button>
-          </div>
-        </div>
-        <p id="quality-status" role="status" hidden></p>
         <div id="discussion-messages" class="discussion-messages" aria-live="polite"></div>
         <p id="discussion-status" role="status"></p>
         <div id="discussion-deletion-status" hidden>
@@ -228,6 +239,7 @@
             <button id="archive-approve" type="button" class="primary">同意提炼并归档</button>
             <button id="archive-decline" type="button">暂不保存</button>
             <button id="archive-link" type="button" hidden>查看 GitHub</button>
+            <button id="archive-write" type="button" hidden>围绕观点写作</button>
           </div>
         </section>
         <div class="discussion-actions" id="discussion-reflection-tools" hidden>
@@ -579,5 +591,21 @@
         <button type="button" id="companion-confirm-accept" class="primary">放弃修改</button>
       </div>
     </dialog>
+    <template id="quality-controls">
+      <button id="quality-mode" type="button" role="switch" aria-checked="false" hidden>
+        质量标注<span aria-hidden="true"></span>
+      </button>
+      <div id="quality-overview" hidden>
+        <button id="quality-all" type="button" aria-haspopup="dialog">
+          <span><strong id="quality-all-title">标注整场讨论</strong><span id="quality-range"></span></span>
+          <span id="quality-result"></span>
+        </button>
+        <div id="quality-summary" hidden>
+          <span id="quality-count"></span>
+          <button id="quality-preview" type="button" aria-haspopup="dialog">预览反馈</button>
+        </div>
+      </div>
+      <p id="quality-status" role="status" hidden></p>
+    </template>
   </body>
 </html>

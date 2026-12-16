@@ -7,7 +7,7 @@
 .discussion-origin-actions:not(:has(button:not([hidden]))) {
   display: none;
 }
-#quality-mode {
+:is(#quality-mode, #writing-quality-mode) {
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -16,14 +16,14 @@
   color: var(--green);
   padding: 6px 9px;
 }
-#quality-mode span {
+:is(#quality-mode, #writing-quality-mode) span {
   width: 28px;
   height: 17px;
   border-radius: 10px;
   background: #b9bfb5;
   padding: 2px;
 }
-#quality-mode span::after {
+:is(#quality-mode, #writing-quality-mode) span::after {
   content: '';
   display: block;
   border-radius: 50%;
@@ -32,27 +32,27 @@
   box-shadow: 0 1px 3px #132b1d1a;
   background: white;
 }
-#quality-mode[aria-checked='true'] {
+:is(#quality-mode, #writing-quality-mode)[aria-checked='true'] {
   background: #edf2e9;
   border-color: #9db9a4;
 }
-#quality-mode[aria-checked='true'] span {
+:is(#quality-mode, #writing-quality-mode)[aria-checked='true'] span {
   background: var(--green);
 }
-#quality-mode[aria-checked='true'] span::after {
+:is(#quality-mode, #writing-quality-mode)[aria-checked='true'] span::after {
   transform: translateX(11px);
 }
-#quality-overview {
+:is(#quality-overview, #writing-quality-overview) {
   flex-shrink: 0;
 }
-#quality-all,
-#quality-summary {
+:is(#quality-all, #writing-quality-all),
+:is(#quality-summary, #writing-quality-summary) {
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 6px;
 }
-#quality-all {
+:is(#quality-all, #writing-quality-all) {
   width: 100%;
   padding: 7px 10px;
   text-align: left;
@@ -60,27 +60,27 @@
   border-color: transparent;
   color: var(--green);
 }
-#quality-all:hover {
+:is(#quality-all, #writing-quality-all):hover {
   border-color: #9db9a4;
 }
-#quality-range,
-#quality-count,
-#quality-status {
+:is(#quality-range, #writing-quality-range),
+:is(#quality-count, #writing-quality-count),
+:is(#quality-status, #writing-quality-status) {
   color: var(--muted);
   font-size: 12px;
   margin: 0;
 }
-#quality-range {
+:is(#quality-range, #writing-quality-range) {
   display: block;
 }
-#quality-result {
+:is(#quality-result, #writing-quality-result) {
   font-size: 13px;
 }
-#quality-result::after,
-#quality-preview::after {
+:is(#quality-result, #writing-quality-result)::after,
+:is(#quality-preview, #writing-quality-preview)::after {
   content: ' ›';
 }
-#quality-preview {
+:is(#quality-preview, #writing-quality-preview) {
   color: var(--green);
   border: 0;
   font-size: 12px;

@@ -1,29 +1,57 @@
 import { button } from './reflection-fields.js';
 import { createQualityDialog } from './quality-dialog.js';
 
-function replyLabel({ turn, speech, round, failed }) {
+function replyLabel({ turn, speech, round, failed, label }) {
   const phase =
     speech?.phase === 'response'
       ? ' · 回应'
       : turn.speeches?.some((item) => item.phase === 'response')
         ? ' · 首答'
         : '';
-  return (speech?.name || '阅读助理') + ' · 第 ' + round + ' 轮' + phase + (failed ? ' · 生成失败' : '');
+  return (
+    (label || speech?.name || '阅读助理') + ' · 第 ' + round + ' 轮' + phase + (failed ? ' · 生成失败' : '')
+  );
 }
 
 function rangeLabel(round, replies) {
   return '截至第 ' + round + ' 轮 · ' + replies + ' 条回复';
 }
 
-// 每次流式更新都会替换消息节点。标注只跟随稳定的发言 ID，不依赖署名或 DOM 下标。
 export function createDiscussionQualityPanel(panel, messages) {
-  const api = window.readingAssistant.quality;
-  const find = (name) => panel.querySelector('#quality-' + name);
+  const quality = createQualityPanel(panel, messages, window.readingAssistant.quality);
+  panel.querySelector('.discussion-origin-actions').append(quality.toggle);
+  messages.before(quality.overview, quality.status);
+  return {
+    reset: quality.reset,
+    update(session, rows, blocked) {
+      const anchor = session?.anchor;
+      const eligible =
+        anchor &&
+        (anchor.scope === 'document'
+          ? anchor.text === '' || (!session.id && anchor.text === undefined)
+          : (anchor.scope === 'selection' || anchor.scope === undefined) && anchor.text?.trim());
+      if (blocked || !eligible) return quality.reset();
+      quality.update({ document: session.document, session: session.id }, rows);
+    },
+  };
+}
+
+// 每次流式更新都会替换消息节点。标注只跟随稳定的发言 ID，不依赖署名或 DOM 下标。
+export function createQualityPanel(panel, messages, api, prefix = '') {
+  const controls = document.getElementById('quality-controls').content.cloneNode(true);
+  const fields = new Map();
+  for (const node of controls.querySelectorAll('[id]')) {
+    fields.set(node.id, node);
+    node.id = prefix + node.id;
+  }
+  const find = (name) => fields.get('quality-' + name);
   const toggle = find('mode');
   const overview = find('overview');
   const all = find('all');
   const preview = find('preview');
   const status = find('status');
+  toggle.setAttribute('aria-controls', overview.id + ' ' + messages.id);
+  toggle.setAttribute('aria-describedby', status.id);
   const dialog = api && createQualityDialog();
   const excluded = new Set();
   let owner;
@@ -31,6 +59,7 @@ export function createDiscussionQualityPanel(panel, messages) {
   let data;
   let editing;
   let lastRound;
+  let busy = false;
   let replies = new Map();
 
   function notice(text = '') {
@@ -59,6 +88,7 @@ export function createDiscussionQualityPanel(panel, messages) {
     for (const [target, row] of replies) {
       if (row.status) row.status.hidden = Boolean(data) && !row.failed;
       if (!data) {
+        row.section.classList.remove('quality-active');
         row.control?.remove();
         row.control = undefined;
         continue;
@@ -74,6 +104,7 @@ export function createDiscussionQualityPanel(panel, messages) {
       }
       const item = saved.get(target);
       const selected = editing === target;
+      row.control.disabled = busy;
       row.section.classList.toggle('quality-active', selected);
       row.control.classList.toggle('quality-rated', Boolean(item));
       row.control.textContent = selected ? '正在标注' : item ? '✓ ' + item.rating + ' · 修改' : '标注这条';
@@ -94,7 +125,7 @@ export function createDiscussionQualityPanel(panel, messages) {
 
   function leave() {
     request = data = editing = undefined;
-    dialog?.reset();
+    dialog?.reset(panel);
     notice();
     refresh();
     find('result').textContent = find('range').textContent = find('count').textContent = '';
@@ -102,6 +133,7 @@ export function createDiscussionQualityPanel(panel, messages) {
   }
 
   function reset() {
+    if (!owner) return;
     leave();
     owner = undefined;
     toggle.hidden = true;
@@ -109,27 +141,31 @@ export function createDiscussionQualityPanel(panel, messages) {
     replies.clear();
   }
 
-  function update(session, rows, blocked) {
-    const eligible =
-      api &&
-      !blocked &&
-      session?.id &&
-      (session.anchor.scope === 'selection' || session.anchor.scope === undefined) &&
-      session.anchor.text?.trim() &&
-      rows.length;
-    if (!eligible || owner?.session !== session.id || owner?.document !== session.document) {
-      if (owner) reset();
-      if (!eligible) return;
-      owner = { document: session.document, session: session.id };
-    }
+  function update(next, rows) {
+    if (!api) return;
+    const ready = Boolean((next.session || next.work) && rows.length);
+    if (owner?.session !== next.session || owner?.document !== next.document || owner?.work !== next.work)
+      reset();
+    owner = next;
     replies = new Map(rows.map((row) => [row.speech ? row.turn.id + '/' + row.speech.id : row.turn.id, row]));
-    lastRound = rows.at(-1).round;
+    lastRound = rows.at(-1)?.round;
     toggle.hidden = false;
+    if (ready && toggle.disabled) notice();
+    if (!ready && request) leave();
+    toggle.disabled = !ready;
+    if (!ready) notice('有完整回复或生成失败的发言后可以标注。');
     if (data) updateButtons();
   }
 
+  function setBusy(value) {
+    busy = all.disabled = preview.disabled = value;
+    for (const row of replies.values()) {
+      if (row.control) row.control.disabled = value;
+    }
+  }
+
   toggle.addEventListener('click', async () => {
-    if (!owner) return;
+    if (!owner || toggle.disabled) return;
     if (request) return leave();
     const active = {};
     request = active;
@@ -168,10 +204,11 @@ export function createDiscussionQualityPanel(panel, messages) {
     const choices = whole ? overallReasons : singleReasons;
     const context = updating
       ? '上次评到第 ' + entry.scope.round + ' 轮。保存后会包含新增的回复。'
-      : '这次评价涵盖这处划线下已完成和生成失败的发言，不影响单条标注。';
+      : '这次评价涵盖当前讨论中已完成和生成失败的发言，不影响单条标注。';
     editing = target;
     updateButtons();
     dialog.edit({
+      panel,
       title: whole ? (updating ? '更新整场讨论' : '标注整场讨论') : '标注这条回复',
       meta: whole ? rangeLabel(lastRound, range.length) : replyLabel(row),
       excerpt: whole
@@ -212,7 +249,7 @@ export function createDiscussionQualityPanel(panel, messages) {
       const row = replies.get(item.target);
       return row ? [{ ...item, label: replyLabel(row) }] : [];
     });
-    dialog.preview({ items, excluded, closed: () => preview.focus({ preventScroll: true }) });
+    dialog.preview({ panel, items, excluded, closed: () => preview.focus({ preventScroll: true }) });
   });
-  return { update, reset };
+  return { toggle, overview, status, update, reset, setBusy };
 }

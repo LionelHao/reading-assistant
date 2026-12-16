@@ -16,15 +16,23 @@
   flex-direction: column;
 }
 #quality-dialog::backdrop {
-  background: #1c302342;
+  background: linear-gradient(
+    to left,
+    transparent var(--quality-rail, 0px),
+    #1c30232b var(--quality-rail, 0px)
+  );
 }
-/* 宽窗口让出右侧 385px 的讨论栏，标注时仍能对照上下文。 */
+/* 有独立侧栏时为它让出空间，构思页与窄屏仍居中显示。 */
 @media (min-width: 840px) {
-  #quality-dialog {
-    margin-right: 402px;
+  body:has(#discussion-panel:not([hidden])) #quality-dialog {
+    --quality-rail: 385px;
+    margin-right: calc(var(--quality-rail) + 17px);
   }
-  #quality-dialog::backdrop {
-    background: linear-gradient(to left, transparent 385px, #1c30232b 385px);
+}
+@media (min-width: 901px) {
+  body:has(#writing-view:not([hidden]) #writing-paper:not([hidden])) #quality-dialog {
+    --quality-rail: clamp(360px, 32vw, 450px);
+    margin-right: calc(var(--quality-rail) + 17px);
   }
 }
 #quality-title {

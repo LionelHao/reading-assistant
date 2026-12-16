@@ -8,6 +8,33 @@ async function libraryCall(channel, ...args) {
 }
 
 contextBridge.exposeInMainWorld('readingAssistant', {
+  writing: {
+    list: () => libraryCall('writing:list'),
+    get: id => libraryCall('writing:get', id),
+    create: input => libraryCall('writing:create', input),
+    project: name => libraryCall('writing:project', name),
+    idea: text => libraryCall('writing:idea', text),
+    sources: choices => libraryCall('writing:sources', choices),
+    startFromViewpoint: id => libraryCall('writing:start-from-viewpoint', id),
+    edit: input => libraryCall('writing:edit', input),
+    change: input => libraryCall('writing:change', input),
+    cancel: id => libraryCall('writing:cancel', id),
+    preview: (id, version) => libraryCall('writing:preview', id, version),
+    publish: token => libraryCall('writing:publish', token),
+    cancelPreview: token => libraryCall('writing:cancel-preview', token),
+    ask: async (input, onUpdate) => {
+      const requestId = globalThis.crypto.randomUUID();
+      const listener = (_event, id, update) => {
+        if (id === requestId) onUpdate(update);
+      };
+      ipcRenderer.on('writing:update', listener);
+      try {
+        return await libraryCall('writing:ask', requestId, input);
+      } finally {
+        ipcRenderer.removeListener('writing:update', listener);
+      }
+    },
+  },
   modelExample: () => libraryCall('model:example'),
   refreshCloud: () => libraryCall('cloud:refresh'),
   onCloudChange: fn => ipcRenderer.on('cloud:changed', () => fn()),

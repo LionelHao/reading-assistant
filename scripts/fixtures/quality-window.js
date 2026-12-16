@@ -14,10 +14,48 @@ export async function checkQualityWindow(api, { owner, marker, compact }) {
   }
   const history = find('#discussion-history');
   if (!compact) {
-    if (!find('#quality-mode').hidden) throw new Error('全文讨论不应显示质量标注');
+    // The preceding full-document conversation has one reply and a four-speech exchange.
+    const full = await api.discussion.get(history.value);
+    const mode = find('#quality-mode');
+    if (
+      full.anchor.scope !== 'document' ||
+      !mode.getClientRects().length ||
+      mode.disabled ||
+      mode.getAttribute('aria-checked') !== 'false'
+    )
+      throw new Error('全文讨论缺少默认关闭的标注开关');
+    mode.click();
+    await until(() => doc.querySelectorAll('#discussion-messages .quality-rate').length === 5);
+    const turn = full.turns.at(-1);
+    const target = turn.id + '/' + turn.speeches.at(-1).id;
+    const single = '#discussion-messages .quality-rate[data-target="' + target + '"]';
+    const fullOwner = { document: owner.document, session: full.id };
+    for (const selector of [single, '#quality-all']) {
+      find(selector).click();
+      find('.quality-scale button').click();
+      find('#quality-save').click();
+      await until(() => !find('#quality-dialog').open);
+    }
+    const { entries } = await api.quality.read(fullOwner);
+    const whole = entries.find((entry) => entry.target === 'all');
+    if (
+      entries.find((entry) => entry.target === target)?.rating !== '有帮助' ||
+      whole?.scope.round !== 2 ||
+      whole.scope.replies !== 5 ||
+      (await api.quality.read(owner)).entries.length
+    )
+      throw new Error('全文标注范围错误或串入划线讨论');
+    // Remove only the two synthetic full-document ratings before the selection log checks.
+    for (const selector of [single, '#quality-all']) {
+      find(selector).click();
+      find('#quality-remove').click();
+      find('#quality-accept').click();
+      await until(() => !find('#quality-dialog').open);
+    }
+    if ((await api.quality.read(fullOwner)).entries.length) throw new Error('全文标注移除未生效');
     history.value = owner.session;
     history.dispatchEvent(new Event('change'));
-    await until(() => !find('#quality-mode').hidden);
+    await until(() => find('#discussion-anchor').textContent && !mode.hidden && !mode.disabled);
     find('#discussion-question').value = '还想问的下一句';
   }
   if (find('#quality-mode').getAttribute('aria-checked') !== 'false') throw new Error('标注默认应关闭');

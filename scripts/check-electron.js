@@ -10,6 +10,7 @@ import { writeEpub } from './fixtures/epub.js';
 
 const project = fileURLToPath(new URL('../', import.meta.url));
 const temporary = tmpdir();
+const captureWriting = process.argv.includes('--writing-screens');
 const captureEditor = process.argv.includes('--companion-screens');
 const fullTrace = process.argv.includes('--full-trace');
 async function freeBytes() {
@@ -34,6 +35,7 @@ try {
     'prompts',
     'scripts/check-electron-main.js',
     'scripts/fixtures/quality-window.js',
+    'scripts/fixtures/writing-window.js',
     'scripts/fixtures/companion-window.js',
   ]) {
     await cp(join(project, name), join(app, name), { recursive: true });
@@ -85,6 +87,7 @@ try {
           WAYLAND_DISPLAY: process.env.WAYLAND_DISPLAY,
         }),
         READING_CHECK_ROOT: root,
+        ...(captureWriting && { READING_CHECK_WRITING: '1' }),
         ...(captureEditor && { READING_CHECK_COMPANIONS: '1' }),
         READING_ENTRY: pkg.main,
         DEVBRAIN_RAG_ENABLED: '0',
@@ -107,6 +110,12 @@ try {
   });
   assert.equal(code, 0);
   assert.match(output, /ELECTRON_SMOKE_OK/);
+  if (captureWriting) {
+    const out = await mkdtemp(join(temporary, 'writing-screens-'));
+    for (const name of ['writing-home.png', 'writing-preview.png', 'writing-discussion.png'])
+      await cp(join(root, name), join(out, name));
+    console.log('写作验收画面', out);
+  }
   if (captureEditor) {
     await mkdir(join(project, '.companion-reports'), { recursive: true });
     const out = await mkdtemp(join(project, '.companion-reports', 'editor-'));

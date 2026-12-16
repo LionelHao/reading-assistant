@@ -132,7 +132,11 @@ function preview({ items, excluded }, finish) {
   };
 }
 
+// 两个面板共享窗口里唯一的对话框，后台面板重置时不能清除前台的输入。
+const dialogs = new WeakMap();
+
 export function createQualityDialog() {
+  if (dialogs.has(document)) return dialogs.get(document);
   const dialog = element('dialog');
   dialog.id = 'quality-dialog';
   dialog.setAttribute('aria-labelledby', 'quality-title');
@@ -154,7 +158,8 @@ export function createQualityDialog() {
   document.body.append(dialog);
   let current;
 
-  function reset() {
+  function reset(panel) {
+    if (panel && current?.panel !== panel) return;
     current = undefined;
     if (dialog.open) dialog.close();
     heading.textContent = meta.textContent = error.textContent = '';
@@ -198,7 +203,7 @@ export function createQualityDialog() {
 
   function edit(options) {
     reset();
-    const session = { closed: options.closed };
+    const session = { panel: options.panel, closed: options.closed };
     current = session;
     meta.textContent = options.meta;
     const form = editor(options, finish, confirm, write);
@@ -245,14 +250,16 @@ export function createQualityDialog() {
     }
   }
 
-  return {
+  const controller = {
     edit,
     preview(options) {
       reset();
-      current = { closed: options.closed };
+      current = { panel: options.panel, closed: options.closed };
       meta.textContent = '可供产品团队参考的内容';
       display('反馈预览', preview(options, finish));
     },
     reset,
   };
+  dialogs.set(document, controller);
+  return controller;
 }

@@ -1,4 +1,5 @@
 import { BrowserWindow, dialog, ipcMain, shell } from 'electron';
+import { writingActions } from './writing.js';
 import { importWeChatInWindow } from '../wechat-window.js';
 import { publicWebUrl } from '../web-import.js';
 import { runReadingRequest } from '../reading-request.ts';
@@ -46,6 +47,7 @@ export function registerReaderIpc(services, rendererUrl) {
     };
   }
   const actions = {
+    ...writingActions(services.writing),
     'settings:companions': () => companionSettings.status(),
     'settings:save-companions': (_event, input) => companionSettings.save(input),
     'settings:get-companion': companionAction(companionRegistry.get),
@@ -139,8 +141,14 @@ export function registerReaderIpc(services, rendererUrl) {
     'discussion:create': (_event, id, anchor) => discussions.create(id, anchor),
     'discussion:list': (_event, id) => discussions.list(id),
     'discussion:get': (_event, id) => discussions.get(id),
-    'quality:read': (_event, owner) => services.quality.read(owner),
-    'quality:change': (_event, owner, command) => services.quality.change(owner, command),
+    'quality:read': (_event, ...args) => {
+      if (args.length !== 1) throw Error('标注请求参数无效。');
+      return services.quality.read(args[0]);
+    },
+    'quality:change': (_event, ...args) => {
+      if (args.length !== 2) throw Error('标注请求参数无效。');
+      return services.quality.change(args[0], args[1]);
+    },
     'discussion:remove': (_event, id, choice) => discussions.remove(id, choice),
     'reflection:snapshot': () => discussions.reflection.snapshot(),
     'reflection:dashboard': () => discussions.reflection.dashboard(),

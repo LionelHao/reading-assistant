@@ -7,6 +7,7 @@ import { Socket } from 'node:net';
 import { pathToFileURL } from 'node:url';
 import { app, BrowserWindow, dialog, session, shell } from 'electron';
 import { checkCompanionWindow } from './fixtures/companion-window.js';
+import { checkWritingWindow } from './fixtures/writing-window.js';
 import { checkQualityWindow } from './fixtures/quality-window.js';
 import { parseQualityLog } from '../src/main/application/quality-log.ts';
 
@@ -109,6 +110,9 @@ globalThis.fetch = async (input, options) => {
       ? '有些人就是享受比赛。拿掉比较，他也许真的少了一份动力。'
       : '假如练琴没有考级，你还会想把喜欢的曲子弹好吗？';
   const byQuestion = new Map([
+    ['我想写一封等不到的回信。', '你在等谁的回信？'],
+    ['从邮箱写起。', '信箱空着。'],
+    ['换成一个动作。', '我又开了一遍信箱'],
     ['知足会削弱动力吗？', thought],
     [
       '换个角度，你怎么看？',
@@ -186,6 +190,12 @@ async function check(contents) {
       'window.readingAssistant.library.list().then(() => "allowed",error=>error.message)',
     );
     assert.match(denial, /只能从阅读助理窗口/);
+    assert.match(
+      await other.webContents.executeJavaScript(
+        'window.readingAssistant.writing.list().then(() => "allowed",error=>error.message)',
+      ),
+      /只能从阅读助理窗口/,
+    );
     for (const operation of ['retryIndex', 'respondPermission', 'resolveCitation']) {
       const denied = await other.webContents.executeJavaScript(
         'window.readingAssistant.discussion.' + operation + '().then(() => "allowed",error=>error.message)',
@@ -426,6 +436,9 @@ async function check(contents) {
     await waitFor(() => !doc.querySelector('#discuss-document').hidden, '讨论入口');
     doc.querySelector('#discuss-document').click();
     await waitFor(() => !doc.querySelector('#discussion-form').hidden, '整份资料讨论');
+    const quality = doc.querySelector('#quality-mode');
+    if (!quality.getClientRects().length || !quality.disabled)
+      throw new Error('空全文讨论应显示等待中的标注开关');
     doc.querySelector('#discussion-question').value = '请联网搜索大气河的定义';
     doc.querySelector('#discussion-form').requestSubmit();
     // Allow the 15-second search/read budget plus final generation and renderer publication.
@@ -804,6 +817,34 @@ async function check(contents) {
     marked: '一片银杏叶。',
   });
   assert.deepEqual(unexpected, []);
+  const startWriting = calls.length;
+  const writing = await checkWritingWindow(invoke, async (name) => {
+    if (!process.env.READING_CHECK_WRITING) return;
+    if (name === 'writing-home') {
+      await invoke(() => globalThis.document.querySelector('#start-writing').focus());
+      await new Promise((resolve) => setTimeout(resolve, 3900));
+    }
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    writeFileSync(join(root, name + '.png'), (await contents.capturePage()).toPNG());
+  });
+  const writingRequests = calls.slice(startWriting).map((r) => JSON.parse(r.messages.at(-1).content));
+  assert.equal(writingRequests.length, 3);
+  assert.equal(writingRequests[1].history[0].reply, '你在等谁的回信？');
+  assert.equal(writingRequests[2].selection, '信箱空着');
+  assert(!JSON.stringify(traceBatches).includes('等不到的回信'));
+  assert(!JSON.stringify({ calls, webQueries, traceBatches }).includes(writing.marker));
+  const finalLog = readFileSync(join(root, 'userData', 'discussion-quality.jsonl'), 'utf8');
+  assert.doesNotMatch(finalLog, /等不到的回信|谁的回信|信箱空着|换成一个动作|又开了一遍|修水管/u);
+  const rows = parseQualityLog(finalLog);
+  const writingRows = rows.filter((row) => row.session === 'writing-' + writing.workId);
+  assert.equal(writingRows.length, 2);
+  assert(writingRows.every((row) => row.document === 'writing'));
+  const writingReply = writingRows.find((row) => row.target !== 'all');
+  assert.equal(writingReply.note, writing.marker);
+  assert.deepEqual(writingRows.find((row) => row.target === 'all').range, [writingReply.target]);
+  assert(rows.some((row) => row.session === owner.session && row.note === marker));
+  assert.deepEqual(unexpected, []);
+  console.log('QUALITY_067_OK');
   // The normal will-quit hook must drain metrics and terminate the app unaided.
   app.once('quit', () =>
     console.log('ELECTRON_SMOKE_OK', {

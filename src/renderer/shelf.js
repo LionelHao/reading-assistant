@@ -61,7 +61,10 @@ const home = createShelfHome({
   update: showLibrary,
   report: feedback,
 });
+// 写作自行装配。关闭功能或载入失败时，原阅读、提炼和同步仍可独立使用。
+const writing = {};
 const discussion = createDiscussionPanel({
+  writing,
   getBooks: () => items,
   openSource: jumpToSource,
   onVisibility(visible) {
@@ -417,7 +420,7 @@ async function showPdfPage(value, scroll = 0, left = 0, center) {
 
 /** 加载选中的文档，恢复它的页码和滚动位置。 */
 async function openDocument(id, { keepDiscussion = false } = {}) {
-  if (!id) return;
+  if (!id || !$('#writing-view').hidden) return;
   setDrawer(false);
   if (current?.id === id && !transitioning) return;
   const request = ++documentRequest;
@@ -558,7 +561,7 @@ async function runImports(entries, importer, progress = '正在导入…') {
     }
     if (imported || duplicates) {
       showLibrary(await library.list());
-      if (workspace.hidden) home.clearFilters();
+      if (!$('#shelf-home').hidden) home.clearFilters();
     }
     const outcome = [imported && `已导入 ${imported} 份资料`, duplicates && `${duplicates} 份资料已在书架`,
       errors.length && errors.join(' ')].filter(Boolean);
@@ -669,6 +672,7 @@ chooseFiles.addEventListener('click', async () => {
 window.addEventListener('dragover', event => {
   if (!event.dataTransfer.types.includes('Files')) return;
   event.preventDefault();
+  if (!$('#writing-view').hidden) return;
   document.body.classList.add('dropping');
 });
 window.addEventListener('dragleave', event => {
@@ -678,6 +682,7 @@ window.addEventListener('drop', event => {
   if (!event.dataTransfer.files.length) return;
   event.preventDefault();
   document.body.classList.remove('dropping');
+  if (!$('#writing-view').hidden) return;
   const paths = [...event.dataTransfer.files].map(library.filePath).filter(Boolean);
   if (!paths.length || importing) return;
   openImport('file');
@@ -751,6 +756,23 @@ try {
   feedback(error.message, true);
 } finally {
   home.show(false);
+}
+
+if (window.readingAssistant.writing) {
+  void import('./writing/workspace.js')
+    .then(({ mountWriting }) => mountWriting({
+      api: window.readingAssistant,
+      feedback,
+      async enter() {
+        if (!workspace.hidden) await returnToShelf();
+        if (!workspace.hidden) throw new Error('阅读位置已改变，请重新打开作品。');
+        ++documentRequest;
+        home.hide();
+      },
+      leave: () => home.show(false),
+    }))
+    .then(controller => Object.assign(writing, controller))
+    .catch(error => feedback('写作暂不可用。' + error.message, true));
 }
 
 async function checkCloudShelf() {
