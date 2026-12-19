@@ -1,9 +1,23 @@
 import { button, element } from '../reflection-fields.js';
+import { createDiscussionLayout } from '../discussion-layout.js';
 import { createQualityPanel } from '../discussion-quality.js';
+import { mountSpread } from '../spread.js';
 import { createWritingHome, phaseBadge } from './home.js';
 import { chooseMaterials, createDialogs, row } from './dialogs.js';
-import { createEditor, showManuscript } from './editor.js';
+import { bindManuscript, createEditor, showManuscript } from './editor.js';
 import { renderConversation } from './conversation.js';
+
+const commandIcons = {
+  materials: 'folder',
+  discuss: 'discussion',
+  edit: 'start-writing',
+  versions: 'history',
+  revise: 'start-writing',
+  publish: 'archive',
+  undo: 'undo',
+  finalize: 'check',
+  save: 'save',
+};
 
 export async function mountWriting({ api, feedback, enter, leave }) {
   const { writing } = api;
@@ -18,7 +32,20 @@ export async function mountWriting({ api, feedback, enter, leave }) {
   const chat = get('chat');
   const list = element('div', 'writing-messages');
   list.id = 'writing-messages';
+  list.tabIndex = 0;
+  list.setAttribute('aria-label', '写作讨论记录');
   const quality = createQualityPanel(chat, list, api.quality, 'writing-');
+  const layout = createDiscussionLayout(chat, list);
+  view.addEventListener('keydown', (event) => {
+    if (
+      event.key !== 'Escape' ||
+      event.isComposing ||
+      event.defaultPrevented ||
+      document.querySelector('dialog[open]')
+    )
+      return;
+    if (layout.collapse()) event.preventDefault();
+  });
   const back = get('back');
   const modal = get('modal');
   const dialogs = createDialogs(modal);
@@ -29,11 +56,12 @@ export async function mountWriting({ api, feedback, enter, leave }) {
     open: (seed) => run(() => open(seed)),
     report: feedback,
   });
-  let work, seed, roster, form, conversation, editor, disposePreview;
+  let work, seed, roster, form, conversation, editor, preview;
   let busy = false;
   let side = false;
   let streaming = false;
-  let scroll = 0;
+  const positions = new Map();
+  let comparison;
 
   function notice(text, error = false) {
     if (view.hidden) return feedback(text, error);
@@ -85,7 +113,6 @@ export async function mountWriting({ api, feedback, enter, leave }) {
       if (op === 'branch') {
         seed = {};
         form = { text: '', action: 'discuss' };
-        scroll = 0;
       }
       render();
       if (op === 'finalize') notice('已在本机定稿。');
@@ -96,6 +123,7 @@ export async function mountWriting({ api, feedback, enter, leave }) {
   function choose(selection, action) {
     if (!actionable()) return;
     Object.assign(form, { selection, action });
+    if (!side) layout.reset(window.innerWidth <= 900);
     side = true;
     render();
     conversation.focus();
@@ -162,7 +190,7 @@ export async function mountWriting({ api, feedback, enter, leave }) {
           side = false;
           form.selection = undefined;
           form.action = 'discuss';
-          if (request.action === 'draft') scroll = 0;
+          if (request.action === 'draft') positions.delete(work.id);
         }
       } else if (last) notice(last.error || '生成未完成，收到的文字已保留。', true);
     } finally {
@@ -179,11 +207,12 @@ export async function mountWriting({ api, feedback, enter, leave }) {
   }
   function edit() {
     if (!actionable()) return;
+    const caret = form.selection?.start ?? preview?.editorOffset();
+    side = false;
     quality.reset();
     clearPanes();
     chat.hidden = true;
     paper.hidden = false;
-    side = false;
     form.selection = undefined;
     form.action = 'discuss';
     const finish = () =>
@@ -196,6 +225,7 @@ export async function mountWriting({ api, feedback, enter, leave }) {
     editor = createEditor(paper, {
       title: work?.title || seed.title || '',
       body: work?.body || '',
+      caret,
       save,
       finish,
       discard() {
@@ -294,6 +324,7 @@ export async function mountWriting({ api, feedback, enter, leave }) {
   function command(name, label, action, style) {
     const node = button(label, action, style);
     node.id = 'writing-' + name;
+    node.classList.add('ui-icon-' + commandIcons[name]);
     return node;
   }
   function toolbar() {
@@ -308,12 +339,14 @@ export async function mountWriting({ api, feedback, enter, leave }) {
         materials(),
       ),
     );
-    if (hasBody)
-      actions.append(
-        command('discuss', side ? '收起讨论' : '讨论', () =>
-          side ? dismiss() : choose(undefined, 'discuss'),
-        ),
+    if (hasBody) {
+      const discuss = command('discuss', side ? '关闭讨论' : '讨论', () =>
+        side ? dismiss() : choose(undefined, 'discuss'),
       );
+      discuss.setAttribute('aria-controls', chat.id);
+      discuss.setAttribute('aria-expanded', String(side));
+      actions.append(discuss);
+    }
     if (!locked()) actions.append(command('edit', hasBody ? '编辑' : '直接写', edit));
     if (hasBody || work?.revisions.length) actions.append(command('versions', '版本', versions));
     if (locked()) {
@@ -326,37 +359,74 @@ export async function mountWriting({ api, feedback, enter, leave }) {
     }
   }
   function clearPanes() {
-    if (disposePreview) {
-      if (paper.clientHeight) scroll = paper.scrollTop;
-      disposePreview();
-      disposePreview = undefined;
-    }
+    if (!side) layout.reset();
+    preview?.dispose();
+    preview = undefined;
+    if (!side) comparison = undefined;
     conversation = undefined;
     list.replaceChildren();
     paper.replaceChildren();
     chat.replaceChildren();
+  }
+  function mountPreview() {
+    // 重绘前 work 可能已切到另一稿。位置始终归打开此预览的作品，讨论对照另存。
+    const { id } = work;
+    const comparing = side;
+    const position = comparison ?? positions.get(id);
+    const menu = get('selection');
+    const { page, prose } = showManuscript(paper, work);
+    const pager = mountSpread({
+      host: paper,
+      flow: page,
+      body: prose,
+      toolbar: actions,
+      anchor: position?.anchor ?? 0,
+      onRender() {
+        menu.hidden = true;
+      },
+    });
+    const manuscript = bindManuscript(paper, prose, {
+      work,
+      menu,
+      locked: locked(),
+      active: form.selection,
+      tables: position?.tables,
+      choose,
+      protect: (text) => change('protect', text),
+      notice,
+    });
+    if (!pager) paper.scrollTop = position?.scroll ?? 0;
+    else if (manuscript.range) pager.reveal(manuscript.range);
+    function currentAnchor() {
+      pager?.settle();
+      return pager?.anchor ?? 0;
+    }
+    return {
+      editorOffset: () => manuscript.editorOffset(currentAnchor()),
+      dispose() {
+        const saved = {
+          anchor: currentAnchor(),
+          scroll: paper.scrollTop,
+          tables: manuscript.tablePositions(),
+        };
+        if (comparing) comparison = saved;
+        else positions.set(id, saved);
+        pager?.destroy();
+        manuscript.dispose();
+      },
+    };
   }
   function render() {
     clearPanes();
     toolbar();
     paper.hidden = !work?.body.trim();
     chat.hidden = !paper.hidden && !side;
-    if (!paper.hidden) {
-      disposePreview = showManuscript(paper, {
-        work,
-        menu: get('selection'),
-        locked: locked(),
-        active: form.selection,
-        choose,
-        protect: (text) => change('protect', text),
-        notice,
-      });
-      paper.scrollTop = scroll;
-    }
+    if (!paper.hidden) preview = mountPreview();
     if (chat.hidden) quality.reset();
     else {
       conversation = renderConversation(chat, {
         list,
+        sizeToggle: layout.toggle,
         quality,
         work,
         locked: locked(),
@@ -387,13 +457,13 @@ export async function mountWriting({ api, feedback, enter, leave }) {
     roster = settings;
     form = { text: seed.text || '', action: 'discuss' };
     side = false;
-    scroll = 0;
     view.hidden = false;
     render();
     if (paper.hidden) conversation.focus();
     else back.focus();
   }
   async function goHome() {
+    side = false;
     quality.reset();
     clearPanes();
     work = seed = roster = form = undefined;

@@ -1,4 +1,5 @@
-import type { Anchor, Body, Evidence, Group, Query, Source, Turn, Verification } from './reading.ts';
+import type { Anchor, Body, Book, Evidence, Group, Query, Source, Turn, Verification } from './reading.ts';
+import { samePdfRanges } from './pdf-selection.ts';
 export function isBookOverview(question: string) {
   if (/哪一?[页段节处]|哪个小节|(?:写|总结|定义|提到)在(?:哪里|哪一?章)|\bwhich page\b/iu.test(question))
     return false;
@@ -99,6 +100,7 @@ export function normalized(text: string) {
 
 /** 查找选区附近的原文，PDF 以原页为上下文。 */
 export function nearAnchor(body: Body, anchor: Anchor) {
+  if (anchor.pdfRanges) return anchor.text;
   if (anchor.scope === 'document') return (body.pages?.[0] || body.text || '').slice(0, 5200);
   const text = (body.pages ? body.pages[(anchor.page ?? 1) - 1] : body.text) || '';
   const offset = text.indexOf(anchor.text);
@@ -110,6 +112,20 @@ export function nearAnchor(body: Body, anchor: Anchor) {
   return anchor.text;
 }
 
+/** 只复制原文和定位，不把标记状态、滚动位置或周边段落带入证据。 */
+export function selectionSource(item: Book, anchor: Anchor): Source {
+  return {
+    kind: 'library',
+    document: item.id,
+    title: item.title,
+    text: anchor.text,
+    page: anchor.page,
+    ...(anchor.pdfRanges ? { pdfRanges: anchor.pdfRanges } : { start: anchor.start, end: anchor.end }),
+    ...(anchor.sourceStart !== undefined && { sourceStart: anchor.sourceStart }),
+    ...(anchor.pilotCitation && { pilotCitation: true }),
+  };
+}
+
 /** Numbers are scoped to one turn. Never renumber an already visible source. */
 export function addSources(turn: Turn, results: Source[]) {
   return results.map((result) => {
@@ -118,6 +134,7 @@ export function addSources(turn: Turn, results: Source[]) {
         source.kind === result.kind &&
         source.document === result.document &&
         source.page === result.page &&
+        samePdfRanges(source.pdfRanges, result.pdfRanges) &&
         source.text === result.text &&
         source.url === result.url &&
         source.contentHash === result.contentHash &&

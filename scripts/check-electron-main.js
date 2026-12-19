@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import childProcess from 'node:child_process';
-import { mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, readdirSync, realpathSync, writeFileSync } from 'node:fs';
 import { syncBuiltinESMExports } from 'node:module';
 import { join } from 'node:path';
 import { Socket } from 'node:net';
@@ -8,6 +8,7 @@ import { pathToFileURL } from 'node:url';
 import { app, BrowserWindow, dialog, session, shell } from 'electron';
 import { checkCompanionWindow } from './fixtures/companion-window.js';
 import { checkWritingWindow } from './fixtures/writing-window.js';
+import { checkReaderSpreads } from './fixtures/reader-spreads.js';
 import { checkQualityWindow } from './fixtures/quality-window.js';
 import { parseQualityLog } from '../src/main/application/quality-log.ts';
 
@@ -167,8 +168,147 @@ globalThis.fetch = async (input, options) => {
   );
 };
 
+// 由 invoke 在隔离的 Mac 窗口中运行，按系统实际预留的区域检查，不假定红黄绿按钮的尺寸。
+async function checkToolbar(_api, selector) {
+  const doc = globalThis.document;
+  const bar = doc.querySelector(selector);
+  await new Promise((resolve) => globalThis.requestAnimationFrame(resolve));
+  const area = globalThis.navigator.windowControlsOverlay.getTitlebarAreaRect();
+  const bounds = bar.getBoundingClientRect();
+  const region = (node) => globalThis.getComputedStyle(node).getPropertyValue('-webkit-app-region');
+  if (!area.left || !area.height || bounds.top || bounds.height !== area.height || region(bar) !== 'drag')
+    throw Error('顶栏没有与 Mac 窗口按钮合并或不可拖动 ' + selector);
+  if (selector === '.home-toolbar') {
+    const title = bar.querySelector('.app-title');
+    const rect = title.getBoundingClientRect();
+    if (
+      title.innerText.trim() !== '阅读助理' ||
+      rect.left < area.left ||
+      rect.right > bar.querySelector('.reader-actions').getBoundingClientRect().left
+    )
+      throw Error('书架标题重复或与工具重叠');
+  }
+  if (selector === '.reader-toolbar') {
+    const title = bar.querySelector('.reader-context').getBoundingClientRect();
+    const tools = bar.querySelector('.reader-tools').getBoundingClientRect();
+    if (title.width && title.right > tools.left) throw Error('资料标题被目录或工具遮挡');
+  }
+  for (const node of bar.querySelectorAll('button, input, select')) {
+    const box = node.getBoundingClientRect();
+    if (!box.width) continue;
+    const x = box.left + box.width / 2;
+    const y = box.top + box.height / 2;
+    if (
+      box.left < area.left ||
+      box.right > area.right ||
+      Math.abs(y - area.height / 2) > 1 ||
+      region(node) !== 'no-drag' ||
+      !node.contains(doc.elementFromPoint(x, y))
+    )
+      throw Error('顶栏操作未对齐或不可点击 ' + (node.id || node.textContent));
+  }
+}
+
+// 在真实 Chromium 中按字符的绘制位置复原每一幅。仅核对页码会漏掉空栏、重排漏字和重复页。
+async function checkSpread(_api, scene) {
+  const doc = globalThis.document;
+  const view = doc.querySelector('#' + scene + '-view');
+  const find = (selector) => view.querySelector(selector);
+  const frame = () => new Promise((resolve) => globalThis.requestAnimationFrame(resolve));
+  async function until(condition) {
+    const deadline = Date.now() + 3000;
+    while (!condition()) {
+      if (Date.now() >= deadline) throw Error(scene + ' 等待翻页超时 ' + condition);
+      await frame();
+    }
+    await frame();
+  }
+  const state = () => find('.spread-paper')?.dataset;
+  await until(() => state()?.columns === '2' && Number(state().pages) > 2);
+  const seek = find('.spread-seek');
+  const pages = Number(state().pages);
+  if (Number(seek.max) !== Math.ceil(pages / 2) - 1) throw Error('页数与进度条不一致');
+  const reduced = globalThis.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (find('.spread-effect').dataset.effect !== (reduced ? 'none' : 'slide'))
+    throw Error('默认应为滑动翻页，开启减弱动态效果时无动效');
+  const prose = find(scene === 'reader' ? '#document-body' : '#writing-prose');
+  const walker = doc.createTreeWalker(prose, globalThis.NodeFilter.SHOW_TEXT);
+  const chars = [];
+  while (walker.nextNode()) {
+    const text = walker.currentNode;
+    for (let i = 0; i < text.length; i++) if (/\S/u.test(text.data[i])) chars.push([text, i]);
+  }
+  const range = doc.createRange();
+  function visible() {
+    const paper = find('.spread-paper').getBoundingClientRect();
+    const columns = [[], []];
+    for (const [index, [node, offset]] of chars.entries()) {
+      range.setStart(node, offset);
+      range.setEnd(node, offset + 1);
+      const rect = range.getBoundingClientRect();
+      const center = rect.left + rect.width / 2;
+      if (center < paper.left || center >= paper.right) continue;
+      if (!rect.width || rect.top < paper.top - 1 || rect.bottom > paper.bottom + 1)
+        throw Error(scene + ' 正文裁切 ' + index);
+      columns[Number(center >= paper.left + paper.width / 2)].push(index);
+    }
+    return columns;
+  }
+  const jump = async (start) => {
+    seek.value = start / 2;
+    seek.dispatchEvent(new globalThis.Event('input', { bubbles: true }));
+    await until(() => Number(state().start) === start);
+  };
+  globalThis.getSelection().removeAllRanges();
+  let seen = 0;
+  for (let start = 0; start < pages; start += 2) {
+    await jump(start);
+    const [left, right] = visible();
+    const hasRightPage = start + 1 < pages;
+    if (!left.length || Boolean(right.length) !== hasRightPage)
+      throw Error(scene + ' 缺页或多出一页 ' + start);
+    for (const index of [...left, ...right]) {
+      if (index !== seen++) throw Error(scene + ' 分栏文字有遗漏或重复 ' + index);
+    }
+  }
+  if (seen !== chars.length || !find('.spread-next').disabled) throw Error('末幅缺字或仍可翻页');
+  await jump(0);
+  if (!find('.spread-prev').disabled) throw Error('首页可以越界');
+  const first = visible()[0][0];
+  find('.spread-next').click();
+  if (Boolean(find('.spread-moving')) === reduced) throw Error(scene + ' 动效与系统设置不符');
+  await until(() => state().start === '2' && !visible()[0].includes(first));
+  const reading = visible()[0][0];
+  find('.spread-layout').click();
+  await until(() => state().columns === '1' && visible().flat().includes(reading));
+  find('.spread-layout').click();
+  await until(() => state().columns === '2' && Number(state().pages) === pages && state().start === '2');
+  // 字号改变时，即使右页的选句被挤到下一幅，也要继续看得到它。
+  const selected = visible().flat().at(-1);
+  const [node, offset] = chars[selected];
+  const selection = doc.createRange();
+  selection.setStart(node, offset);
+  selection.setEnd(node, offset + 1);
+  globalThis.getSelection().addRange(selection);
+  find('.spread-type').click();
+  await until(() => find('.spread-menu:popover-open'));
+  find('.spread-menu [aria-label="放大字号"]').click();
+  if (find('.spread-option output').textContent !== '21 px') throw Error(scene + ' 字号未生效');
+  await until(() => visible().flat().includes(selected));
+  if (globalThis.getSelection().isCollapsed) throw Error(scene + ' 重排时丢失选文');
+  find('.spread-menu [aria-label="缩小字号"]').click();
+  find('.spread-menu:popover-open').hidePopover();
+  globalThis.getSelection().removeAllRanges();
+  await until(() => state().start === '2' && Number(state().pages) === pages);
+  find('.spread-prev').click();
+  await until(() => state().start === '0' && visible()[0][0] === first);
+  return { scene, pages, characters: seen };
+}
+
 async function check(contents) {
   assert.equal(contents.getURL(), 'reader://app/index.html');
+  // 选区标记在动画帧中绘制，自动验收窗口被遮挡时也需要继续渲染。
+  contents.setBackgroundThrottling(false);
   const prefs = contents.getLastWebPreferences();
   assert.equal(prefs.sandbox, true);
   assert.equal(prefs.nodeIntegration, false);
@@ -315,6 +455,8 @@ async function check(contents) {
             id: node.dataset.indexBook,
             status: shelf.documents[node.dataset.indexBook],
             text: node.textContent,
+            cardVisible: node.getClientRects().length > 0,
+            panelVisible: globalThis.document.querySelector('#shelf-index').getClientRects().length > 0,
             summary: globalThis.document.querySelector('#shelf-index-status').textContent,
             hidden: globalThis.document.querySelector('#retry-index').hidden,
           };
@@ -331,6 +473,8 @@ async function check(contents) {
   const offline = await waitForIndex('offline');
   const { id } = offline;
   assert.equal(offline.hidden, false);
+  assert.equal(offline.panelVisible, true);
+  assert.equal(offline.cardVisible, false);
   assert.equal(offline.status.state, 'offline');
   assert.equal(offline.status.keywords, offline.status.total);
   assert(offline.status.total > 0);
@@ -339,11 +483,46 @@ async function check(contents) {
   embeddingsOnline = true;
   await invoke(() => globalThis.document.querySelector('#retry-index').click());
   const ready = await waitForIndex('ready');
+  if (process.platform === 'darwin') {
+    const host = BrowserWindow.fromWebContents(contents);
+    const original = host.getSize();
+    try {
+      await invoke(checkToolbar, '.home-toolbar');
+      host.setSize(640, 460);
+      await invoke(checkToolbar, '.home-toolbar');
+    } finally {
+      host.setSize(...original);
+    }
+  }
+  // 所有封面和图标均需经过生产 reader 协议的白名单并能在沙箱内解码。
+  const images = ['icons', 'covers'].flatMap((folder) =>
+    readdirSync(join(root, 'app/src/renderer/assets', folder))
+      .filter((name) => name.endsWith('.svg'))
+      .map((name) => './assets/' + folder + '/' + name),
+  );
+  assert.equal(images.filter((path) => path.includes('/covers/')).length, 36);
+  await invoke(
+    async (_api, paths) => {
+      await Promise.all(
+        paths.map(async (path) => {
+          const image = new globalThis.Image();
+          image.src = path;
+          await image.decode();
+          if (!image.naturalWidth) throw Error('未能读取界面图形 ' + path);
+        }),
+      );
+    },
+    [...images, './assets/book.svg', './assets/ink.svg'],
+  );
   assert.equal(ready.id, id);
   assert.equal(ready.status.indexed, ready.status.total);
   assert.equal(ready.hidden, true);
-  assert.match(ready.text, /索引就绪/);
-  assert.match(ready.summary, /1\/1/);
+  assert.equal(ready.status.state, 'ready');
+  assert.equal(ready.status.keywords, ready.status.total);
+  assert.equal(ready.cardVisible, false);
+  assert.equal(ready.panelVisible, false);
+  assert.equal(ready.text, '');
+  assert.equal(ready.summary, '');
   assert.equal(embeddingBatches, 1);
   assert.equal((await invoke((api) => api.library.list())).items[0].id, id);
   const discussion = await invoke(
@@ -432,6 +611,17 @@ async function check(contents) {
     doc.querySelector('#close-settings').click();
     doc.querySelector('[data-book]').click();
     await waitFor(() => !doc.querySelector('#open-discussion').disabled, '打开资料');
+    await waitFor(
+      () => doc.querySelector('#reading-pane .spread-paper')?.dataset.columns === '2',
+      'TXT 双页',
+    );
+    const txt = doc.querySelector('#reading-pane .spread-paper');
+    if (
+      txt.dataset.start !== '0' ||
+      txt.dataset.pages !== '1' ||
+      !doc.querySelector('#reading-pane .spread-next').disabled
+    )
+      throw Error('短 TXT 不应虚报第二页');
     doc.querySelector('#open-discussion').click();
     await waitFor(() => !doc.querySelector('#discuss-document').hidden, '讨论入口');
     doc.querySelector('#discuss-document').click();
@@ -562,6 +752,25 @@ async function check(contents) {
   const owner = { document: id, session: discussion.id };
   const marker = '仅本机标注质量检查044';
   const counts = [calls.length, webQueries.length, traceBatches.length];
+  await invoke(() => {
+    const doc = globalThis.document;
+    const panel = doc.querySelector('#discussion-panel');
+    const toggle = panel.querySelector('.discussion-size');
+    const list = doc.querySelector('#discussion-messages');
+    const width = panel.offsetWidth;
+    const before = list.clientWidth;
+    toggle.click();
+    if (
+      width >= globalThis.innerWidth ||
+      panel.offsetWidth !== globalThis.innerWidth ||
+      list.clientWidth <= before ||
+      list.scrollWidth > list.clientWidth ||
+      list.scrollHeight - list.scrollTop - list.clientHeight > 2
+    )
+      throw Error('展开全文讨论后应占满工作区，保留末尾的回复');
+    toggle.dispatchEvent(new globalThis.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    if (panel.hidden || panel.offsetWidth !== width) throw Error('Esc 应先折叠到侧栏');
+  });
   const result = await invoke(checkQualityWindow, { owner, marker });
   assert.deepEqual(result.labels, ['有帮助', '没帮上']);
   assert.equal(result.draft, '还想问的下一句');
@@ -571,6 +780,7 @@ async function check(contents) {
   const size = window.getSize();
   window.setSize(640, 460);
   try {
+    if (process.platform === 'darwin') await invoke(checkToolbar, '.reader-toolbar');
     assert.match(await invoke(checkQualityWindow, { owner, marker, compact: true }), /没帮上/);
   } finally {
     window.setSize(...size);
@@ -578,11 +788,32 @@ async function check(contents) {
   assert.deepEqual(await invoke((api, session) => api.discussion.get(session), discussion.id), saved);
   await flushMetrics();
   assert.deepEqual([calls.length, webQueries.length, traceBatches.length], counts);
+  assert.equal(await invoke((api) => api.setDiscussionContentEnabled(true)), true);
   const continued = await invoke(
     (api, session) => api.discussion.ask(session, '这句话在说什么？', null, () => {}),
     discussion.id,
   );
   assert.equal(continued.turns.at(-1).state, 'complete');
+  assert.equal(await invoke((api) => api.setDiscussionContentEnabled(false)), false);
+  await invoke(async () => {
+    const find = (selector) => globalThis.document.querySelector(selector);
+    const until = async (ready) => {
+      const deadline = Date.now() + 3000;
+      while (!ready()) {
+        if (Date.now() > deadline) throw Error('问答追踪未显示 ' + ready);
+        await new Promise((resolve) => setTimeout(resolve, 25));
+      }
+    };
+    find('[data-open-traces]').click();
+    await until(() => find('#trace-detail .trace-step-model button[aria-haspopup="dialog"]'));
+    find('#trace-detail .trace-step-model button[aria-haspopup="dialog"]').click();
+    await until(() => find('#trace-model-content').textContent.includes('这句话在说什么？'));
+    find('[data-trace-content="response"]').click();
+    await until(() => find('#trace-model-content').textContent.includes('晨光透过树叶。'));
+    find('#trace-model-close').click();
+    find('#trace-close').click();
+  });
+  console.log('MODEL_DETAILS_079_OK');
   assert(calls.length > counts[0]);
   await flushMetrics();
   assert(!JSON.stringify({ calls, webQueries, traceBatches, continued }).includes(marker));
@@ -674,9 +905,18 @@ async function check(contents) {
     if (!wrong || wrong.disabled) throw new Error('错误编号未保留');
     const feedback = globalThis.document.querySelector('#discussion-status');
     const before = feedback.textContent;
+    const size = globalThis.document.querySelector('#discussion-panel .discussion-size');
+    size.click();
     wrong.click();
     while (!feedback.textContent && Date.now() < until) await new Promise((r) => setTimeout(r, 30));
-    return { visible, rows, status, before, after: feedback.textContent };
+    if (size.getAttribute('aria-expanded') !== 'true') throw Error('失效编号不应改变讨论布局');
+    const after = feedback.textContent;
+    panel.querySelector('.discussion-citation').click();
+    while (size.getAttribute('aria-expanded') === 'true' && Date.now() < until)
+      await new Promise((r) => setTimeout(r, 25));
+    if (size.getAttribute('aria-expanded') !== 'false' || !panel.getClientRects().length)
+      throw Error('打开原文引用应让出正文区域，保留讨论');
+    return { visible, rows, status, before, after };
   }, discussion.id);
   const [independent, limited, wrong, opinion, mixed, failed] = delivery.rows;
   for (const turn of delivery.rows.slice(0, 5)) {
@@ -701,6 +941,20 @@ async function check(contents) {
   assert.equal(failed.speeches[0].state, 'failed');
   assert.equal(failed.speeches[0].text, '');
   assert.match(delivery.status, /连接出错时怎么处理？.*生成失败.*重试/su);
+  await invoke(() => {
+    const doc = globalThis.document;
+    const list = doc.querySelector('#discussion-messages');
+    const toggle = doc.querySelector('#discussion-panel .discussion-size');
+    const anchor = list.querySelectorAll('.discussion-turn')[2];
+    list.scrollTop += anchor.getBoundingClientRect().top - list.getBoundingClientRect().top + 10;
+    for (const expanded of [true, false]) {
+      toggle.click();
+      const y = list.getBoundingClientRect().top;
+      const box = anchor.getBoundingClientRect();
+      if (toggle.getAttribute('aria-expanded') !== String(expanded) || box.top > y || box.bottom <= y)
+        throw Error('切换阅读选区讨论宽度后丢失正在回看的轮次');
+    }
+  });
   const exchanges = calls.slice(deliveryStart);
   assert.equal(exchanges.length, 6);
   for (const [index, req] of exchanges.entries()) {
@@ -797,13 +1051,36 @@ async function check(contents) {
     const select = find('#chapter-select');
     select.selectedIndex = 2;
     select.dispatchEvent(new globalThis.Event('change'));
+    const position = () => Number(find('#reading-pane .spread-paper')?.dataset.start);
+    const chapterVisible = () => {
+      const paper = find('#reading-pane .spread-paper')?.getBoundingClientRect();
+      const heading = find('[data-reader-anchor="reading-heading-1"]')?.getBoundingClientRect();
+      return (
+        paper?.width &&
+        heading?.width &&
+        heading.left >= paper.left &&
+        heading.right <= paper.right &&
+        heading.top >= paper.top &&
+        heading.bottom <= paper.bottom
+      );
+    };
+    await waitFor(() => position() > 0 && chapterVisible());
+    const chapterPage = position();
+    find('#back-to-shelf').click();
+    await waitFor(() => !find('#shelf-home').hidden);
+    if (!((await api.library.list()).locations[id].progress > 0)) throw Error('翻到后续章节没有保存阅读进度');
+    find('[data-book="' + id + '"]').click();
+    await waitFor(
+      () => !find('#reader-view').hidden && !find('#open-discussion').disabled && chapterVisible(),
+    );
+    if (position() !== chapterPage) throw Error('从书架重开后没有回到原章节');
     return {
       title: find('#document-title').textContent,
       chapters: Array.from(select.options, (option) => option.textContent),
       same: find('.source-epub').textContent === body.text,
       image: find('.source-epub img').naturalWidth,
       anchored: find('[data-reader-anchor="reading-heading-1"]').textContent.trim(),
-      scrolled: find('#reading-pane').scrollTop > 0,
+      navigated: position() > 0 && chapterVisible(),
       marked: anchor.highlighted && body.text.slice(anchor.start, anchor.end),
     };
   });
@@ -813,20 +1090,145 @@ async function check(contents) {
     same: true,
     image: 1,
     anchored: '黄昏',
-    scrolled: true,
+    navigated: true,
     marked: '一片银杏叶。',
   });
   assert.deepEqual(unexpected, []);
-  const startWriting = calls.length;
-  const writing = await checkWritingWindow(invoke, async (name) => {
-    if (!process.env.READING_CHECK_WRITING) return;
-    if (name === 'writing-home') {
-      await invoke(() => globalThis.document.querySelector('#start-writing').focus());
-      await new Promise((resolve) => setTimeout(resolve, 3900));
+  // 在同一份合成 EPUB 中试读跨段摘录，不发送问题，不新增讨论或永久划线。
+  const beforeExcerpt = calls.length;
+  await invoke(async (api) => {
+    const doc = globalThis.document;
+    const find = (selector) => doc.querySelector(selector);
+    const frame = () => new Promise((resolve) => globalThis.requestAnimationFrame(resolve));
+    const pane = find('#reading-pane');
+    const position = () => find('#reading-pane .spread-paper').dataset.start;
+    const original = position();
+    const panel = find('#discussion-panel');
+    const paragraphs = doc.querySelectorAll('.source-epub p');
+    const range = doc.createRange();
+    range.setStart(paragraphs[1], 0);
+    range.setEndAfter(paragraphs[paragraphs.length - 1]);
+    const selection = globalThis.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+    const text = selection.toString().trim();
+    await frame();
+    await frame();
+    if (find('#selection-actions').hidden) throw Error('未能跨段选取原文');
+    find('#discuss-selection').click();
+    const deadline = Date.now() + 4000;
+    while (find('#excerpt-preview').hidden || find('#view-excerpt').textContent !== '查看全部') {
+      if (Date.now() > deadline) throw Error('长摘录未就绪');
+      await frame();
     }
-    await new Promise((resolve) => setTimeout(resolve, 150));
-    writeFileSync(join(root, name + '.png'), (await contents.capturePage()).toPNG());
+    const input = find('#discussion-question');
+    if (
+      doc.activeElement !== input ||
+      pane.getBoundingClientRect().right > panel.getBoundingClientRect().left + 1
+    )
+      throw Error('侧栏遮住正文或未聚焦输入框');
+    const partner = find('#companion-switch').textContent;
+    const draft = '这段还有哪些细节？';
+    input.value = draft;
+    const toggle = panel.querySelector('.discussion-size');
+    toggle.click();
+    find('#view-excerpt').click();
+    const sheet = find('#excerpt-sheet');
+    if (
+      !find('#excerpt-dialog').open ||
+      doc.activeElement !== sheet ||
+      find('#excerpt-body').textContent !== text
+    )
+      throw Error('摘录未完整展示或未获得键盘焦点');
+    const initial = sheet.scrollHeight;
+    sheet.scrollTop = 80;
+    find('#excerpt-larger').click();
+    if (sheet.scrollHeight <= initial || !sheet.scrollTop) throw Error('长摘录不能滚动或调大字号');
+    find('#excerpt-dialog').requestClose();
+    await frame();
+    if (
+      find('#excerpt-dialog').open ||
+      doc.activeElement !== find('#view-excerpt') ||
+      toggle.getAttribute('aria-expanded') !== 'true'
+    )
+      throw Error('退出摘录时丢失焦点或展开状态');
+    toggle.dispatchEvent(new globalThis.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    if (
+      toggle.getAttribute('aria-expanded') !== 'false' ||
+      panel.hidden ||
+      input.value !== draft ||
+      find('#companion-switch').textContent !== partner ||
+      find('#discussion-anchor').textContent !== text
+    )
+      throw Error('折叠后讨论现场不一致');
+    find('#close-discussion').click();
+    await frame();
+    await frame();
+    if (position() !== original || globalThis.CSS.highlights.has('reading-preview'))
+      throw Error('关闭后未恢复原位置或临时选区未清除');
+    const state = await api.library.list();
+    if ((await api.discussion.list(state.items.find((item) => item.kind === 'epub').id)).length !== 1)
+      throw Error('仅查看摘录不应保存讨论');
   });
+  assert.equal(calls.length, beforeExcerpt);
+  console.log('DESKTOP_069_OK', images.length + 2, 'local graphics');
+  try {
+    window.setSize(640, 460);
+    if (process.platform === 'darwin') await invoke(checkToolbar, '.reader-toolbar');
+    await invoke(async () => {
+      const doc = globalThis.document;
+      const deadline = Date.now() + 3000;
+      while (doc.querySelector('#reading-pane .spread-paper').dataset.columns !== '1') {
+        if (Date.now() > deadline) throw Error('窄窗阅读没有自动改为单页');
+        await new Promise((resolve) => globalThis.requestAnimationFrame(resolve));
+      }
+    });
+    window.setSize(1440, 960);
+    if (process.platform === 'darwin') await invoke(checkToolbar, '.reader-toolbar');
+    console.log('BOOK_SPREAD_074_OK', await invoke(checkSpread, 'reader'));
+    if (process.env.READING_CHECK_WRITING)
+      writeFileSync(join(root, 'book-preview.png'), (await contents.capturePage()).toPNG());
+  } finally {
+    window.setSize(...size);
+  }
+  const startWriting = calls.length;
+  const writing = await checkWritingWindow(
+    invoke,
+    async (name) => {
+      if (!process.env.READING_CHECK_WRITING) return;
+      if (name === 'writing-home') {
+        await invoke(() => globalThis.document.querySelector('#start-writing').focus());
+        await new Promise((resolve) => setTimeout(resolve, 3900));
+      }
+      await new Promise((resolve) => setTimeout(resolve, 150));
+      writeFileSync(join(root, name + '.png'), (await contents.capturePage()).toPNG());
+    },
+    checkSpread,
+  );
+  window.setSize(640, 460);
+  try {
+    if (process.platform === 'darwin') await invoke(checkToolbar, '.writing-toolbar');
+    await invoke(() => {
+      const find = (selector) => globalThis.document.querySelector(selector);
+      find('#writing-discuss').click();
+      find('#writing-discuss').click();
+      const toggle = find('#writing-chat .discussion-size');
+      if (toggle.getAttribute('aria-expanded') !== 'true' || !toggle.getClientRects().length)
+        throw Error('窄窗稿件讨论应默认展开且能折叠');
+      toggle.click();
+      const paper = find('#writing-paper');
+      const chat = find('#writing-chat');
+      if (
+        paper.offsetWidth + chat.offsetWidth !== globalThis.innerWidth ||
+        !paper.offsetWidth ||
+        chat.scrollWidth > chat.clientWidth ||
+        paper.scrollWidth > paper.clientWidth
+      )
+        throw Error('窄窗折叠后应能同时看到稿件和讨论');
+    });
+  } finally {
+    window.setSize(...size);
+  }
   const writingRequests = calls.slice(startWriting).map((r) => JSON.parse(r.messages.at(-1).content));
   assert.equal(writingRequests.length, 3);
   assert.equal(writingRequests[1].history[0].reply, '你在等谁的回信？');
@@ -845,6 +1247,10 @@ async function check(contents) {
   assert(rows.some((row) => row.session === owner.session && row.note === marker));
   assert.deepEqual(unexpected, []);
   console.log('QUALITY_067_OK');
+  const beforeReading = calls.length;
+  await checkReaderSpreads({ root, window, contents, invoke, checkSpread, checkToolbar });
+  assert.equal(calls.length, beforeReading);
+  assert.deepEqual(unexpected, []);
   // The normal will-quit hook must drain metrics and terminate the app unaided.
   app.once('quit', () =>
     console.log('ELECTRON_SMOKE_OK', {

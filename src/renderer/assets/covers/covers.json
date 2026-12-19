@@ -1,0 +1,362 @@
+{
+  "version": 1,
+  "viewBox": [
+    0,
+    0,
+    200,
+    257
+  ],
+  "safeTitleWidth": 164,
+  "typography": {
+    "title": {
+      "family": "Songti SC, STSong, serif",
+      "size": [
+        15,
+        24
+      ],
+      "weight": 700,
+      "tracking": 1,
+      "centerX": 102,
+      "baseline": 52,
+      "twoLines": [
+        41,
+        63
+      ]
+    },
+    "author": {
+      "size": 12,
+      "tracking": 3,
+      "baseline": [
+        78,
+        82
+      ]
+    },
+    "layer": "foreground"
+  },
+  "templates": [
+    {
+      "id": "01",
+      "file": "cover-01.svg",
+      "name": "枝影",
+      "series": "书架原作",
+      "paper": "#f0e3c5",
+      "foreground": "#284e3d",
+      "accent": "#bf582d"
+    },
+    {
+      "id": "02",
+      "file": "cover-02.svg",
+      "name": "海风",
+      "series": "书架原作",
+      "paper": "#24495e",
+      "foreground": "#f5e7ca",
+      "accent": "#e9ae65"
+    },
+    {
+      "id": "03",
+      "file": "cover-03.svg",
+      "name": "松岭",
+      "series": "书架原作",
+      "paper": "#dae0c8",
+      "foreground": "#234b3c",
+      "accent": "#ba5238"
+    },
+    {
+      "id": "04",
+      "file": "cover-04.svg",
+      "name": "构造",
+      "series": "书架原作",
+      "paper": "#b95339",
+      "foreground": "#fffbea",
+      "accent": "#492d24"
+    },
+    {
+      "id": "05",
+      "file": "cover-05.svg",
+      "name": "年轮",
+      "series": "书架原作",
+      "paper": "#e8dfc8",
+      "foreground": "#3b3e55",
+      "accent": "#916450"
+    },
+    {
+      "id": "06",
+      "file": "cover-06.svg",
+      "name": "江帆",
+      "series": "书架原作",
+      "paper": "#294f48",
+      "foreground": "#f3e4b9",
+      "accent": "#d9994d"
+    },
+    {
+      "id": "07",
+      "file": "cover-07.svg",
+      "name": "春枝",
+      "series": "书架原作",
+      "paper": "#e7cbba",
+      "foreground": "#7d332a",
+      "accent": "#a8573b"
+    },
+    {
+      "id": "08",
+      "file": "cover-08.svg",
+      "name": "屋宇",
+      "series": "书架原作",
+      "paper": "#d3dfe2",
+      "foreground": "#263b52",
+      "accent": "#b05631"
+    },
+    {
+      "id": "09",
+      "file": "cover-09.svg",
+      "name": "晚灯",
+      "series": "书架原作",
+      "paper": "#423e51",
+      "foreground": "#f6ddb1",
+      "accent": "#ec984d"
+    },
+    {
+      "id": "10",
+      "file": "cover-10.svg",
+      "name": "北境",
+      "series": "书架原作",
+      "paper": "#e4e6d9",
+      "foreground": "#374a50",
+      "accent": "#b44d39"
+    },
+    {
+      "id": "11",
+      "file": "cover-11.svg",
+      "name": "雨竹",
+      "series": "草木生灵",
+      "paper": "#dae3d6",
+      "foreground": "#1b4a3b",
+      "accent": "#c66a3c"
+    },
+    {
+      "id": "12",
+      "file": "cover-12.svg",
+      "name": "鹤影",
+      "series": "草木生灵",
+      "paper": "#263b4d",
+      "foreground": "#f7ead0",
+      "accent": "#d76a49"
+    },
+    {
+      "id": "13",
+      "file": "cover-13.svg",
+      "name": "橘园",
+      "series": "草木生灵",
+      "paper": "#26463e",
+      "foreground": "#fae7ba",
+      "accent": "#e78837"
+    },
+    {
+      "id": "14",
+      "file": "cover-14.svg",
+      "name": "蝶翅",
+      "series": "草木生灵",
+      "paper": "#e4bc85",
+      "foreground": "#462d2d",
+      "accent": "#9f452b"
+    },
+    {
+      "id": "15",
+      "file": "cover-15.svg",
+      "name": "游鲤",
+      "series": "草木生灵",
+      "paper": "#bfcfcd",
+      "foreground": "#1c4050",
+      "accent": "#b94729"
+    },
+    {
+      "id": "16",
+      "file": "cover-16.svg",
+      "name": "池上",
+      "series": "草木生灵",
+      "paper": "#f4e4da",
+      "foreground": "#393d55",
+      "accent": "#bc4c4c"
+    },
+    {
+      "id": "17",
+      "file": "cover-17.svg",
+      "name": "银杏",
+      "series": "草木生灵",
+      "paper": "#344247",
+      "foreground": "#f2cb72",
+      "accent": "#e38145"
+    },
+    {
+      "id": "18",
+      "file": "cover-18.svg",
+      "name": "松涛",
+      "series": "草木生灵",
+      "paper": "#e9dabf",
+      "foreground": "#153e3b",
+      "accent": "#a9462f"
+    },
+    {
+      "id": "19",
+      "file": "cover-19.svg",
+      "name": "芦岸",
+      "series": "草木生灵",
+      "paper": "#532c33",
+      "foreground": "#ebcbc0",
+      "accent": "#e7a15e"
+    },
+    {
+      "id": "20",
+      "file": "cover-20.svg",
+      "name": "守望",
+      "series": "山川城镇",
+      "paper": "#203d4b",
+      "foreground": "#f6ebcd",
+      "accent": "#f6b849"
+    },
+    {
+      "id": "21",
+      "file": "cover-21.svg",
+      "name": "拱桥",
+      "series": "山川城镇",
+      "paper": "#f1dfc5",
+      "foreground": "#6b372d",
+      "accent": "#cb593b"
+    },
+    {
+      "id": "22",
+      "file": "cover-22.svg",
+      "name": "初雪",
+      "series": "山川城镇",
+      "paper": "#404057",
+      "foreground": "#f1ecde",
+      "accent": "#e7a24d"
+    },
+    {
+      "id": "23",
+      "file": "cover-23.svg",
+      "name": "春耕",
+      "series": "山川城镇",
+      "paper": "#d8dfbd",
+      "foreground": "#244637",
+      "accent": "#b95b35"
+    },
+    {
+      "id": "24",
+      "file": "cover-24.svg",
+      "name": "风起",
+      "series": "山川城镇",
+      "paper": "#ecdcc8",
+      "foreground": "#303f51",
+      "accent": "#c5683c"
+    },
+    {
+      "id": "25",
+      "file": "cover-25.svg",
+      "name": "远行",
+      "series": "山川城镇",
+      "paper": "#c9dede",
+      "foreground": "#253d43",
+      "accent": "#b45134"
+    },
+    {
+      "id": "26",
+      "file": "cover-26.svg",
+      "name": "峡谷",
+      "series": "山川城镇",
+      "paper": "#e8c29a",
+      "foreground": "#3f3336",
+      "accent": "#b54e32"
+    },
+    {
+      "id": "27",
+      "file": "cover-27.svg",
+      "name": "山路",
+      "series": "山川城镇",
+      "paper": "#eee9cf",
+      "foreground": "#314851",
+      "accent": "#d48630"
+    },
+    {
+      "id": "28",
+      "file": "cover-28.svg",
+      "name": "山城",
+      "series": "山川城镇",
+      "paper": "#254b47",
+      "foreground": "#ffedc4",
+      "accent": "#d0764b"
+    },
+    {
+      "id": "29",
+      "file": "cover-29.svg",
+      "name": "唱片",
+      "series": "器物与几何",
+      "paper": "#ece0c1",
+      "foreground": "#302e36",
+      "accent": "#b4412c"
+    },
+    {
+      "id": "30",
+      "file": "cover-30.svg",
+      "name": "回廊",
+      "series": "器物与几何",
+      "paper": "#743628",
+      "foreground": "#ffe3b7",
+      "accent": "#df9162"
+    },
+    {
+      "id": "31",
+      "file": "cover-31.svg",
+      "name": "夜航",
+      "series": "器物与几何",
+      "paper": "#212e47",
+      "foreground": "#f3dfb5",
+      "accent": "#ed9853"
+    },
+    {
+      "id": "32",
+      "file": "cover-32.svg",
+      "name": "来信",
+      "series": "器物与几何",
+      "paper": "#d6cbb8",
+      "foreground": "#2d4844",
+      "accent": "#b3342c"
+    },
+    {
+      "id": "33",
+      "file": "cover-33.svg",
+      "name": "琴键",
+      "series": "器物与几何",
+      "paper": "#223f39",
+      "foreground": "#f6e9c4",
+      "accent": "#ce7349"
+    },
+    {
+      "id": "34",
+      "file": "cover-34.svg",
+      "name": "花窗",
+      "series": "器物与几何",
+      "paper": "#e4c7ac",
+      "foreground": "#42324a",
+      "accent": "#ae4b38"
+    },
+    {
+      "id": "35",
+      "file": "cover-35.svg",
+      "name": "纸船",
+      "series": "器物与几何",
+      "paper": "#302e4c",
+      "foreground": "#efded5",
+      "accent": "#f59973"
+    },
+    {
+      "id": "36",
+      "file": "cover-36.svg",
+      "name": "陶器",
+      "series": "器物与几何",
+      "paper": "#ecd89f",
+      "foreground": "#243d54",
+      "accent": "#ab502b"
+    }
+  ]
+}

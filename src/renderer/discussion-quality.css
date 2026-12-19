@@ -111,13 +111,6 @@ body:has(#quality-dialog[open])
   opacity: 0.6;
 }
 @media (max-height: 640px) {
-  #discussion-context:has(#quality-mode:not([hidden])) {
-    display: contents;
-  }
-  #discussion-context:has(#quality-mode:not([hidden])) #discussion-anchor {
-    flex: 0 0 auto;
-    max-height: 34px;
-  }
   #quality-mode {
     padding: 3px 7px;
   }

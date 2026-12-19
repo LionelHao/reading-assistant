@@ -1,0 +1,474 @@
+import assert from 'node:assert/strict';
+import { cp, readFile, readdir, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+
+// 原有扫描件的第三页为空白。单独构造两幅有原生文字的 PDF，页缝两侧均留有未选正文。
+function continuationPdf() {
+  const objects = [
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [4 0 R 6 0 R 8 0 R 10 0 R] /Count 4 >>',
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
+  ];
+  const pages = ['First page.', 'Before. The last boat', 'arrived at dawn. After.', 'Final page.'];
+  for (const [index, line] of pages.entries()) {
+    const footer = index === 1 ? 'BT /F1 12 Tf 235 14 Td (30) Tj ET\n' : '';
+    const stream = `BT /F1 20 Tf 48 ${index === 1 ? 68 : 580} Td (${line}) Tj ET\n` + footer;
+    objects.push(
+      `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 480 640] /Resources << /Font << /F1 3 0 R >> >> /Contents ${objects.length + 2} 0 R >>`,
+      `<< /Length ${stream.length} >>\nstream\n${stream}endstream`,
+    );
+  }
+  let data = '%PDF-1.4\n';
+  let offsets = '0000000000 65535 f \n';
+  for (const [index, object] of objects.entries()) {
+    offsets += String(data.length).padStart(10, '0') + ' 00000 n \n';
+    data += `${index + 1} 0 obj\n${object}\nendobj\n`;
+  }
+  const size = objects.length + 1;
+  return (
+    data +
+    `xref\n0 ${size}\n${offsets}trailer\n<< /Size ${size} /Root 1 0 R >>\nstartxref\n${data.length}\n%%EOF\n`
+  );
+}
+
+// 在启动隔离窗口前用真实导入器准备资料，避免放开 Electron 进程的网络和子进程限制。
+export async function prepareReaderSpreads(root, project) {
+  const { createLibrary } = await import('../../src/main/library.js');
+  const library = createLibrary(join(root, 'samples'));
+  const pdf = await library.addFile(join(project, 'tests/fixtures/scanned-table.pdf'));
+  assert.equal(pdf.item.pageCount, 3);
+  const continuation = join(root, 'continuation.pdf');
+  await writeFile(continuation, continuationPdf());
+  assert.equal((await library.addFile(continuation)).item.pageCount, 4);
+  const source = 'https://reading.example/library';
+  const image = await readFile(join(project, 'src/renderer/assets/reading-hero.jpg'), 'base64');
+  const paragraphs = [
+    '街角的小图书馆有两道门。一道朝着车站，一道通向河边的石阶。去车站赶早班车的人把书还在前门，放学的孩子从后门跑进来借。',
+    '两道门之间，搁着一张榆木长桌。夏天一到，管理员就把桌子抬到窗边，打开窗，让河面上的风吹进来。',
+    '长桌的一头有一只饼干盒，里面是还书时掉下来的书签。我坐在那里翻了一下午，找到三张车票，一片枫叶，还有一封写给明年的信。',
+    '孩子们认得那片叶子。他们把我领到河边，给我看那棵树。细长的枝条伸向水面，一只小船经过，树梢就在水里轻轻晃了一下。',
+    '“这一页看完了。”一个孩子说。他指的是小船划过去以后，水面上重新合拢的倒影。',
+    '下午四点，管理员搬来一把木梯，站在上面换墙上的日历。最后一张纸翻过去，露出一幅旧地图。',
+    '地图上的河比现在宽。桥还没有修好，画地图的人在两岸各点了一颗蓝点，标出了渡口。',
+    '有人说，过河的船每隔半小时才来一班。等船的人常到馆里读几页书，把下一班船也等了过去。',
+  ];
+  const sections = ['河边的长桌', '旧地图上的渡口', '最后一班船'];
+  const html = sections
+    .map(
+      (title, i) =>
+        '<h2>' +
+        title +
+        '</h2>' +
+        paragraphs
+          .slice(i)
+          .map((text) => '<p>' + text + '</p>')
+          .join(''),
+    )
+    .join('');
+  await library.addArticle({
+    title: '小图书馆的两道门',
+    byline: '河岸随笔',
+    source,
+    finalUrl: source,
+    html: '<img src="data:image/jpeg;base64,' + image + '" alt="书桌"/>' + html,
+    text: html.replace(/<[^>]+>/gu, '\n').trim(),
+  });
+}
+
+// 通过真实书架打开，按物理页而非画布数量验证文字层和标记。
+async function exercise(api, { action, mac }) {
+  const doc = globalThis.document;
+  const get = (selector) => doc.querySelector(selector);
+  const pageCount = action === 'continue' ? 4 : 3;
+  const pdfId = (await api.library.list()).items.find(
+    (item) => item.kind === 'pdf' && item.pageCount === pageCount,
+  ).id;
+  const frame = () => new Promise((resolve) => globalThis.requestAnimationFrame(resolve));
+  async function until(ready) {
+    const deadline = Date.now() + 6500;
+    while (!ready()) {
+      if (Date.now() > deadline)
+        throw Error(action + ' 等待超时 ' + ready + ' ' + get('#reader-status').textContent);
+      await frame();
+    }
+    await frame();
+  }
+  async function open(kind) {
+    await until(() => !get('#shelf-home').hidden);
+    get('[data-filter="' + kind + '"]').click();
+    const card = kind === 'pdf' ? '[data-book="' + pdfId + '"]' : '[data-book]';
+    await until(() => get(card));
+    get(card).click();
+    await until(
+      () => !get('#reader-view').hidden && get('.source-' + kind) && !get('#open-discussion').disabled,
+    );
+  }
+  const pages = () => [...doc.querySelectorAll('.source-pdf > .pdf-page')];
+  const numbers = () =>
+    pages()
+      .map((node) => node.dataset.page)
+      .join(',');
+  const turn = (selector) => get('#reader-view ' + selector).click();
+  const second = '.source-pdf > [data-page="2"] .textLayer span';
+  if (action === 'web') {
+    get('#writing-back').click();
+    await open('web');
+    const img = get('.source-web img');
+    await until(() => get('#reading-pane .spread-paper')?.dataset.columns === '2' && img?.naturalWidth);
+    const box = img.getBoundingClientRect();
+    const paper = get('#reading-pane .spread-paper').getBoundingClientRect();
+    if (
+      !box.width ||
+      box.left < paper.left ||
+      box.right > paper.left + paper.width / 2 ||
+      box.top < paper.top ||
+      box.bottom > paper.bottom
+    )
+      throw Error('网页插图不完整');
+  } else if (action === 'pdf') {
+    const chapters = get('#chapter-select');
+    chapters.selectedIndex = 2;
+    chapters.dispatchEvent(new globalThis.Event('change'));
+    const start = () => get('#reading-pane .spread-paper')?.dataset.start;
+    await until(() => Number(start()) > 0);
+    const original = start();
+    turn('#back-to-shelf');
+    await open('web');
+    await until(() => start() === original);
+    turn('#back-to-shelf');
+    await open('pdf');
+    await until(() => numbers() === '1,2' && get(second));
+    const [left, right] = pages().map((page) => page.getBoundingClientRect());
+    const bounds = get('#reading-pane').getBoundingClientRect();
+    if (
+      !left.width ||
+      !right.width ||
+      left.right > right.left + 1 ||
+      left.left < bounds.left - 1 ||
+      right.right > bounds.right + 1 ||
+      pages().some((page) => !page.querySelector('canvas')?.width)
+    )
+      throw Error('双页 PDF 未并排显示原页');
+    const reduced = globalThis.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (get('#reader-view .spread-effect')?.dataset.effect !== (reduced ? 'none' : 'slide'))
+      throw Error('PDF 默认动效不符');
+    if (mac && !pages()[0].querySelector('.textLayer').textContent.includes('扫描版测试'))
+      throw Error('左页 OCR 文字丢失');
+    const line = doc.createRange();
+    line.selectNodeContents(get(second));
+    const { left: x, top, width, height } = line.getBoundingClientRect();
+    // 只取字行中部，避免把下划线当成原文笔画。capturePage 使用逻辑像素。
+    return {
+      x: Math.ceil(x),
+      y: Math.ceil(top + height * 0.1),
+      width: Math.floor(width),
+      height: Math.floor(height * 0.6),
+    };
+  } else if (action === 'mark') {
+    const range = doc.createRange();
+    range.selectNodeContents(get(second));
+    const expected = range.toString().trim();
+    if (expected !== 'Existing native text.') throw Error('右页原生文字错误');
+    globalThis.getSelection().removeAllRanges();
+    globalThis.getSelection().addRange(range);
+    await until(() => !get('#selection-actions').hidden);
+    get('#highlight-selection').click();
+    const mark = () => get('#discussion-marks button');
+    await until(() => mark());
+    const [{ anchor }] = await api.discussion.list(pdfId);
+    if (
+      anchor.page !== 2 ||
+      anchor.start !== 0 ||
+      anchor.end !== expected.length ||
+      anchor.text !== expected ||
+      anchor.sourcePrefix ||
+      mark().getBoundingClientRect().left < pages()[1].getBoundingClientRect().left
+    )
+      throw Error('选区偏移或标记未绑定第二页');
+    // 讨论收窄阅读区后仍对照右页，关闭后回到原幅。
+    mark().click();
+    await until(() => !get('#discussion-panel').hidden && numbers() === '2' && mark());
+    if (!get('#discussion-anchor').textContent.includes(expected)) throw Error('PDF 选文对照错页');
+    turn('#close-discussion');
+    await until(() => numbers() === '1,2' && mark());
+    const zoom = get('#pdf-zoom');
+    const setZoom = (value) => {
+      zoom.value = value;
+      zoom.dispatchEvent(new globalThis.Event('change'));
+    };
+    const pane = get('#reading-pane');
+    const ready = () => !get('.pdf-host').hasAttribute('aria-busy');
+    setZoom('150');
+    await until(() => ready() && pane.scrollWidth > pane.clientWidth && mark());
+    if (mark().getBoundingClientRect().left < pages()[1].getBoundingClientRect().left)
+      throw Error('缩放后的 PDF 标注错位');
+    setZoom('width');
+    setZoom('page');
+    await until(() => ready() && pane.scrollWidth === pane.clientWidth && mark());
+    turn('#next-page');
+    if (!globalThis.matchMedia('(prefers-reduced-motion: reduce)').matches)
+      await until(() => get('.pdf-window.spread-moving .pdf-incoming canvas'));
+    await until(() => numbers() === '3' && get('#next-page').disabled && !mark());
+    turn('#back-to-shelf');
+    await open('pdf');
+    await until(() => numbers() === '3' && get('#page-number').value === '3');
+    turn('#previous-page');
+    await until(() => numbers() === '1,2' && mark());
+    turn('.spread-layout');
+    await until(() => pages().length === 1);
+    const input = get('#page-number');
+    input.value = '2';
+    input.dispatchEvent(new globalThis.Event('change'));
+    await until(() => numbers() === '2' && mark());
+    turn('.spread-layout');
+    await until(() => numbers() === '1,2' && mark());
+    for (const value of ['3', '1', '2']) {
+      input.value = value;
+      input.dispatchEvent(new globalThis.Event('change'));
+    }
+    await until(() => ready() && numbers() === '1,2' && input.value === '2' && mark());
+    // 第三页没有字层内容，不能把前一页选文保存成跨页划线。
+    const node = get(second).firstChild;
+    globalThis.getSelection().setBaseAndExtent(node, 0, node, node.length);
+    await until(() => !get('#selection-actions').hidden && !get('#continue-selection').hidden);
+    get('#continue-selection').click();
+    await until(() => numbers() === '3' && get('#app-feedback').textContent.includes('没有可选文字'));
+    if (get('#pdf-continuation-caret') || (await api.discussion.list(pdfId)).length !== 1)
+      throw Error('空白页残留续选或写入了新划线');
+    turn('#previous-page');
+    await until(() => numbers() === '1,2' && mark());
+    input.value = '2';
+    input.dispatchEvent(new globalThis.Event('change'));
+    await until(() => ready() && input.value === '2' && mark());
+  } else if (action === 'cross') {
+    const records = () => api.discussion.list(pdfId);
+    const old = get('.reading-mark').dataset.discussion;
+    const left = () => pages()[0].querySelector('.textLayer span:last-child').firstChild;
+    const start = Math.max(0, left().length - 4);
+    const parts = [left().data.slice(start).trim(), 'Existing'];
+    const text = parts.join('\n');
+    // 预览和保存之间布局会切换，必须从新一幅重新取得文字节点。
+    async function select(reverse) {
+      const right = get(second).firstChild;
+      const selection = globalThis.getSelection();
+      if (reverse) selection.setBaseAndExtent(right, parts[1].length, left(), start);
+      else selection.setBaseAndExtent(left(), start, right, parts[1].length);
+      await until(() => !get('#selection-actions').hidden);
+    }
+    await select(false);
+    get('#discuss-selection').click();
+    await until(() => pages().length === 1 && get('#discussion-anchor').textContent === text);
+    if (!get('#excerpt-length').textContent.includes('第 1–2 页')) throw Error('跨页摘录页码错误');
+    turn('#view-excerpt');
+    if (
+      get('#excerpt-body').textContent !== text ||
+      !get('#excerpt-credit').textContent.includes('第 1–2 页')
+    )
+      throw Error('放大阅读丢失跨页原文');
+    get('#excerpt-done').click();
+    turn('#close-discussion');
+    await until(() => numbers() === '1,2' && get('.reading-mark'));
+    if ((await records()).length !== 1) throw Error('跨页预览取消后留下了讨论');
+    await select(true);
+    get('#highlight-selection').click();
+    await until(() => get('.reading-mark:not([data-discussion="' + old + '"])'));
+    const saved = await records();
+    const mark = saved.find((item) => item.id !== old);
+    if (saved.length !== 2 || mark?.anchor.text !== text || !mark.anchor.highlighted || mark.turns !== 0)
+      throw Error('跨页标记未合成一条选文');
+    const buttons = () => [...doc.querySelectorAll('.reading-mark[data-discussion="' + mark.id + '"]')];
+    turn('#back-to-shelf');
+    await open('pdf');
+    for (const [index, part] of parts.entries()) {
+      await until(() => numbers() === '1,2' && buttons().length >= 2);
+      const surface = pages()[index];
+      const page = String(index + 1);
+      const { left: x, right } = surface.getBoundingClientRect();
+      const button = buttons().find((node) => {
+        const point = node.getBoundingClientRect().left;
+        return point >= x && point < right;
+      });
+      if (!button) throw Error('跨页划线缺少第 ' + page + ' 页标记');
+      const highlighted = [...globalThis.CSS.highlights.get('reading-discussion')];
+      if (!highlighted.some((r) => surface.contains(r.startContainer) && r.toString() === part))
+        throw Error('跨页原文高亮范围错误');
+      button.click();
+      await until(
+        () => numbers() === page && buttons().length && get('#discussion-history').value === mark.id,
+      );
+      if (get('#discussion-anchor').textContent !== text) throw Error('重新打开后跨页摘录不完整');
+      turn('#close-discussion');
+    }
+    await until(() => numbers() === '1,2' && buttons().length >= 2);
+  } else if (action === 'continue') {
+    const records = () => api.discussion.list(pdfId);
+    const visible = (selector) => Boolean(get(selector)?.getClientRects().length);
+    const content = (page) => get('.source-pdf > [data-page="' + page + '"] .textLayer span').firstChild;
+    const tail = 'The last boat';
+    const head = 'arrived at dawn.';
+    async function select(page, start, end) {
+      const node = content(page);
+      globalThis.getSelection().setBaseAndExtent(node, start, node, end);
+      await until(() => visible('#selection-actions') && get('#page-number').value === String(page));
+    }
+    async function begin() {
+      await until(() => numbers() === '1,2');
+      if (!pages()[1].textContent.endsWith('30')) throw Error('缺少测试页码');
+      await select(2, 'Before. '.length, content(2).length);
+      await until(() => visible('#continue-selection'));
+      get('#continue-selection').click();
+      await until(() => numbers() === '3,4' && visible('#pdf-continuation-caret'));
+      if (visible('#finish-selection')) throw Error('尚未续选就允许完成');
+    }
+    async function drag(end) {
+      const node = content(3);
+      const range = doc.createRange();
+      function point(type, i) {
+        range.setStart(node, i);
+        range.setEnd(node, i + 1);
+        const box = range.getBoundingClientRect();
+        node.parentElement.dispatchEvent(
+          new globalThis.PointerEvent(type, {
+            bubbles: true,
+            cancelable: true,
+            pointerType: 'mouse',
+            pointerId: 1,
+            isPrimary: true,
+            button: 0,
+            buttons: type === 'pointerup' ? 0 : 1,
+            clientX: type === 'pointerdown' ? box.left + 1 : box.right - 1,
+            clientY: box.top + box.height / 2,
+          }),
+        );
+      }
+      point('pointerdown', 0);
+      point('pointermove', end - 1);
+      point('pointerup', end - 1);
+      await until(() => visible('#finish-selection'));
+    }
+    await open('pdf');
+    await until(() => numbers() === '1,2');
+    await select(2, 0, 'Before.'.length);
+    if (visible('#continue-selection')) throw Error('选文未到页尾却出现续选按钮');
+    await begin();
+    await drag('arrived'.length);
+    get('#cancel-continuation').click();
+    await until(() => !visible('#finish-selection') && !visible('#pdf-continuation-caret'));
+    if ((await records()).length) throw Error('取消续选留下了标注');
+    await select(4, 0, content(4).length);
+    if (visible('#continue-selection')) throw Error('最后一页不应继续翻页');
+    globalThis.getSelection().removeAllRanges();
+    await until(() => !visible('#selection-actions'));
+    turn('#previous-page');
+    await begin();
+    await drag('arrived'.length);
+    await drag(head.length);
+    if ((await records()).length) throw Error('点击完成前提前保存了续选');
+    get('#finish-selection').click();
+    await until(() => numbers() === '3,4' && get('.reading-mark[data-page="3"]'));
+    const saved = await records();
+    const { anchor, id } = saved[0];
+    const text = tail + '\n' + head;
+    if (saved.length !== 1 || anchor.text !== text || !anchor.highlighted || anchor.page !== 2)
+      throw Error('续选未按原页顺序保存为一条划线');
+    turn('#back-to-shelf');
+    await open('pdf');
+    for (const [page, part] of [
+      [3, head],
+      [2, tail],
+    ]) {
+      const mark = '.reading-mark[data-discussion="' + id + '"][data-page="' + page + '"]';
+      await until(() => pages().length === 2 && get(mark));
+      const ranges = [...globalThis.CSS.highlights.get('reading-discussion')];
+      if (ranges.length !== 1 || ranges[0].toString() !== part) throw Error('续选高亮未按原页恢复');
+      get(mark).click();
+      await until(() => numbers() === String(page) && get('#discussion-history').value === id);
+      if (
+        get('#discussion-anchor').textContent !== text ||
+        !get('#excerpt-length').textContent.includes('第 2–3 页')
+      )
+        throw Error('跨屏选文的讨论或摘录与原文不符');
+      turn('#discussion-origin');
+      await until(() => pages().length === 2 && get(mark) && get('#page-number').value === String(page));
+      if (page === 3) turn('#previous-page');
+    }
+    turn('#back-to-shelf');
+    await until(() => !get('#shelf-home').hidden);
+  } else if (action === 'narrow') {
+    await until(() => numbers() === '2' && get('#discussion-marks button'));
+  } else {
+    await until(() => numbers() === '1,2' && get('#discussion-marks button'));
+    turn('#back-to-shelf');
+    await until(() => !get('#shelf-home').hidden);
+  }
+}
+
+// 直接读 PDF 画布会漏掉上层遮挡。比较同一位置合成后的像素，不假定屏幕倍率。
+function checkPdfHighlight(before, after) {
+  assert.equal(after.length, before.length);
+  let ink = 0;
+  let visible = 0;
+  let yellow = 0;
+  for (let i = 0; i < before.length; i += 4) {
+    if (before[i + 1] < 115) {
+      ink++;
+      if (after[i + 1] < 145) visible++;
+    } else if (before[i + 1] > 230 && after[i + 1] > 210 && after[i + 2] - after[i] > 30) {
+      yellow++;
+    }
+  }
+  assert(ink > 20, 'PDF 截图未覆盖原文字形');
+  assert(visible >= ink * 0.9, `PDF 划线遮住原字，仍可见的笔画像素 ${visible}/${ink}`);
+  assert(yellow > (before.length / 4) * 0.25, 'PDF 划线缺少黄色底色');
+}
+
+export async function checkReaderSpreads({ root, window, contents, invoke, checkSpread, checkToolbar }) {
+  const size = window.getSize();
+  const mac = process.platform === 'darwin';
+  const run = (action) => invoke(exercise, { action, mac });
+  const toolbar = async () => {
+    if (mac) await invoke(checkToolbar, '.reader-toolbar');
+  };
+  async function capture(kind) {
+    if (!process.env.READING_CHECK_WRITING) return;
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    await writeFile(join(root, kind + '-preview.png'), (await contents.capturePage()).toPNG());
+  }
+  try {
+    const samples = join(root, 'samples/documents');
+    for (const id of await readdir(samples)) {
+      assert.match(id, /^[a-f0-9]{64}$/u);
+      await cp(join(samples, id), join(root, 'userData/library/documents', id), {
+        recursive: true,
+        force: false,
+        errorOnExist: true,
+      });
+    }
+    contents.send('cloud:changed');
+    window.setSize(1140, 790);
+    await run('web');
+    await toolbar();
+    await capture('web');
+    console.log('WEB_SPREAD_075_OK', await invoke(checkSpread, 'reader'));
+    const line = await run('pdf');
+    await toolbar();
+    await capture('pdf');
+    const before = (await contents.capturePage(line)).toBitmap();
+    await run('mark');
+    checkPdfHighlight(before, (await contents.capturePage(line)).toBitmap());
+    if (mac) {
+      await run('cross');
+      console.log('PDF_SELECTION_077_OK');
+    }
+    window.setSize(640, 460);
+    await run('narrow');
+    await toolbar();
+    window.setSize(1140, 790);
+    await run('wide');
+    console.log('PDF_SPREAD_075_OK');
+    await run('continue');
+    console.log('PDF_CONTINUATION_078_OK');
+  } finally {
+    window.setSize(...size);
+  }
+}

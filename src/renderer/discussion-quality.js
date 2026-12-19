@@ -94,7 +94,7 @@ export function createQualityPanel(panel, messages, api, prefix = '') {
         continue;
       }
       if (!row.control) {
-        const control = button('', () => edit(target), 'quality-rate');
+        const control = button('', () => edit(target), 'quality-rate ui-icon-quality-tag');
         control.setAttribute('aria-haspopup', 'dialog');
         control.dataset.target = target;
         // 老版只有合并回复，没有伙伴署名行，在回复下方留入口。

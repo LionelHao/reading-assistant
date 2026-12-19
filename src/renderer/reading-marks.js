@@ -2,7 +2,17 @@ import '../shared/article-dom.js';
 import { foldPilotCitation } from '../shared/pilot-citation.js';
 
 const compact = text => text.replace(/\s+/gu, '');
-const discussion = window.readingAssistant.discussion;
+export const selectionLimit = 4000;
+
+// 表格按单栏滚动。定位按钮与原生选区只命中滚动容器内可见的字。
+function clipToTable(rect, bounds) {
+  if (!bounds) return rect;
+  const left = Math.max(rect.left, bounds.left);
+  const top = Math.max(rect.top, bounds.top);
+  const right = Math.min(rect.right, bounds.right);
+  const bottom = Math.min(rect.bottom, bounds.bottom);
+  return { left, top, right, bottom, width: right - left, height: bottom - top };
+}
 
 /** 选区偏移相对于当前固定资料版本的正文，PDF 的偏移相对于当前页。 */
 function textIndex(root) {
@@ -55,13 +65,97 @@ function textIndex(root) {
       const { node } = parts[i];
       fragment.setStart(node, i === first ? selected.startOffset : 0);
       fragment.setEnd(node, i === last ? selected.endOffset : node.length);
-      for (const rect of fragment.getClientRects()) {
+      const table = root.classList.contains('source-web') && node.parentElement.closest('table')?.getBoundingClientRect();
+      for (const box of fragment.getClientRects()) {
+        const rect = clipToTable(box, table);
         if (rect.width > 1 && rect.height > 1) rects.push(rect);
       }
     }
     return rects;
   }
-  return { text, offset, range, textRects };
+  return { root, text, offset, range, textRects };
+}
+
+// Range 始终按文档顺序排列，即使鼠标从右页向左拖。只计算本页内的字符。
+function pageSelection(page, index, range) {
+  const from = index.root.contains(range.startContainer)
+    ? index.offset(range.startContainer, range.startOffset)
+    : 0;
+  const to = index.root.contains(range.endContainer)
+    ? index.offset(range.endContainer, range.endOffset)
+    : index.text.length;
+  const raw = index.text.slice(from, to);
+  const text = raw.trim();
+  if (!text) return null;
+  const start = from + raw.length - raw.trimStart().length;
+  return { index, text, position: { page, start, end: start + text.length } };
+}
+
+// OCR 原文中也可能有换行，分段点由第一段的 UTF-16 长度确定。
+function spreadParts(anchor) {
+  const ranges = anchor?.pdfRanges;
+  if (!Array.isArray(ranges) || ranges.length !== 2 || typeof anchor.text !== 'string') return null;
+  const [left, right] = ranges;
+  if (
+    !left ||
+    !right ||
+    !Number.isSafeInteger(left.page) ||
+    left.page < 1 ||
+    left.page !== anchor.page ||
+    !Number.isSafeInteger(right.page) ||
+    right.page !== left.page + 1
+  )
+    return null;
+  if (
+    !ranges.every(
+      ({ start, end }) =>
+        Number.isSafeInteger(start) && start >= 0 && Number.isSafeInteger(end) && start < end,
+    )
+  )
+    return null;
+  const split = left.end - left.start;
+  if (
+    anchor.text.length > selectionLimit ||
+    anchor.text[split] !== '\n' ||
+    anchor.text.length !== split + 1 + (right.end - right.start)
+  )
+    return null;
+  const parts = [anchor.text.slice(0, split), anchor.text.slice(split + 1)];
+  if (parts.some((text) => text.trim() !== text || !text.isWellFormed())) return null;
+  return parts;
+}
+
+function spreadSelection(touched, range, selected, scroll) {
+  const parts = touched.map(([page, index]) => pageSelection(page, index, range)).filter(Boolean);
+  if (!parts.length) return null;
+  const text = parts.map((part) => part.text).join('\n');
+  if (text.length > selectionLimit) return { error: '跨页选文超过 4000 字，请缩短选区。' };
+  const { index, position } = parts[0];
+  const { page, start, end } = position;
+  const anchor = { page, text, scroll };
+  if (parts.length === 1) {
+    Object.assign(anchor, {
+      start,
+      end,
+      sourcePrefix: index.text.slice(Math.max(0, start - 380), start),
+      sourceSuffix: index.text.slice(end, end + 380),
+    });
+  } else {
+    anchor.pdfRanges = parts.map((part) => part.position);
+    if (!spreadParts(anchor)) return { error: '请在当前相邻两页内选取连续原文。' };
+  }
+  // 跨页的 DOM Range 包含整张画布。只使用逐页文字框，优先把气泡贴在松手处。
+  const rects = parts.flatMap(({ index, position }) =>
+    index.textRects(index.range(position.start, position.end)),
+  );
+  const backward = selected.focusNode === range.startContainer && selected.focusOffset === range.startOffset;
+  if (backward) {
+    rects.reverse();
+    // 反向选择时，一行可能只对应一个长 span，气泡应跟随行首的字。
+    const first = String.fromCodePoint(text.codePointAt(0));
+    rects.push(...index.textRects(index.range(start, start + first.length)));
+  }
+  return { anchor, rects, backward };
 }
 
 function legacyRanges(index, quote) {
@@ -132,19 +226,23 @@ function citationRange(index, anchor) {
   return best && !tied ? index.range(starts[best.start], ends[best.end - 1]) : null;
 }
 
-export function createReadingMarks({ body, pane, layer, onOpen, onSelection }) {
+export function createReadingMarks({ body, pane, layer, onOpen, onSelection, onCrossPage, getPager = () => null }) {
+  const discussion = window.readingAssistant.discussion;
   let documentId;
-  let page = null;
-  let index;
+  // 连续正文以 null 作键。PDF 每张原页独立建索引，左右页即使有同一句也不会串页。
+  const indexes = new Map();
   let records = [];
   let regions = [];
   let refreshRequest = 0;
   let frame;
   let live;
+  let currentPage;
   let selecting = false;
+  let crossing = false;
 
   function resolve(anchor) {
-    if (!index || !anchor?.text || (anchor.page ?? null) !== page) return null;
+    const index = indexes.get(anchor?.page ?? null);
+    if (!index || !anchor?.text) return null;
     if (body.classList.contains('source-web')) {
       const match = globalThis.ReadingArticle.locate(body, anchor);
       if (match) return match;
@@ -162,26 +260,49 @@ export function createReadingMarks({ body, pane, layer, onOpen, onSelection }) {
     }
     const ranges = legacyRanges(index, anchor.text);
     if (ranges.length < 2) return ranges[0] || null;
+    const pager = getPager();
+    if (pager) return pager.nearest(ranges, anchor.scroll);
     const approx = (anchor.scroll || 0) - pane.scrollTop + pane.getBoundingClientRect().top + pane.clientHeight / 2;
     return ranges.reduce((best, candidate) =>
       Math.abs(candidate.getBoundingClientRect().top - approx) < Math.abs(best.getBoundingClientRect().top - approx)
         ? candidate : best);
   }
 
+  // 单页模式只绘制当前可见的一段。跨页位置失效时不能拿整段去某一页猜测匹配。
+  function visibleRanges(anchor) {
+    if (anchor?.pdfRanges === undefined) {
+      const range = resolve(anchor);
+      return range ? [{ page: anchor.page ?? null, range }] : [];
+    }
+    const parts = spreadParts(anchor);
+    if (!parts) return [];
+    const result = [];
+    for (const [i, { page, start, end }] of anchor.pdfRanges.entries()) {
+      const index = indexes.get(page);
+      if (!index) continue;
+      const outside = (i === 0 ? index.text.slice(end) : index.text.slice(0, start)).trim();
+      if (outside && (i !== 0 || outside !== index.root.dataset.footer)) return [];
+      const range = index.range(start, end);
+      if (!range || range.toString() !== parts[i]) return [];
+      result.push({ page, range });
+    }
+    return result;
+  }
+
   /** 保持正文及 PDF 字层可选。标记由原文范围绘制，命中时才打开历史。 */
   function paint() {
     const origin = layer.getBoundingClientRect();
+    const paged = Boolean(getPager());
     const buttons = [];
     const highlight = new Highlight();
     regions = [];
-    for (const record of records) {
-      const range = resolve(record.anchor);
-      if (!range) continue;
+    function addMark(record, { page, range }) {
       highlight.add(range);
-      const rects = index.textRects(range);
+      const rects = indexes.get(page).textRects(range);
       const seen = new Set();
       let first = true;
       for (const rect of rects) {
+        if (paged && (rect.right <= origin.left || rect.left >= origin.right)) continue;
         const left = rect.left - origin.left;
         const top = rect.top - origin.top;
         const key = [left, top, rect.width, rect.height].map(Math.round).join(',');
@@ -191,15 +312,23 @@ export function createReadingMarks({ body, pane, layer, onOpen, onSelection }) {
         button.type = 'button';
         button.className = 'reading-mark';
         button.dataset.discussion = record.id;
+        if (page !== null) button.dataset.page = page;
         button.setAttribute('aria-label', '查看原文讨论：' + record.anchor.text.slice(0, 90));
         button.tabIndex = first ? 0 : -1;
         first = false;
-        Object.assign(button.style, { left: left + 'px', top: top + 'px',
-          width: rect.width + 'px', height: rect.height + 'px' });
-        button.addEventListener('click', () => onOpen([record.id], button));
-        regions.push({ left, top, width: rect.width, height: rect.height, id: record.id, button });
+        Object.assign(button.style, {
+          left: left + 'px',
+          top: top + 'px',
+          width: rect.width + 'px',
+          height: rect.height + 'px',
+        });
+        button.addEventListener('click', () => onOpen([record.id], button, page));
+        regions.push({ left, top, width: rect.width, height: rect.height, id: record.id, button, page });
         buttons.push(button);
       }
+    }
+    for (const record of records) {
+      for (const part of visibleRanges(record.anchor)) addMark(record, part);
     }
     CSS.highlights.set('reading-discussion', highlight);
     layer.replaceChildren(...buttons);
@@ -215,31 +344,67 @@ export function createReadingMarks({ body, pane, layer, onOpen, onSelection }) {
 
   function selection() {
     const selected = window.getSelection();
-    if (!index || !selected?.rangeCount || selected.isCollapsed) return null;
+    if (!indexes.size || selected?.rangeCount !== 1 || selected.isCollapsed) return null;
     const range = selected.getRangeAt(0);
     if (!body.contains(range.startContainer) || !body.contains(range.endContainer)) return null;
+    const touched = [...indexes].filter(([, index]) => range.intersectsNode(index.root));
+    if (!touched.length) return null;
+    if (touched.length > 1) return spreadSelection(touched, range, selected, pane.scrollTop);
+    const [page, index] = touched[0];
     const raw = range.toString();
     const trimmed = raw.trim();
     if (!trimmed) return null;
     const start = index.offset(range.startContainer, range.startOffset) + raw.length - raw.trimStart().length;
-    const end = start + Math.min(4000, trimmed.length);
-    const text = trimmed.length > 4000 ? trimmed.slice(0, 4000) : selected.toString().trim().slice(0, 4000);
-    return { anchor: { text, start, end, page, scroll: pane.scrollTop,
-      sourcePrefix: index.text.slice(Math.max(0,start-380),start), sourceSuffix: index.text.slice(end,end+380) }, range };
+    const end = start + Math.min(selectionLimit, trimmed.length);
+    const text =
+      trimmed.length > selectionLimit
+        ? trimmed.slice(0, selectionLimit)
+        : selected.toString().trim().slice(0, selectionLimit);
+    return {
+      anchor: {
+        text,
+        start,
+        end,
+        page,
+        scroll: getPager()?.location.scroll ?? pane.scrollTop,
+        sourcePrefix: index.text.slice(Math.max(0, start - 380), start),
+        sourceSuffix: index.text.slice(end, end + 380),
+      },
+      range,
+    };
   }
 
   function updateSelection() {
     if (selecting) return;
     const next = selection();
     live = next?.anchor;
+    if (next?.error) {
+      onSelection(null);
+      if (!crossing) onCrossPage?.(next.error);
+      crossing = true;
+      return;
+    }
+    crossing = false;
     if (!next) return onSelection(null);
     const bounds = pane.getBoundingClientRect();
-    const line = [...next.range.getClientRects()].findLast(rect =>
-      rect.width > 1 && rect.bottom > bounds.top && rect.top < bounds.bottom);
-    onSelection(line ? { line, bounds, anchor: next.anchor } : null);
+    const table =
+      body.classList.contains('source-web') &&
+      next.range.commonAncestorContainer.parentElement?.closest('table')?.getBoundingClientRect();
+    const rects = next.rects ?? [...next.range.getClientRects()].map((rect) => clipToTable(rect, table));
+    const line = rects.findLast(
+      (rect) =>
+        rect.width > 1 &&
+        rect.height > 1 &&
+        rect.bottom > bounds.top &&
+        rect.top < bounds.bottom &&
+        rect.right > bounds.left &&
+        rect.left < bounds.right,
+    );
+    onSelection(line ? { line, bounds, anchor: next.anchor, backward: next.backward } : null);
   }
 
   function hits(event) {
+    if (layer.closest('.spread-moving')) return [];
     const bounds = layer.getBoundingClientRect();
     const x = event.clientX - bounds.left;
     const y = event.clientY - bounds.top;
@@ -253,7 +418,7 @@ export function createReadingMarks({ body, pane, layer, onOpen, onSelection }) {
     if (!matching.length) return;
     event.preventDefault();
     event.stopPropagation();
-    onOpen([...new Set(matching.map(rect => rect.id))], matching[0].button);
+    onOpen([...new Set(matching.map(rect => rect.id))], matching[0].button, matching[0].page);
   }, true);
   pane.addEventListener('pointermove', event => {
     if (event.buttons) return;
@@ -264,6 +429,8 @@ export function createReadingMarks({ body, pane, layer, onOpen, onSelection }) {
   body.addEventListener('pointerdown', event => {
     if (event.button !== 0) return;
     selecting = true;
+    crossing = false;
+    live = undefined;
     onSelection(null);
   });
   function finishSelection() {
@@ -280,16 +447,29 @@ export function createReadingMarks({ body, pane, layer, onOpen, onSelection }) {
   body.addEventListener('load', schedulePaint, true);
 
   return {
+    reflow: schedulePaint,
+    pdfIndex: (page) => indexes.get(page),
     setContext(id, shownPage = null, ready = true) {
+      currentPage = shownPage;
+      CSS.highlights.delete('reading-preview');
       CSS.highlights.delete('reading-citation');
       if (id !== documentId) {
         documentId = id;
         records = [];
         refreshRequest += 1;
       }
-      page = shownPage;
       live = undefined;
-      index = id && ready ? textIndex(body) : null;
+      crossing = false;
+      indexes.clear();
+      if (id && ready) {
+        if (shownPage === null) indexes.set(null, textIndex(body));
+        else {
+          for (const surface of body.querySelectorAll('.pdf-page[data-page]')) {
+            const page = Number(surface.dataset.page);
+            if (Number.isSafeInteger(page) && page > 0) indexes.set(page, textIndex(surface));
+          }
+        }
+      }
       onSelection(null);
       schedulePaint();
     },
@@ -298,29 +478,83 @@ export function createReadingMarks({ body, pane, layer, onOpen, onSelection }) {
       const request = ++refreshRequest;
       const saved = await discussion.list(id);
       if (request !== refreshRequest) return;
-      records = saved.filter(record => (record.turns || record.anchor.highlighted) && record.anchor.text);
+      records = saved.filter((record) => (record.turns || record.anchor.highlighted) && record.anchor.text);
       schedulePaint();
     },
     matches(saved, wanted) {
       if (wanted.scope === 'document') return saved.scope === 'document';
+      if (saved.pdfRanges !== undefined || wanted.pdfRanges !== undefined) {
+        if (!spreadParts(saved) || !spreadParts(wanted)) return false;
+        return (
+          saved.text === wanted.text &&
+          saved.pdfRanges.every(({ page, start, end }, i) => {
+            const other = wanted.pdfRanges[i];
+            return page === other.page && start === other.start && end === other.end;
+          })
+        );
+      }
       if ((saved.page ?? null) !== wanted.page || compact(saved.text) !== compact(wanted.text)) return false;
       if (Number.isSafeInteger(saved.start)) return saved.start === wanted.start && saved.end === wanted.end;
       const range = resolve(saved);
-      return range && index.offset(range.startContainer, range.startOffset) === wanted.start;
+      return (
+        range &&
+        indexes.get(wanted.page ?? null).offset(range.startContainer, range.startOffset) === wanted.start
+      );
     },
-    navigatorAnchor() { return live; },
+    navigatorAnchor() {
+      return live;
+    },
+    preview(anchor) {
+      CSS.highlights.delete('reading-preview');
+      const ranges = visibleRanges(anchor);
+      if (!ranges.length) return null;
+      // 输入框取得焦点后仍能对照临时选区。已保存的划线和引用优先显示。
+      const highlight = new Highlight(...ranges.map((part) => part.range));
+      highlight.priority = -1;
+      CSS.highlights.set('reading-preview', highlight);
+      return ranges[0].range;
+    },
     reveal(anchor) {
-      const mark = anchor.discussionId && [...layer.children].find(node => node.dataset.discussion === anchor.discussionId);
+      const pager = getPager();
+      const saved = anchor.discussionId && records.find((record) => record.id === anchor.discussionId);
+      if (pager) {
+        const range = resolve(saved?.anchor || anchor);
+        if (!range || !pager.reveal(range)) return false;
+        if (Number.isSafeInteger(anchor.sourceStart))
+          CSS.highlights.set('reading-citation', new Highlight(range));
+        cancelAnimationFrame(frame);
+        paint();
+        const mark = saved && [...layer.children].find((node) => node.dataset.discussion === saved.id);
+        (mark || pane).focus({ preventScroll: true });
+        return true;
+      }
+      // 从并排版面返回原文时，按钮可能还在等待下一帧的重排。
+      if (anchor.discussionId) paint();
+      const ranges = visibleRanges(saved?.anchor || anchor);
+      const target = ranges.find((part) => part.page === currentPage) || ranges[0];
+      if (!target) return false;
+      const mark =
+        anchor.discussionId &&
+        [...layer.children].find(
+          (node) =>
+            node.dataset.discussion === anchor.discussionId &&
+            (target.page === null || Number(node.dataset.page) === target.page),
+        );
       if (mark) {
-        mark.scrollIntoView({ block: 'center' });
+        mark.scrollIntoView({ block: 'center', inline: 'nearest' });
         mark.focus({ preventScroll: true });
         return true;
       }
-      const range = resolve(anchor);
-      if (!range) return false;
-      if (Number.isSafeInteger(anchor.sourceStart)) CSS.highlights.set('reading-citation', new Highlight(range));
-      const top = range.getBoundingClientRect().top - pane.getBoundingClientRect().top;
-      pane.scrollTop += top - pane.clientHeight / 2;
+      const { range } = target;
+      if (Number.isSafeInteger(anchor.sourceStart) || anchor.pdfRanges)
+        CSS.highlights.set('reading-citation', new Highlight(...ranges.map((part) => part.range)));
+      const rect = range.getClientRects()[0] || range.getBoundingClientRect();
+      const bounds = pane.getBoundingClientRect();
+      pane.scrollTop += rect.top - bounds.top - pane.clientHeight / 2;
+      if (rect.left < bounds.left || rect.right > bounds.left + pane.clientWidth) {
+        pane.scrollLeft +=
+          rect.left - bounds.left + (Math.min(rect.width, pane.clientWidth) - pane.clientWidth) / 2;
+      }
       pane.focus({ preventScroll: true });
       return true;
     },

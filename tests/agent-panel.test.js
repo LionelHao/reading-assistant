@@ -224,3 +224,32 @@ test('060 AC-13 整类授权只绑定本次提问，重复点击、拒绝、关�
     ['session', 'token-3', false],
   ]);
 });
+
+test('068 · 阅读生成中切换布局保留草稿、选文与伙伴，关闭重开后恢复侧栏', async (t) => {
+  const { $, open, ask, panel, stopped, decisions } = await fixture(t);
+  const size = $('#discussion-panel .discussion-size');
+  const question = $('#discussion-question');
+  const partner = $('#companion-switch').textContent;
+  const run = ask();
+  run.publish('前半句');
+  question.value = '我的下一问';
+  for (const expanded of [true, false, true]) {
+    size.click();
+    assert.equal(size.getAttribute('aria-expanded'), String(expanded));
+    assert.equal(size.getAttribute('aria-label'), expanded ? '折叠讨论' : '展开讨论');
+    assert.equal($('#discussion-question'), question);
+    assert.equal(question.value, '我的下一问');
+    assert.equal($('#companion-switch').textContent, partner);
+    assert.equal($('#discussion-anchor').textContent, '晨光透过树叶。');
+    assert.equal($('#stop-discussion').hidden, false);
+  }
+  run.publish('前半句和后半句', 'complete');
+  await settle();
+  assert.match($('.discussion-reply').textContent, /前半句和后半句/);
+  assert.equal(size.getAttribute('aria-expanded'), 'true');
+  assert.deepEqual(stopped, []);
+  assert.deepEqual(decisions, []);
+  panel.close();
+  await open();
+  assert.equal(size.getAttribute('aria-expanded'), 'false');
+});

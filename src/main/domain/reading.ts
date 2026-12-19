@@ -43,10 +43,17 @@ export interface Body {
   pages?: string[];
   text?: string;
 }
+export interface PdfRange {
+  page: number;
+  start: number;
+  end: number;
+}
+export type PdfRanges = [PdfRange, PdfRange];
 export interface Anchor {
   scope?: 'selection' | 'document';
   text: string;
   page: number | null;
+  pdfRanges?: PdfRanges;
   start?: number;
   end?: number;
   sourceStart?: number;
@@ -58,6 +65,7 @@ export interface Source {
   title: string;
   text: string;
   page?: number | null;
+  pdfRanges?: PdfRanges;
   start?: number;
   end?: number;
   sourceStart?: number;

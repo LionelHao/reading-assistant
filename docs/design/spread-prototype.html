@@ -1,0 +1,1189 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<title>双页预览 · 阅读助理</title>
+<style>
+:root {
+  --ink: #252d28; --quiet: #646d64; --pine: #20604b; --wash: #e0ebe3;
+  --line: #dbded4; --bar: #fbfaf6; --ground: #efefe8; --page: #fffdf7;
+  --rule: #b09563; --ui: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+  --song: "Songti SC", STSong, "Noto Serif CJK SC", "Source Han Serif SC", serif;
+  --font: var(--song); --type: 20px; --leading: 1.83;
+  --toolbar: 60px;
+  color-scheme: light;
+  color: var(--ink); background: var(--ground);
+  font: 14px/1.5 var(--ui); -webkit-font-smoothing: antialiased;
+  -webkit-text-size-adjust: 100%;
+}
+* { box-sizing: border-box }
+body, h1, h2, h3, p, blockquote, figure { margin: 0 }
+body { height: 100dvh; display: grid; grid-template-rows: var(--toolbar) minmax(0,1fr);
+  overflow: hidden; overscroll-behavior: none; user-select: none; -webkit-user-select: none }
+[hidden] { display: none !important }
+::selection { color: #113b2e; background: #c0e1d4 }
+button, input, textarea { font: inherit; color: inherit; accent-color: var(--pine) }
+button { border: 0; background: transparent; border-radius: 7px; cursor: pointer; white-space: nowrap;
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 0 10px; min-height: 34px }
+button:not(:disabled):hover, button[aria-expanded="true"] { background: #3159400e; color: var(--pine) }
+button:not(:disabled):active { background: #3159401c }
+button:disabled { opacity: .38; cursor: default }
+:focus-visible { outline: 2px solid var(--pine); outline-offset: 3px }
+button.primary { background: var(--pine); color: #fff; padding-inline: 16px }
+button.primary:not(:disabled):hover { color: white; background: #144736 }
+svg.icon { flex: none; width: 19px; height: 19px; fill: none; stroke: currentColor;
+  stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; pointer-events: none }
+.icon-button { width: 35px; padding: 0 }
+.row { display: flex; gap: 6px; align-items: center; min-width: 0 }
+.grow { flex: 1; min-width: 0 }
+.muted { color: var(--quiet); font-size: 13px }
+.sr-only { width: 1px; height: 1px; overflow: hidden; position: absolute; clip-path: inset(50%) }
+#toolbar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
+  padding: 0 clamp(14px,2vw,36px); gap: 12px; background: var(--bar); border-bottom: 1px solid #252c221f }
+.switch { display: inline-flex; background: #eaeae3; box-shadow: inset 0 0 0 1px #242d2805;
+  border-radius: 10px; padding: 3px; width: fit-content; gap: 2px }
+.switch button { flex: 1; padding-inline: 14px; color: #626860; font-weight: 500; min-height: 30px }
+.switch button[aria-pressed="true"] { background: #fffefa; color: var(--pine); font-weight: 600;
+  box-shadow: 0 1px 4px #2c362420, 0 0 0 .5px #2c362417 }
+#title { gap: 10px; justify-content: center; max-width: min(36vw,calc(100vw - 606px)) }
+#name { font: 600 17px/1.3 var(--song); letter-spacing: .07em; overflow: hidden;
+  white-space: nowrap; text-overflow: ellipsis }
+#phase { font-size: 12px; color: var(--pine); background: var(--wash);
+  padding: 2px 7px; border-radius: 5px; white-space: nowrap }
+#tools { justify-self: end; gap: 6px; color: #39443d }
+#type-button { font: 500 21px/1 Georgia,serif; letter-spacing: -.06em }
+#layout .icon { width: 21px; height: 21px }
+.sep { width: 1px; height: 19px; background: var(--line); margin: 0 6px }
+#discuss { background: var(--wash); color: var(--pine); font-weight: 500; padding-inline: 13px }
+#discuss:hover, #discuss[aria-pressed="true"] { background: var(--pine); color: #fff }
+#workspace { display: flex; min-height: 0; min-width: 0 }
+#reader { flex: 1; min-width: 0; min-height: 0; container-type: size; position: relative;
+  background: radial-gradient(ellipse at 50% 25%,#faf9f2a6,transparent 76%) }
+#desk { width: 100%; height: 100%;
+  display: grid; grid-template-rows: minmax(0,1fr) clamp(52px,7.6cqh,68px);
+  grid-template-columns: minmax(0,1fr); padding-top: clamp(14px,2.8cqh,28px) }
+#stage { display: grid; grid-template-columns: 1fr minmax(0,var(--width)) 1fr;
+  grid-template-rows: 100%; align-items: center; width: 100%;
+  touch-action: pan-y pinch-zoom; overscroll-behavior-x: none }
+.edge { width: 100%; height: 100%; padding: 0; border-radius: 0; color: #747d73; touch-action: none }
+.edge svg.icon { width: 28px; height: 28px; stroke-width: 1.5; overflow: visible }
+#stage .edge:hover { background: none }
+#stage .edge:not(:disabled):hover svg { color: var(--pine); filter: drop-shadow(0 2px 3px #183c2c2a) }
+.edge:focus-visible { outline-offset: -5px }
+#paper { position: relative; grid-column: 2; width: 100%; height: 100%; min-height: 0; isolation: isolate;
+  box-shadow: 0 1px 2px #3f372928, 0 5px 14px #493e270e, 0 14px 36px #5a503010;
+  background: var(--page); border-radius: 5px; outline: 1px solid #5f573615; touch-action: pan-y pinch-zoom }
+#paper::before { content:""; position: absolute; inset: 2px 3px -3px; z-index: -1;
+  border-radius: 5px; background: #f8f5ed; box-shadow: 0 .6px 1px #3f372945, 0 2px 2px #3f372919 }
+#clip, .spread, #motion { position: absolute; inset: 0; overflow: clip; border-radius: inherit }
+.spread { background: var(--page); --offset: 0px; isolation: isolate }
+#paper[data-columns="2"] .spread::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(to right,transparent 0%,#a1854704 15%,#6449220d 41%,#61461d18 49%,#60421a2d 50%,#fffef9bd 51%,#7456270d 56%,#74562704 78%,transparent 100%) center / clamp(44px,5.2%,76px) 100% no-repeat;
+}
+.flow { position: absolute; left: var(--pad); right: var(--pad); top: var(--top); bottom: var(--bottom);
+  column-count: var(--columns); column-gap: calc(2 * var(--pad)); column-fill: auto;
+  transform: translateX(var(--offset)); color: #27281f; overflow-wrap: anywhere; line-break: strict;
+  font: 400 var(--type)/var(--leading) var(--font); letter-spacing: .018em;
+  user-select: text; -webkit-user-select: text; cursor: text; font-kerning: normal }
+.flow p { text-align: justify; text-indent: 2em; margin: 0 0 .62em; widows: 2; orphans: 2 }
+.flow p:last-child { margin-bottom: 0 }
+.flow h2, .opening { break-inside: avoid; break-after: avoid }
+.flow h2 { color: #1d3127; font: bold 1.58em/1.33 var(--song); text-align: center; letter-spacing: .12em;
+  padding: .6em 0; text-wrap: balance }
+.flow h2::before { content: attr(data-label); display: flex; justify-content: center; align-items: center;
+  font: 600 13px/1.5 var(--song); letter-spacing: .24em; padding-left: .24em; margin-bottom: 10px; color: #907448;
+  background: linear-gradient(90deg,transparent,#bda875) left center / 32px 1px no-repeat,
+              linear-gradient(90deg,#bda875,transparent) right center / 32px 1px no-repeat;
+  width: 148px; margin-inline: auto }
+.opening { background: var(--page); isolation: isolate }
+.flow .opening h2 { padding: 0 0 .54em }
+.opening img { display: block; width: 100%; height: var(--art); object-fit: contain; margin: 0 auto 1em;
+  mix-blend-mode: multiply; user-select: none; -webkit-user-drag: none; pointer-events: none }
+.flow mark { color: inherit; background: linear-gradient(transparent 7%,#f9e39a9c 7%,#f9e39a9c 96%,transparent 96%);
+  border-radius: 2px; cursor: pointer; -webkit-box-decoration-break: clone; box-decoration-break: clone }
+.flow mark:hover { background-color: #ffe9aa }
+.flow.draft mark { background: linear-gradient(transparent 4%,#dce9daba 4%,#dce9daba 96%,transparent 96%);
+  border-bottom: 1px dashed #518269 }
+.flow.draft mark:hover { background-color: #c8dfcc }
+.folio { position: absolute; bottom: calc(var(--bottom) * .39); left: 0; right: 0; display: flex;
+  color: #837d70; font: 15px/1.1 Georgia,serif; font-variant-numeric: tabular-nums; pointer-events: none }
+.folio span { flex: 1; text-align: center }
+.draft-head { display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding-bottom: 1em; border-bottom: 1px solid #dcded4; break-inside: avoid; break-after: avoid }
+.draft-head h1 { font: 700 1.46em/1.38 var(--song); letter-spacing: .02em; color: var(--ink); text-wrap: balance }
+.draft-head small { display: block; margin-top: 10px; font: 13px/1.5 var(--ui); color: var(--quiet) }
+.draft-head svg { width: 4.6em; flex: none; height: auto; margin-right: 8px }
+.flow.draft h2 { font-size: 1.13em; letter-spacing: .04em; text-align: left; padding: .84em 0 .6em }
+.flow.draft h2::before { display: inline; background: none; font: 500 .88em/1 var(--song);
+  letter-spacing: 0; color: var(--pine); padding: 0 .68em 0 0; border-right: 1px solid #abbfae; margin-right: .65em }
+#motion { pointer-events: none; z-index: 2; perspective: 2300px; border-radius: 0 }
+.slice, .turner, .face, .shade { position: absolute; inset-block: 0; overflow: clip; pointer-events: none }
+.slice, .face { background: var(--page) }
+.face, .shade { inset-inline: 0 }
+.turner { transform-style: preserve-3d; overflow: visible }
+.face { backface-visibility: hidden; -webkit-backface-visibility: hidden }
+.face.back { transform: rotateY(180deg) }
+.shade { mix-blend-mode: multiply }
+#footer { width: var(--width); margin: 0 auto; display: grid;
+  grid-template-columns: 1fr minmax(200px, 34%) 1fr; gap: 18px; align-items: center; color: #59635b }
+#toc-button, #effect { padding-inline: 6px; font-size: 13px; gap: 9px }
+#toc-button { justify-self: start; max-width: 100%; min-width: 0; margin-left: -6px }
+#chapter { text-overflow: ellipsis; overflow: hidden }
+#effect { justify-self: end; margin-right: -6px }
+#effect svg:last-child { width: 14px; height: 14px }
+#progress { gap: 16px; font-size: 12px; font-variant-numeric: tabular-nums; letter-spacing: .03em }
+#position { white-space: nowrap; color: #616b62 }
+#seek { appearance: none; -webkit-appearance: none; height: 26px; min-width: 0; flex: 1; padding: 0;
+  border: none; background: linear-gradient(to right,#42735c var(--progress),#ced1c5 var(--progress)) center/100% 3px no-repeat;
+  margin: 0; cursor: pointer }
+#seek::-webkit-slider-thumb { appearance: none; width: 11px; height: 11px; border-radius: 50%; background: #356b53;
+  box-shadow: 0 0 0 2px var(--ground) }
+#seek::-moz-range-thumb { width: 11px; height: 11px; border-radius: 50%; background: #356b53; border: none }
+#seek:disabled { cursor: default; opacity: .5 }
+.menu, #selection-menu { position: fixed; z-index: 8; padding: 8px; min-width: 214px;
+  border-radius: 13px; background: #fffefb; box-shadow: 0 10px 36px #22291921,0 2px 6px #22291913;
+  border: 1px solid #2536251f; max-height: calc(100dvh - 72px); overflow: auto }
+.menu { max-width: calc(100vw - 20px) }
+.menu h3 { margin: 6px 10px 8px; color: var(--quiet); font-size: 13px; font-weight: 500 }
+.menu > button { width: 100%; justify-content: flex-start; gap: 10px; min-height: 40px }
+.menu > button[aria-pressed="true"] { background: #e7efe7; color: var(--pine); font-weight: 500 }
+.menu > button[aria-pressed="true"]::after { content:'✓'; margin-left: auto }
+.menu p { font-size: 12px; color: var(--quiet); line-height: 1.7; margin: 8px 10px 4px;
+  border-top: 1px solid var(--line); padding-top: 10px }
+#toc { width: 310px }
+#toc button { justify-content: space-between }
+#toc button[aria-current="location"] { color: var(--pine); background: var(--wash) }
+#toc button span:first-child { text-overflow: ellipsis; overflow: hidden }
+#toc button span:last-child { color: var(--quiet); flex: none; font-size: 13px }
+#typeset { width: 252px; padding: 14px 16px }
+#typeset .row { gap: 4px; justify-content: space-between; padding: 5px 0 }
+#typeset .row > span { color: var(--quiet); font-size: 13px }
+#typeset .switch { width: 154px }
+#typeset .switch button { padding-inline: 8px; min-width: 0; font-size: 13px }
+.stepper { display: flex; align-items: center; width: 154px; justify-content: space-between; font-variant-numeric: tabular-nums }
+.stepper button { border: 1px solid var(--line); font-size: 16px; width: 42px }
+#selection-menu { background: var(--pine); color: white; min-width: 0; padding: 2px; border-radius: 8px }
+#selection-menu:hover { background: #154431 }
+#panel { display: flex; flex-direction: column; min-width: 0; width: clamp(344px,32vw,460px);
+  background: var(--bar); border-left: 1px solid var(--line); overflow: auto }
+#panel.full { position: fixed; inset: var(--toolbar) 0 0; width: auto; z-index: 4; border-left: 0 }
+#panel header { padding: 12px 18px; border-bottom: 1px solid var(--line) }
+#panel h2 { font-size: 16px }
+#panel main { display: flex; flex-direction: column; padding: 20px 22px; gap: 18px; width: 100%;
+  max-width: 760px; margin: 0 auto; flex: 1 }
+#panel blockquote { border-left: 2px solid #79a08a; padding: 12px 16px;
+  font: 17px/1.8 var(--song); user-select: text; background: #f0f2ea; max-height: 32dvh; overflow: auto; overflow-wrap: anywhere }
+#panel h3 { font-size: 13px; color: var(--quiet); margin-bottom: 8px; font-weight: 500 }
+#observation { font: 16px/1.8 var(--ui); user-select: text; white-space: pre-line }
+#observation strong { color: var(--pine); font: 700 18px/1.65 var(--song) }
+#panel label { margin-top: auto; color: var(--quiet); font-size: 13px }
+#notes { display: block; width: 100%; padding: 12px; background: #fff; border-radius: 8px;
+  margin-top: 8px; resize: vertical; min-height: 66px; border: 1px solid var(--line); font: 15px/1.6 var(--ui) }
+#editor { position: fixed; inset: 0; z-index: 5; background: var(--bar); display: flex; flex-direction: column }
+#editor header { min-height: var(--toolbar); border-bottom: 1px solid var(--line); padding-inline: 20px; gap: 14px }
+#editor textarea { width: min(760px,100%); background: none; padding: 5vh 24px; margin-inline: auto;
+  resize: none; flex: 1; border: 0; font: 19px/1.9 var(--song); outline: none }
+#editor footer { text-align: center; padding: 10px; border-top: 1px solid var(--line) }
+#toast { position: fixed; bottom: 88px; left: 50%; transform: translateX(-50%); background: #21372ef2;
+  padding: 9px 15px; color: white; font-size: 13px; text-align: center; border-radius: 8px; z-index: 10;
+  width: max-content; max-width: 88vw; pointer-events: none }
+@container (width < 850px) {
+  #footer { grid-template-columns: 1fr minmax(150px,39%) 1fr; gap: 8px }
+  #toc-button, #effect { font-size: 12px; gap: 5px }
+}
+@container (width < 580px) {
+  #desk { padding-top: 0; grid-template-rows: minmax(0,1fr) 50px }
+  #paper { box-shadow: none; border-radius: 0 }
+  #paper::before { display: none }
+  #paper .flow { letter-spacing: .01em }
+  #paper .flow h2 { font-size: 1.4em }
+  #paper .flow.draft h2 { font-size: 1.05em }
+  .draft-head svg { display: none }
+  .draft-head h1 { font-size: 1.28em }
+  #footer { display: flex; padding-inline: 14px; gap: 14px }
+  #progress { flex: 1; margin-inline: 20px; gap: 8px }
+  #toc-button, #effect { padding: 0; justify-content: center; width: 32px; margin: 0 }
+  #chapter, #effect span, #effect svg:last-child { display: none }
+  .edge { position: absolute; bottom: 8px; width: 28px; height: 34px; z-index: 1 }
+  #prev { left: 46px }
+  #next { right: 46px }
+  .edge svg.icon { width: 20px }
+  #seek { width: 30px }
+}
+@container (height < 490px) {
+  #desk { padding-top: 0; grid-template-rows: minmax(0,1fr) 46px }
+  #paper { border-radius: 0 }
+  #paper .flow h2 { font-size: 1.22em; padding-block: 0 .3em }
+  #paper .flow h2::before { margin-bottom: 2px }
+  #paper .opening img { margin-bottom: .4em }
+  #paper .draft-head { padding-bottom: .5em; margin-bottom: .4em }
+  .draft-head h1 { font-size: 1.23em }
+  .draft-head svg { display: none }
+  .folio { font-size: 13px }
+}
+@media(max-width: 950px) {
+  #title { max-width: calc(100vw - 510px) }
+  #toolbar { padding-inline: 14px }
+  #modes button { padding-inline: 10px }
+  #tools { gap: 1px }
+  #layout, #edit { width: 35px; padding: 0 }
+  #layout span, #edit span { display: none }
+}
+@media(max-width: 775px) {
+  #title { max-width: calc(100vw - 350px) }
+  #modes .icon, .sep, #phase, #discuss span { display: none }
+  #modes button { padding-inline: 9px }
+  #discuss { padding: 0; width: 34px }
+  #toolbar { gap: 6px }
+  #name { font-size: 15px }
+}
+@media(max-width: 615px), (max-height: 580px) {
+  :root { --toolbar: 50px }
+}
+@media(max-width: 615px) {
+  #title { max-width: none }
+  #toolbar { grid-template-columns: auto 1fr auto; padding-inline: 10px }
+  #modes button { padding-inline: 8px; min-height: 27px; font-size: 13px }
+  .long, #layout, #editor header .muted { display: none }
+  #name { font-size: 14px; letter-spacing: 0 }
+  #type-button, #edit, #discuss { width: 31px }
+  #editor header { padding-inline: 12px; gap: 6px }
+  #editor footer { font-size: 12px }
+}
+</style>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" width="0" height="0" style="position:absolute">
+<defs>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M3 5q5-2 9 1 4-3 9-1v15q-5-2-9 0-4-2-9 0zM12 6v14"/></symbol>
+  <symbol id="i-pen" viewBox="0 0 24 24"><path d="M11 4H6a3 3 0 0 0-3 3v11a3 3 0 0 0 3 3h11a3 3 0 0 0 3-3v-5M8.5 15.5l1-4 8.25-8.25a2.12 2.12 0 0 1 3 3L12.5 14.5Z"/></symbol>
+  <symbol id="i-note" viewBox="0 0 24 24"><path d="m4 15 1-9L15 3l6 6-3 10-9 1-6 1zM3 21l7-7m4-10 6 6"/><circle cx="11.5" cy="12.5" r="2"/></symbol>
+  <symbol id="i-talk" viewBox="0 0 24 24"><path d="M6.5 16.5 2.75 19V7A3.75 3.75 0 0 1 6.5 3.25h8A3.75 3.75 0 0 1 18.25 7M9 12.5a3 3 0 0 1 3-3h6.5a3 3 0 0 1 3 3v8.25l-3.75-2.5H12a3 3 0 0 1-3-3Z"/></symbol>
+  <symbol id="i-single" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/></symbol>
+  <symbol id="i-pair" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M12 4v16"/></symbol>
+  <symbol id="i-toc" viewBox="0 0 24 24"><path d="M8.5 5.5H21M8.5 12H18M8.5 18.5H21M3 5.5h.75M3 12h.75M3 18.5h.75"/></symbol>
+  <symbol id="i-left" viewBox="0 0 24 24"><path d="m15.25 4.75-7.25 7.25 7.25 7.25"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="m8.75 4.75 7.25 7.25-7.25 7.25"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="m5 15 7-7 7 7"/></symbol>
+  <symbol id="i-slide" viewBox="0 0 24 24"><path d="M3 5v14m18-14v14M6 12h12m-4-4 4 4-4 4m-4 0-4-4 4-4"/></symbol>
+  <symbol id="i-turn" viewBox="0 0 24 24"><path d="M20 13V5a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h6zm0 0h-6a2 2 0 0 0-2 2v6"/></symbol>
+  <symbol id="i-none" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m6 6 12 12"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="m5.5 5.5 13 13m0-13-13 13"/></symbol>
+  <symbol id="i-expand" viewBox="0 0 24 24"><path d="M13.75 4H20v6.25M20 4l-6.75 6.75M10.25 20H4v-6.25M4 20l6.75-6.75"/></symbol>
+  <symbol id="i-collapse" viewBox="0 0 24 24"><path d="M20 10.75h-6.75V4M13.25 10.75 20 4M4 13.25h6.75V20M10.75 13.25 4 20"/></symbol>
+</defs>
+</svg>
+<header id="toolbar">
+  <nav id="modes" class="switch" aria-label="预览场景">
+    <button id="book" aria-label="书籍阅读" aria-pressed="true" data-icon="book"><span>书籍<span class="long">阅读</span></span></button>
+    <button id="writing" aria-label="文稿预览" aria-pressed="false" data-icon="note"><span>文稿<span class="long">预览</span></span></button>
+  </nav>
+  <div id="title" class="row"><span id="name"></span><span id="phase" hidden>初稿</span></div>
+  <div id="tools" class="row">
+    <button id="layout" data-icon="pair"><span>双页</span></button>
+    <button id="type-button" class="icon-button" title="文字排版" aria-label="文字排版" aria-controls="typeset" aria-expanded="false">Aa</button>
+    <i class="sep"></i>
+    <button id="edit" aria-label="编辑文稿" title="编辑文稿" data-icon="pen" hidden><span>编辑</span></button>
+    <button id="discuss" aria-controls="panel" aria-label="讨论" aria-pressed="false" title="讨论" data-icon="talk"><span>讨论</span></button>
+  </div>
+</header>
+<div id="workspace">
+  <main id="reader" aria-label="预览">
+    <div id="desk">
+      <div id="stage">
+        <button id="prev" class="edge" aria-label="向前翻" title="向前翻（←）" data-icon="left"></button>
+        <div id="paper">
+          <div id="clip">
+            <div class="spread" id="current">
+              <article id="flow" class="flow" aria-label="正文"></article>
+              <div class="folio" aria-hidden="true"></div>
+            </div>
+            <div id="motion" aria-hidden="true" inert></div>
+          </div>
+        </div>
+        <button id="next" class="edge" aria-label="向后翻" title="向后翻（→）" data-icon="right"></button>
+      </div>
+      <footer id="footer">
+        <button id="toc-button" data-icon="toc" title="目录" aria-label="目录" aria-controls="toc" aria-expanded="false"><span id="chapter"></span></button>
+        <div id="progress" class="row">
+          <input id="seek" type="range" min="0" step="1" value="0" aria-label="阅读进度">
+          <output id="position" for="seek"></output>
+        </div>
+        <button id="effect" data-icon="slide" title="翻页动效" aria-label="翻页动效" aria-controls="effects" aria-expanded="false"><span>滑动翻页</span><svg class="icon"><use href="#i-up"/></svg></button>
+      </footer>
+    </div>
+  </main>
+  <aside id="panel" hidden aria-label="讨论示意">
+    <header class="row">
+      <h2 id="panel-title" class="grow">选区讨论</h2><span class="muted">示例</span>
+      <button id="expand" class="icon-button" aria-label="展开讨论" data-icon="expand"></button>
+      <button id="close" class="icon-button" aria-label="关闭讨论" title="关闭讨论" data-icon="close"></button>
+    </header>
+    <main>
+      <div><h3 id="topic">原文摘录</h3><blockquote id="excerpt"></blockquote></div>
+      <div id="observation"></div>
+      <label>讨论草稿 · 仅在此页保留，不发送
+        <textarea rows="4" id="notes" placeholder="记下你想和伙伴聊的事…"></textarea>
+      </label>
+    </main>
+  </aside>
+</div>
+<section id="typeset" class="menu" aria-label="文字排版" hidden>
+  <div class="row"><span>字号</span><div class="stepper"><button id="smaller" aria-label="缩小字号">A−</button>
+    <output id="size"></output><button id="larger" aria-label="放大字号">A+</button></div></div>
+  <div class="row"><span>字体</span><div class="switch"><button data-font="song" aria-pressed="true" style="font-family:var(--song)">宋体</button><button data-font="ui" aria-pressed="false">黑体</button></div></div>
+  <div class="row"><span>行距</span><div class="switch"><button data-line="1.83" aria-pressed="true">标准</button><button data-line="2.05" aria-pressed="false">宽松</button></div></div>
+</section>
+<section id="effects" class="menu" aria-label="选择翻页动效" hidden>
+  <h3>翻页动效</h3>
+  <button data-motion="slide" data-icon="slide" aria-pressed="true">滑动翻页</button>
+  <button data-motion="turn" data-icon="turn" aria-pressed="false">纸页翻转</button>
+  <button data-motion="none" data-icon="none" aria-pressed="false">无动效</button>
+  <p id="motion-hint">按 ← → 或横向轻扫翻页<br>也可从页边拖动</p>
+</section>
+<section class="menu" id="toc" aria-label="目录" hidden></section>
+<div id="selection-menu" hidden><button id="talk-selection" data-icon="talk">划线讨论</button></div>
+<section id="editor" aria-label="编辑示例文稿" hidden>
+  <header class="row"><strong class="grow">编辑文稿</strong><span class="muted">仅修改这份示例，刷新后还原</span>
+    <button id="cancel">取消</button><button class="primary" id="apply">完成编辑</button></header>
+  <textarea id="markdown" spellcheck="false" aria-label="文稿正文"></textarea>
+  <footer id="edit-tip" class="muted">用 # 写标题，## 写小节，空行分段。修改仅在本页预览。</footer>
+</section>
+<div id="toast" role="status" hidden></div>
+<template id="pen-art">
+  <svg viewBox="0 0 116 84" aria-hidden="true" fill="none" stroke="#566f5a" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round">
+    <g transform="rotate(-9 52 48)">
+      <path d="M10 25h77v47H10z" fill="#f5eedc" stroke="#ae976f"/>
+      <path d="m10 72 32-28m45 28L55 44M10 25l34 26q5 4 10 0l33-26" stroke="#ae976f"/>
+      <path d="M10 25h77L53 51q-5 4-9 0Z" fill="#fff9eb" stroke="#ae976f"/>
+      <circle cx="49" cy="50" r="6" fill="#b7794b" stroke="#99613c"/>
+    </g>
+    <path d="M68 62 82 20q2-8 11-9l17-3-8 23q-4 9-11 12l-10 2 5 1q-4 6-18 16Z" fill="#dce7da"/>
+    <path d="M58 76q22-36 49-64M82 39l2-13m2 8 13-7m-9 1 2-10m-15 28 11-5m-5-4 8-4"/>
+    <path d="M59 76c14-9 14 4 27-2s17 3 25-2" stroke-width="1"/>
+  </svg>
+</template>
+<script id="book-text" type="text/plain">
+## 守灯的人
+
+我第一次见到守灯人，他正站在一只倒扣的鱼筐上，给一棵松树理发。
+
+海岬上十几棵松树，叫北风梳了几十年，头发一律偏向南边。唯独这一棵，头顶上端端正正地开了个小豁口。老人闭起一只眼睛，拿剪子比了又比，见我从石头后面转出来，便招手请我帮个忙。
+
+“你往回走，走到水边那块红石头上去，看看塔尖露出来了没有。”
+
+我照他说的站好。隔着一湾碧绿的浅水，松树的豁口里，恰好搁着一座雪白的灯塔。塔顶那一点红，给两枝新抽出来的松针遮去了一半。我拿手往左边指了指。剪子一动，一只灰翅膀的海鸟从树里跌出来，贴着水面飞远了。
+
+那天傍晚我才知道，老人有个外孙女，去年暑假在红石头上坐了一下午，画了这么一幅画。前几天孩子从城里打电话来，问她的小窗户还在不在。
+
+画就贴在灯塔底层的饭桌旁边。海涂得太蓝，蜡笔断过一回，半截蓝蜡笔至今还收在窗台上的肥皂盒里。老人姓余，岛上的人都管他叫老余。他挪开桌上一盆正在吐沙的蛤蜊，邀我坐下吃饭。
+
+我在岛上借住的那一个月，常常翻过后山，去跟老余吃晚饭。上山以前，先在杂货店买两块豆腐，用一张荷叶托着。山路上有一段得手脚并用，每回到了塔下，豆腐总要碎掉一角。老余揭开荷叶瞧一瞧，就知道这一路走得稳不稳当。
+
+碰上他忙，我就自己下厨。隔着厨房的小窗，可以看见老余在院子里摊开一本厚厚的簿子，抬头望望天，低头记几个字。每天的风向、云量、海上能看出去多远，都要填进一个个小格子里。有一页上，端端正正地印了半个猫爪，底下还有一行铅笔写的小字，记着那只猫来投宿的日子。
+
+我问起猫，老余叹了口气。开春接连下了几场大雨，山下鱼铺的屋顶塌了半边，那家伙就搬下山去住了。
+
+吃过饭，天还亮着，我们端了茶缸坐在门前。西边的礁石先暗下去，石头上蹲着的海鸟倒一只只白了起来。老余有时讲一讲从前住在塔里的人，有时专心剔牙。等远处渔船上的灯亮了，他就起身，把茶缸往长凳上一搁，到塔上去。
+
+有一回我跟着他爬了上去。旋梯很窄，铁扶手给一代代人的手掌磨得发亮。到了顶上，他拿一块旧绒布擦去玻璃上一小片盐花，又俯身朝底下看了好久。
+
+我以为海上有船，挨着他站定，顺着他的目光望出去。暮色里，一条小路从塔脚出发，在松林里时隐时现，一直通到海边。我头一回从这么高的地方看见那块红石头。上面已经坐了两个钓鱼的人，一人戴一顶宽沿草帽。
+
+“可惜了，”老余说，“今晚上潮水好。早知道你要来，咱们也该早早占个地方。”
+
+## 十点半的船
+
+岛上的人约好了到我这里来坐坐，多半说，等船过了就来。我初来时常常追着问，哪一班船？听见这话的人倒愣住了，仿佛一天里太阳还能升起来两回。
+
+每天上午十点半，一条蓝底白篷的小船绕过海岬，进到我窗前的这片水面上来。晴天里，船还在松树背后，就能听见柴油机一声接一声地咳嗽。对门的阿珠嫂听见动静，搁下手里的活计，到院子里去解一辆三轮车上的铁链条。
+
+我随她去过几次码头。下坡的路上她坐在车座上，两只脚高高地架在前轮的挡泥板上，任凭踏板转得风快。我得抄近路，穿过人家晒鱼干的院子，才赶得上在坡底替她把车兜里颠歪的几只空竹篮扶正。
+
+码头很小，早上挤满了人。卖菜的等着过秤，修电器的等一只从县城配来的零件。一个穿白衬衫的年轻人，腋下夹了个大相框，玻璃朝里，小心地侧着身子往人堆里钻。阿珠嫂说他结婚快半年了，今天总算等到放大的那张照片。
+
+一到船快靠岸的时候，岸上的话音就静了下去。船老大有个习惯，爱把捎来的东西先举起来给大伙儿瞧。那天他先从舱里递出来一根竹竿。岸上有人接了，连竿带梢往上一举，梢头居然拴着一大把碧绿的空心菜。船老大从舱里探出头来，笑嘻嘻地喊，给我娘的，哪一个顺路？
+
+阿珠嫂答应了一声。她那辆车子专替小饭馆运菜，空心菜搭在最上头，还得腾出一块地方，放邮局的帆布袋。有时候有一两个晕船的客人，也可以坐在车尾，两腿悬空，一路看着刚刚走过的石板路，倒退着进村。
+
+回去是上坡，我们一人扶着车子的一边，走一阵，歇一阵。歇脚的地方有一口老井。井沿上常年搁着半只葫芦，阿珠嫂舀了水，先给那把空心菜浇一遍，剩下的才慢慢淋在自己脚背上。
+
+下坡只用五分钟，爬上这个坡，往往要花去大半个钟头。等我们到家，谁家请客，谁家的孩子从学校回来了，阿珠嫂都已经弄得一清二楚。有一回她从车上卸下一把小小的藤椅，交给我，说是有人托她带来的。椅子底下别着一张纸条，房东在上面问我窗下那把旧椅子，是不是又断了一根腿。
+
+有天风大，小船停航。将近十点半，我还坐在窗下看书，忽听见院子里铁链条响了几声。抬头一看，阿珠嫂也正隔着矮墙朝我笑。
+
+“锁都开了，才想起来。”
+
+她索性推了空车来接我。那天我们在码头坐到正午，看白浪一排排扑上来，淹没了最底下的五级台阶。后来风里渐渐有了一股甜香。阿珠嫂从车兜里摸出两只烤红薯，掰开来，衬在包红薯的旧报纸上晾着。远处海岬上，一小群白鸟给风吹得停在半空，翅膀拍得那样急，竟像是系在了什么地方。
+
+## 邮局里的长凳
+
+要是把岛上所有能坐的地方排一排，我最喜欢邮局里那条长凳。坐在靠门的一头，镇上来来往往的人都看得见。往里挪两个身位，恰好有一股穿堂风，吹得人两条裤腿都鼓起来。
+
+长凳原先在戏院里，背后还漆着白色的座号。戏院拆掉以后，卖票的小窗改成了邮局的柜台，几排长凳散落在岛上各处。老余门前也有一条。我们有一回喝茶时对过号码，他那里是第六排的下半截，我在邮局里常坐的那个位子，和他平常搁茶缸的地方只隔着一道走廊。
+
+邮局里只有小方一个人。每天等阿珠嫂把帆布袋送来，她先将报纸分成几摞，用削得极短的铅笔在报头写上各家的姓。碰到同姓的，添个记号。一只小小的碗是开饭馆的林家，一只眼睛是卖眼镜的林家。另有一户姓林的，她画了半天，我也没认出来。
+
+“那是我舅舅。”她把报纸掉转过来给我看。那人长着一双招风耳，笑起来少一颗门牙。
+
+下午两点，小方出门送信，托我照看一会儿柜台。她放心地锁上抽屉，把一块写着“稍候”的小木牌挂在窗外。偶尔有人进来，我就把长凳让出一半。来人也不着急，从口袋里掏出一封已经封好的信，借桌上一瓶浆糊，给四个角再仔细抹上一遍。
+
+邮局里还卖一种浅绿色的信纸，纸角印着一只衔信的燕子。我见过一个小男孩来买信纸，掏出一把硬币，一枚枚地数给自己听。他在长凳上趴下来，花了半天工夫，用尺子把每一张信纸上的燕子都裁了下来。等小方回来，他就拿那些小纸片，换走了她压在玻璃板底下的一枚帆船邮票。
+
+剩下的信纸都留给了我。有一天下午，我在长凳上给父亲写了一封信。动笔以前觉得有好多事可讲，真写起来，才发现这一个月里有趣的事情，差不多都在电话里讲过了。信纸上写了一行天气，两行吃食，接下去空了好大一片。
+
+恰好这时候，窗外有人扛着一架木梯走过。那梯子实在太长，已经看不见扛梯子的人了，横档还在一格一格地从窗前往前挪。我忽然记起，小时候父亲也曾扛着这样一架梯子，领我到巷子口去摘过一回枇杷。
+
+我画下邮局的窗子，又在窗子里画了一截梯子。底下问父亲，巷口那棵枇杷树还在吗？
+
+九天以后，小方骑着车从我窗前经过，没等我跑出门，一封薄薄的信已经从纱窗底下塞了进来。我拆开信，抖出两片硬挺的、边缘生着细齿的叶子。父亲在信里说，今年果子结得太密，前些天夜里下雨，压断了一根枝条。他锯下那根枝条，挑了个好看的丫杈，问我还要不要一把弹弓。
+
+## 朝海的一面
+
+临走的前一天，老余问我，能不能替他拍一张灯塔的照片。他想拿去配个镜框，等外孙女放了暑假，带回城里去挂在床头。
+
+我说这容易，当天下午就背着相机下了山。在红石头上蹲下来，松枝围成的小窗里，白塔的红顶照得清清楚楚。为了等一只海鸟恰好飞进画面，我在石头上多待了半个钟头，回去的路上还顺手买了两块豆腐。
+
+老余戴起眼镜，捧着相机，一张一张地往后翻。翻到最后，抬头问我，有没有从海上往这边拍的？
+
+这倒难住我了。那条每天十点半进港的小船，回程走的是岛的另一头。一个月来，我沿着山路跑遍了海岬上每一处能下脚的地方，见过起雾的塔，落雨的塔，月亮挂在栏杆上的塔。朝海的那一面，偏偏一眼也没见过。
+
+第二天一早，窗玻璃上有人轻轻叩了两下。阿珠嫂推着三轮车等在院子里，我把行李放进车兜，才发现里面整整齐齐地摆着三双黑胶靴。她说老余借了船，趁这会儿风小，咱们先去海上转转。
+
+小船沿着山脚往外走，一路上阿珠嫂忙着指给我看，哪一家的后窗底下种了丝瓜，哪一块石头涨潮时还露得出头。绕过最外头的一道石梁，岸上的屋子全不见了，眼前只剩下山崖，水声忽然大了起来。
+
+老余把船停在离岸稍远的地方。早晨的太阳照得人睁不开眼。我举起相机，慢慢调低镜头，才在一片晃动的白光里找到了灯塔。
+
+塔身上有两扇窄窄的窗户。下边一扇开着，窗台上摆了一排铁皮罐头盒，里面开满了粉红的小花。我认得那些罐头盒。每天饭后，老余总要留半盆淘米水，拎着上楼去。有时候他在楼上待得久，我就在门前的长凳上躺下来，等他喊我起来喝茶。
+
+船在水上轻轻打了个转。老余摘下草帽，在我眼前挡住太阳。我按了两次快门，第二次，风把一幅蓝格子窗帘吹出了窗外。
+
+我们赶在十点半以前回到了码头。等我拎着行李上了船，老余和阿珠嫂还站在一堆竹篮中间，低着头商量什么。忽然两人一齐朝我招手。我以为落下了东西，赶紧把头探出船舷。老余两手拢在嘴边喊了一声，恰好船上的柴油机响了。阿珠嫂急得跳上了车兜，伸出两根指头来，又在手掌心里画了个方框。
+
+我也伸出两根指头，朝他们使劲晃了晃。
+
+回城以后，有窗帘的那张照片我一共洗了三份，挑了两个硬纸信封，给老余和阿珠嫂各寄去一份。余下的一份挂在了父亲的书桌前。
+
+入秋的一个下午，父亲打电话来，问我明年再去岛上的时候，能不能给他捎一点花籽。
+</script>
+<script id="draft-text" type="text/plain">
+# 写文章需要多少读者
+
+## 等一封回信
+
+那天晚上，厨房里有一锅蚕豆快要煮干了。我端着一碟切好的葱花，站在书房门口，等电脑右上角那个小小的圆圈转完。圆圈消失，收件箱里还是下午那张水电费账单。
+
+半小时前，我给一位喜欢了很多年的作家寄了封信。地址是从他一本旧书的勒口上抄下来的。书印于二〇〇三年，我照着敲到一半，忍不住拿手指头算了算，这些年我自己换过几个邮箱。
+
+寄完信，我把书带进厨房，摊在灶台旁边，顺手用盐罐压住书角。那一页有个淡淡的油手印，正好圈着「抬」字。十几年前，我跟人合租一套小房子，屋里只有一张能摆饭碗的小方桌，吃饭看书都在那儿。手印大约是那时候留下的。
+
+信里说的是他写过的一场夜戏。乡下搭台唱戏，散场后，一个小孩子坐在空荡荡的长凳上等他母亲来领。收凳子的人挟着一卷芦席，一路走到他跟前，把他连人带凳抬到了灯底下。
+
+我想告诉他，我小时候也让人这样抬过一回。
+
+信写得很快。等到落款，我犯了难。写「盼复」，好像他欠了我什么。写「不必回复」，我把这四个字敲出来看了一会儿，自己先笑了。最后祝他夏安。那天才五月初，窗外的香樟刚刚换完叶子，满街都是扫不完的红叶。
+
+一股焦味把我催回了厨房。等我把葱花倒进锅里，蚕豆已经粘了底。我用木铲一点点往下刮，听见书房里叮的一声，跑过去一看，附近一家眼镜店祝我生日快乐。我在那儿配过一副眼镜，登记的时候随手填了个日子。
+
+吃过晚饭，我把手机搁在洗碗池旁边。水声太响，怕听漏了，我特地把屏幕朝上。洗到第三只碗，忽然记起上星期我还跟朋友说，写东西嘛，自己高兴就好，管它有没有人看。
+
+朋友当时很给面子，低头喝了口茶。要是她能看见我这会儿两手的泡沫，准会把杯子放下来，问问我等的究竟是谁。
+
+## 凳子底下的鞋
+
+我家原先住在一家棉纺厂的后门。每到暑假，厂里会在篮球场放几场露天电影。下午四点多，太阳还很毒，各家各户的小孩已经扛着板凳去占座了。板凳腿上拿毛笔写着姓，姓王的太多，还得添上车间。
+
+有一回放到一半我睡着了。醒来银幕已经落在地上，几个大人在叠，白布一鼓一鼓，像有一群小动物困在里面。我脚底下凉飕飕的，两只塑料凉鞋全不见了。
+
+一个穿蓝背心的叔叔过来问我住哪一栋。我只晓得家门口有两口腌菜缸，其中一口漏水，栽了太阳花。他听完，叫我两手抓牢板凳边，弯下腰，把我抬到了传达室门口。
+
+这段往事我写过好几回。第一回给厂里的子弟学校写征文，末尾写叔叔累得满头大汗，我立志长大以后也要帮助别人。老师在「满头大汗」下面画了一道波浪线。后来给同学们编的纪念册写，花了许多笔墨说那两口缸，大家一看就晓得我家住在哪儿。
+
+这回给作家写信，写到叔叔弯下腰，我忽然看见了他的脚。
+
+他光着脚。两只鞋给他套在手上，鞋底朝外，正好垫着那张粗木板凳的两头。我坐在上面，两手放在他的两只布鞋上，一路闻见一股很浓的胶皮味。
+
+这情形在我脑子里一闪，亮得叫人起疑。隔了这么多年，连电影的名字都忘了，怎么偏偏记得一个陌生人穿鞋的法子？我在信里老实交代了这点疑心，又问他，写那场夜戏的时候，收凳子的人腾出两只手来，把胳膊底下那卷芦席搁哪儿了。
+
+写到这里，我把书翻回去，从戏班子进村那一段读起。那卷芦席在后头再也没出现过。连第二天早晨孩子他妈去还凳子，书里也只写她带了一碗热腾腾的酒酿。
+
+寄信前，我把这一段读给妻子听。她在阳台上收衣服，隔着一条刚晒干的床单问，「那你的凉鞋后来找着了吗？」
+
+我愣了一下。居然一直没想起来要找。
+
+## 一百零七个人
+
+前年冬天，我写过一篇很短的文章，讲厂后门一家修伞铺。发出去第二天早上，躺在被窝里摸到手机，打开一看，已经有九十六个人读过了。
+
+我起床烧水，刷牙，把昨天剩下的半个馒头切成薄片，摊在锅里烘。等两面都烘黄了，再看，九十八。我从抽屉里摸出一双筷子，站在灶台边，把那几片馒头吃得干干净净，总算等到了第一百个人。
+
+过了十几分钟，数字停在一百零七。那天碰巧有人约我出门，下午回来一看，还是一百零七。我记得这样清楚，多少也有点埋怨下午那半天的意思。
+
+修伞铺里有一只很大的玻璃罐，装着各色伞柄。小时候我常常趴在柜台上看，最想要一只琥珀色的弯柄，里头浇着一条金鱼。我在文章里信誓旦旦地说，那是附近小孩子都惦记过的宝贝。
+
+几天后，有人留了言，只有五个字。
+
+「我家有一把。」
+
+我点开他的头像。一个戴草帽的男人蹲在菜地里，身前一排青翠的莴笋。照片拍得很远，放到最大也认不出来。我问他还在不在厂里住，他过了两天回我，说他住在两千里以外的一个县城，没听说过我们那个厂。他家那把伞是他娘结婚时的陪嫁。
+
+我们在底下聊了好几天。末了他拍来一张照片，伞布早就糟了，他娘舍不得扔，把弯柄卸下来，安在一扇推拉门上。金鱼在磨花了的树脂里露出半截尾巴，门背后挂着一串蒜。
+
+写修伞铺的时候，我心里一直坐着几个老同学。写到玻璃罐，甚至能猜到哪一个会跳出来跟我争，说那条鱼分明是红的。结果来了这么一个种莴笋的人，领着我绕过半个中国，去他家厨房门口站了一会儿。
+
+我把那张照片存了下来。一直到今天，看见有谁把伞挂在门把手上，我还会想起那串蒜。
+
+## 再读一遍
+
+寄信那年八月，我回了一趟老厂。传达室还在，窗口贴着招租的红纸，篮球场已经划成一格一格的停车位。隔壁小卖部的阿姨认出我，拉着我的胳膊，说我走路的样子跟我爸越来越像，拐弯以前，肩膀先斜过去。
+
+我们坐在门口分吃一只梨。我跟她打听从前放电影的事，刚说到丢鞋，她就笑起来。夏天一到，传达室窗台上常年摆着几只没人认领的凉鞋。下雨天值班的人嫌麻烦，干脆拿根细铁丝，把鞋都串起来，挂在屋檐底下。
+
+「你看看，」她抬手指了指，「钉子还在。」
+
+我顺着她手指的方向看去。屋檐底下黑洞洞的，我眯起眼睛，找了半天，没好意思说没看见。
+
+回家的路上，我就想把这一截补进信里。尤其想告诉那位作家，阿姨说「钉子还在」的时候，手里还捏着一小块没吃完的梨。可第一封信寄出去已经三个月了，他始终没有回音。我在公交车上颠了一路，觉得再去敲一遍人家的门，多少有些唐突。
+
+后来我把它写在了这里。写到梨的时候，我又去看了一回那篇修伞铺的文章。底下添了两条卖茶叶的留言，阅读量涨到了三百多。我承认，看到那个数字往上走了一截，心里相当快活。
+
+要是寄信那晚，也有三百多个人给我写信呢？
+
+大概得一封一封点开来读。有人记得电影的名字，有人认识那个穿蓝背心的叔叔，说不定还有人从家里翻出一张旧照片，指给我看屋檐底下那一串褪了色的凉鞋。等我挨个儿回完，临睡以前，多半还会回到收件箱，把那位作家的名字输进去，单独搜一遍。
+
+那天晚上十一点，收件箱里依旧只有一张账单和一句生日快乐。我点开「已发送」，从头到尾又读了一遍自己的信。
+
+这一遍，读出了一个错别字。
+</script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const all = selector => Array.from(document.querySelectorAll(selector));
+const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+const textNode = (tag, text, cls) => {
+  const node = document.createElement(tag);
+  if (cls) node.className = cls;
+  if (text) node.textContent = text;
+  return node;
+};
+for (const button of all('[data-icon]')) {
+  const icon = document.createElementNS('http://www.w3.org/2000/svg','svg');
+  icon.classList.add('icon');
+  icon.setAttribute('aria-hidden','true');
+  icon.append(document.createElementNS(icon.namespaceURI,'use'));
+  button.prepend(icon);
+  setIcon(button,button.dataset.icon);
+}
+function setIcon(button,name) {
+  button.querySelector('use').setAttribute('href','#i-' + name);
+}
+const reader = $('reader'), paper = $('paper'), flow = $('flow'), current = $('current'), motion = $('motion');
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+const samples = {
+  book: {
+    source: $('book-text').textContent.trim(), title: '海风里的信', anchor: 0, note:'',
+    mark: '前几天孩子从城里打电话来，问她的小窗户还在不在。',
+    reply: '这时才知道，老余剪松枝是为了留住外孙女画里的那扇窗。再看开头那句「给一棵松树理发」，你眼里的老余有变化吗？',
+    prompt: '要是给这一章留一幅画，你会选海上的灯塔，还是松枝间的那扇小窗？'
+  },
+  writing: {
+    source: $('draft-text').textContent.trim(), anchor: 0, note:'',
+    mark: '我想告诉他，我小时候也让人这样抬过一回。',
+    reply: '「抬」在前面的油手印里出现过。这里让它单独占一段，读者就有时间回想那一页书。下一段你想先写自己的童年，还是先回到那封信？',
+    prompt: '标题里问的是读者有多少，开头等的却是一个人。读完这一稿，你最想留下哪一个细节？'
+  }
+};
+const config = { double: true, size: innerWidth < 580 ? 17 : innerWidth < 1120 ? 19 : 20,
+  font: 'song', leading: '1.83', effect:'slide' };
+let writing = false, doc = samples.book, page = 0, columns = 2, width = 0, unit = 0;
+let positions = [], chapters = [], total = 1, textRuns = [], needsDouble = false;
+let transition = null, frame = 0, drag = null, selected = null, toastTimeout;
+const labelNumber = n => '一二三四五六七八九十'[n - 1] || String(n);
+function message(text) {
+  const toast = $('toast');
+  toast.textContent = text;
+  toast.hidden = false;
+  clearTimeout(toastTimeout);
+  toastTimeout = setTimeout(() => toast.hidden = true, 2100);
+}
+function updatePressed(selector, key, value) {
+  for (const button of all(selector)) button.setAttribute('aria-pressed',button.dataset[key] === value);
+}
+
+// 正文只排一次。文稿作为纯文本解析，仅识别标题、小节和段落。
+function content() {
+  flow.replaceChildren();
+  flow.classList.toggle('draft',writing);
+  const parts = [];
+  let paragraph = [];
+  for (const line of doc.source.split('\n')) {
+    const heading = /^##? /.test(line);
+    if (!line.trim() || heading) {
+      if (paragraph.length) parts.push(paragraph.join('\n'));
+      paragraph = [];
+      if (heading) parts.push(line);
+    } else paragraph.push(line);
+  }
+  if (paragraph.length) parts.push(paragraph.join('\n'));
+  if (writing) {
+    doc.title = parts[0]?.startsWith('# ') ? parts.shift().slice(2).trim() || '未命名文稿' : '未命名文稿';
+    const header = textNode('div','','draft-head');
+    const caption = textNode('div');
+    const chars = parts.join('').replace(/[#\s]/g,'').length;
+    caption.append(textNode('h1',doc.title),textNode('small','个人创作　·　' + chars.toLocaleString('zh-CN') + ' 字'));
+    header.append(caption,$('pen-art').content.cloneNode(true));
+    flow.append(header);
+  }
+  $('name').textContent = doc.title;
+  $('name').title = doc.title;
+  let index = 0;
+  for (const block of parts) {
+    if (block.startsWith('## ')) {
+      const h = textNode('h2',block.slice(3).trim());
+      const n = labelNumber(++index);
+      h.dataset.label = writing ? n : '第' + n + '章';
+      if (!writing && index === 1) {
+        const intro = textNode('div','','opening');
+        const art = new Image();
+        art.src = './spread-preview/coast.webp';
+        art.alt = '水彩插图，海岬上的白色灯塔和一艘小渔船';
+        art.draggable = false;
+        intro.append(h,art);
+        flow.append(intro);
+      } else flow.append(h);
+    } else {
+      const p = textNode('p');
+      const at = block.indexOf(doc.mark);
+      if (at < 0) p.textContent = block;
+      else {
+        const mark = textNode('mark',doc.mark);
+        mark.title = '查看选区讨论';
+        p.append(block.slice(0,at),mark,block.slice(at + doc.mark.length));
+      }
+      flow.append(p);
+    }
+  }
+  textRuns = [];
+  const walker = document.createTreeWalker(flow,NodeFilter.SHOW_TEXT);
+  let offset = 0;
+  while (walker.nextNode()) {
+    const node = walker.currentNode;
+    if (!node.length) continue;
+    textRuns.push({node,offset});
+    offset += node.length;
+  }
+}
+
+// 给每个实际栏首找一个字符。重排时在新页表里查原字符，避免随窗口改变而跳章节。
+function indexPages() {
+  const left = paper.getBoundingClientRect().left;
+  const range = document.createRange();
+  function pageOf(node,i) {
+    range.setStart(node,i);
+    range.setEnd(node,i+1);
+    const box = range.getBoundingClientRect();
+    return Math.max(0,Math.floor((box.left + box.width/2 - left) / unit));
+  }
+  positions = [0];
+  chapters = [];
+  for (const {node,offset} of textRuns) {
+    const first = pageOf(node,0);
+    const last = pageOf(node,node.length-1);
+    if (node.parentNode.matches('h2')) {
+      const h = node.parentNode;
+      chapters.push({offset, page:first, title:h.dataset.label + '　' + h.textContent});
+    }
+    for (let target = positions.length; target <= last; target++) {
+      let lo = 0, hi = node.length-1;
+      if (first < target) {
+        while (lo < hi) {
+          const mid = Math.floor((lo+hi)/2);
+          if (pageOf(node,mid) < target) lo = mid+1;
+          else hi = mid;
+        }
+      }
+      positions.push(offset+lo);
+    }
+  }
+  total = positions.length;
+  if (!chapters.length) chapters.push({offset:0,page:0,title:doc.title});
+}
+const spreadStart = n => Math.floor(clamp(n,0,total-1)/columns)*columns;
+function renderFolio(sheet,start) {
+  sheet.style.setProperty('--offset',-start*unit+'px');
+  const folio = sheet.querySelector('.folio');
+  folio.replaceChildren();
+  for (let n = 0; n < columns; n++) {
+    folio.append(textNode('span',start+n < total ? String(start+n+1) : ''));
+  }
+}
+function showPage(target,anchor) {
+  page = spreadStart(target);
+  doc.anchor = anchor ?? positions[page];
+  paper.dataset.start = page;
+  paper.dataset.pages = total;
+  renderFolio(current,page);
+  $('prev').disabled = page === 0;
+  $('next').disabled = page+columns >= total;
+  const seek = $('seek'), max = Math.ceil(total/columns)-1;
+  seek.max = max;
+  seek.disabled = !max;
+  seek.value = page/columns;
+  seek.style.setProperty('--progress', (max ? 100*page/columns/max : 100) + '%');
+  const range = String(page+1) + (columns === 2 && page+1 < total ? '–' + (page+2) : '');
+  $('position').textContent = range + ' / ' + total;
+  seek.setAttribute('aria-valuetext','第 ' + range + ' 页，共 ' + total + ' 页');
+  const chapter = chapters.findLast(entry => entry.offset <= doc.anchor) || chapters[0];
+  $('chapter').textContent = chapter.title;
+  $('toc').replaceChildren(textNode('h3',writing ? '文稿大纲' : '目录'));
+  for (const item of chapters) {
+    const button = textNode('button');
+    button.append(textNode('span',item.title),textNode('span',String(item.page+1)));
+    if (item === chapter) button.setAttribute('aria-current','location');
+    button.onclick = () => { dismiss(); jump(item.page,item.offset) };
+    $('toc').append(button);
+  }
+}
+function layout() {
+  stopMotion();
+  selectionOff();
+  const desk = $('desk');
+  const room = reader.clientWidth;
+  const gutter = room < 580 ? 0 : room < 850 ? 38 : clamp(room*.052,46,86);
+  const available = room - 2*gutter;
+  needsDouble = available >= Math.max(734,config.size*38);
+  columns = config.double && needsDouble ? 2 : 1;
+  width = 2 * Math.floor(Math.min(available,columns === 2 ? 1390 : 794)/2);
+  unit = width/columns;
+  desk.style.setProperty('--width',width+'px');
+  paper.dataset.columns = columns;
+  const h = paper.clientHeight;
+  const pad = Math.round(clamp(unit*(columns === 2 ? .098 : .092),20,70));
+  const top = Math.round(clamp(h*.065,12,61)), bottom = Math.round(clamp(h*.085,29,74));
+  const art = Math.floor(Math.min((unit-2*pad)/2.2,(h-top-bottom)*.405));
+  for (const [key,value] of Object.entries({pad,top,bottom,art,type:config.size})) {
+    paper.style.setProperty('--'+key, value+'px');
+  }
+  paper.style.setProperty('--columns',columns);
+  paper.style.setProperty('--font','var(--' + config.font + ')');
+  paper.style.setProperty('--leading',config.leading);
+  current.style.setProperty('--offset','0px');
+  indexPages();
+  const at = positions.findLastIndex(offset => offset <= doc.anchor);
+  showPage(at,doc.anchor);
+  const button = $('layout');
+  setIcon(button,columns === 2 ? 'pair':'single');
+  button.querySelector('span').textContent = columns === 2 ? '双页':'单页';
+  button.title = needsDouble ? (columns === 2 ? '切换为单页':'切换为双页') : '加宽窗口或缩小字号以查看双页';
+  button.setAttribute('aria-label',button.title);
+  $('size').textContent = config.size + ' px';
+  $('smaller').disabled = config.size <= 15;
+  $('larger').disabled = config.size >= 26;
+}
+function jump(target,anchor) {
+  stopMotion();
+  selectionOff();
+  showPage(target,anchor);
+}
+function switchDoc(useDraft) {
+  if (!$('editor').hidden) return;
+  dismiss();
+  closePanel();
+  writing = useDraft;
+  doc = writing ? samples.writing : samples.book;
+  $('edit').hidden = $('phase').hidden = !writing;
+  $('book').setAttribute('aria-pressed',!writing);
+  $('writing').setAttribute('aria-pressed',writing);
+  $('notes').value = doc.note;
+  $('toc-button').title = writing ? '文稿大纲' : '目录';
+  $('toc-button').setAttribute('aria-label',$('toc-button').title);
+  content();
+  layout();
+}
+
+// 翻动时只移动裁切后的纸面，底稿、字号和分栏始终不变。结束后移除临时图层。
+function copySpread(start) {
+  const copy = current.cloneNode(true);
+  copy.removeAttribute('id');
+  copy.querySelector('.flow').removeAttribute('id');
+  copy.style.width = width+'px';
+  copy.style.transform = '';
+  copy.style.visibility = '';
+  copy.style.borderRadius = '0';
+  renderFolio(copy,start);
+  return copy;
+}
+function movingSheets(from,to) {
+  const dir = Math.sign(to-from);
+  const incoming = copySpread(to);
+  incoming.style.boxShadow = '0 0 30px #3f352933, 0 0 2px #362c2455';
+  motion.append(incoming);
+  return progress => {
+    current.style.transform = 'translate3d(' + (-dir*progress*width) + 'px,0,0)';
+    incoming.style.transform = 'translate3d(' + (dir*(1-progress)*width) + 'px,0,0)';
+  };
+}
+function foldingLeaf(from,to) {
+  const a = Math.min(from,to), b = Math.max(from,to);
+  const right = columns-1;
+  function slice(parent,cls,start,side) {
+    const mask = textNode('div','',cls);
+    const copy = copySpread(start);
+    copy.style.left = -side*unit+'px';
+    mask.style.width = unit+'px';
+    mask.append(copy);
+    parent.append(mask);
+    return mask;
+  }
+  if (columns === 2) slice(motion,'slice',a,0).style.left = '0';
+  slice(motion,'slice',b,right).style.right = '0';
+  const shade = textNode('div','','shade');
+  motion.append(shade);
+  const leaf = textNode('div','','turner');
+  leaf.style.width = unit+'px';
+  leaf.style.left = right*unit+'px';
+  leaf.style.transformOrigin = 'left center';
+  motion.append(leaf);
+  const front = slice(leaf,'face',a,right);
+  if (right) slice(leaf,'face back',b,0);
+  const wash = textNode('div','','shade');
+  wash.style.background = 'linear-gradient(to right,#5f452433,transparent 26%,#715a3222 85%,#5f472646)';
+  front.append(wash);
+  const reverseWash = wash.cloneNode();
+  reverseWash.style.transform = 'scaleX(-1)';
+  leaf.querySelector('.back')?.append(reverseWash);
+  current.style.visibility = 'hidden';
+  return p => {
+    const t = from < to ? p : 1-p;
+    const angle = t*(right ? 180 : 94);
+    leaf.style.transform = 'rotateY(-'+angle+'deg)';
+    const depth = Math.sin(Math.PI*t);
+    const pivot = right*unit + unit*Math.cos(angle*Math.PI/180);
+    const side = Math.sign(Math.cos(angle*Math.PI/180));
+    shade.style.background = 'linear-gradient(to '+(side>0 ? 'right':'left')+', #4238274f, transparent)';
+    shade.style.width = Math.max(10,unit*.22*depth)+'px';
+    shade.style.left = (side>0 ? pivot : pivot-unit*.22*depth)+'px';
+    shade.style.opacity = wash.style.opacity = reverseWash.style.opacity = depth;
+  };
+}
+function stopMotion(commit = false) {
+  cancelAnimationFrame(frame);
+  current.style.transform = '';
+  current.style.visibility = '';
+  motion.replaceChildren();
+  if (commit && transition?.commit) showPage(transition.target);
+  transition = drag = null;
+}
+function beginTurn(direction) {
+  const target = spreadStart(page+direction*columns);
+  if (target === page) return false;
+  selectionOff();
+  const instant = reduced.matches || config.effect === 'none';
+  const paint = instant ? () => {} : config.effect === 'turn' ?
+    foldingLeaf(page,target) : movingSheets(page,target);
+  transition = {target,instant,paint,progress:0,commit:false};
+  paint(0);
+  return true;
+}
+function release(commit) {
+  if (!transition) return;
+  const active = transition;
+  active.commit = commit;
+  const from = active.progress, end = commit ? 1 : 0;
+  if (active.instant || from === end) return stopMotion(commit);
+  const start = performance.now();
+  const duration = commit ? (config.effect === 'turn' ? 505 : 355)*(1-from*.65) : 205;
+  function tick(time) {
+    const t = clamp((time-start)/duration,0,1);
+    const ease = from === 0 ? t*t*(3-2*t) : 1-(1-t)**3;
+    active.paint(from + (end-from)*ease);
+    if (t < 1) frame = requestAnimationFrame(tick);
+    else stopMotion(commit);
+  }
+  frame = requestAnimationFrame(tick);
+}
+function turn(direction) {
+  dismiss();
+  stopMotion(true);
+  if (beginTurn(direction)) release(true);
+}
+$('prev').onclick = () => turn(-1);
+$('next').onclick = () => turn(1);
+$('seek').oninput = event => jump(Number(event.target.value)*columns);
+const stage = $('stage');
+let blockClick = false;
+stage.addEventListener('pointerdown',event => {
+  blockClick = false;
+  if (!event.isPrimary || event.button !== 0 || transition) return;
+  const bounds = paper.getBoundingClientRect();
+  const border = Math.min(event.clientX-bounds.left,bounds.right-event.clientX);
+  if (event.pointerType === 'mouse' && border > parseFloat(paper.style.getPropertyValue('--pad'))-5) return;
+  if (event.target.closest('mark') || !getSelection().isCollapsed) return;
+  drag = {x:event.clientX,y:event.clientY,id:event.pointerId,start:performance.now(),direction:0};
+});
+stage.addEventListener('pointermove',event => {
+  if (!drag || drag.id !== event.pointerId) return;
+  const dx = drag.x-event.clientX;
+  const dy = drag.y-event.clientY;
+  if (!drag.direction) {
+    if (Math.abs(dx) < 7 && Math.abs(dy) < 7) return;
+    if (Math.abs(dx) < Math.abs(dy)*1.15 || !getSelection().isCollapsed) { drag = null; return }
+    drag.direction = Math.sign(dx);
+    blockClick = true;
+    stage.setPointerCapture(event.pointerId);
+    if (!beginTurn(drag.direction)) { drag = null; return }
+  }
+  transition.progress = clamp(dx*drag.direction/width,0,1);
+  transition.paint(transition.progress);
+});
+function endDrag(event) {
+  if (!drag || drag.id !== event.pointerId) return;
+  const distance = (drag.x-event.clientX)*drag.direction;
+  const elapsed = performance.now()-drag.start;
+  if (drag.direction) release(event.type === 'pointerup' &&
+    (distance > Math.min(width*.18,146) || distance > 46 && distance/elapsed > .42));
+  drag = null;
+}
+window.addEventListener('pointerup',endDrag);
+window.addEventListener('pointercancel',endDrag);
+stage.addEventListener('click',event => {
+  if (blockClick) { event.stopPropagation(); blockClick=false; return }
+  if (!getSelection().isCollapsed || !event.target.closest('#paper')) return;
+  const rect = paper.getBoundingClientRect();
+  const gutter = parseFloat(paper.style.getPropertyValue('--pad'))-4;
+  if (event.clientX < rect.left+gutter) turn(-1);
+  else if (event.clientX > rect.right-gutter) turn(1);
+},true);
+
+// 同一次触控板轻扫只触发一次，忽略松手后的惯性事件和纵向滚动。
+let wheelTime = 0, wheelSum = 0, wheelLocked = false;
+stage.addEventListener('wheel',event => {
+  const dx = event.shiftKey && !event.deltaX ? event.deltaY : event.deltaX;
+  if (event.ctrlKey || !dx || (!event.shiftKey && Math.abs(dx) <= Math.abs(event.deltaY))) return;
+  event.preventDefault();
+  if (event.timeStamp-wheelTime > 165) { wheelSum = 0; wheelLocked = false }
+  wheelTime = event.timeStamp;
+  if (wheelLocked || transition || !getSelection().isCollapsed) return;
+  wheelSum += dx*(event.deltaMode === 1 ? 16 : 1);
+  if (Math.abs(wheelSum) > 42) { wheelLocked = true; turn(Math.sign(wheelSum)) }
+},{passive:false});
+
+let popup;
+function dismiss(focus = false) {
+  if (!popup) return;
+  popup.menu.hidden = true;
+  popup.button.setAttribute('aria-expanded','false');
+  if (focus) popup.button.focus();
+  popup = null;
+}
+function placeMenu() {
+  if (!popup) return;
+  const {menu,button} = popup;
+  const rect = button.getBoundingClientRect();
+  const left = menu === $('toc') ? rect.left : rect.right-menu.offsetWidth;
+  const top = menu === $('typeset') ? rect.bottom+9 : rect.top-menu.offsetHeight-8;
+  menu.style.left = clamp(left,10,innerWidth-menu.offsetWidth-10)+'px';
+  menu.style.top = clamp(top,10,innerHeight-menu.offsetHeight-10)+'px';
+}
+for (const button of all('button[aria-expanded]')) {
+  const menu = $(button.getAttribute('aria-controls'));
+  button.onclick = () => {
+    const close = popup?.button === button;
+    dismiss();
+    if (close) return;
+    popup = {menu,button};
+    menu.hidden = false;
+    button.setAttribute('aria-expanded','true');
+    placeMenu();
+    menu.querySelector('[aria-pressed=true],[aria-current],button')?.focus({preventScroll:true});
+  };
+}
+window.addEventListener('pointerdown',event => {
+  if (popup && !popup.menu.contains(event.target) && !popup.button.contains(event.target)) dismiss();
+  if (!event.target.closest('#selection-menu, #flow, #discuss')) $('selection-menu').hidden = true;
+});
+function updateEffect() {
+  const choice = reduced.matches ? 'none' : config.effect;
+  updatePressed('[data-motion]','motion',choice);
+  setIcon($('effect'),choice);
+  $('effect').querySelector('span').textContent = document.querySelector('[data-motion="'+choice+'"]').textContent;
+  for (const button of all('[data-motion]')) button.disabled = reduced.matches && button.dataset.motion !== 'none';
+  if (reduced.matches) $('motion-hint').textContent = '系统已开启减弱动态效果';
+  else $('motion-hint').innerText = '按 ← → 或横向轻扫翻页\n也可从页边拖动';
+}
+reduced.addEventListener('change',() => { stopMotion(true); updateEffect() });
+for (const button of all('[data-motion]')) {
+  button.onclick = () => {
+    config.effect = button.dataset.motion;
+    updateEffect();
+    dismiss(true);
+  };
+}
+$('layout').onclick = () => {
+  if (!needsDouble) return message('当前宽度适合单页，试试加宽窗口或缩小字号');
+  config.double = !config.double;
+  layout();
+};
+for (const [name,delta] of [['smaller',-1],['larger',1]]) {
+  $(name).onclick = () => { config.size += delta; layout() };
+}
+for (const key of ['line','font']) {
+  const query = '[data-'+key+']';
+  for (const button of all(query)) button.onclick = () => {
+    config[key === 'line' ? 'leading':'font'] = button.dataset[key];
+    updatePressed(query,key,button.dataset[key]);
+    layout();
+  };
+}
+$('book').onclick = () => switchDoc(false);
+$('writing').onclick = () => switchDoc(true);
+
+function selectionOff() {
+  selected = null;
+  $('selection-menu').hidden = true;
+  if (flow.contains(getSelection().anchorNode)) getSelection().removeAllRanges();
+}
+function anchorOf(node,index) {
+  const range = document.createRange();
+  range.setStart(flow,0);
+  range.setEnd(node,index);
+  return range.toString().length;
+}
+function readSelection() {
+  const selection = getSelection();
+  const menu = $('selection-menu');
+  if (!selection.rangeCount || selection.isCollapsed || !flow.contains(selection.anchorNode) ||
+      !flow.contains(selection.focusNode) || transition) {
+    menu.hidden = true;
+    selected = null;
+    return;
+  }
+  const range = selection.getRangeAt(0);
+  const text = selection.toString().trim();
+  if (!text) return;
+  selected = {text,offset:anchorOf(range.startContainer,range.startOffset)};
+  const rect = range.getClientRects()[0];
+  if (!rect) return;
+  menu.hidden = false;
+  menu.style.left = clamp(rect.left + (rect.width-menu.offsetWidth)/2,10,innerWidth-menu.offsetWidth-10)+'px';
+  menu.style.top = Math.max(8,rect.top-menu.offsetHeight-9)+'px';
+}
+document.addEventListener('selectionchange',readSelection);
+$('selection-menu').onmousedown = event => event.preventDefault();
+$('discuss').onmousedown = event => { if (selected) event.preventDefault() };
+flow.addEventListener('click',event => {
+  if (event.target.matches('mark') && getSelection().isCollapsed) {
+    openPanel({text:event.target.textContent,offset:anchorOf(event.target,0)});
+  }
+});
+const panel = $('panel');
+function panelSize(full) {
+  panel.classList.toggle('full',full);
+  setIcon($('expand'),full ? 'collapse' : 'expand');
+  $('expand').title = full ? '折叠讨论' : '展开讨论';
+  $('expand').setAttribute('aria-label',$('expand').title);
+  reader.inert = full;
+}
+function openPanel(chosen) {
+  if (chosen) doc.anchor = chosen.offset;
+  selectionOff();
+  panel.hidden = false;
+  $('discuss').setAttribute('aria-pressed','true');
+  $('panel-title').textContent = chosen ? '选区讨论' : writing ? '整篇讨论' : '全书讨论';
+  $('topic').textContent = chosen ? '原文摘录' : writing ? '本篇文稿' : '当前书籍';
+  $('excerpt').textContent = chosen?.text || doc.title;
+  const sample = !chosen || chosen.text === doc.mark;
+  const prompt = chosen ? doc.reply : doc.prompt;
+  if (sample) $('observation').replaceChildren(textNode('strong','问川'),'\n'+prompt);
+  else $('observation').textContent = '已选中 ' + chosen.text.length + ' 个字符。可以在下方记下想讨论的问题。';
+  panelSize(innerWidth <= 900);
+  layout();
+}
+function closePanel() {
+  panel.hidden = true;
+  panelSize(false);
+  $('discuss').setAttribute('aria-pressed','false');
+}
+$('notes').oninput = () => doc.note = $('notes').value;
+$('talk-selection').onclick = () => openPanel(selected);
+$('discuss').onclick = () => {
+  if (panel.hidden || selected) openPanel(selected);
+  else { closePanel(); layout() }
+};
+$('expand').onclick = () => {
+  if (panel.classList.contains('full') && innerWidth < 660) { closePanel(); layout(); return }
+  panelSize(!panel.classList.contains('full'));
+  layout();
+};
+$('close').onclick = () => { closePanel(); layout() };
+$('edit').onclick = () => {
+  if (doc !== samples.writing) return;
+  stopMotion(true);
+  selectionOff();
+  closePanel();
+  $('toolbar').inert = $('workspace').inert = true;
+  $('editor').hidden = false;
+  const field = $('markdown');
+  field.value = doc.source;
+  field.focus();
+  const offset = Math.max(0,doc.source.indexOf(flow.textContent.slice(doc.anchor,doc.anchor+10)));
+  field.setSelectionRange(offset,offset);
+  field.scrollTop = Math.max(0,(offset/doc.source.length)*field.scrollHeight - field.clientHeight*.25);
+  $('apply').disabled = false;
+};
+$('markdown').oninput = () => $('apply').disabled = !$('markdown').value.trim();
+function leaveEditor(apply) {
+  if (apply && doc === samples.writing) {
+    const source = $('markdown').value.trim();
+    if (source !== doc.source) {
+      const previous = flow.textContent.slice(doc.anchor,doc.anchor+14);
+      doc.source = source;
+      content();
+      const found = flow.textContent.indexOf(previous);
+      doc.anchor = found >= 0 ? found : Math.min(doc.anchor,Math.max(0,flow.textContent.length-1));
+      $('phase').textContent = '修改中';
+    }
+  }
+  $('editor').hidden = true;
+  $('toolbar').inert = $('workspace').inert = false;
+  layout();
+  $('edit').focus();
+}
+$('cancel').onclick = () => leaveEditor(false);
+$('apply').onclick = () => leaveEditor(true);
+
+window.addEventListener('keydown',event => {
+  if (event.isComposing || event.keyCode === 229) return;
+  if (event.key === 'Escape') {
+    if (!$('editor').hidden) leaveEditor(false);
+    else if (popup) dismiss(true);
+    else if (selected) selectionOff();
+    else if (panel.classList.contains('full')) $('expand').click();
+    else if (!panel.hidden) $('close').click();
+    else if (transition) stopMotion();
+    return;
+  }
+  if (event.metaKey || event.altKey || event.ctrlKey || event.shiftKey || !$('editor').hidden ||
+      panel.classList.contains('full') || event.target.closest('textarea,input')) return;
+  if (['ArrowLeft','PageUp','ArrowRight','PageDown','Home','End'].includes(event.key)) {
+    event.preventDefault();
+    dismiss();
+    if (event.key === 'Home') jump(0);
+    else if (event.key === 'End') jump(total-1);
+    else turn(['ArrowLeft','PageUp'].includes(event.key) ? -1:1);
+  }
+});
+window.addEventListener('resize',() => {
+  if (!panel.hidden && innerWidth < 660) panelSize(true);
+  placeMenu();
+});
+new ResizeObserver(() => { layout(); placeMenu() }).observe(reader);
+updateEffect();
+switchDoc(location.hash === '#writing');
+document.fonts.ready.then(layout);
+</script>
+</body>
+</html>

@@ -31,6 +31,14 @@ try {
     await stage(path);
   for (const name of [
     'styles.css',
+    'spread.css',
+    'pdf-spread.css',
+    'assets',
+    'icons.css',
+    'shelf-design.css',
+    'panels-design.css',
+    'discussion-excerpt.css',
+    'discussion-excerpt.js',
     'companion-editor.css',
     'reflection.css',
     'trace-dashboard.css',
@@ -43,6 +51,7 @@ try {
     'companion-picker.js',
     'discussion-markdown.js',
     'discussion-panel.js',
+    'discussion-layout.js',
     'discussion-quality.js',
     'discussion-quality.css',
     'quality-dialog.js',

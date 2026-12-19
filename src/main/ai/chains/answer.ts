@@ -50,7 +50,9 @@ export async function complete(
       tools,
       toolChoice: choice,
       signal,
-      observeExchange: request.localMetricsOnly ? undefined : observeExchange,
+      // The local store supplies this observer only while capture is enabled.
+      // Suppressing remote model exchanges must not disable that separate choice.
+      observeExchange,
       localMetricsOnly: request.localMetricsOnly,
       maxOutputTokens: request.maxOutputTokens,
       phase,

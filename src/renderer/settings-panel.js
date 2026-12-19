@@ -187,6 +187,35 @@ $('#settings-companions-form').addEventListener('submit', async event => {
   }
 });
 
+// 分类仅滚动到原表单，不卸载控件，也不提交尚未保存的修改。
+const sections = [...panel.querySelectorAll('#settings-nav [data-section]')];
+for (const button of sections) {
+  const section = document.getElementById(button.dataset.section);
+  const heading = section.querySelector('h3');
+  heading.tabIndex = -1;
+  button.addEventListener('click', () => {
+    section.scrollIntoView({ block: 'start' });
+    heading.focus({ preventScroll: true });
+    setCurrent(button);
+  });
+}
+
+function setCurrent(active) {
+  for (const button of sections) {
+    if (button === active) button.setAttribute('aria-current', 'true');
+    else button.removeAttribute('aria-current');
+  }
+}
+
+panel.addEventListener('scroll', () => {
+  const top = panel.getBoundingClientRect().top + parseFloat(getComputedStyle(panel).scrollPaddingTop) + 5;
+  const last = panel.scrollHeight - panel.clientHeight - panel.scrollTop < 2;
+  const current = sections.findLast(button => document.getElementById(button.dataset.section).getBoundingClientRect().top <= top);
+  const selected = sections.find(button => button.getAttribute('aria-current') === 'true');
+  if (last && selected && document.getElementById(selected.dataset.section).getBoundingClientRect().top >= top - 8) return;
+  setCurrent(last ? sections.at(-1) : current || sections[0]);
+});
+
 async function openSettings() {
   panel.showModal();
   void loadCompanions();

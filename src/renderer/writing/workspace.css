@@ -1,76 +1,10 @@
-.home-entries:has(#start-writing:not([hidden])) {
-  display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-  gap: 18px;
-  margin-bottom: 23px;
-}
-.home-entries:has(#start-writing:not([hidden])) .continue-card {
-  margin-bottom: 0;
-}
-#continue-card[hidden] + #start-writing {
-  grid-column: 1/-1;
-}
-#start-writing {
-  isolation: isolate;
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: center;
-  gap: 6px;
-  min-height: 188px;
-  text-align: left;
-  padding: 22px 28px;
-  border-radius: 16px;
-  background:
-    radial-gradient(ellipse at 80% 80%, #d8c29b8c, transparent 56%),
-    linear-gradient(110deg, #f6eedc, #f0e5cd 70%);
-  border-color: #dfd4bc;
-  color: #343b2a;
-}
-#start-writing::before {
-  content: '';
-  z-index: -1;
-  position: absolute;
-  inset: 0 0 0 43%;
-  background: url('../assets/writing-still-life.svg') right center/contain no-repeat;
-}
-#start-writing span {
-  font-size: 12px;
-  color: #6e5c3c;
-}
-#start-writing strong {
-  font: 700 clamp(23px, 2.35vw, 32px)/1.25 var(--serif);
-}
-#start-writing b {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  background: var(--green);
-  color: white;
-  padding: 8px 15px;
-  border-radius: 8px;
-  margin-top: 8px;
-  font-weight: 550;
-}
-#start-writing:hover b {
-  box-shadow: 0 3px 10px #102d1917;
-  transform: translateY(-1px);
-}
-#start-writing svg {
-  width: 17px;
-  height: 17px;
-  fill: none;
-  stroke: currentColor;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  stroke-width: 1.6;
+:root {
+  --writing-side-width: clamp(382px, 39vw, 540px);
 }
 :is(#writing-home, #writing-view, #writing-modal) small,
 .writing-muted {
-  font-size: 12px;
+  font: 400 13px/1.6 var(--ui);
   color: var(--muted);
-  font-weight: 400;
 }
 .writing-line,
 .writing-row,
@@ -91,40 +25,53 @@
 }
 #writing-home {
   margin-top: 40px;
+  padding-top: 32px;
+  border-top: 1px solid var(--line);
   scroll-margin-top: 24px;
   display: grid;
   gap: 16px;
   overflow-wrap: anywhere;
 }
 #writing-home h2 {
-  font: 700 30px/1.3 var(--serif);
+  font: 700 27px/1.3 var(--song);
   margin: 0;
 }
 #writing-home h2 small {
   margin-left: 14px;
-  font-family: -apple-system, sans-serif;
 }
-.writing-list {
-  overflow: hidden;
-  border-radius: 13px;
-  border: 1px solid var(--line);
+.writing-item,
+.writing-card {
+  display: grid;
+  align-items: center;
+  gap: 14px;
+  text-align: left;
+  width: 100%;
+  min-width: 0;
 }
 .writing-item {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 120px 92px 108px 18px;
-  width: 100%;
-  gap: 16px;
+  grid-template-columns: auto minmax(0, 1fr) 120px 90px 110px auto;
+  background: none;
   border: 0;
+  border-bottom: 1px solid var(--line);
   border-radius: 0;
-  align-items: center;
-  padding: 18px 22px;
-  text-align: left;
+  padding: 14px 8px;
 }
-.writing-item + .writing-item {
-  border-top: 1px solid #e7e7de;
+.writing-card {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  padding: 18px;
+  overflow-wrap: anywhere;
+  background: var(--surface);
+  border-radius: 11px;
+  border: 1px solid var(--line);
 }
-.writing-item:focus-visible {
-  outline-offset: -3px;
+:is(.writing-card, .writing-item) > span {
+  min-width: 0;
+}
+:is(.writing-card, .writing-item) > span:is(:first-child, :last-child) {
+  color: var(--pine);
+}
+#writing-home :is(.writing-card, .writing-item):hover {
+  background: var(--wash);
 }
 .writing-item strong,
 .writing-item small,
@@ -137,57 +84,9 @@
 }
 .writing-item strong,
 .writing-card strong {
-  font-size: 17px;
-  font-weight: 580;
-  margin-bottom: 5px;
-}
-.writing-phase {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: #456672;
-  background: #e6eef2;
-  font-size: 12px;
-  font-weight: 500;
-  padding: 4px 9px;
-  border-radius: 6px;
-  white-space: nowrap;
-  justify-self: start;
-}
-.writing-phase::before {
-  content: '';
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: currentColor;
-  opacity: 0.85;
-}
-.writing-phase-idea {
-  color: #8b6122;
-  background: #f8edda;
-}
-.writing-phase-editing {
-  color: #745583;
-  background: #f0e9f2;
-}
-.writing-phase-final {
-  color: #375e43;
-  background: #e3eee3;
-}
-.writing-phase-published {
-  color: #225746;
-  background: #dcefe7;
-}
-.writing-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
-}
-.writing-card {
-  padding: 22px;
-  border-radius: 13px;
-  text-align: left;
-  overflow-wrap: anywhere;
+  font-size: 15px;
+  font-weight: 600;
+  margin-bottom: 3px;
 }
 .writing-card strong {
   display: -webkit-box;
@@ -195,34 +94,88 @@
   -webkit-line-clamp: 3;
   overflow: hidden;
 }
+.writing-phase {
+  flex: none;
+  color: var(--pine);
+  background: var(--wash);
+  font-size: 12px;
+  font-weight: 500;
+  padding: 3px 9px;
+  border-radius: 5px;
+  white-space: nowrap;
+  justify-self: start;
+}
+.writing-phase-idea {
+  color: #916024;
+  background: #f7edd9;
+}
+.writing-phase-editing {
+  color: #515f56;
+  background: #efefeb;
+}
+.writing-phase-published {
+  color: #fff;
+  background: var(--pine);
+}
+.writing-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
 
+/* 顶栏与手稿 */
 #writing-view {
   height: 100%;
   display: grid;
   grid-template-rows: auto auto minmax(0, 1fr);
-  background: #faf8f2;
+  background: var(--paper);
 }
 .writing-toolbar {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: 16px;
-  min-height: 56px;
-  padding: 9px clamp(14px, 2.4vw, 34px);
+  gap: 14px;
+  min-height: 54px;
+  padding: 8px 20px;
   border-bottom: 1px solid var(--line);
-  background: var(--paper);
+  background: #f6f6f1;
+}
+#writing-context {
+  border-left: 1px solid var(--line);
+  padding-left: 14px;
 }
 #writing-context strong {
-  font-weight: 580;
+  font-weight: 600;
+  max-width: 250px;
+}
+#writing-actions {
+  gap: 3px;
+}
+.writing-toolbar button {
+  --icon-size: 17px;
+  padding: 5px 9px;
+  font-size: 13px;
+  min-height: 32px;
+}
+.writing-toolbar button:not(.primary, :hover) {
+  background: none;
+  border-color: transparent;
+}
+.writing-toolbar button[aria-expanded='true']:not(:hover) {
+  color: var(--pine);
+  background: var(--wash);
 }
 #writing-status:not(:empty) {
   padding: 6px 22px;
-  background: var(--paper);
+  background: var(--wash);
   text-align: center;
   font-size: 13px;
   max-height: 15vh;
   overflow: auto;
   overflow-wrap: anywhere;
+}
+#writing-status.writing-error {
+  background: #faefe3;
 }
 #writing-panes {
   display: flex;
@@ -231,34 +184,38 @@
 #writing-paper {
   overflow: auto;
   flex: 1;
+  min-width: 0;
+  padding-inline: 6vw;
+  scrollbar-width: thin;
 }
 .writing-page {
-  width: min(100%, 830px);
-  padding: 54px clamp(26px, 5vw, 68px) 100px;
+  max-width: 710px;
+  padding-block: 40px 120px;
   margin: auto;
   overflow-wrap: anywhere;
 }
-.writing-page h1,
-#writing-title,
-.writing-intro h1 {
-  font: 700 35px/1.36 var(--serif);
-  letter-spacing: -0.02em;
-  margin-bottom: 9px;
+.writing-byline h1,
+#writing-title {
+  font: 700 36px/1.36 var(--song);
+  margin: 8px 0 28px;
 }
-.writing-prose,
-#writing-body {
-  font: 18px/1.97 var(--serif);
-  margin-top: 30px;
+.writing-prose {
+  font: 20px/1.95 var(--song);
+  line-break: strict;
 }
 .writing-prose :is(h1, h2, h3, h4) {
   line-height: 1.45;
-  margin-top: 1.45em;
+  margin: 1.45em 0 0.65em;
 }
 .writing-prose h2 {
   font-size: 25px;
 }
+.writing-prose h3 {
+  font-size: 23px;
+}
 .writing-prose p {
-  margin-bottom: 1.15em;
+  margin-bottom: 1em;
+  text-wrap: pretty;
 }
 .writing-prose blockquote {
   color: #596454;
@@ -275,6 +232,53 @@
   padding: 6px;
   border: 1px solid var(--line);
 }
+/* 题头与正文同流。窄栏把插图的位置让给标题，长标题可以跨页。 */
+.spread-flow .writing-byline {
+  --illustration: clamp(0px, (var(--spread-measure) - 320px) * 2, 84px);
+  padding: 0 var(--illustration) 0.8em 0;
+  background: url('../assets/ink.svg') no-repeat right top / var(--illustration) auto;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 0.9em;
+}
+.spread-flow .writing-byline h1 {
+  color: var(--ink);
+  font-size: calc(var(--spread-size) * 1.46);
+  line-height: 1.38;
+  margin: 0 0 0.26em;
+  text-wrap: balance;
+}
+.spread-flow .writing-prose :is(h1, h2, h3, h4, h5, h6) {
+  margin: 0.8em 0 0.5em;
+  break-after: avoid;
+  color: var(--pine);
+  font: 700 1.12em/1.4 var(--song);
+}
+.spread-flow .writing-prose h1 {
+  font-size: 1.28em;
+}
+.spread-flow .writing-prose > :first-child {
+  margin-top: 0;
+}
+.spread-flow .writing-prose p {
+  margin: 0 0 0.62em;
+  text-align: justify;
+  orphans: 2;
+  widows: 2;
+}
+.spread-flow .writing-prose > p:lang(zh) {
+  text-indent: 2em;
+}
+.spread-flow .writing-prose pre {
+  overflow: visible;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.spread-flow .writing-prose table {
+  max-width: var(--spread-measure);
+  max-height: var(--spread-height);
+  break-inside: avoid;
+  overscroll-behavior: contain;
+}
 .writing-editor {
   height: 100%;
   display: flex;
@@ -287,120 +291,206 @@
   width: 100%;
   resize: none;
   background: none;
-  padding: 6px;
   border: 0;
+  padding: 0;
+}
+#writing-title {
+  border-bottom: 1px solid var(--line);
+  padding-block: 6px 16px;
+  font-size: 32px;
+  border-radius: 0;
+  margin-bottom: 20px;
 }
 #writing-body {
   flex: 1;
-  min-height: 150px;
-  font-family: -apple-system, 'PingFang SC', sans-serif;
-  font-size: 17px;
-  margin-top: 16px;
+  min-height: 120px;
+  font: 19px/1.95 var(--song);
+}
+#writing-body:focus,
+#writing-title:focus {
+  outline: none;
+  box-shadow: none;
+}
+#writing-title:focus {
+  border-color: var(--pine);
+}
+#writing-body:focus-visible {
+  outline: 2px solid #20604b52;
+  outline-offset: 8px;
 }
 #writing-selection {
   position: fixed;
-  z-index: 1;
+  z-index: 4;
   gap: 4px;
   box-shadow: 0 6px 22px #26352620;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: 10px;
   padding: 5px;
-  background: var(--paper);
+  background: var(--surface);
 }
 #writing-selection button:not(.primary) {
   border-color: transparent;
 }
+.writing-prose ::selection {
+  background: #cbe7dc;
+}
 ::highlight(writing-marks) {
-  background: #f6eac0;
+  background: #e0ebdf;
+  text-decoration: underline dashed #62906c;
 }
 ::highlight(writing-current) {
-  background: #f3db91;
+  background: #cee7d7;
+  text-decoration: underline #397554;
 }
 
+/* 讨论始终使用同一组节点。展开只改变网格占位，稿件列不重新排版。 */
+#writing-panes:has(#writing-paper:not([hidden]) + #writing-chat:not([hidden])) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--writing-side-width);
+  grid-template-rows: minmax(0, 1fr);
+}
+#writing-paper:has(+ .discussion-expanded) {
+  grid-area: 1 / 1;
+  visibility: hidden;
+}
 #writing-chat {
+  --inset: 20px;
+  --column: min(820px, 100% - 2 * var(--inset));
   display: flex;
   flex-direction: column;
   flex: 1;
   min-width: 0;
-}
-#writing-chat:has(.writing-intro:not([hidden])) {
-  padding-bottom: min(11vh, 94px);
-}
-#writing-chat:has(.writing-intro:not([hidden])) .writing-compose {
-  margin-bottom: auto;
-}
-.writing-intro {
-  text-align: center;
-  padding-bottom: 8px;
-  color: var(--muted);
-}
-.writing-intro h1 {
-  color: #282e27;
-}
-.writing-messages {
-  flex: 1;
   min-height: 0;
   overflow: auto;
-  padding: 32px clamp(16px, 4vw, 40px);
+  reading-flow: flex-visual;
+  background: var(--surface);
 }
-.writing-messages:has(.writing-intro:not([hidden])) {
-  flex: 0 1 auto;
-  margin-top: auto;
-  padding-block: 12px;
+#writing-paper:not([hidden]) + #writing-chat:not(.discussion-expanded) {
+  border-left: 1px solid var(--line);
+}
+#writing-chat.discussion-expanded {
+  grid-area: 1 / 1 / 2 / -1;
 }
 .writing-chat-header {
-  padding: 10px 18px;
+  flex: none;
+  padding: 10px var(--inset);
   border-bottom: 1px solid var(--line);
+  gap: 6px;
 }
 .writing-chat-header:not(:has(button:not([hidden]))) {
   display: none;
 }
+.writing-chat-header strong {
+  margin-right: auto;
+  font-size: 16px;
+  white-space: nowrap;
+}
+.writing-chat-header .discussion-size + button {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  gap: 0;
+  font-size: 0;
+  border-color: transparent;
+}
 #writing-paper[hidden] + #writing-chat .writing-chat-header {
-  justify-content: flex-end;
-  width: min(748px, 100%);
+  width: var(--column);
   align-self: center;
   border: 0;
+  padding-inline: 0;
+}
+#writing-quality-mode {
+  padding: 5px;
+  border-color: transparent;
+  font-size: 13px;
+  gap: 6px;
+  white-space: nowrap;
+}
+#writing-chat :is(#writing-quality-overview, #writing-quality-status, .writing-excerpt, .writing-input) {
+  flex: none;
+  align-self: center;
+  width: var(--column);
 }
 #writing-chat :is(#writing-quality-overview, #writing-quality-status) {
-  align-self: center;
-  width: min(712px, 100% - 36px);
   margin-top: 8px;
 }
 #writing-paper[hidden] + #writing-chat #writing-quality-status {
   margin-top: 0;
   text-align: right;
 }
+.writing-intro {
+  text-align: center;
+  color: var(--muted);
+}
+.writing-intro:not(.writing-discussion-intro)::before {
+  display: block;
+  content: '';
+  height: clamp(84px, 16vh, 158px);
+  margin-bottom: 16px;
+  background: url('../assets/ink.svg') center/contain no-repeat;
+}
+.writing-intro :is(h1, h2) {
+  font: 650 30px/1.35 var(--song);
+  margin-bottom: 10px;
+  color: var(--ink);
+}
+.writing-discussion-intro {
+  margin-top: 24px;
+}
+.writing-discussion-intro h2 {
+  font-size: 21px;
+}
+.writing-messages {
+  order: 1;
+  flex: 1;
+  min-height: 86px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 12px var(--inset);
+  outline-offset: -3px;
+  scrollbar-width: thin;
+}
+#writing-paper[hidden] + #writing-chat .writing-messages:has(.writing-intro:not([hidden])) {
+  flex: 0 1 auto;
+  margin-block: auto;
+}
+.writing-turn,
+.writing-messages > .writing-quote {
+  width: min(100%, 820px);
+  margin-inline: auto;
+}
+.writing-turn {
+  padding-block: 16px 20px;
+  line-height: 1.85;
+  font-size: 16px;
+  overflow-wrap: anywhere;
+}
+.writing-turn + .writing-turn {
+  border-top: 1px solid var(--line);
+}
+.writing-turn .discussion-reply {
+  line-height: 1.85;
+}
+.writing-turn small,
 .writing-turn .quality-rate {
   display: block;
   margin-block: 6px;
 }
-#writing-chat:has(#writing-quality-mode[aria-checked='true']) .writing-messages {
-  min-height: min(32dvh, 172px);
-}
-.writing-turn {
-  width: min(100%, 712px);
-  margin: 0 auto 26px;
-  line-height: 1.8;
-  font-size: 16px;
-  overflow-wrap: anywhere;
-}
-.writing-turn small {
-  display: block;
-}
 .writing-author {
-  width: fit-content;
-  margin: 0 0 22px auto;
-  max-width: 88%;
+  margin: 0 0 14px;
   white-space: pre-wrap;
-  background: #e5eee4;
-  padding: 11px 16px;
-  border-radius: 14px 14px 3px 14px;
+  font-weight: 600;
+  font-size: 17px;
+  line-height: 1.7;
 }
 .writing-speaker {
+  display: flex;
+  justify-content: flex-start;
+  gap: 7px;
+  align-items: center;
   font-size: 14px;
-  display: block;
   margin-bottom: 8px;
-  color: var(--green);
+  color: var(--pine);
 }
 .writing-partial,
 .writing-preview {
@@ -408,86 +498,117 @@
   overflow-wrap: anywhere;
 }
 .writing-quote {
-  margin: 0 0 9px;
-  padding: 9px 12px;
-  color: #645523;
+  margin: 0 0 10px;
+  padding: 10px 14px;
+  color: #1d392e;
   background: #faf5e7;
-  border-left: 3px solid #cfb578;
-  font: 15px/1.75 var(--serif);
+  border-left: 3px solid #c29036;
+  border-radius: 0 6px 6px 0;
+  font: 17px/1.75 var(--song);
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
+/* 选文固定在消息上方。生成时选文和输入作为整体退出，停止键留在底部。 */
 .writing-compose {
-  width: min(712px, 100% - 36px);
-  align-self: center;
-  border: 1px solid #c5cdbd;
-  border-radius: 15px;
-  background: var(--paper);
-  padding: 10px 12px;
-  box-shadow: 0 4px 18px #343d2c08;
+  display: contents;
+}
+.writing-excerpt {
+  padding-block: 12px 6px;
+  border-bottom: 1px solid var(--line);
+}
+.writing-excerpt .writing-quote {
+  font: 600 18px/1.68 var(--song);
+  max-height: min(122px, 16vh);
+  overflow: auto;
+  overscroll-behavior: contain;
+  margin-bottom: 4px;
+  background: linear-gradient(110deg, #faf2d9, #fcf8eb);
+}
+.writing-excerpt .writing-row {
+  gap: 3px;
+}
+.writing-excerpt .writing-row button {
+  --icon-size: 15px;
+  padding: 4px 6px;
+  font-size: 13px;
+  background-color: transparent;
+  border-color: transparent;
+}
+.writing-excerpt > .writing-row {
+  justify-content: space-between;
+}
+.writing-excerpt .writing-row button:is(:hover, [aria-pressed='true']) {
+  background: var(--wash);
+  color: var(--pine);
+}
+.writing-input {
+  order: 2;
+  border: 1px solid #c6d1c7;
+  border-radius: 13px;
+  background: white;
+  padding: 10px 13px;
+  box-shadow: 0 3px 15px #172c2010;
   margin: 8px 0 20px;
-  overflow: auto;
-  max-height: 58%;
 }
-.writing-compose:focus-within {
-  border-color: #689078;
-  box-shadow: 0 0 0 2px #50705912;
-}
-.writing-compose .writing-quote {
-  max-height: 90px;
-  overflow: auto;
-}
-.writing-compose button[aria-pressed='true'] {
-  background: #e5ede4;
-  color: var(--green);
+.writing-input:focus-within {
+  border-color: var(--pine);
+  box-shadow: 0 0 0 3px #20604b13;
 }
 #writing-question {
   display: block;
   resize: none;
   border: 0;
   outline: 0;
+  box-shadow: none;
   background: transparent;
-  padding: 5px;
+  padding: 6px 2px;
   width: 100%;
   font-size: 16px;
-  line-height: 1.5;
+  line-height: 1.55;
+  overscroll-behavior: contain;
 }
-#writing-partner {
-  background: #e5eee4;
-  color: var(--green);
-  border: 0;
-  padding: 7px 8px;
-  max-width: 39%;
+.writing-commands {
+  justify-content: flex-end;
+}
+.writing-commands button,
+#writing-stop {
+  font-size: 13px;
+  padding-block: 5px;
 }
 #writing-stop {
+  order: 2;
+  flex: none;
   align-self: center;
   margin: 8px 0 22px;
 }
-#writing-paper:not([hidden]) + #writing-chat {
-  width: clamp(360px, 32vw, 450px);
-  flex: none;
-  border-left: 1px solid var(--line);
-  background: var(--paper);
+.writing-picker {
+  display: inline-flex;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  color: var(--pine);
 }
-#writing-paper:not([hidden]) + #writing-chat .writing-messages {
-  padding: 18px 20px;
-}
-#writing-paper:not([hidden]) + #writing-chat .writing-turn {
-  font-size: 15px;
-}
-#writing-chat .writing-row button {
+#writing-partner {
+  background: transparent;
+  border: 0;
+  padding: 3px;
+  min-width: 0;
+  max-width: 100%;
+  color: inherit;
   font-size: 13px;
-  padding: 6px 9px;
+  font-weight: 500;
+  cursor: pointer;
 }
 
 #writing-modal {
   max-width: min(620px, 92vw);
   width: 100%;
-  background: var(--paper);
+  background: var(--surface);
   color: inherit;
   border: 1px solid var(--line);
   border-radius: 16px;
-  padding: 24px;
+  padding: 0;
   box-shadow: 0 18px 90px #22372c26;
   overflow-wrap: anywhere;
 }
@@ -497,22 +618,26 @@
 #writing-modal[open] {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto auto;
-  gap: 16px;
-  max-height: 86vh;
+  max-height: 92dvh;
 }
 #writing-modal h2 {
   margin: 0;
-  font: 700 24px/1.35 var(--serif);
+  font: 600 18px/1.4 var(--ui);
+  border-bottom: 1px solid var(--line);
+  padding: 16px 22px;
 }
 #writing-modal > .writing-row {
   justify-content: flex-end;
+  border-top: 1px solid var(--line);
+  padding: 14px 22px;
+  background: var(--paper);
 }
 .writing-modal-content {
   display: flex;
   flex-direction: column;
   gap: 12px;
   overflow: auto;
-  padding: 4px;
+  padding: 20px 22px;
   min-width: 0;
 }
 .writing-modal-content > * {
@@ -526,23 +651,29 @@
   width: 100%;
 }
 .writing-modal-content details {
-  border-top: 1px solid var(--line);
-  padding-top: 12px;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 12px;
 }
 .writing-modal-content summary {
   cursor: pointer;
+  color: var(--pine);
+  font-weight: 500;
 }
 .writing-modal-content .writing-quote {
   margin: 0;
 }
 .writing-option {
   display: flex;
-  gap: 7px;
+  gap: 8px;
   align-items: flex-start;
   cursor: pointer;
 }
 .writing-option input {
-  accent-color: var(--green);
+  accent-color: var(--pine);
+  width: 16px;
+  height: 16px;
+  flex: none;
+  margin: 3px 0;
 }
 .writing-preview,
 .writing-destinations {
@@ -564,59 +695,159 @@
 #writing-modal .writing-error:empty {
   display: none;
 }
-@media (max-width: 900px) {
-  #writing-paper:has(+ #writing-chat:not([hidden])) {
-    display: none;
-  }
-  #writing-paper:not([hidden]) + #writing-chat {
-    width: 100%;
-    border: 0;
-  }
-  #start-writing {
-    padding-inline: 16px;
-  }
-  #start-writing::before {
-    left: 54%;
-  }
+
+#writing-modal .writing-error:not(:empty) {
+  padding: 10px 22px;
+  max-height: 20vh;
+  overflow: auto;
+  background: #faefe3;
+}
+@media (max-width: 990px) {
   .writing-toolbar {
     gap: 8px;
+    padding-inline: 12px;
   }
-  #writing-actions {
-    gap: 5px;
+  .writing-toolbar button {
+    padding-inline: 5px;
   }
-  .writing-toolbar button,
-  .home-toolbar:has(#jump-writing:not([hidden])) button {
-    font-size: 13px;
-    padding: 6px 8px;
+  .writing-toolbar button::before {
+    display: none;
   }
-  .home-toolbar:has(#jump-writing:not([hidden])) {
-    padding-inline: 14px;
+  #writing-context {
+    padding-left: 8px;
+  }
+  #writing-paper {
+    padding-inline: 4vw;
+  }
+  .writing-page {
+    padding-block: 25px 80px;
+  }
+  .writing-editor {
+    padding-block: 24px;
+  }
+  .writing-prose,
+  #writing-body {
+    font-size: 18px;
+  }
+  .writing-byline h1,
+  #writing-title {
+    font-size: 28px;
+  }
+  #writing-chat {
+    --inset: 14px;
   }
   .writing-item {
-    grid-template-columns: minmax(0, 1fr) 90px 74px 100px 10px;
+    grid-template-columns: auto minmax(0, 1fr) 90px 74px 100px auto;
     gap: 9px;
-    padding: 15px;
   }
 }
-@media (max-width: 730px) {
-  .home-entries:has(#start-writing:not([hidden])) {
+@media (max-width: 800px) {
+  #writing-home .writing-grid {
     grid-template-columns: 1fr;
-  }
-  #start-writing::before {
-    left: 44%;
-  }
-  .home-toolbar:has(#jump-writing:not([hidden])) .reader-actions {
-    gap: 4px;
   }
   #writing-context .writing-phase {
     display: none;
   }
-}
-@media (max-height: 550px) {
-  #writing-chat:has(.writing-intro:not([hidden])) {
-    padding-bottom: 0;
+  #writing-context {
+    padding: 0;
+    border: 0;
   }
-  .writing-compose {
-    margin-bottom: 8px;
+  #writing-actions {
+    gap: 1px;
+  }
+  .writing-toolbar {
+    min-height: 48px;
+    gap: 6px;
+    padding-block: 4px;
+  }
+  .writing-toolbar button {
+    font-size: 12px;
+  }
+  #writing-paper:has(+ #writing-chat:not([hidden])) {
+    padding-inline: 18px;
+  }
+  .writing-prose {
+    font-size: 17px;
+  }
+}
+@media (max-height: 610px) {
+  #writing-chat {
+    --inset: 14px;
+  }
+  .writing-intro:not(.writing-discussion-intro)::before {
+    display: none;
+  }
+  .writing-intro h1 {
+    font-size: 24px;
+  }
+  .writing-intro p {
+    margin-bottom: 6px;
+  }
+  .writing-chat-header {
+    padding-block: 4px;
+  }
+  #writing-chat :is(#writing-quality-overview, #writing-quality-status) {
+    margin-top: 4px;
+  }
+  #writing-quality-all {
+    padding: 4px 8px;
+  }
+  #writing-quality-range {
+    display: inline;
+    margin-left: 6px;
+  }
+  .writing-input {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    padding: 5px 9px;
+    margin: 4px 0 8px;
+  }
+  .writing-picker {
+    grid-column: 1 / -1;
+  }
+  .writing-commands {
+    gap: 3px;
+  }
+  .writing-commands button {
+    --icon-size: 16px;
+    padding: 5px 8px;
+  }
+  .writing-input .writing-error {
+    grid-column: 1 / -1;
+  }
+  #writing-question {
+    height: 49px;
+    font-size: 15px;
+    padding: 2px;
+  }
+  .writing-excerpt {
+    padding-block: 5px;
+  }
+  .writing-excerpt .writing-row button {
+    padding-block: 2px;
+  }
+  .writing-excerpt .writing-quote {
+    max-height: 56px;
+    padding-block: 4px;
+    font-size: 16px;
+    line-height: 1.5;
+  }
+  .writing-messages,
+  .writing-turn {
+    padding-block: 6px;
+  }
+  .writing-messages {
+    min-height: 68px;
+  }
+  .writing-author {
+    margin-bottom: 6px;
+  }
+  #writing-modal h2,
+  #writing-modal > .writing-row {
+    padding: 8px 16px;
+  }
+  .writing-modal-content {
+    padding: 14px 16px;
   }
 }

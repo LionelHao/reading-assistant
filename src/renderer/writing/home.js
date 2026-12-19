@@ -15,9 +15,11 @@ function dateLabel(iso) {
   );
 }
 
-function card(title, detail, action) {
+function card(title, detail, icon, action) {
   const item = button('', action, 'writing-card');
-  item.append(element('strong', '', title), element('small', '', detail));
+  const copy = element('span');
+  copy.append(element('strong', '', title), element('small', '', detail));
+  item.append(element('span', 'ui-icon-' + icon), copy, element('span', 'ui-icon-next-page'));
   return item;
 }
 
@@ -85,11 +87,12 @@ export function createWritingHome({ initial, open, dialogs, writing, report }) {
     const category = catalog.projects.find((p) => p.id === work.projectId)?.name || '个人创作';
     entry.title = title;
     entry.append(
+      element('span', 'ui-icon-start-writing'),
       copy,
       element('small', '', category),
       phaseBadge(work.phase),
       element('small', '', dateLabel(work.updatedAt)),
-      element('span', '', '›'),
+      element('span', 'ui-icon-next-page'),
     );
     return entry;
   }
@@ -131,7 +134,7 @@ export function createWritingHome({ initial, open, dialogs, writing, report }) {
     if (active === 3) {
       list.className = 'writing-grid';
       for (const idea of ideas) {
-        list.append(card(idea.text, '从这条灵感开始 →', () => open({ text: idea.text })));
+        list.append(card(idea.text, '从这条灵感开始', 'thought-review', () => open({ text: idea.text })));
       }
       hint = '还没有灵感记录。随手记一句话，以后再展开。';
     } else if (active === 2 && !project) {
@@ -139,14 +142,14 @@ export function createWritingHome({ initial, open, dialogs, writing, report }) {
       for (const group of projects) {
         const items = works.filter((work) => work.projectId === group.id);
         const latest = items.length ? ' · 最近修改　' + items[0].title : '';
-        list.append(card(group.name, items.length + ' 篇作品' + latest, () => select(2, group)));
+        list.append(card(group.name, items.length + ' 篇作品' + latest, 'folder', () => select(2, group)));
       }
       hint = '还没有系列项目。可以先为一组文章取个名字。';
     } else {
       if (project) {
         const breadcrumb = element('div', 'writing-row');
         breadcrumb.append(
-          button('← 全部项目', () => select(2)),
+          button('全部项目', () => select(2), 'ui-icon-back-to-library'),
           element('strong', '', project.name),
         );
         home.append(breadcrumb);

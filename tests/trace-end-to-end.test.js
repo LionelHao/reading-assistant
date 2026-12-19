@@ -10,6 +10,7 @@ import { createPortableRag } from '../src/main/portable-rag.js';
 import { streamModel } from '../src/main/llm.ts';
 import { configureModelMetrics, flushMetrics } from '../src/main/ai/observability/metrics.ts';
 import { traceStep } from '../src/main/ai/observability/runtime.ts';
+import { parseTraces } from '../src/renderer/trace-data.js';
 
 const key = 'mock-sender-credential-2345';
 const modelKey = 'mock-model-credential-2345';
@@ -194,6 +195,108 @@ test('实际讨论图将两次模型、工具和两路检索连成一条 trace�
   const local = await readFile(f.file, 'utf8');
   assert.doesNotMatch(local, /结论来自|书架命中|项目命中|查找其他资料|demo-chat-v2/);
   assert.ok(!(await readdir(f.root)).includes('model-content'));
+});
+
+test('079 普通讨论在查阅后和追问时仍能从本机时间线打开模型输入输出', async (t) => {
+  const args = JSON.stringify({ source: 'shelf', query: '晨光' });
+  const f = await fixture(t, (_, n) =>
+    n === 1
+      ? sse(
+          { tool_calls: [{ index: 0, id: 'lookup', function: { name: 'search', arguments: args } }] },
+          'tool_calls',
+        )
+      : sse({ content: '回答' + n, reasoning_content: '本机字段' + n }),
+  );
+  const app = createDiscussions({
+    ...f,
+    companionSettings: {
+      read: async () => ({ defaultId: 'boyuan', sources: { current: true, shelf: true } }),
+    },
+    shelf: {
+      search: async () => [{ kind: 'library', document: 'other', title: '书', text: '未引用的清晨原文' }],
+    },
+  });
+  const { id } = await app.create('book', { text: '选中的句子。' });
+  async function ask(question) {
+    const session = await app.ask(id, question, null, () => {}, AbortSignal.timeout(5000));
+    const turn = session.turns.at(-1);
+    assert.equal(turn.state, 'complete', turn.error);
+    assert.equal(turn.agentVersion, 1);
+  }
+  await f.telemetry.setContentEnabled(true);
+  await ask('找找书架上的晨光');
+  await ask('接着说说');
+  await f.telemetry.setContentEnabled(false);
+  await ask('不记录这一轮');
+  await flushMetrics();
+  assert.equal(f.requests.length, 4);
+  assert.match(JSON.stringify(f.requests[1]), /未引用的清晨原文/);
+  assert.match(JSON.stringify(f.requests[2]), /回答2/);
+  assert.doesNotMatch(JSON.stringify(f.batches), /未引用的清晨原文|本机字段/);
+  assert.equal(f.batches.length, 3);
+  const reopened = createDiscussionTelemetry(f.file);
+  const jsonl = await reopened.read();
+  assert.doesNotMatch(jsonl.join(''), /晨光|清晨原文|回答2|本机字段/);
+  const calls = parseTraces(jsonl)
+    .traces.reverse()
+    .flatMap((trace) =>
+      trace.steps.filter((s) => s.name === 'reading.model').map((step) => ({ ...step, id: trace.id })),
+    );
+  assert.deepEqual(
+    calls.map((call) => call.hasContent),
+    [true, true, true, false],
+  );
+  const saved = await Promise.all(calls.map((call) => reopened.readModelContent(call.id, call.spanId)));
+  assert.equal(saved[3], null);
+  assert.doesNotMatch(JSON.stringify(saved), /mock-model-credential|mock-sender-credential|不记录这一轮/);
+  assert.deepEqual(JSON.parse(saved[0].requestBody), f.requests[0]);
+  assert.equal(saved[0].response.tools[0].argumentsJson, args);
+  for (const i of [1, 2]) {
+    assert.deepEqual(JSON.parse(saved[i].requestBody), f.requests[i]);
+    assert.equal(saved[i].response.reasoning, '本机字段' + (i + 1));
+    assert.equal(saved[i].response.text, '回答' + (i + 1));
+  }
+});
+
+test('079 历史压缩与后续作答分别记录，摘要仅留本机，不启用远程记录', async (t) => {
+  const f = await fixture(t, (_, n) => sse({ content: n === 1 ? '合成的压缩摘要' : '接续回答' }));
+  process.env.READING_LANGSMITH_MODE = 'off';
+  const app = createDiscussions({
+    ...f,
+    companionSettings: {
+      read: async () => ({ defaultId: 'boyuan', sources: { current: true, shelf: true } }),
+    },
+  });
+  const { id } = await app.create('book', { text: '选中的句子。' });
+  await f.store.update(id, (session) =>
+    session.turns.push({
+      id: 'prior',
+      state: 'complete',
+      question: '最初的问题',
+      reply: '旧讨论'.repeat(8500),
+      sources: [],
+    }),
+  );
+  await f.telemetry.setContentEnabled(true);
+  const session = await app.ask(id, '继续分析', null, () => {}, AbortSignal.timeout(5000));
+  assert.equal(session.turns.at(-1).state, 'complete');
+  await flushMetrics();
+  assert.equal(f.batches.length, 0);
+  assert.equal(f.requests.length, 2);
+  assert.match(f.requests[0].messages[1].content, /最初的问题/);
+  assert.match(f.requests[1].messages[1].content, /合成的压缩摘要/);
+  const [trace] = parseTraces(await f.telemetry.read()).traces;
+  const calls = trace.steps.filter((step) => step.name === 'reading.model');
+  assert.deepEqual(
+    calls.map((step) => step.attributes.promptId),
+    ['agent.compress', 'agent.answer'],
+  );
+  for (const [i, step] of calls.entries()) {
+    assert.equal(step.hasContent, true);
+    const saved = await f.telemetry.readModelContent(trace.id, step.spanId);
+    assert.deepEqual(JSON.parse(saved.requestBody), f.requests[i]);
+    assert.equal(saved.response.text, i === 0 ? '合成的压缩摘要' : '接续回答');
+  }
 });
 
 test('并发讨论根节点独立，选区限制同样约束云端内容，本机记录开关可独立启用', async (t) => {

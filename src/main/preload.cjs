@@ -1,5 +1,9 @@
 const { contextBridge, ipcRenderer, webUtils } = require('electron');
 
+if (process.platform === 'darwin') {
+  window.addEventListener('DOMContentLoaded', () => document.documentElement.classList.add('mac-titlebar'), { once: true });
+}
+
 /** 解包来自主进程的书架结果，让页面可用标准异常处理显示反馈。 */
 async function libraryCall(channel, ...args) {
   const result = await ipcRenderer.invoke(channel, ...args);

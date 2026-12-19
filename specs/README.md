@@ -74,3 +74,15 @@
 | [065 · 写作查阅、入稿授权和观点衔接](065-writing-materials/spec.md) | 047、060、062、063 |
 | [066 · 定稿与私人作品库发布](066-writing-publication/spec.md) | 005、037、062、064、065 |
 | [067 · 阅读和写作对话的质量标注](067-conversation-quality/spec.md) | 044、046、053、060、062、063、064、066 |
+| [068 · Mac 阅读和写作讨论的展开与折叠](068-discussion-layout/spec.md) | 060、062、063、064、067 |
+| [069 · Mac 书架封面与桌面界面](069-desktop-design/spec.md) | 060、062、064、067、068 |
+| [070 · Mac 应用图标](070-mac-app-icon/spec.md) | 069 |
+| [071 · Mac 窗口顶栏](071-mac-titlebar/spec.md) | 068、069、070 |
+| [072 · Mac 书架索引提示](072-shelf-index-visibility/spec.md) | 015、069、071 |
+| [073 · Mac 书籍与文稿双页预览原型](073-spread-prototype/spec.md) | 031、061、064、068、069、071 |
+| [074 · Mac 书籍与文稿双页阅读](074-desktop-spreads/spec.md) | 031、064、068、069、071、073 |
+| [075 · Mac 网页与 PDF 双页阅读](075-all-reader-spreads/spec.md) | 000、024、068、071、074 |
+| [076 · PDF 划线后原文可读](076-pdf-highlight/spec.md) | 024、075 |
+| [077 · Mac PDF 跨页划线与讨论](077-pdf-selection/spec.md) | 024、060、069、075、076 |
+| [078 · Mac PDF 跨屏续选](078-pdf-continuation/spec.md) | 075、076、077 |
+| [079 · Mac 问答追踪中的模型输入输出](079-local-model-details/spec.md) | 003、008、060 |

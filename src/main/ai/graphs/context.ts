@@ -6,6 +6,7 @@ import {
   nearAnchor,
   recordBookLookups,
   serializeEvidence,
+  selectionSource,
 } from '../../domain/evidence.ts';
 import type { Message } from '../../types.ts';
 import {
@@ -111,22 +112,7 @@ async function preparePlanned(
         (mode === 'selection' || route.useOrigin || (shelfScope?.includeProjects && !focused)) &&
         !['other', 'projects'].includes(mode) &&
         (mode !== 'shelf' || focused));
-  const selected =
-    includeAnchor && anchor.text
-      ? addSources(turn, [
-          {
-            kind: 'library',
-            document: item.id,
-            title: item.title,
-            text: anchor.text,
-            page: anchor.page,
-            start: anchor.start,
-            end: anchor.end,
-            sourceStart: anchor.sourceStart,
-            pilotCitation: anchor.pilotCitation,
-          },
-        ])
-      : [];
+  const selected = includeAnchor && anchor.text ? addSources(turn, [selectionSource(item, anchor)]) : [];
   run.progress('正在按问题检索本地原文…');
   const chapterContext = wholeBook && route.whole ? chapterEvidence(run, route.whole) : undefined;
   turn.lookups = [];
@@ -361,18 +347,7 @@ export async function prepareDesktop(run: DiscussionRun, route: DesktopRoute): P
       anchor.text &&
       !selectionIsLookupTopic(text, route.mode)
     ) {
-      addSources(turn, [
-        {
-          kind: 'library',
-          document: item.id,
-          title: item.title,
-          text: anchor.text,
-          page: anchor.page,
-          start: anchor.start,
-          end: anchor.end,
-          sourceStart: anchor.sourceStart,
-        },
-      ]);
+      addSources(turn, [selectionSource(item, anchor)]);
     }
     addSources(turn, rankCollection(shelf, projects?.hits ?? []));
     if (projects?.note) turn.searchNote = projects.note;
@@ -399,19 +374,7 @@ export async function prepareDesktop(run: DiscussionRun, route: DesktopRoute): P
     return { history, input, request: withEvidence('portable.answer', history, input) };
   }
   if (useOrigin && anchor.text) {
-    addSources(turn, [
-      {
-        kind: 'library',
-        document: item.id,
-        title: item.title,
-        page: anchor.page,
-        text: anchor.text,
-        start: anchor.start,
-        end: anchor.end,
-        ...(anchor.pilotCitation && { pilotCitation: true }),
-        ...(Number.isSafeInteger(anchor.sourceStart) && { sourceStart: anchor.sourceStart }),
-      },
-    ]);
+    addSources(turn, [selectionSource(item, anchor)]);
   }
   let weakDirect = false;
   if (focused) {

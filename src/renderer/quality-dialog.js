@@ -143,7 +143,7 @@ export function createQualityDialog() {
   dialog.setAttribute('aria-describedby', 'quality-meta');
   const heading = element('h2');
   heading.id = 'quality-title';
-  const close = action('dismiss', '×', dismiss, 'reader-icon-button');
+  const close = action('dismiss', '', dismiss, 'ui-icon-close reader-icon-button');
   close.setAttribute('aria-label', '关闭');
   const header = element('header', 'settings-header');
   header.append(heading, close);

@@ -1,0 +1,282 @@
+{
+  "before": {
+    "marked": [
+      {
+        "pixels": 25458,
+        "ink": 5220,
+        "visible": 0,
+        "painted": 25458
+      },
+      {
+        "pixels": 13583,
+        "ink": 3050,
+        "visible": 0,
+        "painted": 13583
+      }
+    ],
+    "panel": [
+      {
+        "pixels": 19572,
+        "dark": 0,
+        "painted": 19572
+      },
+      {
+        "pixels": 10723,
+        "dark": 0,
+        "painted": 10723
+      }
+    ],
+    "single": [
+      {
+        "pixels": 25476,
+        "dark": 0,
+        "painted": 25476
+      }
+    ],
+    "zoom": [
+      {
+        "pixels": 37253,
+        "dark": 0,
+        "painted": 37253
+      }
+    ],
+    "overlap": [
+      {
+        "pixels": 25458,
+        "ink": 5220,
+        "visible": 0,
+        "painted": 0
+      },
+      {
+        "pixels": 13583,
+        "ink": 3050,
+        "visible": 0,
+        "painted": 13583
+      }
+    ],
+    "reopen": [
+      {
+        "pixels": 25458,
+        "ink": 5220,
+        "visible": 0,
+        "painted": 25458
+      },
+      {
+        "pixels": 13583,
+        "ink": 3050,
+        "visible": 0,
+        "painted": 13583
+      }
+    ]
+  },
+  "after": {
+    "marked": [
+      {
+        "pixels": 25458,
+        "ink": 5220,
+        "visible": 5220,
+        "painted": 16711
+      },
+      {
+        "pixels": 13583,
+        "ink": 3050,
+        "visible": 3050,
+        "painted": 8307
+      }
+    ],
+    "panel": [
+      {
+        "pixels": 19572,
+        "dark": 5495,
+        "painted": 11052
+      },
+      {
+        "pixels": 10723,
+        "dark": 3126,
+        "painted": 5724
+      }
+    ],
+    "single": [
+      {
+        "pixels": 25476,
+        "dark": 6704,
+        "painted": 15568
+      }
+    ],
+    "zoom": [
+      {
+        "pixels": 37253,
+        "dark": 9904,
+        "painted": 22461
+      }
+    ],
+    "overlap": [
+      {
+        "pixels": 25458,
+        "ink": 5220,
+        "visible": 5220,
+        "painted": 0
+      },
+      {
+        "pixels": 13583,
+        "ink": 3050,
+        "visible": 3050,
+        "painted": 8307
+      }
+    ],
+    "reopen": [
+      {
+        "pixels": 25458,
+        "ink": 5220,
+        "visible": 5220,
+        "painted": 16711
+      },
+      {
+        "pixels": 13583,
+        "ink": 3050,
+        "visible": 3050,
+        "painted": 8307
+      }
+    ]
+  },
+  "after-ocr": {
+    "marked": [
+      {
+        "pixels": 13192,
+        "ink": 3216,
+        "visible": 3216,
+        "painted": 9335
+      },
+      {
+        "pixels": 5980,
+        "ink": 1869,
+        "visible": 1869,
+        "painted": 3512
+      }
+    ],
+    "panel": [
+      {
+        "pixels": 5808,
+        "dark": 1750,
+        "painted": 3493
+      },
+      {
+        "pixels": 2655,
+        "dark": 779,
+        "painted": 1632
+      }
+    ],
+    "single": [
+      {
+        "pixels": 14904,
+        "dark": 3912,
+        "painted": 10516
+      }
+    ],
+    "zoom": [
+      {
+        "pixels": 28200,
+        "dark": 7830,
+        "painted": 19658
+      }
+    ],
+    "overlap": [
+      {
+        "pixels": 13192,
+        "ink": 3216,
+        "visible": 3216,
+        "painted": 0
+      },
+      {
+        "pixels": 5980,
+        "ink": 1869,
+        "visible": 1869,
+        "painted": 3512
+      }
+    ],
+    "reopen": [
+      {
+        "pixels": 13192,
+        "ink": 3216,
+        "visible": 3216,
+        "painted": 9335
+      },
+      {
+        "pixels": 5980,
+        "ink": 1869,
+        "visible": 1869,
+        "painted": 3512
+      }
+    ]
+  },
+  "legacy": {
+    "marked": [
+      {
+        "pixels": 25458,
+        "ink": 5220,
+        "visible": 5220,
+        "painted": 16711
+      },
+      {
+        "pixels": 13583,
+        "ink": 3050,
+        "visible": 3050,
+        "painted": 8307
+      }
+    ],
+    "panel": [
+      {
+        "pixels": 19572,
+        "dark": 5495,
+        "painted": 11052
+      },
+      {
+        "pixels": 10723,
+        "dark": 3126,
+        "painted": 5724
+      }
+    ],
+    "single": [
+      {
+        "pixels": 25476,
+        "dark": 6704,
+        "painted": 15568
+      }
+    ],
+    "zoom": [
+      {
+        "pixels": 37253,
+        "dark": 9904,
+        "painted": 22461
+      }
+    ],
+    "overlap": [
+      {
+        "pixels": 25458,
+        "ink": 5220,
+        "visible": 5220,
+        "painted": 0
+      },
+      {
+        "pixels": 13583,
+        "ink": 3050,
+        "visible": 3050,
+        "painted": 8307
+      }
+    ],
+    "reopen": [
+      {
+        "pixels": 25458,
+        "ink": 5220,
+        "visible": 5220,
+        "painted": 16711
+      },
+      {
+        "pixels": 13583,
+        "ink": 3050,
+        "visible": 3050,
+        "painted": 8307
+      }
+    ]
+  }
+}

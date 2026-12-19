@@ -280,3 +280,51 @@ test('067 · 写作和阅读共用唯一弹窗，切换作品后的迟到结果�
   assert.equal(changes[0].command.target, second.turns[0].id);
   assert.equal(changes[0].command.revision, 0);
 });
+
+test('068 · 稿件讨论展开后可继续追问，Esc 先退出标注再折叠，生成期间切换不重发', async (t) => {
+  const work = manuscript([turn()], '这是稿件');
+  const { $, click, input, open, writing, asks } = await fixture(t, work);
+  await open(work);
+  await click('#writing-discuss');
+  const size = '#writing-chat .discussion-size';
+  const expanded = () => $(size).getAttribute('aria-expanded');
+  const escape = () =>
+    $('#writing-question').dispatchEvent(
+      new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
+    );
+  input('#writing-question', '这个结尾怎么样');
+  await click('#writing-quality-mode');
+  await click(size);
+  assert.equal(expanded(), 'true');
+  assert.equal($('#writing-quality-mode').getAttribute('aria-checked'), 'true');
+  escape();
+  assert.equal($('#writing-quality-mode').getAttribute('aria-checked'), 'false');
+  assert.equal(expanded(), 'true');
+  escape();
+  assert.equal(expanded(), 'false');
+  assert.equal($('#writing-question').value, '这个结尾怎么样');
+  const pending = Promise.withResolvers();
+  const ask = writing.ask;
+  writing.ask = async (request, update) => {
+    update({ name: '伙伴', state: 'streaming', reply: '写到这里' });
+    await pending.promise;
+    return ask(request);
+  };
+  await click('#writing-send');
+  await click(size);
+  assert.equal($('.writing-partial').textContent, '写到这里');
+  assert.equal($('#writing-stop').hidden, false);
+  pending.resolve();
+  await settle();
+  assert.equal(expanded(), 'true');
+  assert.deepEqual(
+    asks.map((q) => q.question),
+    ['这个结尾怎么样'],
+  );
+  await click('#writing-discuss');
+  await click('#writing-discuss');
+  assert.equal(expanded(), 'false');
+  await click(size);
+  await click('#writing-edit');
+  assert.equal($('#writing-chat').classList.contains('discussion-expanded'), false);
+});

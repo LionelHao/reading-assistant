@@ -2,7 +2,7 @@ import './ai/observability/bootstrap.ts';
 import { loadEnvFile } from 'node:process';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { app, BrowserWindow, net, protocol, safeStorage } from 'electron';
+import { app, BrowserWindow, nativeImage, net, protocol, safeStorage } from 'electron';
 import { createServices } from './bootstrap/services.js';
 import { flushMetrics } from './ai/observability/metrics.ts';
 import { traceStatus } from './ai/observability/transport.ts';
@@ -16,6 +16,12 @@ const bundledAssets = new Set([
   'index.html',
   'index.js',
   'shelf.js',
+  'spread.js',
+  'spread-position.js',
+  'spread-controls.js',
+  'spread-input.js',
+  'spread-motion.js',
+  'spread.css',
   'writing/workspace.js',
   'writing/home.js',
   'writing/conversation.js',
@@ -23,9 +29,22 @@ const bundledAssets = new Set([
   'writing/dialogs.js',
   'writing/markdown.js',
   'writing/workspace.css',
-  'assets/writing-still-life.svg',
+  'assets/book.svg',
+  'assets/ink.svg',
+  'book-covers.js',
+  'assets/covers/covers.json',
+  ...Array.from({ length: 36 }, (_, i) => `assets/covers/cover-${String(i + 1).padStart(2, '0')}.svg`),
+  'icons.css',
+  'shelf-design.css',
+  'panels-design.css',
+  'discussion-excerpt.js',
+  'discussion-excerpt.css',
   'pdf-reader.js',
+  'pdf-spread.js',
+  'pdf-continuation.js',
+  'pdf-spread.css',
   'discussion-panel.js',
+  'discussion-layout.js',
   'discussion-quality.js',
   'discussion-quality.css',
   'quality-dialog.js',
@@ -51,8 +70,51 @@ const bundledAssets = new Set([
   'trace-dashboard.js',
   'trace-dashboard.css',
   'trace-data.js',
-  'assets/reading-hero.jpg',
-  'assets/reading-covers.jpg',
+  ...[
+    'amber-facets',
+    'archive',
+    'back-to-library',
+    'check',
+    'chevron-down',
+    'close',
+    'collapse',
+    'contents',
+    'delete',
+    'discuss-selection',
+    'discussion',
+    'distant-peaks',
+    'expand',
+    'highlight',
+    'history',
+    'import-file',
+    'import-web',
+    'library-sidebar',
+    'next-page',
+    'previous-page',
+    'quality-tag',
+    'retry',
+    'return-to-passage',
+    'save',
+    'search',
+    'send',
+    'settings',
+    'start-writing',
+    'stop-generation',
+    'thought-review',
+    'zoom-in',
+    'zoom-out',
+    'plus',
+    'arrow',
+    'pulse',
+    'star',
+    'more',
+    'folder',
+    'compass',
+    'undo',
+    'book',
+    'shield',
+    'cloud',
+  ].map((name) => `assets/icons/${name}.svg`),
 ]);
 protocol.registerSchemesAsPrivileged([
   { scheme: 'reader', privileges: { standard: true, secure: true, supportFetchAPI: true } },
@@ -108,6 +170,12 @@ async function createWindow() {
     minWidth: 640,
     minHeight: 460,
     title: app.name,
+    // 保留系统窗口按钮。内容区从窗口顶部开始，标题栏可用范围由 Electron 提供给 CSS。
+    ...(process.platform === 'darwin' && {
+      titleBarStyle: 'hidden',
+      titleBarOverlay: true,
+      trafficLightPosition: { x: 16, y: 18 },
+    }),
     backgroundColor: '#f8f5ee',
     webPreferences: {
       preload: preloadPath,
@@ -134,6 +202,11 @@ async function createWindow() {
  * @example 在项目目录运行 npm start，Electron 发出就绪通知后会自动运行此回调。
  */
 app.whenReady().then(async () => {
+  if (process.platform === 'darwin' && app.dock) {
+    const icon = nativeImage.createFromPath(fileURLToPath(new URL('./assets/app-icon.png', import.meta.url)));
+    if (!icon.isEmpty()) app.dock.setIcon(icon);
+  }
+
   if (!app.isPackaged) {
     try {
       loadEnvFile(new URL('../../.env', import.meta.url));

@@ -1,0 +1,93 @@
+{
+  "bundle": "/Users/leo/Applications/阅读助理.app",
+  "platform": "macOS arm64",
+  "signature": "Developer ID Application, same team and entitlements, hardened runtime, deep strict, no timestamp or notarization",
+  "hashMethod": "071 tree SHA-256 of sorted relative POSIX paths, modes and content hashes or symlink targets",
+  "replaced": {
+    "build": "20261217.30",
+    "version": "0.1.0",
+    "entries": 12115,
+    "tree": "526730fb9af6664873792adc9e82f1e1f5cb74a2d02d59388fed421334b8b986",
+    "sealed": "e57974fbc3c02dbf6586ea4dd646f77c8d0e06e6df6822251a579b282ece0b94"
+  },
+  "installed": {
+    "build": "20261217.31",
+    "version": "0.1.0",
+    "entries": 12116,
+    "tree": "2e416c955f953f1c07e085fd48afcbacaf2c151e8757176149f17d3f61d1bfd7",
+    "sealed": "2570e26442a5210c0447ff142757f7e3b21f1797e2669c46462c9cd6a5feff57"
+  },
+  "verified": {
+    "installedWindow": true,
+    "documentsUnchanged": true,
+    "readingStateUnchanged": true,
+    "encryptedSettingsUnchanged": true,
+    "discussionsUnchanged": true,
+    "writing": {
+      "equalExcludingHeaderCounters": true,
+      "changeCounterDelta": 1
+    },
+    "syntheticMouseDrag": {
+      "paired": "第 1–2 页 · 67 字",
+      "ranges": [
+        {
+          "page": 1,
+          "start": 132,
+          "end": 162
+        },
+        {
+          "page": 2,
+          "start": 0,
+          "end": 37
+        }
+      ],
+      "forward": true,
+      "reverse": true,
+      "records": 1,
+      "previewCancelled": true,
+      "reopened": true,
+      "origin": true
+    }
+  },
+  "cleanup": {
+    "removed": [
+      "/private/tmp/reading-mac-077.BFfc4o/阅读助理.app",
+      "/private/tmp/reading-mac-077.BFfc4o/probe-candidate-JMUOF6",
+      "/private/tmp/reading-mac-077.BFfc4o/probe-verify-HFfrj2",
+      "/private/tmp/reading-mac-077.BFfc4o/probe-drag-IvH1vA",
+      "/private/tmp/reading-mac-077.BFfc4o/sample",
+      "/private/tmp/reading-mac-077.BFfc4o/sample-ocr",
+      "/private/tmp/reading-mac-077.BFfc4o/海风里的信.pdf",
+      "/private/tmp/reading-mac-077.BFfc4o/ci",
+      "/private/tmp/reading-mac-077.BFfc4o/node-compile-cache"
+    ],
+    "before": 444610531328,
+    "after": 444943085568,
+    "deltaBytes": 332554240,
+    "electronCheckAutoCleanup": [
+      {
+        "path": "/private/tmp/reading-mac-077.BFfc4o/reading-electron-check-1MDB4b",
+        "before": 444692307968,
+        "after": 444708642816,
+        "deltaBytes": 16334848
+      },
+      {
+        "path": "/private/tmp/reading-mac-077.BFfc4o/reading-electron-check-h3ydlM",
+        "before": 444684910592,
+        "after": 444702511104,
+        "deltaBytes": 17600512
+      },
+      {
+        "path": "/private/tmp/reading-mac-077.BFfc4o/reading-electron-check-40ZZww",
+        "before": 444589957120,
+        "after": 444607574016,
+        "deltaBytes": 17616896
+      }
+    ]
+  },
+  "inventory": {
+    "archivesScanned": 6,
+    "additionalMacPackages": 0,
+    "retained": "development dependencies, iOS device build, sources and acceptance evidence"
+  }
+}

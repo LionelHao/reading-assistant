@@ -290,8 +290,9 @@ export function createLibrary(root) {
   function saveLocation(id, location) {
     const base = directory(id);
     return serialize(async () => {
+      let item;
       try {
-        await readJson(join(base, 'info.json'));
+        item = await readJson(join(base, 'info.json'));
       } catch (error) {
         if (missing(error)) return;
         throw error;
@@ -303,6 +304,8 @@ export function createLibrary(root) {
         scroll: Math.max(0, Math.min(1_000_000_000, Number(location?.scroll) || 0)),
         progress: Math.max(0, Math.min(100, Math.round(Number(location?.progress) || 0))),
         selection: typeof location?.selection === 'string' ? location.selection.slice(0, 4000) : '',
+        ...(['txt', 'epub', 'web'].includes(item.kind) && Number.isSafeInteger(location?.textPosition) &&
+          location.textPosition >= 0 && location.textPosition <= 1_000_000_000 && { textPosition: location.textPosition }),
         ...(/^(page|width|25|50|75|100|125|150|200|300|400)$/.test(location?.pdfZoom) && {
           pdfZoom: location.pdfZoom, scrollLeft: Math.max(0, Math.min(1_000_000_000, Number(location.scrollLeft) || 0)),
         }),

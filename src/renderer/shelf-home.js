@@ -1,3 +1,5 @@
+import { assignCovers, createBookCover } from './book-covers.js';
+
 const $ = selector => document.querySelector(selector);
 const library = window.readingAssistant.library;
 const home = $('#shelf-home');
@@ -13,18 +15,13 @@ const removeError = $('#delete-error');
 const indexPanel = $('#shelf-index');
 const indexSummary = $('#shelf-index-status');
 const retryIndex = $('#retry-index');
-const indexLabels = {
+const cardIndexLabels = {
   pending: '等待索引',
   indexing: '索引中',
-  ready: '索引就绪',
   partial: '索引不完整',
   failed: '索引失败',
-  empty: '暂无可读文字',
-  offline: '向量服务离线',
-  unavailable: '状态不可用',
 };
 const formats = { web: '网页', txt: 'TXT', epub: 'EPUB', pdf: 'PDF' };
-const covers = { epub: ['50% 100%', '100% 0%'], web: ['0% 0%', '0% 100%'], txt: ['50% 0%', '50% 100%'], pdf: ['100% 0%', '100% 100%'] };
 
 function element(tag, className, text) {
   const node = document.createElement(tag);
@@ -41,18 +38,23 @@ function positionLabel(item, location) {
   return '阅读中';
 }
 
-function makeCard(item, location, starred) {
+function makeCard(item, location, starred, coverIndex) {
   const tile = element('div', 'book-tile');
   const open = element('button', 'book-card');
   open.type = 'button';
   open.dataset.book = item.id;
-  const cover = element('span', 'book-cover');
-  cover.style.backgroundPosition = covers[item.kind][parseInt(item.id.at(-1), 16) % 2];
-  cover.setAttribute('aria-hidden', 'true');
+  const cover = createBookCover(item, coverIndex);
+  open.title = item.title;
   const title = element('span', 'book-title', item.title);
   title.title = item.title;
   const meta = element('span', 'book-meta');
-  meta.append(element('span', '', formats[item.kind]), element('span', '', positionLabel(item, location)));
+  const byline = element('span', 'book-byline', item.byline);
+  if (item.byline) byline.title = item.byline;
+  meta.append(
+    element('span', 'book-format', formats[item.kind]),
+    byline,
+    element('span', '', positionLabel(item, location)),
+  );
   const progress = element('span', 'book-progress');
   const fill = element('span', '');
   const percent = item.kind === 'pdf' && location && item.pageCount
@@ -61,27 +63,30 @@ function makeCard(item, location, starred) {
   progress.append(fill);
   progress.setAttribute('aria-hidden', 'true');
   const index = element('span', 'book-index');
+  index.hidden = true;
   index.dataset.indexBook = item.id;
   open.append(cover, title, meta, progress, index);
 
-  const options = element('button', 'book-options', '⋯');
+  const options = element('button', 'book-options');
   options.type = 'button';
   options.dataset.options = item.id;
   options.setAttribute('aria-label', item.title + '的资料操作');
+  options.title = '资料操作';
   options.setAttribute('aria-expanded', 'false');
   options.setAttribute('aria-controls', 'book-menu');
   tile.append(open, options);
   if (starred) {
-    const badge = element('span', 'book-star', '★');
+    const badge = element('span', 'book-star');
     badge.setAttribute('role', 'img');
     badge.setAttribute('aria-label', '已标星');
-    tile.append(badge);
+    cover.append(badge);
   }
   return tile;
 }
 
 export function createShelfHome({ open, update, report }) {
   let state = { items: [], locations: {}, starred: [] };
+  let covers = new Map();
   let filter = 'all';
   let trigger;
   let deletingId;
@@ -92,44 +97,55 @@ export function createShelfHome({ open, update, report }) {
   let retrying = false;
   let indexUnavailable = false;
 
-  // Count actual shelf items, including those the index has not registered yet.
-  // Update labels in place so an open menu, focus and scroll position survive polling.
+  // 取得快照后才将尚未登记的资料计为排队。原地更新，保留菜单、焦点和滚动位置。
   function renderIndex() {
-    const records = new Map(state.items.map(({ id }) => [
-      id, snapshot?.documents[id] ?? { state: indexUnavailable ? 'unavailable' : 'pending' },
-    ]));
-    indexPanel.hidden = !records.size;
+    const documents = indexUnavailable ? undefined : snapshot?.documents;
+    const records = new Map();
     const counts = {};
-    for (const row of records.values()) counts[row.state] = (counts[row.state] || 0) + 1;
+    if (documents) {
+      for (const { id } of state.items) {
+        const row = documents[id] ?? { state: 'pending' };
+        records.set(id, row);
+        counts[row.state] = (counts[row.state] || 0) + 1;
+      }
+    }
     for (const label of grid.querySelectorAll('[data-index-book]')) {
       const row = records.get(label.dataset.indexBook);
-      if (!row) continue;
+      const name = cardIndexLabels[row?.state];
+      label.dataset.state = row?.state ?? '';
+      label.hidden = !name;
+      if (!name) {
+        label.textContent = '';
+        label.removeAttribute('title');
+        label.removeAttribute('aria-label');
+        continue;
+      }
       const progress = row.total ? ' · ' + row.indexed + '/' + row.total : '';
-      const text = indexLabels[row.state] + progress;
+      const text = name + progress;
       if (label.textContent !== text) label.textContent = text;
-      label.dataset.state = row.state;
       label.title = row.total
         ? `关键词索引 ${row.keywords}/${row.total}，向量索引 ${row.indexed}/${row.total}`
-        : indexLabels[row.state];
-      label.setAttribute('aria-label', row.total ? indexLabels[row.state] + '，' + label.title : text);
+        : name;
+      label.setAttribute('aria-label', row.total ? name + '，' + label.title : text);
     }
     const working = (counts.pending || 0) + (counts.indexing || 0);
     const problems = (counts.failed || 0) + (counts.partial || 0);
-    const error = indexUnavailable || snapshot?.refreshFailed;
+    const error = state.items.length > 0 && (indexUnavailable || snapshot?.refreshFailed);
     const summary = [
       error && (indexUnavailable ? '无法读取索引状态' : '索引更新失败'),
-      !indexUnavailable && `本机索引就绪 ${counts.ready || 0}/${records.size} 份`,
-      working && `${working} 份处理中`,
-      problems && `${problems} 份待修复`,
-      counts.empty && `${counts.empty} 份暂无正文`,
+      working && `${working} 份正在索引`,
+      problems && `${problems} 份索引异常`,
       counts.offline && '本机向量服务离线，可继续用关键词查找',
     ].filter(Boolean).join(' · ');
+    indexPanel.hidden = !summary && !retrying;
     if (indexSummary.textContent !== summary) indexSummary.textContent = summary;
     indexSummary.toggleAttribute('data-error', Boolean(error || problems));
     retryIndex.disabled = retrying;
     retryIndex.textContent = retrying ? '正在检查…' : '重试索引';
-    retryIndex.hidden = !retrying && !error && !working && !problems && !counts.offline;
-    return working;
+    retryIndex.hidden = indexPanel.hidden;
+    // 即使所有单本提示都收起，服务故障时仍要定期检查恢复情况。
+    if (working) return 1200;
+    return error || problems || counts.offline ? 10000 : 0;
   }
 
   function stopIndexUpdates() {
@@ -150,10 +166,8 @@ export function createShelfHome({ open, update, report }) {
       if (sequence !== indexRequest) return;
       indexUnavailable = true;
     }
-    const working = renderIndex();
-    if (!retryIndex.hidden) {
-      indexTimer = setTimeout(refreshIndex, working && !indexUnavailable ? 1200 : 10000);
-    }
+    const delay = renderIndex();
+    if (delay) indexTimer = setTimeout(refreshIndex, delay);
   }
 
   retryIndex.addEventListener('click', async () => {
@@ -203,13 +217,19 @@ export function createShelfHome({ open, update, report }) {
     $('#continue-card').hidden = !last;
     if (last) {
       $('#continue-title').textContent = last.title;
-      $('#continue-position').textContent = formats[last.kind] + ' · ' + positionLabel(last, locations[last.id]);
+      $('#continue-title').title = last.title;
+      const position = $('#continue-position');
+      const label = formats[last.kind] + ' · ' + positionLabel(last, locations[last.id]);
+      position.textContent = label;
+      if (last.byline) position.prepend(element('span', 'continue-byline', last.byline), ' · ');
     }
     const visible = items.filter(item => {
       const matches = filter === 'all' || filter === item.kind || (filter === 'starred' && starred.includes(item.id));
       return matches && [item.title, item.byline].filter(Boolean).join(' ').toLowerCase().includes(term);
     });
-    grid.replaceChildren(...visible.map(item => makeCard(item, locations[item.id], starred.includes(item.id))));
+    grid.replaceChildren(
+      ...visible.map(item => makeCard(item, locations[item.id], starred.includes(item.id), covers.get(item.id))),
+    );
     renderIndex();
     $('#shelf-empty').hidden = visible.length > 0;
     $('#import-empty').hidden = items.length > 0;
@@ -225,7 +245,7 @@ export function createShelfHome({ open, update, report }) {
     closeMenu();
     trigger = button;
     trigger.setAttribute('aria-expanded', 'true');
-    star.textContent = state.starred.includes(button.dataset.options) ? '★ 取消标星' : '☆ 标星';
+    star.textContent = state.starred.includes(button.dataset.options) ? '取消标星' : '标星';
     menu.hidden = false;
     const bounds = button.getBoundingClientRect();
     menu.style.left = Math.max(8, bounds.right - menu.offsetWidth) + 'px';
@@ -317,6 +337,7 @@ export function createShelfHome({ open, update, report }) {
   return {
     setState(next) {
       state = next;
+      covers = assignCovers(state.items, covers);
       render();
       void refreshIndex();
     },

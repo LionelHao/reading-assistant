@@ -1,9 +1,9 @@
 import { element, button } from '../reflection-fields.js';
-import { renderManuscript, manuscriptSelection, manuscriptRange } from './markdown.js';
+import { renderManuscript, manuscriptCaret, manuscriptSelection, manuscriptRange } from './markdown.js';
 
 // The version returned by one write is the prerequisite for the next. Checkpoints
 // drain pending writes first, including typing that occurred during a slow save.
-export function createEditor(paper, { title, body, save, finish, discard }) {
+export function createEditor(paper, { title, body, caret, save, finish, discard }) {
   const page = element('article', 'writing-page writing-editor');
   const heading = element('input');
   heading.id = 'writing-title';
@@ -25,7 +25,7 @@ export function createEditor(paper, { title, body, save, finish, discard }) {
   const abandon = button('放弃未保存的修改', discard);
   abandon.hidden = true;
   meta.append(count, status, abandon);
-  page.append(heading, meta, source);
+  page.append(meta, heading, source);
   paper.replaceChildren(page);
   let dirty = false;
   let saving;
@@ -89,6 +89,11 @@ export function createEditor(paper, { title, body, save, finish, discard }) {
   };
   window.addEventListener('beforeunload', guard);
   measure();
+  if (caret > 0) {
+    // textarea 将 CRLF 归一为单个换行，源码字符位置仍按原文计算。
+    const at = body.slice(0, caret).replace(/\r\n/g, '\n').length;
+    source.setSelectionRange(at, at);
+  }
   source.focus();
   function dispose() {
     clearTimeout(timer);
@@ -117,17 +122,79 @@ export function protectedSelection(work, selection) {
   });
 }
 
-export function showManuscript(paper, { work, menu, locked, choose, active, protect, notice }) {
+// 跨段选文没有可信的源码区间。只在这次对照中保存 DOM 路径，不改写讨论请求的 exact 或偏移。
+const visualSelections = new WeakMap();
+
+function rememberSelection(prose, work, selection, range) {
+  const path = (node) => {
+    const steps = [];
+    while (node !== prose) {
+      steps.unshift(Array.prototype.indexOf.call(node.parentNode.childNodes, node));
+      node = node.parentNode;
+    }
+    return steps;
+  };
+  visualSelections.set(selection, {
+    id: work.id,
+    version: work.version,
+    start: path(range.startContainer),
+    end: path(range.endContainer),
+    from: range.startOffset,
+    to: range.endOffset,
+    text: range.toString(),
+  });
+}
+
+function previewRange(prose, work, selection) {
+  if (selection?.exact) return manuscriptRange(prose, selection);
+  const saved = visualSelections.get(selection);
+  if (!saved || saved.id !== work.id || saved.version !== work.version) return null;
+  const locate = (path) => path.reduce((node, i) => node?.childNodes[i], prose);
+  const start = locate(saved.start);
+  const end = locate(saved.end);
+  if (
+    !start ||
+    !end ||
+    saved.from > (start.length ?? start.childNodes.length) ||
+    saved.to > (end.length ?? end.childNodes.length)
+  )
+    return null;
+  const range = document.createRange();
+  range.setStart(start, saved.from);
+  range.setEnd(end, saved.to);
+  return range.toString() === saved.text ? range : null;
+}
+
+export function showManuscript(paper, work) {
   const page = element('article', 'writing-page');
   const prose = element('div', 'writing-prose');
   prose.id = 'writing-prose';
   renderManuscript(prose, work.body);
-  page.append(
+  const header = element('header', 'writing-byline');
+  header.append(
     element('h1', '', work.title),
     element('small', '', work.body.replace(/\s/g, '').length + ' 字　·　第 ' + work.version + ' 版'),
-    prose,
   );
+  page.append(header, prose);
   paper.replaceChildren(page);
+  return { page, prose };
+}
+
+// 移动正文容器会折叠其中已有的 Range。分页器就位后再创建标记和选文。
+export function bindManuscript(
+  paper,
+  prose,
+  { work, menu, locked, choose, active, protect, notice, tables },
+) {
+  // 超高表格在页内滚动，收放讨论后仍应能看到刚才划选的行。
+  const grids = Array.from(prose.querySelectorAll('table'));
+  if (tables?.version === work.version) {
+    for (const [index, left, top] of tables.offsets) {
+      if (!grids[index]) continue;
+      grids[index].scrollLeft = left;
+      grids[index].scrollTop = top;
+    }
+  }
   const highlights = window.CSS?.highlights;
   const marked = new Map();
   for (const turn of work.turns) {
@@ -136,9 +203,12 @@ export function showManuscript(paper, { work, menu, locked, choose, active, prot
       if (range) marked.set(range, turn.selection);
     }
   }
+  const current = previewRange(prose, work, active);
+  const start = current?.startContainer;
+  const cell = (start?.nodeType === 1 ? start : start?.parentElement)?.closest('td,th');
+  cell?.scrollIntoView?.({ block: 'nearest', inline: 'nearest', container: 'nearest' });
   if (highlights && window.Highlight) {
     highlights.set('writing-marks', new window.Highlight(...marked.keys()));
-    const current = active?.exact && manuscriptRange(prose, active);
     if (current) highlights.set('writing-current', new window.Highlight(current));
   }
   prose.onclick = (event) => {
@@ -157,18 +227,44 @@ export function showManuscript(paper, { work, menu, locked, choose, active, prot
       }
     }
   };
+  let selecting = false;
+  // 拖选跨栏文字时不让浮层遮住尚未落定的选区。
+  prose.addEventListener('pointerdown', (event) => {
+    if (event.button !== 0) return;
+    selecting = true;
+    menu.hidden = true;
+  });
+  function finishSelection() {
+    if (!selecting) return;
+    selecting = false;
+    update();
+  }
   function update() {
+    if (selecting) return;
     menu.hidden = true;
     const selection = manuscriptSelection(prose);
-    if (!selection || !selection.text.trim()) return;
-    const range = window.getSelection()?.getRangeAt(0);
-    const box = range?.getBoundingClientRect?.();
-    if (!box) return;
+    if (!selection) return;
     if (selection.text.length > 8000) {
       notice('一次最多划选 8000 个字符。', true);
       return;
     }
-    menu.replaceChildren(button('划线讨论', () => choose(selection, 'discuss'), 'primary'));
+    const range = window.getSelection()?.getRangeAt(0);
+    const bounds = paper.getBoundingClientRect();
+    const box = range?.getClientRects
+      ? Array.from(range.getClientRects()).findLast(
+          (rect) =>
+            rect.width > 1 &&
+            rect.bottom > bounds.top &&
+            rect.top < bounds.bottom &&
+            rect.right > bounds.left &&
+            rect.left < bounds.right,
+        )
+      : range?.getBoundingClientRect?.();
+    if (!box) return;
+    if (!selection.exact) rememberSelection(prose, work, selection, range);
+    menu.replaceChildren(
+      button('划线讨论', () => choose(selection, 'discuss'), 'primary ui-icon-discuss-selection'),
+    );
     if (!locked) {
       menu.append(button('建议改写', () => choose(selection, 'suggest')));
       const rewrite = button('直接改写', () => choose(selection, 'rewrite'));
@@ -187,16 +283,30 @@ export function showManuscript(paper, { work, menu, locked, choose, active, prot
         : Math.min(box.bottom + 8, window.innerHeight - menu.offsetHeight - 8)) + 'px';
   }
   menu.onmousedown = (event) => event.preventDefault();
+  const endEvents = ['pointerup', 'pointercancel', 'blur'];
+  for (const type of endEvents) window.addEventListener(type, finishSelection);
   document.addEventListener('selectionchange', update);
   paper.onscroll = () => {
     menu.hidden = true;
   };
-  return () => {
-    highlights?.delete('writing-current');
-    highlights?.delete('writing-marks');
-    document.removeEventListener('selectionchange', update);
-    paper.onscroll = null;
-    menu.hidden = true;
-    menu.replaceChildren();
+  return {
+    range: current,
+    editorOffset: (anchor) => manuscriptCaret(prose, anchor - 1),
+    tablePositions() {
+      const offsets = [];
+      for (const [index, table] of grids.entries()) {
+        if (table.scrollLeft || table.scrollTop) offsets.push([index, table.scrollLeft, table.scrollTop]);
+      }
+      if (offsets.length) return { version: work.version, offsets };
+    },
+    dispose() {
+      highlights?.delete('writing-current');
+      highlights?.delete('writing-marks');
+      for (const type of endEvents) window.removeEventListener(type, finishSelection);
+      document.removeEventListener('selectionchange', update);
+      paper.onscroll = null;
+      menu.hidden = true;
+      menu.replaceChildren();
+    },
   };
 }

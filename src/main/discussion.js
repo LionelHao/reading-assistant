@@ -20,6 +20,7 @@ import {
 import { canReadWithMemory, turnDependencies } from './domain/agent-history.ts';
 import { canReadTurn } from './domain/companion-context.ts';
 import { recallIntent } from './domain/discussion-recall.ts';
+import { pdfSelection, samePdfRanges } from './domain/pdf-selection.ts';
 import {
   isSafePublicQuery,
   maySuggestWeb,
@@ -193,6 +194,8 @@ export function createDiscussions({
 
   /** 只有存在的本机资料和真实选区才能发起讨论。 */
   async function create(document, selection) {
+    const paired = selection?.pdfRanges !== undefined;
+    if (paired && selection.scope === 'document') throw new Error('跨页划线需要有效的原文选区。');
     if (selection?.scope === 'document') {
       if (library.info) await library.info(document);
       else await library.text(document);
@@ -201,9 +204,13 @@ export function createDiscussions({
       if (saved) return store.read(saved.id);
       return store.create(document, { scope: 'document', text: '', page: null, scroll: 0 });
     }
-    const text = typeof selection?.text === 'string' ? selection.text.trim().slice(0, 4000) : '';
+    const original = typeof selection?.text === 'string' ? selection.text : '';
+    const text = paired ? original : original.trim().slice(0, 4000);
     if (!text) throw new Error('先选中一段原文。');
     const { item, body } = await library.text(document);
+    if (paired && (item.kind !== 'pdf' || selection.start !== undefined || selection.end !== undefined))
+      throw new Error('跨页划线仅适用于 PDF 的两段原文。');
+    const pdfRanges = paired ? pdfSelection(selection.pdfRanges, selection.page, text, body) : undefined;
     const page = item.kind === 'pdf' ? Number(selection.page) : null;
     if (page !== null && (!Number.isInteger(page) || page < 1 || page > body.pages.length)) {
       throw new Error('选区所在的 PDF 页码无效。');
@@ -219,13 +226,14 @@ export function createDiscussions({
         ? { start, end }
         : {};
     const highlighted = selection.highlighted === true;
-    if (highlighted && offsets.start !== undefined) {
+    if (highlighted && (pdfRanges || offsets.start !== undefined)) {
       const existing = (await store.list(document)).find(
         ({ anchor, turns }) =>
           (anchor.highlighted || turns) &&
           anchor.page === page &&
           anchor.start === start &&
           anchor.end === end &&
+          samePdfRanges(anchor.pdfRanges, pdfRanges) &&
           anchor.text === text,
       );
       if (existing) return store.read(existing.id);
@@ -234,10 +242,13 @@ export function createDiscussions({
       scope: 'selection',
       text,
       page,
-      ...(typeof selection.sourcePrefix === 'string' && { sourcePrefix: selection.sourcePrefix.slice(-380) }),
-      ...(typeof selection.sourceSuffix === 'string' && {
-        sourceSuffix: selection.sourceSuffix.slice(0, 380),
-      }),
+      ...(pdfRanges && { pdfRanges }),
+      ...(!paired &&
+        typeof selection.sourcePrefix === 'string' && { sourcePrefix: selection.sourcePrefix.slice(-380) }),
+      ...(!paired &&
+        typeof selection.sourceSuffix === 'string' && {
+          sourceSuffix: selection.sourceSuffix.slice(0, 380),
+        }),
       scroll: Number.isFinite(scroll) ? Math.max(0, scroll) : 0,
       ...offsets,
       ...(highlighted && { highlighted }),

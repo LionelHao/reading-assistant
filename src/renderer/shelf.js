@@ -2,6 +2,8 @@ import { createDiscussionPanel } from './discussion-panel.js';
 import { createShelfHome } from './shelf-home.js';
 import { createReadingMarks } from './reading-marks.js';
 import { createChapterStudyPanel } from './chapter-study-panel.js';
+import { mountSpread } from './spread.js';
+import { mountPdfSpread } from './pdf-spread.js';
 
 const library = window.readingAssistant.library;
 const inbox = window.readingAssistant.inbox;
@@ -13,6 +15,7 @@ const openShelf = $('#open-shelf');
 const importDialog = $('#import-dialog');
 const bubble = $('#selection-actions');
 const highlightSelection = $('#highlight-selection');
+const continueSelection = $('#continue-selection');
 const discussionToggle = $('#open-discussion');
 const studyToggle = $('#open-chapter-study');
 const shelfItems = $('#shelf-items');
@@ -34,28 +37,21 @@ const citationExcerpt = $('#citation-excerpt');
 const chapterControl = $('#chapter-control');
 const chapterSelect = $('#chapter-select');
 const pdfControls = $('#pdf-controls');
-const pageNumber = $('#page-number');
 const zoomMenu = $('#pdf-zoom');
-const zoomOut = $('#pdf-zoom-out');
-const zoomIn = $('#pdf-zoom-in');
-const zoomSteps = [...zoomMenu.options].map(option => Number(option.value)).filter(Number.isFinite);
-const previous = $('#previous-page');
-const next = $('#next-page');
 
 const labels = { web: '网页文章', txt: 'TXT', epub: 'EPUB', pdf: 'PDF' };
 let items = [];
 let current;
 let pdf;
 let documentRequest = 0;
-let pageRequest = 0;
 let savingTimer;
 let importing = false;
 let selection = '';
 let transitioning = false;
 let pendingWeChatUrl;
-let resizeTimer;
-let renderedPercent = 100;
 let feedbackTimer;
+let comparison;
+let pager;
 const home = createShelfHome({
   open: openDocument,
   update: showLibrary,
@@ -69,12 +65,17 @@ const discussion = createDiscussionPanel({
   openSource: jumpToSource,
   onVisibility(visible) {
     if (visible) {
+      pdf?.continuation.clear();
       study.close(false);
       setDrawer(false);
-    }
+      compareText();
+    } else endComparison();
     $('#discussion-shade').hidden = !visible;
     pane.inert = visible || study.visible || !shelf.hidden;
     bubble.hidden = true;
+  },
+  onPreview(session) {
+    compareText(session?.document === current?.id ? session?.anchor : undefined);
   },
   onChanged: id => { void refreshMarks(id); },
   sameAnchor: (saved, wanted) => marks.matches(saved, wanted),
@@ -82,25 +83,37 @@ const discussion = createDiscussionPanel({
 const study = createChapterStudyPanel({
   openSource: jumpToSource,
   onVisibility(visible) {
+    if (visible) pdf?.continuation.clear();
     pane.inert = visible || discussion.visible || !shelf.hidden;
     bubble.hidden = true;
   },
 });
 const marks = createReadingMarks({
   body, pane, layer: $('#discussion-marks'),
-  onOpen: (ids, from) => { void discussion.open({ ids, from }); },
+  getPager: () => pager,
+  onCrossPage: message => feedback(message),
+  onOpen: (ids, from, page) => {
+    pdf?.focusPage(page);
+    void discussion.open({ ids, from });
+  },
   onSelection(position) {
-    bubble.hidden = !position || discussion.visible || study.visible || !shelf.hidden || transitioning;
+    bubble.hidden = !position || discussion.visible || study.visible || !shelf.hidden || transitioning || pdf?.continuation.active;
     if (bubble.hidden) return;
-    const { line, bounds, anchor } = position;
+    const { line, bounds, anchor, backward } = position;
+    pdf?.focusPage(anchor.page);
+    continueSelection.hidden = !pdf?.continuation.canStart(anchor);
     if (selection !== anchor.text) {
       selection = anchor.text;
       scheduleSave();
     }
     const width = bubble.offsetWidth;
-    const rightSpace = line.right + width + 8 <= innerWidth;
-    bubble.style.left = Math.max(8, Math.min(innerWidth - width - 6, rightSpace ? line.right + 6 : line.right - width)) + 'px';
-    const top = rightSpace ? line.top + (line.height - 36) / 2 : line.top - 40;
+    // 反向拖选时，松手处右侧就是刚选中的文字。优先把操作放在选区外侧。
+    const beside = backward ? line.left - width - 6 : line.right + 6;
+    const fits = beside >= 8 && beside + width <= innerWidth - 6;
+    const left = fits ? beside : backward ? line.left : line.right - width;
+    bubble.style.left = Math.max(8, Math.min(innerWidth - width - 6, left)) + 'px';
+    const top = fits ? line.top + (line.height - 36) / 2 :
+      anchor.pdfRanges && !backward ? line.bottom + 4 : line.top - 40;
     bubble.style.top = Math.max(bounds.top + 4, Math.min(bounds.bottom - 40, top)) + 'px';
   },
 });
@@ -165,6 +178,7 @@ async function refreshIncoming() {
 }
 
 function setDrawer(visible, restoreFocus = false) {
+  if (visible) pdf?.continuation.clear();
   if (visible) discussion.close(false);
   shelf.hidden = shelfShade.hidden = !visible;
   openShelf.setAttribute('aria-expanded', String(visible));
@@ -185,7 +199,8 @@ async function refreshMarks(id) {
 
 async function returnToShelf() {
   const request = ++documentRequest;
-  pageRequest += 1;
+  pdf?.cancel();
+  pager?.settle();
   await savePosition();
   if (request !== documentRequest) return;
   transitioning = false;
@@ -193,6 +208,8 @@ async function returnToShelf() {
   setDrawer(false);
   discussion.setDocument(undefined);
   marks.setContext(undefined);
+  pager?.destroy();
+  pager = undefined;
   current = undefined;
   workspace.hidden = true;
   const closing = pdf;
@@ -218,24 +235,84 @@ function openImport(mode) {
   else chooseFiles.focus();
 }
 
+function readingPosition() {
+  if (pager) return pager.location;
+  const extent = pane.scrollHeight - pane.clientHeight;
+  return { scroll: pane.scrollTop, progress: extent > 0 ? pane.scrollTop / extent * 100 : 100 };
+}
+
+// 侧栏下的窄列仅用于对照。展开和折叠不动该列，也不将重排后的像素位置写入书架。
+function alignComparison() {
+  if (!comparison) return;
+  const { range, progress } = comparison;
+  if (pager) {
+    pager.layout(comparison.textPosition);
+    if (range) pager.reveal(range);
+    return;
+  }
+  if (!range) {
+    pane.scrollTop = comparison.scroll ? progress / 100 * (pane.scrollHeight - pane.clientHeight) : 0;
+    return;
+  }
+  const rect = range.getBoundingClientRect();
+  const top = rect.top - pane.getBoundingClientRect().top;
+  if (top < 0 || top + Math.min(rect.height, 64) > pane.clientHeight) {
+    pane.scrollTop += top - Math.max(20, (pane.clientHeight - rect.height) / 2);
+  }
+}
+
+function compareText(anchor) {
+  if (pdf) return pdf.preview(anchor);
+  const range = marks.preview(anchor);
+  if (!current) return;
+  comparison ??= readingPosition();
+  comparison.range = range;
+  pane.classList.add('comparing');
+  alignComparison();
+}
+
+function endComparison() {
+  if (pdf) return pdf.preview();
+  marks.preview();
+  if (!comparison) return;
+  pane.classList.remove('comparing');
+  if (pager) pager.layout(comparison.textPosition);
+  else pane.scrollTop = comparison.scroll;
+  comparison = undefined;
+}
+
 /** 书架引文返回阅读位置，用户点击外部来源时交由系统浏览器打开。 */
 async function jumpToSource(citation) {
   if (citation.kind === 'project' || citation.kind === 'web') {
     await library.openLink(citation.url);
     return;
   }
+  const returnPage = current?.id === citation.document && citation.discussionId &&
+    Array.isArray(citation.pdfRanges) && citation.pdfRanges.some((range) => range?.page === current.page)
+    ? current.page : citation.page;
+  endComparison();
   await openDocument(citation.document, { keepDiscussion: discussion.visible });
   if (current?.id !== citation.document) throw new Error('无法打开引用资料。');
-  if (citation.page && pdf) {
-    if (!await showPdfPage(citation.page, citation.scroll || 0)) return;
-  } else if (typeof citation.scroll === 'number') {
+  discussion.collapse();
+  try {
+    await revealSource(citation, returnPage);
+  } finally {
+    if (discussion.visible && current?.id === citation.document && !pdf) compareText(citation);
+  }
+}
+
+async function revealSource(citation, page = citation.page) {
+  if (page && pdf) {
+    if (!await pdf.show(page, page === citation.page ? citation.scroll || 0 : 0)) return;
+  } else if (!pager && typeof citation.scroll === 'number') {
     pane.scrollTop = citation.scroll;
   }
   if (marks.reveal(citation)) return;
   if (Number.isSafeInteger(citation.sourceStart)) {
     citationExcerpt.textContent = citation.text;
     citationExcerpt.hidden = false;
-    citationExcerpt.scrollIntoView({ block: 'start' });
+    if (pager) pager.layout(0);
+    else citationExcerpt.scrollIntoView({ block: 'start' });
     return;
   }
   // 网页的重复标题会从阅读正文移除，索引片段仍可能以该标题开头。
@@ -244,12 +321,15 @@ async function jumpToSource(citation) {
     ? remaining.join('\n') : citation.text;
   const needle = text.normalize('NFKC').replace(/\s+/g, '').slice(0, 45);
   if (!needle) return;
-  const walker = document.createTreeWalker(body, NodeFilter.SHOW_TEXT);
+  const section = pdf ? body.querySelector(`.pdf-page[data-page="${current.page}"]`) : body;
+  if (!section) return;
+  const walker = document.createTreeWalker(section, NodeFilter.SHOW_TEXT);
   let prefix = '';
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
     const combined = prefix + node.nodeValue.normalize('NFKC').replace(/\s+/g, '');
     if (combined.includes(needle)) {
-      node.parentElement.scrollIntoView({ block: 'center' });
+      if (pager) pager.reveal(node.parentElement);
+      else node.parentElement.scrollIntoView({ block: 'center' });
       break;
     }
     prefix = combined.slice(-needle.length);
@@ -266,10 +346,11 @@ function report(message, error = false) {
 function savePosition() {
   clearTimeout(savingTimer);
   if (!current || transitioning) return Promise.resolve();
+  const { scroll, progress, textPosition } = comparison ?? readingPosition();
   return library.saveLocation(current.id, {
-    page: current.page, scroll: pane.scrollTop, selection,
+    page: current.page, scroll, progress, selection,
+    ...(textPosition !== undefined && { textPosition }),
     ...(pdf && { pdfZoom: zoomMenu.value, scrollLeft: pane.scrollLeft }),
-    progress: pane.scrollHeight > pane.clientHeight ? pane.scrollTop / (pane.scrollHeight - pane.clientHeight) * 100 : 100,
   }).catch(() => {
     readerStatus.textContent = '无法保存阅读位置';
   });
@@ -369,71 +450,25 @@ async function showEpub({ text, blocks, images }) {
   await Promise.all(decoding);
 }
 
-/** 更换 PDF 页码并在页面可阅读后持久化位置。 */
-async function showPdfPage(value, scroll = 0, left = 0, center) {
-  if (!pdf || !current || !Number.isInteger(value)) return false;
-  clearTimeout(resizeTimer);
-  const id = current.id;
-  const request = ++pageRequest;
-  const page = Math.max(1, Math.min(value, pdf.pageCount));
-  current.pendingPdfPosition = { page, scroll, left, center };
-  citationExcerpt.hidden = true;
-  marks.setContext(id, page, false);
-  pageNumber.value = page;
-  previous.disabled = page <= 1;
-  next.disabled = page >= pdf.pageCount;
-  readerStatus.textContent = `正在打开第 ${page} 页…`;
-  try {
-    const style = getComputedStyle(reader);
-    const available = {
-      width: Math.max(1, pane.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)),
-      height: Math.max(1, pane.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom)),
-    };
-    const result = await pdf.show(page, zoomMenu.value, available);
-    if (request !== pageRequest || current?.id !== id) return false;
-    const { percent, recognition } = result;
-    renderedPercent = percent;
-    zoomOut.disabled = percent <= zoomSteps[0];
-    zoomIn.disabled = percent >= zoomSteps.at(-1);
-    current.page = page;
-    pane.scrollTo(left, scroll);
-    if (center) {
-      const surface = body.firstElementChild.getBoundingClientRect();
-      const bounds = pane.getBoundingClientRect();
-      pane.scrollBy(surface.left + center.x * surface.width - bounds.left - pane.clientWidth / 2,
-        surface.top + center.y * surface.height - bounds.top - pane.clientHeight / 2);
-    }
-    marks.setContext(id, page);
-    readerStatus.textContent = [`第 ${page} 页，共 ${pdf.pageCount} 页`, Math.round(percent) + '%', recognition].filter(Boolean).join(' · ');
-    await savePosition();
-    return request === pageRequest && current?.id === id;
-  } catch {
-    if (request === pageRequest && current?.id === id) {
-      marks.setContext(id, current.page);
-      readerStatus.textContent = '无法打开该 PDF 页面。';
-    }
-    return false;
-  } finally {
-    if (request === pageRequest && current?.id === id) delete current.pendingPdfPosition;
-  }
-}
-
 /** 加载选中的文档，恢复它的页码和滚动位置。 */
 async function openDocument(id, { keepDiscussion = false } = {}) {
   if (!id || !$('#writing-view').hidden) return;
   setDrawer(false);
   if (current?.id === id && !transitioning) return;
   const request = ++documentRequest;
+  pdf?.cancel();
+  pager?.settle();
   await savePosition();
   if (request !== documentRequest) return;
   if (!keepDiscussion) discussion.close(false);
   study.close(false);
   marks.setContext(undefined);
+  pager?.destroy();
+  pager = undefined;
   citationExcerpt.hidden = true;
   workspace.hidden = false;
   home.hide();
   $('#app-feedback').hidden = true;
-  pageRequest += 1;
   transitioning = true;
   const previousPdf = pdf;
   pdf = null;
@@ -481,6 +516,11 @@ async function openDocument(id, { keepDiscussion = false } = {}) {
       const firstTitle = body.querySelector('h1, h2');
       if (firstTitle?.textContent.trim() === item.title) firstTitle.remove();
       showChapters([...body.querySelectorAll('h1,h2,h3,h4')]);
+      // 仅等待已存入文档的图片，失败时保留原有替代文字。
+      await Promise.allSettled([...body.querySelectorAll('img')].map(image => {
+        image.loading = 'eager';
+        return image.decode();
+      }));
     } else if (item.kind === 'epub') {
       source.textContent = [item.byline, 'EPUB · 仅本机'].filter(Boolean).join(' · ');
       await showEpub(contents.body);
@@ -490,22 +530,28 @@ async function openDocument(id, { keepDiscussion = false } = {}) {
     } else {
       source.textContent = item.filename;
       const { openPdf } = await import('./pdf-reader.js');
-      const candidate = await openPdf(item.id, body, contents.body);
+      const candidate = await openPdf(item.id, contents.body);
       if (request !== documentRequest) {
         await candidate.close();
         return;
       }
-      pdf = candidate;
-      pageNumber.max = pdf.pageCount;
-      $('#page-total').textContent = `/ ${pdf.pageCount}`;
       zoomMenu.value = location?.pdfZoom || 'page';
       if (!zoomMenu.value) zoomMenu.value = 'page';
       pdfControls.hidden = false;
-      await showPdfPage(current.page, location?.scroll || 0, location?.scrollLeft || 0);
+      pdf = mountPdfSpread({
+        renderer: candidate, pane, body, marks, current, savePosition, saveHighlight, feedback,
+      });
+      await pdf.show(current.page, location?.scroll || 0, location?.scrollLeft || 0);
     }
     if (request !== documentRequest) return;
     if (!pdf) {
-      pane.scrollTop = location?.scroll || 0;
+      pager = mountSpread({
+        host: pane, flow: reader, body, toolbar: $('.reader-tools'), chapterControl,
+        marksLayer: $('#discussion-marks'), anchor: location?.textPosition, legacy: location,
+        onRender: marks.reflow,
+        onChange: () => { if (!comparison && !transitioning) scheduleSave(); },
+      });
+      if (!pager) pane.scrollTop = location?.scroll || 0;
       readerStatus.textContent = '';
     }
     transitioning = false;
@@ -518,6 +564,11 @@ async function openDocument(id, { keepDiscussion = false } = {}) {
   } catch (error) {
     if (request !== documentRequest) return;
     transitioning = false;
+    pager?.destroy();
+    pager = undefined;
+    const failedPdf = pdf;
+    pdf = null;
+    pdfControls.hidden = true;
     current = undefined;
     discussion.setDocument(undefined);
     marks.setContext(undefined);
@@ -527,6 +578,7 @@ async function openDocument(id, { keepDiscussion = false } = {}) {
     empty.hidden = false;
     readerStatus.textContent = error.message || '无法打开资料。';
     showShelf();
+    await failedPdf?.close();
   }
 }
 
@@ -602,10 +654,11 @@ $('#close-shelf').addEventListener('click', () => setDrawer(false, true));
 shelfShade.addEventListener('click', () => setDrawer(false, true));
 $('#back-to-shelf').addEventListener('click', () => void returnToShelf());
 document.addEventListener('keydown', event => {
-  if (event.key !== 'Escape' || document.querySelector('dialog[open]')) return;
+  if (event.key !== 'Escape' || event.isComposing || event.defaultPrevented || document.querySelector('dialog[open]')) return;
   if (!shelf.hidden) setDrawer(false, true);
-  else if (discussion.visible) discussion.close();
-  else if (study.visible) study.close();
+  else if (discussion.visible) {
+    if (!discussion.collapse()) discussion.close();
+  } else if (study.visible) study.close();
 });
 studyToggle.addEventListener('click', () => {
   if (study.visible) return study.close();
@@ -625,18 +678,27 @@ for (const button of [bubble, discussionToggle]) {
   });
 }
 $('#discuss-selection').addEventListener('click', () => openDiscussion(discussionToggle, true));
+continueSelection.addEventListener('click', () => {
+  const anchor = marks.navigatorAnchor();
+  if (anchor && pdf?.continuation.canStart(anchor)) {
+    bubble.hidden = true;
+    void pdf.continuation.start(anchor);
+  }
+});
+async function saveHighlight(id, anchor) {
+  await window.readingAssistant.discussion.create(id, { ...anchor, highlighted: true });
+  if (current?.id !== id) return;
+  window.getSelection()?.removeAllRanges();
+  await refreshMarks(id);
+  feedback('已标记原文');
+}
 highlightSelection.addEventListener('click', async () => {
   const anchor = marks.navigatorAnchor();
   if (!current || !anchor || highlightSelection.disabled) return;
   const id = current.id;
   highlightSelection.disabled = true;
   try {
-    await window.readingAssistant.discussion.create(id, { ...anchor, highlighted: true });
-    if (current?.id === id) {
-      window.getSelection()?.removeAllRanges();
-      await refreshMarks(id);
-      feedback('已标记原文');
-    }
+    await saveHighlight(id, anchor);
   } catch (error) {
     feedback(error.message, true);
   } finally {
@@ -698,51 +760,34 @@ reader.addEventListener('click', event => {
   event.preventDefault();
   const href = link.getAttribute('href');
   if (href.startsWith('#')) {
-    if (href.length > 1) body.querySelector(`#${CSS.escape(href.slice(1))}`)?.scrollIntoView();
+    if (href.length === 1) return;
+    let name = href.slice(1);
+    try {
+      name = decodeURIComponent(name);
+    } catch (error) {
+      // 没有做 URL 编码的原始 id 也可以包含百分号。
+      if (!(error instanceof URIError)) throw error;
+    }
+    const target = body.querySelector('#' + CSS.escape(name));
+    if (pager) pager.reveal(target);
+    else target?.scrollIntoView();
     return;
   }
   void library.openLink(href).catch(error => report(error.message, true));
 });
 chapterSelect.addEventListener('change', () => {
-  if (chapterSelect.value) body.querySelector(`[data-reader-anchor="${chapterSelect.value}"]`)?.scrollIntoView();
-});
-previous.addEventListener('click', () => void showPdfPage(Number(pageNumber.value) - 1));
-next.addEventListener('click', () => void showPdfPage(Number(pageNumber.value) + 1));
-pageNumber.addEventListener('change', () => {
-  if (pageNumber.value === '') pageNumber.value = current?.page || 1;
-  void showPdfPage(Number(pageNumber.value));
+  if (!chapterSelect.value) return;
+  endComparison();
+  const target = body.querySelector(`[data-reader-anchor="${chapterSelect.value}"]`);
+  if (pager) pager.reveal(target);
+  else target?.scrollIntoView();
+  if (discussion.visible) compareText();
 });
 pane.addEventListener('scroll', scheduleSave, { passive: true });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) void savePosition();
 });
-function redrawPdf() {
-  if (!pdf || !current) return;
-  const pending = current.pendingPdfPosition;
-  if (pending) return void showPdfPage(pending.page, pending.scroll, pending.left, pending.center);
-  const surface = body.firstElementChild?.getBoundingClientRect();
-  if (!surface?.width) return;
-  const bounds = pane.getBoundingClientRect();
-  const center = {
-    x: (bounds.left + pane.clientWidth / 2 - surface.left) / surface.width,
-    y: (bounds.top + pane.clientHeight / 2 - surface.top) / surface.height,
-  };
-  void showPdfPage(current.page, pane.scrollTop, pane.scrollLeft, center);
-}
-zoomMenu.addEventListener('change', redrawPdf);
-function stepZoom(increase) {
-  const percent = Number(zoomMenu.value) || renderedPercent;
-  const step = increase ? zoomSteps.find(n => n > percent) : zoomSteps.findLast(n => n < percent);
-  if (!step) return;
-  zoomMenu.value = String(step);
-  redrawPdf();
-}
-zoomOut.addEventListener('click', () => stepZoom(false));
-zoomIn.addEventListener('click', () => stepZoom(true));
-new ResizeObserver(() => {
-  clearTimeout(resizeTimer);
-  if (pdf) resizeTimer = setTimeout(redrawPdf, 80);
-}).observe(pane);
+new ResizeObserver(alignComparison).observe(pane);
 inbox.onChange(() => { void refreshIncoming(); });
 try {
   const state = await refreshIncoming();

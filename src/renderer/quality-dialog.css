@@ -23,15 +23,16 @@
   );
 }
 /* 有独立侧栏时为它让出空间，构思页与窄屏仍居中显示。 */
-@media (min-width: 840px) {
-  body:has(#discussion-panel:not([hidden])) #quality-dialog {
-    --quality-rail: 385px;
+@media (min-width: 884px) {
+  body:has(#discussion-panel:not([hidden], .discussion-expanded)) #quality-dialog {
+    --quality-rail: var(--discussion-width);
     margin-right: calc(var(--quality-rail) + 17px);
   }
 }
-@media (min-width: 901px) {
-  body:has(#writing-view:not([hidden]) #writing-paper:not([hidden])) #quality-dialog {
-    --quality-rail: clamp(360px, 32vw, 450px);
+@media (min-width: 916px) {
+  body:has(#writing-view:not([hidden]) #writing-paper:not([hidden]) + #writing-chat:not(.discussion-expanded))
+    #quality-dialog {
+    --quality-rail: var(--writing-side-width);
     margin-right: calc(var(--quality-rail) + 17px);
   }
 }

@@ -165,6 +165,40 @@ test('060 单人直接思考、纠错和不确定性，无工具调用或事后�
   assert.match(prompt('agent.answer', { persona: '博远', rules: prompt('agent.rules') }), /自身知识/);
 });
 
+test('077 AC-3 只看跨页划线时两页选文共用一条引用，回到原文保留两段位置', async (t) => {
+  const text = '左段\n右段';
+  const pdfRanges = [
+    { page: 3, start: 8, end: 10 },
+    { page: 4, start: 0, end: 2 },
+  ];
+  const f = fixture(t, ['这句话从左段延续到右段。[1]']);
+  await f.store.update('session', (session) => {
+    session.anchor = { scope: 'selection', text, page: 3, pdfRanges };
+  });
+  f.deps.library.info = async () => ({ id: 'doc', title: '跨页样本', kind: 'pdf' });
+  f.deps.library.text = async () => {
+    f.actions.push(['read']);
+    return { body: { pages: ['', '', 'LEFT_PAD左段', '右段RIGHT_PAD'] } };
+  };
+
+  const turn = await f.ask('只看划线，解释这句话。');
+  assert.equal(turn.state, 'complete', turn.error);
+  assert.deepEqual(f.actions, []);
+  assert.equal(f.requests.length, 1);
+  assert.deepEqual(f.requests[0].tools, []);
+  const input = JSON.parse(f.requests[0].messages[1].content);
+  assert.equal(input.selection, text);
+  assert.deepEqual(input.evidence, [{ text, number: 1 }]);
+  assert.doesNotMatch(JSON.stringify(f.requests), /LEFT_PAD|RIGHT_PAD/);
+  assert.deepEqual(turn.speeches[0].sourceNumbers, [1]);
+  assert.equal(turn.sources.length, 1);
+  const source = await f.host.resolveCitation('session', turn.id, turn.speeches[0].id, 1);
+  assert.equal(source.document, 'doc');
+  assert.equal(source.text, text);
+  assert.equal(source.page, 3);
+  assert.deepEqual(source.pdfRanges, pdfRanges);
+});
+
 test('060 项目选优只分析部分仍原样展示，另七份不传窗口和队列，重开可以继续问', async (t) => {
   const answer = '前两个项目都要先填表。[2] [3]';
   const f = fixture(t, [[list], answer, '剩下的项目里我会选第九个。']);

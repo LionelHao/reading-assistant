@@ -77,6 +77,7 @@ export function appendDiscussionMessages(node, turn, turns, { onReply, openCitat
     const header = document.createElement('header');
     const name = document.createElement('strong');
     name.textContent = speech.name;
+    name.dataset.speaker = speech.partnerId || '';
     header.append(name);
     if (speech.phase === 'response') {
       const firstRound =

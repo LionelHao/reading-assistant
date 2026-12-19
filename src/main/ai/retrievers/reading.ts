@@ -326,6 +326,7 @@ export function portableContext(run: DiscussionRun, scope: Scope, includeHistory
                   scope: anchor.scope,
                   text: anchor.text,
                   page: anchor.page,
+                  ...(anchor.pdfRanges && { pdfRanges: anchor.pdfRanges }),
                   start: anchor.start,
                   end: anchor.end,
                   sourceStart: anchor.sourceStart,

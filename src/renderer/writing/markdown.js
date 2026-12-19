@@ -83,6 +83,23 @@ export function renderManuscript(element, body) {
   manuscripts.set(element, { body, blocks, runs });
 }
 
+// 仅用于进入编辑器后放置光标。无法逐字映射时落到相应段首，不参与选文改写。
+export function manuscriptCaret(element, offset) {
+  const page = manuscripts.get(element);
+  if (!page || offset < 0) return 0;
+  const walker = element.ownerDocument.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    if (offset < node.length && node.data.trim()) {
+      const run = page.runs.get(node);
+      if (run && run.text === node.data) return run.start + offset;
+      const block = node.parentElement.closest('[data-writing-block]');
+      return page.blocks[block?.dataset.writingBlock]?.start ?? 0;
+    }
+    offset = Math.max(0, offset - node.length);
+  }
+  return page.body.length;
+}
+
 function boundary(node, offset, end) {
   if (node.nodeType === 3) return { node, offset };
   let current = node.childNodes[offset - Number(end)];

@@ -4,6 +4,8 @@ import { createCompanionPicker } from './companion-picker.js';
 import { appendDiscussionMessages, appendSuggestion, recallCard, workPermissionCard } from './companion-messages.js';
 import { createReflectionPanel } from './reflection-panel.js';
 import { deletionChoices } from './reflection-fields.js';
+import { createDiscussionExcerpt, pageLabel } from './discussion-excerpt.js';
+import { createDiscussionLayout } from './discussion-layout.js';
 import { createDiscussionQualityPanel } from './discussion-quality.js';
 
 const discussion = window.readingAssistant.discussion;
@@ -13,7 +15,6 @@ const closeButton = document.querySelector('#close-discussion');
 const panel = document.querySelector('#discussion-panel');
 const history = document.querySelector('#discussion-history');
 const historyControl = document.querySelector('#discussion-history-control');
-const quote = document.querySelector('#discussion-anchor');
 const origin = document.querySelector('#discussion-origin');
 const messages = document.querySelector('#discussion-messages');
 const status = document.querySelector('#discussion-status');
@@ -59,7 +60,7 @@ function webCard(source, openSource) {
 }
 
 /** 让历史讨论和当前选区共用同一对话面板。 */
-export function createDiscussionPanel({ openSource, onVisibility, onChanged, sameAnchor, getBooks, writing }) {
+export function createDiscussionPanel({ openSource, onVisibility, onPreview, onChanged, sameAnchor, getBooks, writing }) {
   let documentId;
   let localOnly = false;
   let trigger;
@@ -76,6 +77,9 @@ export function createDiscussionPanel({ openSource, onVisibility, onChanged, sam
   let deleted;
   const companions = createCompanionPicker(prompt);
   const quality = createDiscussionQualityPanel(panel, messages);
+  const layout = createDiscussionLayout(panel, messages);
+  const showExcerpt = createDiscussionExcerpt(id => getBooks?.()?.find(item => item.id === id), origin);
+  closeButton.before(layout.toggle);
   const reflection = createReflectionPanel(window.readingAssistant, { getBooks, openSource, writing });
   const expandViewpoint = document.querySelector('#archive-write');
   const reflectionTools = document.querySelector('#discussion-reflection-tools');
@@ -300,7 +304,7 @@ export function createDiscussionPanel({ openSource, onVisibility, onChanged, sam
         const button = document.createElement('button');
         button.type = 'button';
         button.className = 'discussion-source';
-        const location = source.page ? ` · 第 ${source.page} 页` : source.locator ? ` · ${source.locator}` : '';
+        const location = source.page ? ' · ' + pageLabel(source) : source.locator ? ` · ${source.locator}` : '';
         button.textContent = `${cited.has(source.number) ? '[' + source.number + ']' : '查阅'} ${source.title}${location}`;
         button.title = source.text;
         button.addEventListener('click', () => void goToSource(source));
@@ -339,6 +343,7 @@ export function createDiscussionPanel({ openSource, onVisibility, onChanged, sam
         if (retries.some(item => !target || !item.retrySpeech || item.retrySpeech === target.id)) continue;
         const retry = document.createElement('button');
         retry.type = 'button';
+        retry.className = 'ui-icon-retry';
         retry.textContent = target ? `重试${target.name}的发言` : '重试';
         if (turn.webRequested) retry.textContent = '同意重新联网并' + retry.textContent;
         retry.disabled = running.has(session.id) || Boolean(pendingRecall) || Boolean(settingsError);
@@ -365,11 +370,10 @@ export function createDiscussionPanel({ openSource, onVisibility, onChanged, sam
     const follow = messages.scrollHeight - messages.scrollTop - messages.clientHeight < 120;
     const previousScroll = messages.scrollTop;
     const hasQuote = Boolean(session?.anchor.text);
-    quote.hidden = !hasQuote;
+    showExcerpt(session);
     origin.hidden = !hasQuote;
     fullDocument.hidden = Boolean(session);
     form.hidden = !session || Boolean(pendingRecall);
-    quote.textContent = hasQuote ? (session.anchor.page ? '第 ' + session.anchor.page + ' 页 · ' : '') + session.anchor.text : '';
     panel.querySelector('h2').textContent = hasQuote ? '选区讨论' : session ? '全文讨论' : '讨论历史';
     prompt.placeholder = (hasQuote ? '围绕这段原文提问' : '围绕整份资料提问') + '，输入 @ 选择伙伴';
     const active = session && running.has(session.id);
@@ -423,7 +427,10 @@ export function createDiscussionPanel({ openSource, onVisibility, onChanged, sam
     }
     deleteDialog.close();
     onChanged(owner);
-    if (session?.id === id) session = undefined;
+    if (session?.id === id) {
+      session = undefined;
+      onPreview?.();
+    }
     status.textContent = '';
     render();
     closeButton.focus();
@@ -514,6 +521,7 @@ export function createDiscussionPanel({ openSource, onVisibility, onChanged, sam
     const saved = await discussion.get(id);
     if (generation !== version) return;
     session = saved;
+    onPreview?.(saved);
     suggestionId = undefined;
     companions.restore(companionSettings, saved.turns);
     prompt.value = '';
@@ -533,6 +541,8 @@ export function createDiscussionPanel({ openSource, onVisibility, onChanged, sam
     suggestionId = undefined;
     discardRecall();
     panel.hidden = true;
+    showExcerpt(null);
+    layout.reset();
     openButton.setAttribute('aria-expanded', 'false');
     onVisibility(false);
     if (restoreFocus) {
@@ -583,6 +593,7 @@ export function createDiscussionPanel({ openSource, onVisibility, onChanged, sam
         else origin.focus();
       } else if (anchor) {
         session = { document: owner, anchor, turns: [] };
+        onPreview?.(session);
         companions.restore(companionSettings, []);
         status.textContent = settingsError || '发出第一条问题后，原文会留下讨论标记。';
         render();
@@ -858,6 +869,7 @@ export function createDiscussionPanel({ openSource, onVisibility, onChanged, sam
   return {
     open,
     close,
+    collapse: layout.collapse,
     get visible() { return !panel.hidden; },
     /** 点击引用时继续显示原会话，正常选书时关闭讨论。 */
     setDocument(item, keepThread = false) {

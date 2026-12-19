@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1024" height="1024" viewBox="-12 -12 124 124">
+  <title>阅读助理</title>
+  <defs>
+    <linearGradient id="paper" x1=".38" y1=".01" x2=".58" y2="1">
+      <stop stop-color="#fffae9"/><stop offset=".63" stop-color="#f8efda"/><stop offset="1" stop-color="#f0e5cd"/>
+    </linearGradient>
+    <linearGradient id="silk" x1=".18" y1=".04" x2=".76" y2=".98">
+      <stop stop-color="#e9bc73"/><stop offset="1" stop-color="#c58b3e"/>
+    </linearGradient>
+    <linearGradient id="hide" x1=".84" y1=".14" x2=".15" y2=".94">
+      <stop stop-color="#b56c38"/><stop offset="1" stop-color="#8e4725"/>
+    </linearGradient>
+    <linearGradient id="ink" x1=".61" y1="0" x2=".33" y2=".91">
+      <stop stop-color="#633923"/><stop offset="1" stop-color="#3a2017"/>
+    </linearGradient>
+    <linearGradient id="light" x1=".4" y1="0" x2=".6" y2="1">
+      <stop stop-color="#fff" stop-opacity=".88"/><stop offset=".4" stop-color="#fffcf4" stop-opacity=".21"/><stop offset=".85" stop-color="#b58852" stop-opacity=".08"/><stop offset="1" stop-color="#a37b42" stop-opacity=".22"/>
+    </linearGradient>
+    <filter id="raise" x="-32%" y="-29%" width="164%" height="165%" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy=".48" stdDeviation=".53" flood-color="#653c1e" flood-opacity=".12"/>
+      <feDropShadow dx=".26" dy="1.05" stdDeviation="1.62" flood-color="#894919" flood-opacity=".145"/>
+    </filter>
+    <path id="base" d="M34 0H66C77.9 0 83.35 0 89.1 3.32C92.1 5.05 94.95 7.9 96.68 10.9C100 16.65 100 22.1 100 34V66C100 77.9 100 83.35 96.68 89.1C94.95 92.1 92.1 94.95 89.1 96.68C83.35 100 77.9 100 66 100H34C22.1 100 16.65 100 10.9 96.68C7.9 94.95 5.05 92.1 3.32 89.1C0 83.35 0 77.9 0 66V34C0 22.1 0 16.65 3.32 10.9C5.05 7.9 7.9 5.05 10.9 3.32C16.65 0 22.1 0 34 0Z"/>
+    <g id="stock">
+      <use xlink:href="#base" fill="url(#paper)"/>
+      <use xlink:href="#base" fill="none" stroke="url(#light)" stroke-width=".74" transform="translate(.38 .38) scale(.9924)"/>
+    </g>
+    <path id="page" d="M13.5 33Q13.5 29.7 16.8 30C31.2 31.2 42.9 38.2 50 50V80.3C41.2 72.2 30.4 68.5 16.8 67.5Q13.5 67.3 13.5 64Z"/>
+    <g id="pose" transform="translate(50 70) rotate(-32) scale(.48)">
+      <path d="M0 0Q.7-3.1 2.4-6.1C20.6-39.4 51.8-64.6 72.1-71.5C72.1-27.3 26.6-33 6-5.2Q2.8-1.5 0 0Z"/>
+    </g>
+    <filter id="lift" x="-50%" y="-40%" width="200%" height="190%" color-interpolation-filters="sRGB">
+      <feDropShadow dx=".6" dy=".75" stdDeviation=".88" flood-color="#532814" flood-opacity=".21"/>
+    </filter>
+    <g id="art">
+      <use xlink:href="#stock"/>
+      <g filter="url(#raise)">
+        <use xlink:href="#page" fill="url(#silk)"/>
+        <use xlink:href="#page" transform="translate(100 0) scale(-1 1)" fill="url(#hide)"/>
+        <use xlink:href="#pose" fill="url(#ink)" filter="url(#lift)"/>
+      </g>
+    </g>
+  </defs>
+  <use xlink:href="#art"/>
+</svg>

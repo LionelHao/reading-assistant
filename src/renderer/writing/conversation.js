@@ -23,7 +23,9 @@ function message(turn, { work, locked, change, ask }) {
     reply.classList.add('writing-partial');
     reply.textContent = turn.reply;
   }
-  section.append(element('strong', 'writing-speaker', turn.name), reply);
+  const speaker = element('strong', 'writing-speaker', turn.name);
+  speaker.dataset.speaker = turn.partnerId || '';
+  section.append(speaker, reply);
   const current = turn.version === work.version;
   if (turn.state !== 'complete') {
     section.append(
@@ -31,14 +33,17 @@ function message(turn, { work, locked, change, ask }) {
     );
     if (current && turn.state !== 'streaming' && (!locked || turn.action === 'discuss')) {
       section.append(
-        button('重试', () =>
-          ask({
-            retryOf: turn.id,
-            question: turn.question,
-            action: turn.action,
-            partnerId: turn.partnerId,
-            ...(turn.selection ? { selection: turn.selection } : {}),
-          }),
+        button(
+          '重试',
+          () =>
+            ask({
+              retryOf: turn.id,
+              question: turn.question,
+              action: turn.action,
+              partnerId: turn.partnerId,
+              ...(turn.selection ? { selection: turn.selection } : {}),
+            }),
+          'ui-icon-retry',
         ),
       );
     }
@@ -58,7 +63,7 @@ function message(turn, { work, locked, change, ask }) {
       section.append(
         row(
           button('保留原文', () => change('reject', turn.id)),
-          button('采纳修改', () => change('apply', turn.id), 'primary'),
+          button('采纳修改', () => change('apply', turn.id), 'primary ui-icon-check'),
         ),
       );
   }
@@ -67,13 +72,13 @@ function message(turn, { work, locked, change, ask }) {
 
 export function renderConversation(
   chat,
-  { list, quality, work, locked, form, roster, choose, close, change, ask, cancel },
+  { list, sizeToggle, quality, work, locked, form, roster, choose, close, change, ask, cancel },
 ) {
   const side = Boolean(work?.body.trim());
   const stream = element('div', 'writing-partial');
   const indicator = element('strong', 'writing-speaker');
   const live = element('section', 'writing-turn');
-  const stop = button('停止生成', () => cancel());
+  const stop = button('停止生成', () => cancel(), 'ui-icon-stop-generation');
   stop.id = 'writing-stop';
   stop.hidden = true;
   const author = element('p', 'writing-author');
@@ -83,7 +88,7 @@ export function renderConversation(
   const question = element('textarea');
   question.id = 'writing-question';
   question.setAttribute('aria-label', '写作讨论');
-  question.rows = side ? 3 : 4;
+  question.rows = 2;
   question.maxLength = 12000;
   question.value = form.text;
   const picker = element('select');
@@ -94,7 +99,7 @@ export function renderConversation(
     work?.turns.findLast((t) => t.state === 'complete')?.partnerId ??
     roster?.preferences.defaultId;
   for (const partner of roster?.profiles || []) {
-    const option = element('option', '', '@ ' + partner.name);
+    const option = element('option', '', partner.name);
     option.value = partner.id;
     option.title = partner.description || '';
     picker.append(option);
@@ -118,18 +123,22 @@ export function renderConversation(
   const send = button(
     form.action === 'discuss' ? '发送' : actions[form.action],
     () => submit(form.action),
-    'primary',
+    'primary ui-icon-send',
   );
   send.id = 'writing-send';
-  const draft = button('生成初稿', () => submit('draft'));
+  const draft = button('生成初稿', () => submit('draft'), 'ui-icon-start-writing');
   draft.id = 'writing-draft';
-  const footer = element('div', 'writing-line');
-  const commands = row(send);
+  const partner = element('span', 'writing-picker');
+  partner.append(picker);
+  const commands = element('div', 'writing-row writing-commands');
+  commands.append(send);
   if (!side) commands.prepend(draft);
-  footer.append(picker, commands);
   if (form.selection) {
     const quote = element('blockquote', 'writing-quote', form.selection.text);
-    const clear = button('取消选文', () => choose(undefined, 'discuss'));
+    quote.tabIndex = 0;
+    quote.setAttribute('aria-label', '选中的稿件原文');
+    const clear = button('取消选文', () => choose(undefined, 'discuss'), 'ui-icon-close');
+    const selection = element('div', 'writing-excerpt');
     const options = row();
     for (const action of locked ? ['discuss'] : ['discuss', 'suggest', 'rewrite']) {
       const option = button(actions[action], () => choose(form.selection, action));
@@ -138,11 +147,12 @@ export function renderConversation(
         action === 'rewrite' && (!form.selection.exact || protectedSelection(work, form.selection));
       options.append(option);
     }
-    actionsPanel.append(quote, row(options, clear));
+    selection.append(quote, row(options, clear));
     if (!form.selection.exact)
-      actionsPanel.append(element('small', '', '这段选文跨越了排版标记，只能讨论或手动改稿。'));
+      selection.append(element('small', '', '这段选文跨越了排版标记，只能讨论或手动改稿。'));
     if (form.action === 'rewrite')
-      actionsPanel.append(element('small', '', '生成完成后将直接替换上方选文，可以撤销。'));
+      selection.append(element('small', '', '生成完成后将直接替换上方选文，可以撤销。'));
+    actionsPanel.append(selection);
   }
   question.placeholder =
     form.action !== 'discuss'
@@ -150,14 +160,15 @@ export function renderConversation(
       : side
         ? '想和伙伴讨论什么？'
         : '把一个念头、一个场景，或还没想清楚的问题写在这里……';
-  actionsPanel.append(question, footer);
+  const composer = element('div', 'writing-input');
+  composer.append(partner, question, commands);
+  actionsPanel.append(composer);
   if (!roster?.profiles.length)
-    actionsPanel.append(
-      element('small', 'writing-error', '暂时没有可用伙伴。可先直接写，或回到书架检查设置。'),
-    );
+    composer.append(element('small', 'writing-error', '暂时没有可用伙伴。可先直接写，或回到书架检查设置。'));
   function update() {
     form.text = question.value;
     form.partnerId = picker.value;
+    partner.dataset.speaker = picker.value;
     send.disabled = !picker.value || (!form.text.trim() && form.action === 'discuss');
     draft.disabled = !picker.value || !(form.text.trim() || work?.idea || work?.turns.length);
   }
@@ -170,12 +181,25 @@ export function renderConversation(
     }
   };
   const header = element('div', 'writing-line writing-chat-header');
-  if (side) header.append(element('strong', '', form.selection ? '划线讨论' : '讨论全文'));
+  const title = side ? (form.selection ? '划线讨论' : '讨论全文') : '共同创作';
+  header.append(element('strong', '', title));
   header.append(quality.toggle);
-  if (side) header.append(button('返回正文', close));
+  if (side) {
+    const dismiss = button('返回正文', close, 'ui-icon-close');
+    dismiss.title = '返回正文';
+    dismiss.setAttribute('aria-label', '返回正文');
+    header.append(sizeToggle, dismiss);
+  }
   const intro = element('div', 'writing-intro');
   if (!work?.turns.length && !side) {
     intro.append(element('h1', '', '想写点什么？'), element('p', '', '先和伙伴聊聊，等你想好了再起稿。'));
+    list.append(intro);
+  } else if (!work.turns.length && !work.idea) {
+    intro.classList.add('writing-discussion-intro');
+    intro.append(
+      element('h2', '', '一起读读这一稿'),
+      element('p', '', form.selection ? '从选中的这段文字聊起。' : '可以聊整篇，也可以在正文中划选一句。'),
+    );
     list.append(intro);
   }
   const replies = [];
@@ -199,6 +223,7 @@ export function renderConversation(
     focus: () => question.focus({ preventScroll: true }),
     stream(request) {
       author.textContent = request.question || actions[request.action];
+      indicator.dataset.speaker = request.partnerId || '';
       indicator.textContent = '正在准备…';
       intro.hidden = true;
       live.hidden = false;

@@ -1,0 +1,376 @@
+/* 只在辅助面板内定义尺寸，避免改变写作、标注与阅读讨论的滚动区域。 */
+:is(.action-dialog, #settings-dialog, #companion-editor, #reflection-dialog, #trace-dialog, #trace-model-dialog) {
+  --panel-head: 64px;
+  --panel-pad: 22px;
+  --panel-rail: #f4f5ee;
+  --panel-active: #dfe9df;
+  --field-line: #cfd4c9;
+  color: var(--ink);
+  background: var(--surface);
+  border: none;
+  border-radius: 15px;
+  box-shadow: 0 14px 44px #162b2120, 0 2px 6px #162b2110;
+  overscroll-behavior: contain;
+}
+:is(.action-dialog, #settings-dialog, #companion-editor, #reflection-dialog, #trace-dialog, #trace-model-dialog)::backdrop {
+  background: #18291f44;
+}
+:is(#trace-model-dialog, #companion-editor, #companion-confirm)::backdrop {
+  background: #18291f25;
+}
+:is(.action-dialog, #settings-dialog) > .settings-header, .partner-header, .reflection-header, .trace-header {
+  min-height: var(--panel-head);
+  padding: 10px var(--panel-pad);
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+}
+:is(.action-dialog, #settings-dialog) > .settings-header h2,
+.trace-heading h2, .partner-header h2, #reflection-title {
+  color: var(--ink);
+  font: 600 18px/1.4 var(--ui);
+  letter-spacing: normal;
+}
+#reflection-title::before { color: var(--pine); }
+#close-import, #trace-close, #trace-model-close, #companion-editor-close {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  color: var(--muted);
+  background: transparent;
+  border-color: transparent;
+}
+:is(#close-import, #trace-close, #trace-model-close, #companion-editor-close):hover {
+  color: var(--pine);
+  background: var(--wash);
+}
+:is(#settings-dialog, #companion-editor, #reflection-dialog, #trace-dialog, #import-dialog, #chapter-study-panel)
+  :is(input:not([type='checkbox']), select, textarea) {
+  min-width: 0;
+  max-width: 100%;
+  border: 1px solid var(--field-line, #cfd4c9);
+  background: var(--surface);
+  border-radius: 7px;
+}
+:is(#settings-dialog, #companion-editor, #reflection-dialog, #trace-dialog, #import-dialog, #chapter-study-panel)
+  :is(input:not([type='checkbox']), select, textarea):focus {
+  border-color: var(--pine);
+  outline: 2px solid #20604b29;
+  outline-offset: 0;
+}
+:is(#settings-dialog, #companion-editor, #reflection-dialog, #trace-dialog) input[type='checkbox'] {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--pine);
+  flex: none;
+}
+
+/* 原有的设置表单共用一个滚动容器。导航和页头各自固定在该容器内。 */
+#settings-dialog {
+  --settings-height: min(702px, 94dvh);
+  width: min(896px, 95vw);
+  height: var(--settings-height);
+  max-height: none;
+  padding: 0;
+  scroll-padding-top: var(--panel-head);
+}
+#settings-dialog[open] {
+  display: grid;
+  grid-template-columns: clamp(148px, 20vw, 186px) minmax(0, 1fr);
+  grid-template-rows: var(--panel-head) repeat(6, max-content);
+}
+#settings-dialog > .settings-header {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  grid-column: 1 / -1;
+}
+#settings-nav {
+  grid-area: 2 / 1 / -1 / 2;
+  position: sticky;
+  top: var(--panel-head);
+  height: calc(var(--settings-height) - var(--panel-head));
+  min-height: 0;
+}
+#settings-nav, #reflection-nav, .partner-nav {
+  background: var(--panel-rail);
+}
+#settings-nav, #reflection-nav {
+  display: flex;
+  gap: 4px;
+  padding: 16px 12px;
+  overflow: auto;
+}
+#settings-nav {
+  flex-direction: column;
+  border-right: 1px solid var(--line);
+}
+#settings-nav button, #reflection-nav button {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 9px;
+  padding: 7px 10px;
+  min-height: 37px;
+  text-align: left;
+  border: none;
+  background: transparent;
+  color: var(--ink);
+  font-weight: 500;
+}
+#settings-nav button:hover, #reflection-nav button:hover:not(:disabled) { background: var(--wash); }
+#settings-nav button[aria-current='true'], #reflection-nav button[aria-current],
+#companion-list button[aria-current='true'] {
+  color: var(--pine);
+  background: var(--panel-active);
+  font-weight: 600;
+}
+#settings-dialog > :is(form, section) {
+  grid-column: 2;
+  margin: 0 26px;
+  padding: 22px 0 24px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#settings-dialog h3, #reflection-content h3, .partner-line h3 {
+  color: var(--ink);
+  font: 700 23px/1.4 var(--song);
+}
+#settings-dialog h3 { margin: 0; }
+#settings-dialog > form > label {
+  display: block;
+  margin: 14px 0 5px;
+  font-size: 13px;
+  font-weight: 550;
+}
+#settings-dialog > form > input:not([type='checkbox']), #web-url {
+  width: 100%;
+  padding: 8px 11px;
+}
+#settings-dialog :is(form, fieldset) label:has(input[type='checkbox']) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 400;
+}
+#settings-dialog input[type='checkbox'] { margin: 0; }
+#settings-dialog .settings-note, #settings-dialog section > p {
+  font-size: 13px;
+  line-height: 1.7;
+}
+#settings-dialog :is(.form-actions, #settings-save-companions, #settings-save-web-search) {
+  margin-top: 15px;
+}
+#settings-companions-form #settings-companion-fields { margin-top: 16px; }
+#settings-companions-form .companion-sources {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 16px;
+  padding: 12px 16px 15px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
+#settings-companions-form .companion-sources legend { padding: 0 5px; }
+#settings-default-companion { min-height: 34px; padding-inline: 10px; }
+#settings-dependency-results code { white-space: pre-wrap; }
+
+/* 伙伴编辑与思想回顾 */
+.partner-footer, #trace-model-tabs { background: #f9f9f3; }
+#companion-editor-fields .partner-body { scroll-padding-block: 12px; }
+#companion-editor-fields .partner-line { flex-shrink: 0; }
+#companion-preview {
+  background: var(--paper);
+  color: var(--ink);
+  font: 17px/1.85 var(--song);
+}
+#reflection-dialog {
+  --ink: #242d28;
+  --leaf: #e7eee7;
+}
+#reflection-content .reflection-entry, #reflection-content .reflection-check {
+  background: var(--surface);
+  border-radius: 9px;
+}
+#reflection-content :is(.reflection-entry, .reflection-check):hover { background: #f4f5ee; }
+#reflection-content .reflection-check:has(:checked) {
+  background: #edf4ed;
+  border-color: #87aa96;
+}
+#reflection-content :is(.reflection-context, .research-decision) {
+  background: #f8f5e9;
+  color: var(--ink);
+  border-left: 2px solid #d4a44c;
+  border-radius: 0 6px 6px 0;
+  font: 17px/1.85 var(--song);
+}
+#reflection-dialog :is(.viewpoint-text, .reflection-reply) {
+  font-size: 16px;
+  line-height: 1.85;
+}
+.research-finding dd { line-height: 1.8; }
+
+/* 问答追踪。保持时间轴原有度量与状态色。 */
+:is(#trace-dialog, #trace-model-dialog) {
+  --trace-paper: var(--surface);
+  --trace-ground: var(--paper);
+  --trace-line: var(--line);
+  --trace-muted: var(--muted);
+  --trace-ink: var(--ink);
+  --trace-accent: var(--pine);
+  background: var(--trace-ground);
+}
+.trace-header { flex-shrink: 0; }
+#trace-source, #trace-model-meta, .trace-capture small { color: var(--muted); }
+.trace-actions button, .trace-capture { color: var(--ink); }
+.trace-actions button { border-color: var(--line); background: var(--surface); }
+.trace-actions button:hover:not(:disabled) { color: var(--pine); background: var(--wash); }
+.trace-actions :focus-visible { outline-color: var(--pine); }
+#trace-source, #trace-model-meta, #trace-notice {
+  max-height: min(11dvh, 76px);
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+.trace-record[aria-current] { background: var(--wash); border-color: #b5cbbe; }
+.trace-metric dd, .trace-record-top, .trace-step-facts { overflow-wrap: anywhere; }
+.trace-list-panel footer { flex-wrap: wrap; gap: 6px; }
+.trace-record-top strong, .trace-step-label strong, .trace-actions button { font-size: 13px; }
+.trace-record-meta, .trace-step-label small, .trace-outcome { font-size: 11px; }
+#trace-model-tabs button[aria-pressed='true'] {
+  color: var(--pine);
+  background: var(--panel-active);
+  border-color: transparent;
+}
+.trace-content-block > header { background: var(--panel-rail); }
+.trace-content-block pre { font-size: 13px; }
+@media (min-width: 721px) {
+  .trace-layout { grid-template-columns: minmax(272px, 28%) minmax(0, 1fr); }
+  .trace-filters :is(input, select) { font-size: 12px; }
+}
+
+/* 导入、删除、伙伴二次确认 */
+.action-dialog {
+  padding: 0 var(--panel-pad) var(--panel-pad);
+  scroll-padding-block: calc(var(--panel-head) + 8px) 12px;
+}
+.action-dialog > .settings-header {
+  margin: 0 calc(-1 * var(--panel-pad)) 17px;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+#import-dialog .import-tabs { margin-block: 4px 16px; }
+#import-dialog .import-tabs button[aria-pressed='true'] {
+  color: var(--pine);
+  background: var(--panel-active);
+  font-weight: 600;
+}
+#web-import label { font-size: 13px; color: var(--ink); }
+#import-web { justify-self: end; margin-top: 11px; }
+#choose-files {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 28px 12px;
+  background: #f7f9f2;
+  border-color: #abbcac;
+  color: var(--pine);
+}
+#choose-files:is(:hover, :focus-visible), .dropping #choose-files { background: var(--wash); }
+#choose-files small, #import-dialog #shelf-status { font-size: 13px; }
+#companion-confirm { padding-top: var(--panel-pad); }
+#companion-confirm-title { margin-top: 0; }
+#delete-name, #delete-discussion-name { font: 600 19px/1.55 var(--song); }
+.action-dialog .dialog-actions, #companion-confirm .form-actions {
+  margin: 18px calc(-1 * var(--panel-pad)) calc(-1 * var(--panel-pad));
+  padding: 14px var(--panel-pad);
+  border-top: 1px solid var(--line);
+  background: #f9f9f3;
+}
+
+/* 书架与章节提炼侧栏 */
+#shelf-drawer, #chapter-study-panel {
+  --side-gap: clamp(16px, 2vw, 22px);
+  width: min(378px, 90vw);
+  padding: 0 var(--side-gap) var(--side-gap);
+  gap: 14px;
+  background: var(--surface);
+  color: var(--ink);
+  overscroll-behavior: contain;
+  scroll-padding-top: 70px;
+}
+#shelf-drawer > header, #chapter-study-panel > header {
+  margin-inline: calc(-1 * var(--side-gap));
+  padding: 12px var(--side-gap);
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+#shelf-drawer { grid-template-columns: minmax(0, 1fr); }
+#shelf-items {
+  min-height: min(140px, 28dvh);
+  max-height: 48dvh;
+  padding: 4px;
+}
+#shelf-items:empty { min-height: 0; padding: 0; }
+#shelf-items .shelf-item { align-items: center; padding: 11px 10px; gap: 13px; }
+#shelf-items .shelf-format {
+  font-size: 11px;
+  padding: 2px;
+  background: var(--wash);
+  border-radius: 4px;
+  text-align: center;
+}
+#shelf-items .shelf-item[aria-current] { background: var(--wash); border-color: transparent; color: var(--pine); }
+#shelf-items .shelf-item[aria-current] .shelf-format { background: var(--surface); }
+/* 同步详情随侧栏整体滚动，长队列不会压缩成只有摘要高度的独立滚动区。 */
+#knowledge-sync {
+  overflow: visible;
+  margin-top: 0;
+  overflow-wrap: anywhere;
+}
+#knowledge-sync summary { padding: 6px 0; }
+#knowledge-sync .sync-actions { gap: 7px; }
+#knowledge-sync :is(button, .sync-job) { font-size: 13px; }
+#sync-destination { white-space: normal; }
+#chapter-study-panel { width: min(446px, 89vw); }
+#chapter-study-panel > * { flex-shrink: 0; }
+#chapter-study-panel > .discussion-actions { flex-wrap: wrap; }
+#chapter-study-panel :is(.discussion-history, .discussion-detail) { font-size: 13px; }
+#chapter-study-select { padding: 8px 10px; }
+#chapter-study-panel > .discussion-detail { margin: 0; overflow-wrap: anywhere; }
+#chapter-study-panel > .discussion-detail:empty { display: none; }
+#chapter-study-content h3 { color: var(--pine); font: 600 21px/1.5 var(--song); }
+#chapter-study-content li { padding-block: 12px; font-size: 15px; line-height: 1.8; }
+#chapter-study-content .discussion-source { font-size: 13px; background: var(--wash); border-color: transparent; }
+
+@media (max-width: 900px) {
+  #settings-nav { padding: 12px 8px; }
+  #settings-nav button, #reflection-nav button { font-size: 13px; padding-inline: 8px; }
+  #settings-dialog > :is(form, section) { margin-inline: 18px; }
+  #reflection-nav { padding: 6px 12px; }
+  .trace-actions button { font-size: 12px; }
+}
+@media (max-height: 565px) {
+  :is(.action-dialog, #settings-dialog, #companion-editor, #reflection-dialog, #trace-dialog, #trace-model-dialog) {
+    --panel-head: 50px;
+    --panel-pad: 16px;
+  }
+  :is(.action-dialog, #settings-dialog) > .settings-header, .partner-header, .reflection-header, .trace-header {
+    padding-block: 6px;
+  }
+  #settings-dialog > :is(form, section) { padding-block: 14px; }
+  #settings-dialog > form > label { margin-top: 9px; }
+  #settings-dialog h3, #reflection-content h3, .partner-line h3 { font-size: 20px; }
+  .partner-header h2, .trace-heading h2 { font-size: 16px; }
+  .trace-body { padding: 9px; gap: 8px; }
+  .trace-overview .trace-metric { padding: 6px 9px; }
+  .trace-overview .trace-metric dd { font-size: 18px; }
+  .trace-body { overflow: auto; }
+  .trace-layout { min-height: 202px; }
+  #shelf-drawer, #chapter-study-panel { gap: 10px; }
+  #shelf-drawer > header, #chapter-study-panel > header { padding-block: 7px; }
+}

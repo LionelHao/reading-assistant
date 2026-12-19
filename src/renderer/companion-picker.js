@@ -66,7 +66,8 @@ export function createCompanionPicker(prompt) {
       }
     }
     const single = ids.length === 1 && profile(ids[0]);
-    switcher.textContent = single ? `@ ${single.name} ⌄` : '@ 切换';
+    switcher.dataset.speaker = single ? ids[0] : '';
+    switcher.textContent = single ? single.name : '@ 切换';
     switcher.title = single ? single.description + ' · 点击切换伙伴' : '改为邀请一位伙伴';
     add.hidden = ids.length >= profiles.length;
     inform('');
@@ -153,6 +154,7 @@ export function createCompanionPicker(prompt) {
         option.dataset.partnerId = item.id;
         const name = document.createElement('strong');
         name.textContent = item.name;
+        name.dataset.speaker = item.id;
         const detail = document.createElement('span');
         detail.textContent = item.description;
         option.append(name, detail);

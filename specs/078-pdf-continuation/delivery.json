@@ -1,0 +1,160 @@
+{
+  "bundle": "/Users/leo/Applications/阅读助理.app",
+  "platform": "macOS arm64",
+  "signature": "Developer ID Application, same team and entitlements, hardened runtime, deep strict, no timestamp or notarization",
+  "hashMethod": "071 tree SHA-256 of sorted relative POSIX paths, modes and content hashes or symlink targets",
+  "replaced": {
+    "build": "20261217.31",
+    "version": "0.1.0",
+    "entries": 12116,
+    "tree": "2e416c955f953f1c07e085fd48afcbacaf2c151e8757176149f17d3f61d1bfd7",
+    "sealed": "2570e26442a5210c0447ff142757f7e3b21f1797e2669c46462c9cd6a5feff57"
+  },
+  "installed": {
+    "build": "20261217.32",
+    "version": "0.1.0",
+    "entries": 12117,
+    "tree": "feb4173f1c9c2d0148189cde781f704a1573bf768373235ad97b71828b7b93d9",
+    "sealed": "af00afd6e92942010a953b68c16b5e36c338783ab98ba47847b9aa825d7f9069"
+  },
+  "verified": {
+    "installedWindow": true,
+    "documentsUnchanged": true,
+    "readingStateUnchanged": true,
+    "encryptedSettingsUnchanged": true,
+    "discussionsUnchanged": true,
+    "writing": {
+      "equalExcludingHeaderCounters": true,
+      "changeCounterDelta": 1
+    },
+    "syntheticMouseDrag": {
+      "ranges": [
+        {
+          "page": 2,
+          "start": 246,
+          "end": 309
+        },
+        {
+          "page": 3,
+          "start": 0,
+          "end": 39
+        }
+      ],
+      "hover": true,
+      "drag": true,
+      "escape": true,
+      "caret": true,
+      "records": 1,
+      "reopened": true,
+      "origin": true,
+      "bothSides": true
+    }
+  },
+  "cleanup": {
+    "removed": [
+      "/private/tmp/reading-mac-078.Jk8xgk/阅读助理.app",
+      "/private/tmp/reading-mac-078.Jk8xgk/probe-drag-1YUP84",
+      "/private/tmp/reading-mac-078.Jk8xgk/probe-ready-1CDW14",
+      "/private/tmp/reading-mac-078.Jk8xgk/probe-verify-sgS15s",
+      "/private/tmp/reading-mac-078.Jk8xgk/sample",
+      "/private/tmp/reading-mac-078.Jk8xgk/sample-ocr",
+      "/private/tmp/reading-mac-078.Jk8xgk/海风里的信.pdf",
+      "/private/tmp/reading-mac-078.Jk8xgk/ci",
+      "/private/tmp/reading-mac-078.Jk8xgk/node-compile-cache",
+      "/private/tmp/reading-mac-078.Jk8xgk/companion-034-XbnlAI",
+      "/private/tmp/reading-mac-078.Jk8xgk/companion-034-ZtT9ri",
+      "/private/tmp/reading-mac-078.Jk8xgk/reader-native-035-test-v84H6l",
+      "/private/tmp/reading-mac-078.Jk8xgk/reader-native-035-test-agBSWG",
+      "/private/tmp/reading-mac-078.Jk8xgk/reader-native-035-test-eZXhze",
+      "/private/tmp/reading-mac-078.Jk8xgk/reader-native-035-test-D7K8Xi",
+      "/private/tmp/reading-mac-078.Jk8xgk/reader-native-035-test-6hBd3V",
+      "/private/tmp/reading-mac-078.Jk8xgk/reader-native-035-test-U83h7Y",
+      "/private/tmp/reading-mac-078.Jk8xgk/reader-native-035-test-enHHC9",
+      "/private/tmp/reading-mac-078.Jk8xgk/reader-native-035-test-Vll5UN",
+      "/private/tmp/reading-mac-078.Jk8xgk/reader-native-035-test-Ao3HGF",
+      "/private/tmp/reading-mac-078.Jk8xgk/reader-native-035-test-8uzasO",
+      "/private/tmp/reading-mac-078.Jk8xgk/native-smith-035-7Phyku",
+      "/private/tmp/reading-mac-078.Jk8xgk/native-smith-035-MtMDev",
+      "/private/tmp/reading-mac-078.Jk8xgk/native-smith-035-iJU4cy",
+      "/private/tmp/reading-mac-078.Jk8xgk/native-smith-035-CgAdZt",
+      "/private/tmp/reading-mac-078.Jk8xgk/native-smith-035-eRYjwr",
+      "/private/tmp/reading-mac-078.Jk8xgk/research-045-DrSDRv",
+      "/private/tmp/reading-mac-078.Jk8xgk/research-045-l7qWHB",
+      "/private/tmp/reading-mac-078.Jk8xgk/research-045-Cc5umi",
+      "/private/tmp/reading-mac-078.Jk8xgk/research-045-4xkjrk",
+      "/private/tmp/reading-mac-078.Jk8xgk/research-045-liSmpX",
+      "/private/tmp/reading-mac-078.Jk8xgk/reflection-037-vWS0P0",
+      "/private/tmp/reading-mac-078.Jk8xgk/reflection-037-gfmhwl",
+      "/private/tmp/reading-mac-078.Jk8xgk/reflection-037-C7xeHQ",
+      "/private/tmp/reading-mac-078.Jk8xgk/reflection-037-8L1H6I",
+      "/private/tmp/reading-mac-078.Jk8xgk/reflection-037-LE7SRZ",
+      "/private/tmp/reading-mac-078.Jk8xgk/reflection-037-lLfNHo",
+      "/private/tmp/reading-mac-078.Jk8xgk/reflection-037-EnoyEC",
+      "/private/tmp/reading-mac-078.Jk8xgk/final-tests/companion-034-zHxeKO",
+      "/private/tmp/reading-mac-078.Jk8xgk/final-tests/companion-034-JAbyn5",
+      "/private/tmp/reading-mac-078.Jk8xgk/final-tests/reader-native-035-test-e6H6Nh",
+      "/private/tmp/reading-mac-078.Jk8xgk/final-tests/reader-native-035-test-MAJuh0",
+      "/private/tmp/reading-mac-078.Jk8xgk/final-tests/reader-native-035-test-qyiGpq",
+      "/private/tmp/reading-mac-078.Jk8xgk/final-tests/reader-native-035-test-EajIgZ",
+      "/private/tmp/reading-mac-078.Jk8xgk/final-tests/reader-native-035-test-UVrQcY",
+      "/private/tmp/reading-mac-078.Jk8xgk/final-tests/reader-native-035-test-8YGhgv",
+      "/private/tmp/reading-mac-078.Jk8xgk/final-tests/reader-native-035-test-U2YIqf",
+      "/private/tmp/reading-mac-078.Jk8xgk/final-tests/reader-native-035-test-myUW6Q",
+      "/private/tmp/reading-mac-078.Jk8xgk/final-tests/reader-native-035-test-9Z1baW",
+      "/private/tmp/reading-mac-078.Jk8xgk/final-tests/reader-native-035-test-o8rajd",
+      "/private/tmp/reading-mac-078.Jk8xgk/final-tests/native-smith-035-HUXSf7",
+      "/private/tmp/reading-mac-078.Jk8xgk/final-tests/native-smith-035-1Cogqy",
+      "/private/tmp/reading-mac-078.Jk8xgk/final-tests/native-smith-035-83y2GB",
+      "/private/tmp/reading-mac-078.Jk8xgk/final-tests/native-smith-035-702S5d",
+      "/private/tmp/reading-mac-078.Jk8xgk/final-tests/native-smith-035-3eRlGA",
+      "/private/tmp/reading-mac-078.Jk8xgk/final-tests/research-045-mZEqup",
+      "/private/tmp/reading-mac-078.Jk8xgk/final-tests/research-045-OSMhCU",
+      "/private/tmp/reading-mac-078.Jk8xgk/final-tests/research-045-XCWPji",
+      "/private/tmp/reading-mac-078.Jk8xgk/final-tests/research-045-P1qYUR",
+      "/private/tmp/reading-mac-078.Jk8xgk/final-tests/research-045-TlRWMy",
+      "/private/tmp/reading-mac-078.Jk8xgk/final-tests/reflection-037-oXHPsj",
+      "/private/tmp/reading-mac-078.Jk8xgk/final-tests/reflection-037-fdnPMy",
+      "/private/tmp/reading-mac-078.Jk8xgk/final-tests/reflection-037-a6ngBc",
+      "/private/tmp/reading-mac-078.Jk8xgk/final-tests/reflection-037-Yxvjnk",
+      "/private/tmp/reading-mac-078.Jk8xgk/final-tests/reflection-037-dXS4rG",
+      "/private/tmp/reading-mac-078.Jk8xgk/final-tests/reflection-037-dULtpw",
+      "/private/tmp/reading-mac-078.Jk8xgk/final-tests/reflection-037-UrB2OA",
+      "/private/tmp/reading-mac-078.Jk8xgk/final-tests/node-compile-cache",
+      "/private/tmp/reading-mac-078.Jk8xgk/ios-tests/node-compile-cache"
+    ],
+    "before": 444466757632,
+    "after": 444821889024,
+    "deltaBytes": 355131392,
+    "electronCheckAutoCleanup": [
+      {
+        "path": "/private/tmp/reading-mac-078.Jk8xgk/reading-electron-check-eJsKuz",
+        "before": 446810021888,
+        "after": 446827696128,
+        "deltaBytes": 17674240
+      },
+      {
+        "path": "/private/tmp/reading-mac-078.Jk8xgk/reading-electron-check-jWJmhy",
+        "before": 444597035008,
+        "after": 444614574080,
+        "deltaBytes": 17539072
+      },
+      {
+        "path": "/private/tmp/reading-mac-078.Jk8xgk/reading-electron-check-Hx91WU",
+        "before": 444528254976,
+        "after": 444545900544,
+        "deltaBytes": 17645568
+      },
+      {
+        "path": "/private/tmp/reading-mac-078.Jk8xgk/reading-electron-check-VQ7AB3",
+        "before": 444469678080,
+        "after": 444487348224,
+        "deltaBytes": 17670144
+      }
+    ]
+  },
+  "inventory": {
+    "archivesScanned": 6,
+    "additionalMacPackages": 0,
+    "retained": "development dependencies, iOS device build, sources and acceptance evidence"
+  }
+}

@@ -2,7 +2,7 @@ import { Annotation, END, START, StateGraph } from '@langchain/langgraph';
 import { z } from 'zod';
 import { prepareHistory, type HistoryMemory, type HistoryDependency } from '../../domain/agent-history.ts';
 import { speechTranscript, type CompanionSources } from '../../domain/companions.ts';
-import { addSources } from '../../domain/evidence.ts';
+import { addSources, selectionSource } from '../../domain/evidence.ts';
 import { maySuggestWeb } from '../../domain/web-intent.ts';
 import type { AssistantMessage, Message, ToolCall } from '../../types.ts';
 import { complete, ModelResponseError } from '../chains/answer.ts';
@@ -58,21 +58,7 @@ async function prepare(run: AgentRun) {
   });
   run.dependencies.push(...history.dependencies);
   const access = readingTools(run, history, run.permissions, run.confirmWork, validate, run.dependencies);
-  const selection = anchor.text
-    ? addSources(turn, [
-        {
-          kind: 'library',
-          document: item.id,
-          title: item.title,
-          text: anchor.text,
-          page: anchor.page,
-          start: anchor.start,
-          end: anchor.end,
-          sourceStart: anchor.sourceStart,
-          pilotCitation: anchor.pilotCitation,
-        },
-      ])
-    : [];
+  const selection = anchor.text ? addSources(turn, [selectionSource(item, anchor)]) : [];
   const candidates = companions.suggest
     ? companions.roster
         .filter((p) => p.invite !== false && p.id !== slots[0].profile.id)

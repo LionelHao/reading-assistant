@@ -1,0 +1,106 @@
+{
+  "bundle": "/Users/leo/Applications/阅读助理.app",
+  "platform": "macOS arm64",
+  "input": "b437dfa + worktree 068/069/070/071",
+  "signature": "Developer ID Application, same team and entitlements, deep strict, local without timestamp or notarization",
+  "hashMethod": "SHA-256 of entries sorted by relative POSIX path, each with UTF-8 path, Python oct(lstat.st_mode) and SHA-256 hex for files, raw link target for symlinks or empty for directories. Each field terminated by NUL. Root excluded.",
+  "build": "20261216.27",
+  "version": "0.1.0",
+  "entries": 12107,
+  "tree": "8c034a12f672ac51524035c49d914c5e81ea4be6b22b2c4672c8d51280b51773",
+  "sealed": "5a16cb1bf887dc813c634aa096ec2fc0c52c98ef9cbc6d38175a84f03041cad8",
+  "replaced": {
+    "build": "20261216.26",
+    "version": "0.1.0",
+    "entries": 12107,
+    "tree": "2e917a47ffd410780ea71c080532f1a806d5fb5cda1b611974928d9da944261b",
+    "sealed": "1f8781ef5bc56eea4d7ea0aa7799328a30a14aec5ec8a8954e51921c5cace435"
+  },
+  "candidate": {
+    "toolbar": {
+      "start": 92,
+      "height": 50,
+      "controls": 5,
+      "title": "阅读助理"
+    },
+    "side": 445,
+    "expanded": 1140,
+    "viewport": 1140,
+    "folded": 445,
+    "draft": true,
+    "reading": "展开讨论",
+    "writing": "展开讨论"
+  },
+  "installed": {
+    "toolbar": {
+      "start": 92,
+      "height": 50,
+      "controls": 5,
+      "title": "阅读助理"
+    },
+    "side": 445,
+    "expanded": 1140,
+    "viewport": 1140,
+    "folded": 445,
+    "draft": true,
+    "reading": "展开讨论",
+    "writing": "展开讨论"
+  },
+  "cleanup": {
+    "removed": [
+      "/private/var/folders/mz/s9p7cckx751ff_lpj9ppps440000gn/T/reading-mac-071.fSXdJEEw/阅读助理.app",
+      "/private/var/folders/mz/s9p7cckx751ff_lpj9ppps440000gn/T/reading-mac-071.fSXdJEEw/probe-candidate-YwSDvI",
+      "/private/var/folders/mz/s9p7cckx751ff_lpj9ppps440000gn/T/reading-mac-071.fSXdJEEw/probe-installed-7wPwq4",
+      "/private/var/folders/mz/s9p7cckx751ff_lpj9ppps440000gn/T/reading-mac-071.fSXdJEEw/probe-installed-8fUq12",
+      "/private/var/folders/mz/s9p7cckx751ff_lpj9ppps440000gn/T/reading-mac-071.fSXdJEEw/ci",
+      "/private/var/folders/mz/s9p7cckx751ff_lpj9ppps440000gn/T/reading-mac-071.fSXdJEEw/geometry"
+    ],
+    "beforeBytes": 447530856448,
+    "afterBytes": 448303689728,
+    "deltaBytes": 772833280
+  },
+  "inventory": {
+    "roots": 275,
+    "apps": [
+      [
+        "/Users/leo/code/reading-assistant/node_modules/electron/dist/Electron.app/Contents",
+        "com.github.Electron",
+        "45.6.1"
+      ],
+      [
+        "/Users/leo/code/reading-assistant/ios/build/iphoneos/ReadingAssistant.app",
+        "uk.leoblog.ReadingAssistant",
+        "11"
+      ],
+      [
+        "/Users/leo/Applications/阅读助理.app/Contents",
+        "io.github.lionelhao.reading-assistant",
+        "20261216.27"
+      ],
+      [
+        "/Users/leo/Applications/阅读助理.app/Contents/Frameworks/阅读助理 Helper.app/Contents",
+        "io.github.lionelhao.reading-assistant.helper",
+        "20261207.1"
+      ],
+      [
+        "/Users/leo/Applications/阅读助理.app/Contents/Frameworks/阅读助理 Helper (Plugin).app/Contents",
+        "io.github.lionelhao.reading-assistant.helper",
+        "20261207.1"
+      ],
+      [
+        "/Users/leo/Applications/阅读助理.app/Contents/Frameworks/阅读助理 Helper (GPU).app/Contents",
+        "io.github.lionelhao.reading-assistant.helper",
+        "20261207.1"
+      ],
+      [
+        "/Users/leo/Applications/阅读助理.app/Contents/Frameworks/阅读助理 Helper (Renderer).app/Contents",
+        "io.github.lionelhao.reading-assistant.helper",
+        "20261207.1"
+      ]
+    ],
+    "archivesScanned": 6,
+    "found": [],
+    "unread": []
+  },
+  "state": "documents, reading-state and encrypted model settings unchanged at launch"
+}

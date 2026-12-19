@@ -50,6 +50,8 @@ function time(ms) {
 }
 
 function routeName(record) {
+  if (!record.route.route && record.models?.some(model =>
+    ['agent.answer', 'agent.shared', 'agent.compress'].includes(model.promptId))) return '阅读讨论';
   return labelOf(routeLabels, record.route.route, '未记录路由');
 }
 
@@ -109,7 +111,9 @@ function detailsForStep(step) {
       const { total } = modelTotals([a]);
       const status = labelOf(stopLabels, a.stopReason, '调用结果未记录');
       const subtitle = total === null ? status : `${status} · ${number(total)} token`;
-      return ['model', labelOf(phaseLabels, a.phase, '调用模型'), subtitle, [
+      const title = a.promptId === 'agent.compress' ? '整理讨论历史'
+        : a.promptId === 'agent.shared' ? '共同查阅资料' : labelOf(phaseLabels, a.phase, '调用模型');
+      return ['model', title, subtitle, [
         typeof a.promptId === 'string' ? ['提示词', a.promptId + ' · v' + number(a.promptVersion)] : null,
         ['输入 token', number(a.inputTokens)], ['输出 token', number(a.outputTokens)],
         count('cacheReadTokens', '缓存命中 token'),
@@ -245,7 +249,7 @@ function renderStep(step, record) {
     }
     if (step.name === 'reading.model') {
       const contentFact = node('div');
-      contentFact.append(node('dt', '', '完整内容'), node('dd', '', '这次调用未记录'));
+      contentFact.append(node('dt', '', '完整内容'), node('dd', '', '本次未保存输入输出，开启记录后也无法补录。'));
       more.append(contentFact);
     }
     summary.addEventListener('click', () => {

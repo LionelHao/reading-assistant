@@ -1,0 +1,221 @@
+/* PDF 只移动和缩放原页。画布、文字层及标注层共享同一个滚动容器。 */
+.pdf-host {
+  --desk: #efefe8;
+  --pdf-padding: 12px;
+  --pdf-gap: 8px;
+  --edge: clamp(32px, 4.2vw, 76px);
+  --spread-width: calc(100% - 2 * var(--edge) - 24px);
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) 56px;
+  min-width: 0;
+  min-height: 0;
+  container: pdf / size;
+  background: var(--desk);
+}
+#reader-view:has(#discussion-panel:not([hidden])) .pdf-host {
+  margin-right: var(--discussion-width);
+}
+.pdf-stage {
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: var(--edge) minmax(0, 1fr) var(--edge);
+  padding-top: 10px;
+}
+.pdf-host .spread-edge {
+  width: 100%;
+  height: 100%;
+  --icon-size: 26px;
+}
+.pdf-window {
+  --spread-pad: 15px;
+  position: relative;
+  min-height: 0;
+  min-width: 0;
+  isolation: isolate;
+  overflow: clip;
+  touch-action: pan-y pinch-zoom;
+  overscroll-behavior-x: none;
+}
+.pdf-window .reading-pane,
+.pdf-incoming {
+  position: absolute;
+  inset: 0;
+  scrollbar-width: thin;
+}
+.pdf-incoming {
+  overflow: clip;
+}
+.pdf-window.spread-moving #discussion-marks {
+  visibility: hidden;
+}
+.pdf-window #document-reader:has(.source-pdf),
+.pdf-group {
+  padding: var(--pdf-padding);
+  min-width: 100%;
+  width: max-content;
+  min-height: 100%;
+}
+.pdf-window .source-pdf,
+.pdf-group {
+  display: flex;
+  gap: var(--pdf-gap);
+  justify-content: center;
+  align-items: center;
+}
+.pdf-window .pdf-page {
+  margin: 0;
+  border-radius: 2px;
+  box-shadow:
+    0 1px 3px #423e3021,
+    0 4px 12px #413d301a;
+}
+.pdf-window .pdf-page:not(:only-child)::after {
+  content: '';
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to left, #5337000c, transparent 3%);
+}
+.pdf-window .pdf-page + .pdf-page::after {
+  transform: scaleX(-1);
+}
+.pdf-host #reader-status {
+  grid-column: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#reader-view:has(.pdf-host) .workspace-footer {
+  position: absolute;
+  bottom: 10px;
+  right: 14px;
+  background: transparent;
+  min-height: 36px;
+  border: 0;
+  padding: 0;
+}
+.pdf-host .spread-effect {
+  margin-right: clamp(0px, calc(80px - 4.2vw), 62px);
+}
+#reader-view:has(.pdf-host) .reader-tools {
+  flex-wrap: nowrap;
+  min-width: max-content;
+}
+#reader-view:has(.pdf-host) .current-title {
+  font: 600 17px/1.3 var(--song);
+}
+#reader-view:has(.pdf-host) .pdf-controls {
+  margin-right: 4px;
+}
+#reader-view:has(.pdf-host) #page-total {
+  margin-right: 7px;
+}
+#reader-view:has(.pdf-host) #page-number {
+  width: 52px;
+}
+@media (max-width: 750px) {
+  #reader-view:has(.pdf-host) .reader-tools {
+    gap: 2px;
+  }
+  #reader-view:has(.pdf-host) .spread-tools button {
+    padding-inline: 3px;
+    min-width: 27px;
+  }
+  #reader-view:has(.pdf-host) #open-chapter-study {
+    font-size: 0;
+    gap: 0;
+    width: 30px;
+  }
+  #reader-view:has(.pdf-host) #page-number {
+    width: 42px;
+  }
+}
+@container pdf (width < 570px) {
+  .pdf-stage {
+    grid-template-columns: 24px minmax(0, 1fr) 24px;
+  }
+  .pdf-host .spread-footer {
+    width: calc(100% - 20px);
+    grid-template-columns: 1fr 30px;
+    gap: 6px;
+  }
+  .pdf-host #reader-status {
+    display: none;
+  }
+  .pdf-host .spread-progress {
+    grid-column: 1;
+  }
+  .pdf-host .spread-effect {
+    margin: 0;
+    font-size: 0;
+    width: 30px;
+    grid-column: 2;
+  }
+  .pdf-host .spread-effect::after {
+    margin: 0;
+  }
+}
+
+#continue-selection {
+  background: var(--pine);
+  color: white;
+  height: 36px;
+  padding: 0 12px;
+  border: 0;
+  box-shadow: 0 3px 12px #213f3430;
+}
+#continue-selection::after {
+  content: '';
+  display: inline-block;
+  height: 6px;
+  width: 6px;
+  border: solid currentColor;
+  border-width: 1.5px 1.5px 0 0;
+  transform: translateY(-1px) rotate(45deg);
+  margin-left: 6px;
+}
+.pdf-continuation {
+  grid-area: 1 / 1 / 2 / -1;
+  justify-self: center;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  color: var(--pine);
+}
+.pdf-host .spread-footer:has(.pdf-continuation:not([hidden])) > :not(.pdf-continuation) {
+  display: none;
+}
+#cancel-continuation {
+  padding: 4px 12px;
+}
+#finish-selection {
+  position: absolute;
+  z-index: 3;
+  padding: 5px 17px;
+  box-shadow: 0 3px 12px #213f3430;
+}
+::highlight(pdf-continuation) {
+  background: #bde3d4;
+}
+#pdf-continuation-caret {
+  pointer-events: none;
+  position: absolute;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--pine);
+  scroll-margin: 32px;
+}
+#pdf-continuation-caret::after {
+  content: '';
+  position: absolute;
+  left: -3px;
+  top: -6px;
+  border-radius: 50%;
+  width: 8px;
+  height: 8px;
+  background: inherit;
+}
+#pdf-continuation-caret.at-end::after {
+  top: calc(100% - 2px);
+}

@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import electron from 'electron';
 import { writeEpub } from './fixtures/epub.js';
+import { prepareReaderSpreads } from './fixtures/reader-spreads.js';
 
 const project = fileURLToPath(new URL('../', import.meta.url));
 const temporary = tmpdir();
@@ -36,6 +37,7 @@ try {
     'scripts/check-electron-main.js',
     'scripts/fixtures/quality-window.js',
     'scripts/fixtures/writing-window.js',
+    'scripts/fixtures/reader-spreads.js',
     'scripts/fixtures/companion-window.js',
   ]) {
     await cp(join(project, name), join(app, name), { recursive: true });
@@ -54,9 +56,21 @@ try {
     JSON.stringify({ ...pkg, main: 'scripts/check-electron-main.js' }),
   );
   await writeFile(join(root, 'fixture.txt'), '晨光透过树叶。\n\n不可传给模型的相邻段落。');
+  const trail = [
+    '风吹过树梢。我们停在小桥上，听脚下的溪水叮叮咚咚，像有人在石头底下一颗一颗数着玻璃珠。',
+    '这条路是护林员每天巡山时走出来的。下过雨，鞋印一枚接着一枚，到了山腰的岔路口才忽然散开。',
+    '他把捡来的松果摆在桥栏上，最大的放在头一个。去年有只松鼠学会了在这儿等他。',
+    '山口起了雾，溪边一排白杨只剩下细细的树干。我举起相机，正好有一片叶子落到镜头前。',
+    '同行的小朋友问，松鼠要是找不到回家的路怎么办？护林员指指头顶。树枝交叠的地方，几条蓬松的尾巴正一闪一闪地往前走。',
+    '午后，雾散了。太阳把溪底的鹅卵石晒得透亮，浅水里忽然多了许多鱼，静静地悬着，只有影子在游。',
+    '我们坐在背风的石头上分吃一个苹果。护林员掏出一册小本子，扉页上写着每棵老树的名字。',
+    '再往前，每过一道弯，都有一块旧木牌。我们沿着木牌走，替他把沿路见到的树一一记下。',
+    ...Array.from({ length: 40 }, (_, i) => `第 ${i + 1} 棵，树干上有一道细细的刻痕。`),
+  ];
   await writeEpub(join(root, 'fixture.epub'), {
-    'OPS/b.xhtml': `<html><body>${'<p>风吹过树梢。</p>'.repeat(40)}<h2>黄昏</h2><p>云雀归巢。</p></body></html>`,
+    'OPS/b.xhtml': `<html><body><p>${trail.join('</p><p>')}</p><h2>黄昏</h2><p>云雀归巢。</p></body></html>`,
   });
+  await prepareReaderSpreads(root, project);
   const child = spawn(
     electron,
     [
@@ -112,7 +126,14 @@ try {
   assert.match(output, /ELECTRON_SMOKE_OK/);
   if (captureWriting) {
     const out = await mkdtemp(join(temporary, 'writing-screens-'));
-    for (const name of ['writing-home.png', 'writing-preview.png', 'writing-discussion.png'])
+    for (const name of [
+      'book-preview.png',
+      'web-preview.png',
+      'pdf-preview.png',
+      'writing-home.png',
+      'writing-preview.png',
+      'writing-discussion.png',
+    ])
       await cp(join(root, name), join(out, name));
     console.log('写作验收画面', out);
   }

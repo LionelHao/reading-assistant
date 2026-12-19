@@ -1,0 +1,69 @@
+{
+  "bundle": "/Users/leo/Applications/阅读助理.app",
+  "platform": "macOS arm64",
+  "signature": "Developer ID Application, same team and entitlements, hardened runtime, deep strict, no timestamp or notarization",
+  "hashMethod": "071 tree SHA-256 of sorted relative POSIX paths, modes and content hashes or symlink targets",
+  "replaced": {
+    "build": "20261217.29",
+    "version": "0.1.0",
+    "entries": 12115,
+    "tree": "a9ff252ec314def19c9fd37dd2b782ab78cead67ab0ef75c575d6de67959507f",
+    "sealed": "02bd00d38d0bc014c05387964b217d54b9e696ae12cce16a86c6520928a97c73"
+  },
+  "installed": {
+    "build": "20261217.30",
+    "version": "0.1.0",
+    "entries": 12115,
+    "tree": "526730fb9af6664873792adc9e82f1e1f5cb74a2d02d59388fed421334b8b986",
+    "sealed": "e57974fbc3c02dbf6586ea4dd646f77c8d0e06e6df6822251a579b282ece0b94"
+  },
+  "verified": {
+    "installedWindow": true,
+    "documentsUnchanged": true,
+    "readingStateUnchanged": true,
+    "encryptedSettingsUnchanged": true,
+    "discussionsUnchanged": true,
+    "writing": {
+      "equalExcludingHeaderCounters": true,
+      "changeCounterDelta": 1
+    },
+    "legacyHighlights": 2,
+    "syntheticScreens": "pixels.json"
+  },
+  "cleanup": {
+    "removed": [
+      "/private/tmp/reading-mac-076.CZqTjW/阅读助理.app",
+      "/private/tmp/reading-mac-076.CZqTjW/probe-before-1tlBvS",
+      "/private/tmp/reading-mac-076.CZqTjW/probe-after-NcDa2T",
+      "/private/tmp/reading-mac-076.CZqTjW/probe-after-ocr-Aku14Q",
+      "/private/tmp/reading-mac-076.CZqTjW/probe-legacy-1Mkj8A",
+      "/private/tmp/reading-mac-076.CZqTjW/sample",
+      "/private/tmp/reading-mac-076.CZqTjW/sample-ocr",
+      "/private/tmp/reading-mac-076.CZqTjW/海风里的信.pdf",
+      "/private/tmp/reading-mac-076.CZqTjW/ci",
+      "/private/tmp/reading-mac-076.CZqTjW/node-compile-cache"
+    ],
+    "before": 443635871744,
+    "after": 443975405568,
+    "deltaBytes": 339533824,
+    "electronCheckAutoCleanup": [
+      {
+        "path": "/private/tmp/reading-mac-076.CZqTjW/reading-electron-check-uQTwAL",
+        "before": 444765184000,
+        "after": 444780732416,
+        "deltaBytes": 15548416
+      },
+      {
+        "path": "/private/tmp/reading-mac-076.CZqTjW/reading-electron-check-zJHlxb",
+        "before": 444756963328,
+        "after": 444772655104,
+        "deltaBytes": 15691776
+      }
+    ]
+  },
+  "inventory": {
+    "archivesScanned": 6,
+    "additionalMacPackages": 0,
+    "retained": "development dependencies, iOS device build, sources and acceptance evidence"
+  }
+}

@@ -1,0 +1,60 @@
+{
+  "bundle": "/Users/leo/Applications/阅读助理.app",
+  "platform": "macOS arm64",
+  "signature": "Developer ID Application, same team, same entitlements, hardened runtime, deep strict, no timestamp or notarization",
+  "hashMethod": "071 tree SHA-256 of sorted relative POSIX paths, modes and content hashes or symlink targets",
+  "replaced": {
+    "build": "20261217.28",
+    "version": "0.1.0",
+    "entries": 12113,
+    "tree": "ba0cf8efcdbdabf1eb12c811ed992dc13ea3891d205f829f93563007613becca",
+    "sealed": "bc0832eeff43f05524ba85ce93666c8e70cd6d3a51a30d199699f60e77de1af4"
+  },
+  "installed": {
+    "build": "20261217.29",
+    "version": "0.1.0",
+    "entries": 12115,
+    "tree": "a9ff252ec314def19c9fd37dd2b782ab78cead67ab0ef75c575d6de67959507f",
+    "sealed": "02bd00d38d0bc014c05387964b217d54b9e696ae12cce16a86c6520928a97c73"
+  },
+  "verified": {
+    "candidate": {
+      "seq": "3,4",
+      "zoom": "page",
+      "web": "2",
+      "window": [
+        1140,
+        790
+      ]
+    },
+    "installedWindow": true,
+    "documentsUnchanged": true,
+    "readingStateUnchanged": true,
+    "encryptedSettingsUnchanged": true
+  },
+  "cleanup": {
+    "removed": [
+      "/private/tmp/reading-mac-075.609ZwO/阅读助理.app",
+      "/private/tmp/reading-mac-075.609ZwO/probe-candidate-foOt3k",
+      "/private/tmp/reading-mac-075.609ZwO/probe-verify-PoAp4c",
+      "/private/tmp/reading-mac-075.609ZwO/probe-focus-vM3FSd",
+      "/private/tmp/reading-mac-075.609ZwO/qa-prep-WGTU6d",
+      "/private/tmp/reading-mac-075.609ZwO/sample",
+      "/private/tmp/reading-mac-075.609ZwO/海风里的信.pdf",
+      "/private/tmp/reading-mac-075.609ZwO/ci",
+      "/private/tmp/reading-mac-075.609ZwO/before",
+      "/private/tmp/reading-mac-075.609ZwO/scripts",
+      "/private/tmp/reading-mac-075.609ZwO/tests",
+      "/private/tmp/reading-mac-075.609ZwO/window",
+      "/private/tmp/reading-mac-075.609ZwO/close"
+    ],
+    "before": 444797513728,
+    "after": 445144465408,
+    "deltaBytes": 346951680
+  },
+  "inventory": {
+    "archivesScanned": 6,
+    "additionalMacPackages": 0,
+    "retained": "development dependencies, iOS device build, sources and acceptance evidence"
+  }
+}

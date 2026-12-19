@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { setImmediate as settle, setTimeout as delay } from 'node:timers/promises';
 import { JSDOM } from 'jsdom';
+import { manuscriptCaret } from '../src/renderer/writing/markdown.js';
 import { mountWriting } from '../src/renderer/writing/workspace.js';
 
 const html = await readFile(new URL('../src/renderer/index.html', import.meta.url), 'utf8');
@@ -392,6 +393,105 @@ test('064 · 跨段选文与保护中的选文禁用直接改写，历史版本�
   assert.deepEqual(calls, [{ id: 'story', version: 2, op: 'branch', key: '1' }]);
   assert.match($('#writing-context').textContent, /另一稿/);
   assert.equal($('#writing-prose').textContent.trim(), '前文');
+});
+
+test('074 · 编辑光标从预览文本位置映射回 Markdown，无法逐字映射时落到段首', async (t) => {
+  const work = manuscript({
+    body: '## 小节\n\n🌲风从**北边**来。\n\n再看[文字](https://example.org)。',
+    phase: 'draft',
+  });
+  const { $, click } = await fixture(t, {
+    list: async () => ({ ...catalog(), works: [work] }),
+    get: async () => work,
+  });
+  await click('.writing-item');
+  const prose = $('#writing-prose');
+  assert.equal(manuscriptCaret(prose, -1), 0);
+  assert.equal(manuscriptCaret(prose, prose.textContent.indexOf('边')), work.body.indexOf('边'));
+  assert.equal(manuscriptCaret(prose, prose.textContent.indexOf('字')), work.body.indexOf('再看'));
+});
+
+test('074 · 跨标记选文可以在重排后对照，保持仅供讨论的源码范围', async (t) => {
+  const work = manuscript({ body: '开头。\n\n风从**北边**来。', phase: 'draft' });
+  const calls = [];
+  const { $, click, button, input } = await fixture(t, {
+    list: async () => ({ ...catalog(), works: [work] }),
+    get: async () => structuredClone(work),
+    ask: async (request) => {
+      calls.push(request);
+      return structuredClone(work);
+    },
+  });
+  const highlights = new Map();
+  window.CSS = { highlights };
+  window.Highlight = class extends Set {
+    constructor(...ranges) {
+      super(ranges);
+    }
+  };
+  await click('.writing-item');
+  const paragraph = $('#writing-prose p:last-child');
+  const range = document.createRange();
+  range.setStart(paragraph.firstChild, 1);
+  range.setEnd(paragraph.querySelector('strong').firstChild, 2);
+  range.getBoundingClientRect = () => ({ left: 18, width: 64, top: 72, bottom: 104 });
+  paragraph.dispatchEvent(new window.MouseEvent('pointerdown', { bubbles: true }));
+  window.getSelection().addRange(range);
+  document.dispatchEvent(new window.Event('selectionchange'));
+  assert.equal($('#writing-selection').hidden, true);
+  window.dispatchEvent(new window.MouseEvent('pointerup'));
+  assert.equal($('#writing-selection').hidden, false);
+  await click(button('#writing-selection', '划线讨论'));
+  const current = () => [...highlights.get('writing-current')][0];
+  assert.equal(current().toString(), '从北边');
+  assert.equal(current().startContainer.parentElement, $('#writing-prose p:last-child'));
+  assert.equal(button('.writing-compose', '直接改写').disabled, true);
+  input('#writing-question', '这个方向合适吗？');
+  await click('#writing-send');
+  assert.deepEqual(calls[0].selection, {
+    text: '从北边',
+    exact: false,
+    start: work.body.indexOf('风'),
+    end: work.body.length,
+  });
+  assert.equal(current().toString(), '从北边');
+  await click('#writing-discuss');
+  assert.equal(highlights.has('writing-current'), false);
+});
+
+test('074 · 作品分别记住预览位置，讨论临时位置和编辑器不覆盖原位', async (t) => {
+  const works = ['甲', '乙'].map((id) =>
+    manuscript({ id, body: '作品' + id + '\n\n|列|\n|---|\n|表格内容|', phase: 'draft' }),
+  );
+  const { $, click } = await fixture(t, {
+    list: async () => ({ ...catalog(), works }),
+    get: async (id) => works.find((item) => item.id === id),
+    edit: async (data) => manuscript({ ...data, phase: 'editing' }),
+  });
+  const paper = $('#writing-paper');
+  await click('[data-writing-id="甲"]');
+  paper.scrollTop = 120;
+  $('#writing-prose table').scrollTop = 600;
+  await click('#writing-discuss');
+  assert.equal($('#writing-prose table').scrollTop, 600);
+  paper.scrollTop = 300;
+  $('#writing-prose table').scrollTop = 150;
+  await click('#writing-discuss');
+  assert.equal(paper.scrollTop, 120);
+  assert.equal($('#writing-prose table').scrollTop, 600);
+  await click('#writing-edit');
+  assert.equal($('#writing-prose'), null);
+  assert.equal(document.activeElement, $('#writing-body'));
+  await click('#writing-save');
+  assert.equal(paper.scrollTop, 120);
+  await click('#writing-back');
+  await click('[data-writing-id="乙"]');
+  assert.equal(paper.scrollTop, 0);
+  assert.equal($('#writing-prose table').scrollTop, 0);
+  paper.scrollTop = 60;
+  await click('#writing-back');
+  await click('[data-writing-id="甲"]');
+  assert.equal(paper.scrollTop, 120);
 });
 
 test('065 · 取材默认全关，主动选择权限后才保存，取消生成不授权也不调用模型', async (t) => {

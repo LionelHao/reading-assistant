@@ -1,0 +1,70 @@
+/* 离线矢量图形随控件的前景色变化，文字或 aria-label 提供操作名。 */
+:where([class^="ui-icon-"], [class*=" ui-icon-"]) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+:is([class^="ui-icon-"], [class*=" ui-icon-"], .book-star, .book-options, .discussion-size, [data-speaker])::before,
+#companion-switch::after {
+  content: "";
+  flex: none;
+  display: inline-block;
+  width: var(--icon-size, 18px);
+  height: var(--icon-size, 18px);
+  vertical-align: middle;
+  pointer-events: none;
+  background: currentColor;
+  mask: var(--icon) center / contain no-repeat;
+}
+.ui-icon-amber-facets, [data-speaker="mingbian"] { --icon: url("./assets/icons/amber-facets.svg"); }
+.ui-icon-archive { --icon: url("./assets/icons/archive.svg"); }
+.ui-icon-back-to-library { --icon: url("./assets/icons/back-to-library.svg"); }
+.ui-icon-check { --icon: url("./assets/icons/check.svg"); }
+.ui-icon-chevron-down, #companion-switch::after { --icon: url("./assets/icons/chevron-down.svg"); }
+.ui-icon-close { --icon: url("./assets/icons/close.svg"); }
+.ui-icon-collapse, .discussion-size[aria-expanded="true"] { --icon: url("./assets/icons/collapse.svg"); }
+.ui-icon-contents { --icon: url("./assets/icons/contents.svg"); }
+.ui-icon-delete { --icon: url("./assets/icons/delete.svg"); }
+.ui-icon-discuss-selection { --icon: url("./assets/icons/discuss-selection.svg"); }
+.ui-icon-discussion { --icon: url("./assets/icons/discussion.svg"); }
+.ui-icon-distant-peaks, [data-speaker="boyuan"] { --icon: url("./assets/icons/distant-peaks.svg"); }
+.ui-icon-expand, .discussion-size { --icon: url("./assets/icons/expand.svg"); }
+.ui-icon-highlight { --icon: url("./assets/icons/highlight.svg"); }
+.ui-icon-history { --icon: url("./assets/icons/history.svg"); }
+.ui-icon-import-file { --icon: url("./assets/icons/import-file.svg"); }
+.ui-icon-import-web { --icon: url("./assets/icons/import-web.svg"); }
+.ui-icon-library-sidebar { --icon: url("./assets/icons/library-sidebar.svg"); }
+.ui-icon-next-page { --icon: url("./assets/icons/next-page.svg"); }
+.ui-icon-previous-page { --icon: url("./assets/icons/previous-page.svg"); }
+.ui-icon-quality-tag { --icon: url("./assets/icons/quality-tag.svg"); }
+.ui-icon-retry { --icon: url("./assets/icons/retry.svg"); }
+.ui-icon-return-to-passage { --icon: url("./assets/icons/return-to-passage.svg"); }
+.ui-icon-save { --icon: url("./assets/icons/save.svg"); }
+.ui-icon-search { --icon: url("./assets/icons/search.svg"); }
+.ui-icon-send { --icon: url("./assets/icons/send.svg"); }
+.ui-icon-settings { --icon: url("./assets/icons/settings.svg"); }
+.ui-icon-start-writing { --icon: url("./assets/icons/start-writing.svg"); }
+.ui-icon-stop-generation { --icon: url("./assets/icons/stop-generation.svg"); }
+.ui-icon-thought-review { --icon: url("./assets/icons/thought-review.svg"); }
+.ui-icon-zoom-in { --icon: url("./assets/icons/zoom-in.svg"); }
+.ui-icon-zoom-out { --icon: url("./assets/icons/zoom-out.svg"); }
+.ui-icon-plus { --icon: url("./assets/icons/plus.svg"); }
+.ui-icon-arrow { --icon: url("./assets/icons/arrow.svg"); }
+.ui-icon-pulse { --icon: url("./assets/icons/pulse.svg"); }
+.ui-icon-star, .book-star { --icon: url("./assets/icons/star.svg"); }
+.ui-icon-more, .book-options { --icon: url("./assets/icons/more.svg"); }
+.ui-icon-folder { --icon: url("./assets/icons/folder.svg"); }
+.ui-icon-compass { --icon: url("./assets/icons/compass.svg"); }
+.ui-icon-undo { --icon: url("./assets/icons/undo.svg"); }
+.ui-icon-book { --icon: url("./assets/icons/book.svg"); }
+.ui-icon-shield { --icon: url("./assets/icons/shield.svg"); }
+.ui-icon-cloud { --icon: url("./assets/icons/cloud.svg"); }
+.book-star, .book-options { --icon-size: 15px; }
+#continue-reading, #start-writing b, .shelf-search, .shelf-filters button, #settings-nav button, #reflection-nav button,
+.discussion-size, .discussion-footer button, #discussion-origin, #view-excerpt { --icon-size: 16px; }
+:where([data-speaker]) { display: inline-flex; align-items: center; gap: 6px; --icon: url("./assets/icons/discussion.svg"); }
+[data-speaker="mingbian"] { color: #975610; }
+#companion-switch::after { --icon-size: 14px; }
+#reflection-nav button, #settings-nav button, .book-menu button { justify-content: flex-start; }
+#reflection-nav button, #settings-nav button { display: flex; }

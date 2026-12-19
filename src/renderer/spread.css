@@ -1,0 +1,645 @@
+/* 版心和原文内容分开，页码、标注与进度条不会进入选区。 */
+:is(#reading-pane, #writing-paper).spread-host {
+  --sheet: #fffdf7;
+  --desk: #efefe8;
+  --foot: 56px;
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) var(--foot);
+  container: reader / size;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  overflow: clip;
+  background: var(--desk);
+}
+#writing-paper.spread-host:has(+ #writing-chat:not([hidden])) {
+  padding: 0;
+}
+.spread-stage {
+  display: grid;
+  grid-template-columns: 1fr var(--spread-width) 1fr;
+  grid-template-rows: minmax(0, 1fr);
+  padding-top: clamp(12px, 2.8cqh, 28px);
+  min-width: 0;
+  min-height: 0;
+}
+.spread-edge,
+.spread-paper {
+  touch-action: pan-y pinch-zoom;
+  overscroll-behavior-x: none;
+}
+.spread-edge {
+  --icon-size: 26px;
+  color: #778175;
+  border: none;
+  padding: 0;
+  background: transparent;
+  min-width: 0;
+  min-height: 0;
+}
+.spread-edge:not(:disabled):hover {
+  color: var(--pine);
+  background: transparent;
+}
+.spread-edge:focus-visible {
+  outline-offset: -5px;
+}
+.spread-paper {
+  grid-column: 2;
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  background: var(--sheet);
+  border-radius: 5px;
+  isolation: isolate;
+  outline: 1px solid #5f573615;
+  box-shadow:
+    0 1px 2px #3f372928,
+    0 5px 14px #493e270e,
+    0 14px 36px #5a503010;
+}
+.spread-paper::before {
+  content: '';
+  position: absolute;
+  inset: 2px 3px -3px;
+  z-index: -1;
+  border-radius: inherit;
+  background: #f8f5ed;
+  box-shadow:
+    0 0.6px 1px #3f372945,
+    0 2px 2px #3f372919;
+}
+.spread-paper[data-columns='2']::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+      to right,
+      transparent,
+      #a1854704 15%,
+      #6449220d 41%,
+      #61461d18 49%,
+      #60421a2d 50%,
+      #fffef9bd 51%,
+      #7456270d 56%,
+      #74562704 78%,
+      transparent
+    )
+    center / clamp(44px, 5.2%, 76px) 100% no-repeat;
+}
+.spread-viewport,
+.spread-turn {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  border-radius: inherit;
+}
+.spread-viewport {
+  background: var(--sheet);
+}
+.spread-host :is(.spread-flow, #document-reader.spread-flow) {
+  position: absolute;
+  left: var(--spread-pad);
+  top: var(--spread-top);
+  width: var(--spread-measure);
+  height: var(--spread-height);
+  padding: 0;
+  margin: 0;
+  max-width: none;
+  column-count: 1;
+  column-gap: calc(2 * var(--spread-pad));
+  column-fill: auto;
+  overflow-wrap: anywhere;
+  color: #27281f;
+}
+.spread-flow :is(.writing-prose, .source-txt, .source-epub, .source-web, #document-body) {
+  font: 400 var(--spread-size)/var(--spread-leading) var(--spread-font);
+  letter-spacing: 0.018em;
+  line-break: strict;
+}
+.spread-flow .document-header {
+  margin: 0 0 1em;
+  padding: 0 0 0.85em;
+  text-align: center;
+  break-inside: avoid;
+}
+.spread-flow .document-header h2 {
+  font: 700 calc(var(--spread-size) * 1.52)/1.35 var(--song);
+  letter-spacing: 0.07em;
+  color: #1d3127;
+  margin: 0 0 0.33em;
+}
+.spread-flow .document-header :is(#document-source, p) {
+  font: 13px/1.5 var(--ui);
+  color: var(--muted);
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.spread-flow:has(.source-epub > h3:first-child) .document-header {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  margin: 0 0 12px;
+}
+.spread-flow:has(.source-epub > h3:first-child) .document-header::before,
+.spread-flow:has(.source-epub > h3:first-child) .document-header::after {
+  content: '';
+  flex: 0 0 30px;
+  height: 1px;
+  background: #cdb791;
+}
+.spread-flow:has(.source-epub > h3:first-child) .document-header h2 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.spread-flow:has(.source-epub > h3:first-child) .document-header :is(#document-source, p) {
+  color: #876d44;
+  font: 13px/1.5 var(--song);
+  max-width: 70%;
+}
+.spread-flow :is(.source-txt, .source-epub, #document-body) h3 {
+  text-align: center;
+  letter-spacing: 0.07em;
+  font: 700 1.24em/1.45 var(--song);
+  margin: 0.75em 0 0.65em;
+  color: #233c31;
+  break-after: avoid;
+}
+.spread-flow :is(.source-epub, #document-body.source-epub) > h3:first-child {
+  font-size: 1.48em;
+  margin-top: 0;
+}
+.spread-flow :is(.source-epub, .source-web) p,
+.spread-flow .txt-passage {
+  orphans: 2;
+  widows: 2;
+  text-align: justify;
+  margin: 0 0 0.62em;
+}
+.spread-flow .txt-passage {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  tab-size: 4;
+}
+.spread-flow .source-epub p:lang(zh) {
+  text-indent: 2em;
+}
+.spread-flow :is(.source-epub, .source-web, #document-body) img {
+  display: block;
+  break-inside: avoid;
+  object-fit: contain;
+  max-width: 100%;
+  margin: 0.5em auto;
+  max-height: calc(var(--spread-height) - 1em);
+}
+/* 章首紧跟插画时，给署名和章名留位置，避免矮窗的第一页只剩署名。 */
+.spread-flow :is(.source-epub, #document-body) > h3:first-child:has(+ img) {
+  break-after: auto;
+}
+.spread-flow :is(.source-epub, #document-body) > h3:first-child + img {
+  max-height: max(72px, calc(var(--spread-height) - 6.5em));
+}
+/* 网页沿用原有图标，按单栏实际宽度给长标题和来源留空间。 */
+:is(#document-reader, .spread-flow).spread-flow:has(.source-web) .document-header {
+  --book-art: clamp(0px, (var(--spread-measure) - 315px) * 1.5, 92px);
+  display: block;
+  min-height: 0;
+  padding-right: var(--book-art);
+  text-align: left;
+  background: url('./assets/book.svg') no-repeat right top / var(--book-art) auto;
+}
+.spread-flow :is(.source-web, #document-body.source-web) :is(h1, h2, h3, h4, h5, h6) {
+  margin: 0.85em 0 0.55em;
+  text-align: start;
+  color: var(--pine);
+  font: 700 1.12em/1.45 var(--song);
+  letter-spacing: 0.025em;
+  break-after: avoid;
+}
+.spread-flow :is(.source-web, #document-body.source-web) > :first-child {
+  margin-top: 0;
+}
+.spread-flow :is(.source-web, #document-body.source-web) figure {
+  break-inside: avoid;
+  margin: 0.8em 0;
+}
+.spread-flow :is(.source-web, #document-body.source-web) figure:has(figcaption) img {
+  max-height: max(72px, calc(var(--spread-height) - 4.5em));
+}
+/* 正文从图片开头时，也要为同页的标题、来源和图片说明保留高度。 */
+.spread-flow :is(.source-web, #document-body.source-web) img.spread-opening-image {
+  max-height: max(72px, calc(var(--spread-height) - 9em));
+}
+.spread-flow :is(.source-web, #document-body.source-web) figcaption {
+  color: var(--muted);
+  font: 0.75em/1.5 var(--ui);
+  text-align: center;
+}
+.spread-flow :is(.source-web, #document-body.source-web) blockquote {
+  color: #596454;
+  border-inline-start: 3px solid #a9b7a3;
+  padding-inline-start: 0.8em;
+  margin: 0.8em 0;
+}
+.spread-flow .source-web pre {
+  font: 0.83em/1.55 monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  tab-size: 4;
+}
+.spread-flow .source-web table {
+  display: block;
+  max-width: 100%;
+  max-height: var(--spread-height);
+  break-inside: avoid;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  border-collapse: collapse;
+  font: 0.85em/1.6 var(--ui);
+}
+.spread-flow .source-web table table {
+  display: table;
+  max-height: none;
+  overflow: visible;
+}
+.spread-flow :is(.source-web, #document-body.source-web) :is(td, th) {
+  min-width: 5em;
+  border: 1px solid var(--line);
+  padding: 0.35em 0.5em;
+}
+.spread-flow .source-web th {
+  color: var(--pine);
+  background: var(--wash);
+}
+.spread-folio {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--spread-bottom) * 0.39);
+  display: flex;
+  color: #787365;
+  font:
+    15px/1.1 Georgia,
+    serif;
+  pointer-events: none;
+  user-select: none;
+}
+.spread-folio span {
+  flex: 1;
+  text-align: center;
+}
+.spread-moving {
+  pointer-events: none;
+}
+.spread-moving .spread-folio {
+  opacity: 0.25;
+}
+.spread-turn {
+  perspective: 2300px;
+  pointer-events: none;
+  z-index: 2;
+}
+.spread-under,
+.spread-leaf {
+  position: absolute;
+  inset: 0 0 0 auto;
+  overflow: clip;
+  background: var(--sheet);
+  transform-origin: left center;
+}
+.spread-leaf.reverse {
+  inset: 0 auto 0 0;
+  transform-origin: right center;
+}
+.spread-leaf {
+  box-shadow: 0 0 42px rgb(44 30 15 / calc(0.28 * var(--depth)));
+}
+.spread-leaf::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: var(--depth);
+  background: linear-gradient(to right, #563b1833, transparent 26%, #715a3222 85%, #5f472646);
+}
+.spread-leaf.reverse::after {
+  transform: scaleX(-1);
+}
+.spread-tools {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  margin-right: 5px;
+}
+.spread-tools button {
+  min-width: 33px;
+  min-height: 32px;
+  line-height: 1.25;
+  background: none;
+  border: 0;
+  padding: 5px 7px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  color: #39443d;
+}
+.spread-tools .spread-type {
+  font:
+    500 21px/1 Georgia,
+    serif;
+  letter-spacing: -0.06em;
+}
+.spread-layout::before {
+  content: '';
+  width: 17px;
+  height: 14px;
+  border: 1.5px solid currentColor;
+  border-radius: 3px;
+  background: linear-gradient(currentColor, currentColor) center / 1.5px 100% no-repeat;
+}
+.spread-layout[data-columns='1']::before {
+  width: 12px;
+  height: 16px;
+  background: none;
+}
+.spread-footer {
+  width: var(--spread-width);
+  margin: 0 auto;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: 1fr minmax(160px, 34%) 1fr;
+  column-gap: 14px;
+  align-items: center;
+  color: #59635b;
+  font-size: 13px;
+}
+.spread-directory {
+  grid-column: 1;
+  justify-self: start;
+  min-width: 0;
+  max-width: 100%;
+  position: relative;
+}
+.spread-footer .spread-directory::before {
+  position: absolute;
+  left: 3px;
+}
+.spread-footer :is(#chapter-select, select) {
+  max-width: 100%;
+  width: auto;
+  min-width: 0;
+  appearance: none;
+  padding: 6px 5px 6px 29px;
+  background: transparent;
+  border: 0;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  font-size: 13px;
+}
+.spread-progress {
+  grid-column: 2;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.spread-position {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+}
+.spread-seek {
+  appearance: none;
+  height: 26px;
+  min-width: 0;
+  flex: 1;
+  padding: 0;
+  border: 0;
+  cursor: pointer;
+  margin: 0;
+  background: linear-gradient(to right, #42735c var(--read), #ced1c5 var(--read)) center / 100% 3px no-repeat;
+}
+.spread-seek::-webkit-slider-thumb {
+  appearance: none;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: #356b53;
+  box-shadow: 0 0 0 2px var(--desk);
+}
+.spread-seek:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.spread-effect {
+  grid-column: 3;
+  justify-self: end;
+  padding: 6px;
+  border: 0;
+  background: none;
+  white-space: nowrap;
+}
+.spread-effect::after {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border: solid currentColor;
+  border-width: 1.4px 1.4px 0 0;
+  transform: rotate(-45deg);
+  margin-left: 10px;
+}
+.spread-menu {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: 12px;
+  max-height: calc(100vh - 70px);
+  overflow: auto;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  box-shadow:
+    0 10px 36px #22291921,
+    0 2px 6px #22291913;
+}
+.spread-menu:popover-open {
+  display: grid;
+  gap: 4px;
+}
+.spread-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.spread-option span,
+.spread-menu strong {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted);
+  padding: 5px 8px;
+}
+.spread-option output {
+  width: 46px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.spread-menu button {
+  font-size: 14px;
+  border: none;
+  background: none;
+  text-align: left;
+}
+.spread-menu [aria-pressed='true'] {
+  background: var(--wash);
+  color: var(--pine);
+}
+.spread-option button[aria-pressed] {
+  width: 73px;
+  text-align: center;
+}
+.spread-menu button[data-effect][aria-pressed='true']::after {
+  content: '✓';
+  float: right;
+}
+.spread-menu small {
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  padding: 9px 7px 1px;
+  margin-top: 4px;
+}
+
+#reader-view:has(.spread-host) .workspace-footer {
+  position: absolute;
+  bottom: 10px;
+  right: 14px;
+  background: transparent;
+  min-height: 36px;
+  border: 0;
+  padding: 0;
+}
+#reader-view:has(.spread-host) .model-panel[open] {
+  width: min(450px, 90vw);
+}
+#reader-view:has(.spread-host) #reader-status:not(:empty) {
+  background: var(--surface);
+  padding: 4px 12px;
+  border-radius: 6px;
+}
+#reading-pane.spread-host:not(.comparing) .spread-effect {
+  margin-right: clamp(0px, calc(90px - 5vw), 60px);
+}
+#reader-view:has(.spread-host) .reader-toolbar {
+  grid-template-columns: 1fr minmax(0, 36%) 1fr;
+}
+#reader-view:has(.spread-host) .current-title {
+  font: 600 17px/1.3 var(--song);
+  letter-spacing: 0.05em;
+}
+#writing-actions:has(.spread-tools) {
+  flex-wrap: nowrap;
+}
+#writing-actions:has(.spread-tools) button {
+  white-space: nowrap;
+}
+@media (max-width: 990px) {
+  .spread-tools .spread-layout {
+    font-size: 0;
+    gap: 0;
+  }
+  .spread-tools button.spread-layout::before {
+    display: block;
+  }
+  .spread-tools {
+    margin: 0;
+    gap: 0;
+  }
+  #writing-actions .spread-tools button {
+    min-width: 30px;
+    padding-inline: 4px;
+  }
+}
+@media (max-width: 800px) {
+  #writing-actions:has(.spread-tools) button {
+    padding-inline: 3px;
+  }
+  #writing-actions .spread-tools button {
+    min-width: 26px;
+  }
+  #reader-view:has(.spread-host) .reader-toolbar {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+}
+@container reader (width < 580px) {
+  .spread-stage {
+    padding-top: 0;
+  }
+  .spread-paper {
+    box-shadow: none;
+    border-radius: 0;
+  }
+  .spread-paper::before {
+    display: none;
+  }
+  .spread-edge {
+    position: absolute;
+    bottom: 10px;
+    width: 26px;
+    height: 34px;
+    --icon-size: 18px;
+    z-index: 1;
+  }
+  .spread-prev {
+    left: 32px;
+  }
+  .spread-next {
+    right: 32px;
+  }
+  .spread-footer {
+    grid-template-columns: 30px 1fr 30px;
+    gap: 28px;
+    padding-inline: 4px;
+  }
+  .spread-progress {
+    gap: 5px;
+  }
+  .spread-position {
+    font-size: 11px;
+  }
+  .spread-footer :is(#chapter-select, select) {
+    width: 26px;
+    padding: 4px 0;
+    color: transparent;
+  }
+  .spread-effect {
+    font-size: 0;
+    width: 26px;
+  }
+  .spread-effect::after {
+    margin-left: 0;
+  }
+}
+@container reader (height < 500px) {
+  .spread-stage {
+    padding-top: 0;
+  }
+  .spread-folio {
+    font-size: 13px;
+  }
+  .spread-flow .document-header {
+    padding-bottom: 0.4em;
+    margin-bottom: 0.5em;
+  }
+}

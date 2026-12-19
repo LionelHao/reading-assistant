@@ -1,0 +1,136 @@
+{
+  "platform": "macOS arm64",
+  "bundle": "/Users/leo/Applications/阅读助理.app",
+  "signature": "Developer ID Application, same team and entitlements, hardened runtime, deep strict, no timestamp or notarization",
+  "hashMethod": "071 tree SHA-256 of sorted relative POSIX paths, modes and content hashes or symlink targets",
+  "replaced": {
+    "build": "20261217.32",
+    "version": "0.1.0",
+    "entries": 12117,
+    "tree": "feb4173f1c9c2d0148189cde781f704a1573bf768373235ad97b71828b7b93d9",
+    "sealed": "af00afd6e92942010a953b68c16b5e36c338783ab98ba47847b9aa825d7f9069"
+  },
+  "installed": {
+    "build": "20261217.33",
+    "version": "0.1.0",
+    "entries": 12117,
+    "tree": "5acb7b18ceff770db58823181a0cab76c3545cf1c609bfb3a3299f34e8447b2b",
+    "sealed": "4ae0ef5fcfe123163a31e0486943c6d98d01ae15fb19039de65b364b2171bfff"
+  },
+  "verified": {
+    "telemetry": true,
+    "count": true,
+    "books": true,
+    "state": true,
+    "discussions": true,
+    "config": true,
+    "writing": {
+      "equalExcludingHeaderCounters": true,
+      "changeCounterDelta": 1
+    },
+    "window": true
+  },
+  "syntheticUI": {
+    "followup": true,
+    "toolArguments": true,
+    "toolResult": true,
+    "rawRequest": true,
+    "response": true,
+    "missingContent": true,
+    "route": true
+  },
+  "cleanup": {
+    "removed": [
+      "/private/tmp/reading-mac-079.wY0hWs/阅读助理.app",
+      "/private/tmp/reading-mac-079.wY0hWs/probe-ready-mAwPsP",
+      "/private/tmp/reading-mac-079.wY0hWs/sample",
+      "/private/tmp/reading-mac-079.wY0hWs/ci",
+      "/private/tmp/reading-mac-079.wY0hWs/tmp/node-compile-cache",
+      "/var/folders/mz/s9p7cckx751ff_lpj9ppps440000gn/T/trace-debug-079-Lg5n7y",
+      "/var/folders/mz/s9p7cckx751ff_lpj9ppps440000gn/T/trace-debug-079-oJVLvf",
+      "/var/folders/mz/s9p7cckx751ff_lpj9ppps440000gn/T/trace-debug-079-pFOJGR",
+      "/private/tmp/reading-mac-079.wY0hWs/tmp/trace-debug-079-7PK9tX",
+      "/private/tmp/reading-mac-079.wY0hWs/tmp/trace-debug-079-VxnEAk",
+      "/private/tmp/reading-mac-079.wY0hWs/tmp/trace-debug-079-Xn5v6v",
+      "/private/tmp/reading-mac-079.wY0hWs/confirm/trace-debug-079-C07oyE",
+      "/private/tmp/reading-mac-079.wY0hWs/confirm/trace-debug-079-rY9brK",
+      "/private/tmp/reading-mac-079.wY0hWs/confirm/trace-debug-079-zgWg0E",
+      "/private/tmp/reading-mac-079.wY0hWs/tmp/companion-034-OOPGcq",
+      "/private/tmp/reading-mac-079.wY0hWs/tmp/companion-034-jK33DU",
+      "/private/tmp/reading-mac-079.wY0hWs/tmp/reader-native-035-test-s5Gxaj",
+      "/private/tmp/reading-mac-079.wY0hWs/tmp/reader-native-035-test-P30Yp3",
+      "/private/tmp/reading-mac-079.wY0hWs/tmp/reader-native-035-test-HbC103",
+      "/private/tmp/reading-mac-079.wY0hWs/tmp/reader-native-035-test-Tf06j4",
+      "/private/tmp/reading-mac-079.wY0hWs/tmp/reader-native-035-test-0Vn9An",
+      "/private/tmp/reading-mac-079.wY0hWs/tmp/reader-native-035-test-8lft96",
+      "/private/tmp/reading-mac-079.wY0hWs/tmp/reader-native-035-test-mm2Dkk",
+      "/private/tmp/reading-mac-079.wY0hWs/tmp/reader-native-035-test-kglS0p",
+      "/private/tmp/reading-mac-079.wY0hWs/tmp/reader-native-035-test-FBTzQ8",
+      "/private/tmp/reading-mac-079.wY0hWs/tmp/reader-native-035-test-ekkubV",
+      "/private/tmp/reading-mac-079.wY0hWs/tmp/native-smith-035-k7q79y",
+      "/private/tmp/reading-mac-079.wY0hWs/tmp/native-smith-035-7JHJR4",
+      "/private/tmp/reading-mac-079.wY0hWs/tmp/native-smith-035-oumZW8",
+      "/private/tmp/reading-mac-079.wY0hWs/tmp/native-smith-035-iS74rE",
+      "/private/tmp/reading-mac-079.wY0hWs/tmp/native-smith-035-iOpajf",
+      "/private/tmp/reading-mac-079.wY0hWs/tmp/research-045-XeN7ac",
+      "/private/tmp/reading-mac-079.wY0hWs/tmp/research-045-ONHXA4",
+      "/private/tmp/reading-mac-079.wY0hWs/tmp/research-045-7fykt4",
+      "/private/tmp/reading-mac-079.wY0hWs/tmp/research-045-anBunc",
+      "/private/tmp/reading-mac-079.wY0hWs/tmp/research-045-pN5gKq",
+      "/private/tmp/reading-mac-079.wY0hWs/tmp/reflection-037-rZQGcU",
+      "/private/tmp/reading-mac-079.wY0hWs/tmp/reflection-037-QB98it",
+      "/private/tmp/reading-mac-079.wY0hWs/tmp/reflection-037-KDLj2w",
+      "/private/tmp/reading-mac-079.wY0hWs/tmp/reflection-037-szBLBu",
+      "/private/tmp/reading-mac-079.wY0hWs/tmp/reflection-037-iLYTXn",
+      "/private/tmp/reading-mac-079.wY0hWs/tmp/reflection-037-8D4I2m",
+      "/private/tmp/reading-mac-079.wY0hWs/tmp/reflection-037-UqZmlK"
+    ],
+    "before": 385897009152,
+    "after": 386652561408,
+    "deltaBytes": 755552256,
+    "electronCheckAutoCleanup": [
+      {
+        "path": "/private/tmp/reading-mac-079.wY0hWs/tmp/reading-electron-check-Rlz7lI",
+        "before": 386008625152,
+        "after": 386023387136,
+        "deltaBytes": 14761984
+      },
+      {
+        "path": "/private/tmp/reading-mac-079.wY0hWs/tmp/reading-electron-check-7WihPh",
+        "before": 386044657664,
+        "after": 386061066240,
+        "deltaBytes": 16408576
+      },
+      {
+        "path": "/private/tmp/reading-mac-079.wY0hWs/tmp/reading-electron-check-hXB5qN",
+        "before": 386030759936,
+        "after": 386047164416,
+        "deltaBytes": 16404480
+      },
+      {
+        "path": "/private/tmp/reading-mac-079.wY0hWs/tmp/reading-electron-check-20rjkD",
+        "before": 386642952192,
+        "after": 386659336192,
+        "deltaBytes": 16384000
+      }
+    ],
+    "rotationTest": {
+      "path": "/private/tmp/reading-mac-079.wY0hWs/rotation-luQ1fd",
+      "retainedAfterSecondRotation": [
+        2,
+        3
+      ],
+      "expired": [
+        1
+      ],
+      "before": 386643087360,
+      "after": 386648350720,
+      "deltaBytes": 5263360
+    }
+  },
+  "inventory": {
+    "archivesScanned": 6,
+    "additionalMacPackages": 0,
+    "retained": "development dependencies, iOS device build, source, logs and acceptance evidence"
+  }
+}
