@@ -86,3 +86,4 @@
 | [077 · Mac PDF 跨页划线与讨论](077-pdf-selection/spec.md) | 024、060、069、075、076 |
 | [078 · Mac PDF 跨屏续选](078-pdf-continuation/spec.md) | 075、076、077 |
 | [079 · Mac 问答追踪中的模型输入输出](079-local-model-details/spec.md) | 003、008、060 |
+| [080 · Mac 全格式跨页划线](080-reader-continuation/spec.md) | 074、075、077、078 |

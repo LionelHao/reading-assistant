@@ -3,7 +3,7 @@ import { preferences, spreadControls } from './spread-controls.js';
 import { bindSpreadInput } from './spread-input.js';
 import { animateTurn } from './spread-motion.js';
 import { spreadStart } from './spread-position.js';
-import { createPdfContinuation } from './pdf-continuation.js';
+import { createPdfContinuation } from './reading-continuation.js';
 
 // 书架、讨论和页码框始终用从 1 开始的物理页。只有滑块以幅为单位。
 export function pdfLayout(width, count, target, double) {

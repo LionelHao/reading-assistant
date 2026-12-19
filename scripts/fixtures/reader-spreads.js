@@ -35,6 +35,28 @@ function continuationPdf() {
 export async function prepareReaderSpreads(root, project) {
   const { createLibrary } = await import('../../src/main/library.js');
   const library = createLibrary(join(root, 'samples'));
+  const { writeEpub } = await import('./epub.js');
+  const flow = createLibrary(join(root, 'flow'));
+  const content = '桥下是清澈的河水，岸边的柳树刚刚长出嫩芽。'.repeat(260);
+  await writeFile(join(root, 'flow.txt'), content);
+  await writeEpub(join(root, 'flow.epub'), {
+    'OPS/text/a 1.xhtml': '<html><body><p>' + content + '</p></body></html>',
+  });
+  const url = 'https://reading.example/flow';
+  const ids = {
+    txt: (await flow.addFile(join(root, 'flow.txt'))).item.id,
+    epub: (await flow.addFile(join(root, 'flow.epub'))).item.id,
+    web: (
+      await flow.addArticle({
+        title: '河边',
+        source: url,
+        finalUrl: url,
+        html: '<p>' + content + '</p>',
+        text: content,
+      })
+    ).item.id,
+  };
+  await writeFile(join(root, 'flow.json'), JSON.stringify(ids));
   const pdf = await library.addFile(join(project, 'tests/fixtures/scanned-table.pdf'));
   assert.equal(pdf.item.pageCount, 3);
   const continuation = join(root, 'continuation.pdf');
@@ -422,6 +444,144 @@ function checkPdfHighlight(before, after) {
   assert(yellow > (before.length / 4) * 0.25, 'PDF 划线缺少黄色底色');
 }
 
+// 080 用排版后的真实字符位置找栏界，避免依赖屏幕尺寸、字体或固定页码。
+async function exerciseFlow(api, { kind, id, prepare }) {
+  const doc = globalThis.document;
+  const get = (selector) => doc.querySelector(selector);
+  const frame = () => new Promise((resolve) => globalThis.requestAnimationFrame(resolve));
+  async function until(test) {
+    const deadline = Date.now() + 4500;
+    while (!test()) {
+      if (Date.now() > deadline)
+        throw Error(kind + ' 080 等待超时 ' + test + ' ' + get('#app-feedback').textContent);
+      await frame();
+    }
+    await frame();
+  }
+  const paper = () => get('#reading-pane .spread-paper');
+  const records = () => api.discussion.list(id);
+  const card = '[data-book="' + id + '"]';
+  async function open() {
+    await until(() => !get('#shelf-home').hidden);
+    get('[data-filter="' + kind + '"]').click();
+    await until(() => get(card));
+    get(card).click();
+    await until(() => paper() && !get('#open-discussion').disabled && get('.source-' + kind));
+  }
+  if (prepare) await open();
+  const body = get('.source-' + kind);
+  const walker = doc.createTreeWalker(body, globalThis.NodeFilter.SHOW_TEXT);
+  let node;
+  while ((node = walker.nextNode()) && node.length < 4001) {
+    /* 找到合成段落 */
+  }
+  if (!node) throw Error(kind + ' 合成段落缺失');
+  const rect = (i) => {
+    const range = doc.createRange();
+    range.setStart(node, i);
+    range.setEnd(node, i + 1);
+    return range.getBoundingClientRect();
+  };
+  function boundary(columns) {
+    const box = paper().getBoundingClientRect();
+    const x = box.left + (columns * box.width) / Number(paper().dataset.columns);
+    let a = 0,
+      b = node.length;
+    while (a < b) {
+      const i = Math.floor((a + b) / 2);
+      if (rect(i).left >= x) b = i;
+      else a = i + 1;
+    }
+    return a;
+  }
+  const selected = globalThis.getSelection();
+  async function select(a, b) {
+    selected.removeAllRanges();
+    await until(() => get('#selection-actions').hidden);
+    selected.setBaseAndExtent(node, a, node, b);
+    await until(() => !get('#selection-actions').hidden);
+  }
+  const toggle = () => get('#reader-view .spread-layout').click();
+  const same = boundary(1);
+  if (prepare) {
+    const start = rect(same - 6);
+    const end = rect(same + 6);
+    return [
+      { x: Math.round(start.left + 2), y: Math.round(start.top + start.height / 2) },
+      { x: Math.round(end.right - 2), y: Math.round(end.top + end.height / 2) },
+    ];
+  }
+  await until(() => !get('#selection-actions').hidden);
+  if (selected.toString().trim() !== node.data.slice(same - 6, same + 7))
+    throw Error(kind + ' 鼠标跨栏选区与原文不符 ' + selected.toString().length);
+  selected.setBaseAndExtent(node, 0, node, 4001);
+  await frame();
+  await frame();
+  if (!get('#selection-actions').hidden) throw Error('超长划线被截断');
+  for (const reverse of [false, true]) {
+    const ends = [same - 6, same + 7];
+    if (reverse) ends.reverse();
+    await select(...ends);
+    if (!get('#continue-selection').hidden) throw Error('同屏跨页不应再续选');
+    get('#highlight-selection').click();
+    await until(() => selected.isCollapsed && doc.querySelectorAll('.reading-mark').length >= 2);
+  }
+  const initial = await records();
+  if (initial.length !== 1 || initial[0].anchor.text !== node.data.slice(same - 6, same + 7))
+    throw Error('同屏双向划线未合并');
+  toggle();
+  await until(() => paper().dataset.columns === '1');
+  const single = boundary(1);
+  await select(single - 7, single);
+  await until(() => !get('#continue-selection').hidden);
+  get('#continue-selection').click();
+  await until(() => get('#pdf-continuation-caret'));
+  doc.dispatchEvent(new globalThis.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  await until(() => !get('#pdf-continuation-caret'));
+  if ((await records()).length !== 1) throw Error('取消后误存');
+  toggle();
+  await until(() => paper().dataset.columns === '2' && paper().dataset.start === '0');
+  const edge = boundary(2);
+  await select(edge - 8, edge - 1);
+  if (!get('#continue-selection').hidden) throw Error('未到页尾');
+  await select(edge - 8, edge);
+  await until(() => !get('#continue-selection').hidden);
+  get('#continue-selection').click();
+  await until(() => get('#pdf-continuation-caret') && paper().dataset.start === '2');
+  for (const count of [3, 7]) {
+    const box = rect(edge + count - 1);
+    const x = box.right - 1,
+      y = (box.top + box.bottom) / 2;
+    for (const type of ['pointerdown', 'pointerup']) {
+      doc
+        .elementFromPoint(x, y)
+        .dispatchEvent(
+          new globalThis.PointerEvent(type, { bubbles: true, clientX: x, clientY: y, pointerId: 2 }),
+        );
+    }
+    await until(() => !get('#finish-selection').hidden);
+  }
+  if ((await records()).length !== 1) throw Error('点击完成前误存');
+  get('#finish-selection').click();
+  await until(() => !get('#pdf-continuation-caret') && get('.reading-mark'));
+  const saved = await records();
+  const match = saved.find((record) => record.anchor.text === node.data.slice(edge - 8, edge + 7));
+  if (saved.length !== 2 || !match?.anchor.highlighted || match.anchor.end - match.anchor.start !== 15)
+    throw Error(kind + ' 续选未保存为原文 ' + JSON.stringify(saved.map((r) => r.anchor.text)));
+  const mark = '.reading-mark[data-discussion="' + match.id + '"]';
+  get('#back-to-shelf').click();
+  await open();
+  await until(() => get(mark));
+  get('#reading-pane .spread-prev').click();
+  await until(() => paper().dataset.start === '0' && get(mark));
+  get(mark).click();
+  await until(() => get('#discussion-history').value === match.id);
+  get('#discussion-origin').click();
+  await until(() => get(mark));
+  get('#back-to-shelf').click();
+  await until(() => !get('#shelf-home').hidden);
+}
+
 export async function checkReaderSpreads({ root, window, contents, invoke, checkSpread, checkToolbar }) {
   const size = window.getSize();
   const mac = process.platform === 'darwin';
@@ -468,6 +628,23 @@ export async function checkReaderSpreads({ root, window, contents, invoke, check
     console.log('PDF_SPREAD_075_OK');
     await run('continue');
     console.log('PDF_CONTINUATION_078_OK');
+    const ids = JSON.parse(await readFile(join(root, 'flow.json'), 'utf8'));
+    for (const [kind, id] of Object.entries(ids)) {
+      assert.match(id, /^[a-f0-9]{64}$/u);
+      const folder = kind === 'epub' ? 'epub-' + id : id;
+      await cp(join(root, 'flow/documents', folder), join(root, 'userData/library/documents', folder), {
+        recursive: true,
+        force: false,
+        errorOnExist: true,
+      });
+      contents.send('cloud:changed');
+      const [from, to] = await invoke(exerciseFlow, { kind, id, prepare: true });
+      contents.sendInputEvent({ type: 'mouseDown', ...from, button: 'left', clickCount: 1 });
+      contents.sendInputEvent({ type: 'mouseMove', ...to, button: 'left', modifiers: ['leftButtonDown'] });
+      contents.sendInputEvent({ type: 'mouseUp', ...to, button: 'left', clickCount: 1 });
+      await invoke(exerciseFlow, { kind, id });
+      console.log('FLOW_SELECTION_080_OK', kind);
+    }
   } finally {
     window.setSize(...size);
   }

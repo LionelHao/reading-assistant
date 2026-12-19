@@ -355,12 +355,17 @@ export function createReadingMarks({ body, pane, layer, onOpen, onSelection, onC
     const trimmed = raw.trim();
     if (!trimmed) return null;
     const start = index.offset(range.startContainer, range.startOffset) + raw.length - raw.trimStart().length;
+    const displayed = selected.toString().trim();
+    if (page === null && Math.max(trimmed.length, displayed.length) > selectionLimit)
+      return { error: '选文超过 4000 字，请缩短选区。' };
     const end = start + Math.min(selectionLimit, trimmed.length);
     const text =
       trimmed.length > selectionLimit
         ? trimmed.slice(0, selectionLimit)
-        : selected.toString().trim().slice(0, selectionLimit);
+        : displayed.slice(0, selectionLimit);
+    const backward = selected.focusNode === range.startContainer && selected.focusOffset === range.startOffset;
     return {
+      backward,
       anchor: {
         text,
         start,
@@ -391,6 +396,7 @@ export function createReadingMarks({ body, pane, layer, onOpen, onSelection, onC
       body.classList.contains('source-web') &&
       next.range.commonAncestorContainer.parentElement?.closest('table')?.getBoundingClientRect();
     const rects = next.rects ?? [...next.range.getClientRects()].map((rect) => clipToTable(rect, table));
+    if (next.backward && !next.rects) rects.reverse();
     const line = rects.findLast(
       (rect) =>
         rect.width > 1 &&
@@ -413,7 +419,7 @@ export function createReadingMarks({ body, pane, layer, onOpen, onSelection, onC
   }
 
   pane.addEventListener('click', event => {
-    if (event.detail === 0 || window.getSelection()?.isCollapsed === false) return;
+    if (event.detail === 0 || window.getSelection()?.isCollapsed === false || getPager()?.continuation?.active) return;
     const matching = hits(event);
     if (!matching.length) return;
     event.preventDefault();
@@ -448,6 +454,7 @@ export function createReadingMarks({ body, pane, layer, onOpen, onSelection, onC
 
   return {
     reflow: schedulePaint,
+    flowIndex: () => indexes.get(null),
     pdfIndex: (page) => indexes.get(page),
     setContext(id, shownPage = null, ready = true) {
       currentPage = shownPage;

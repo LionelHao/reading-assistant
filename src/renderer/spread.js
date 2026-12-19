@@ -2,6 +2,7 @@ import { element } from './reflection-fields.js';
 import { indexSpread, spreadMetrics, spreadStart, spreadTable } from './spread-position.js';
 import { bindSpreadInput } from './spread-input.js';
 import { preferences, spreadControls } from './spread-controls.js';
+import { createFlowContinuation } from './flow-continuation.js';
 import { createMotion } from './spread-motion.js';
 
 function edge(direction, label, icon) {
@@ -19,6 +20,7 @@ export function mountSpread({
   toolbar,
   chapterControl,
   marksLayer,
+  selectionTools,
   anchor,
   legacy,
   onRender,
@@ -70,6 +72,23 @@ export function mountSpread({
     jump: reveal,
     allowFold,
   });
+  const continuation =
+    selectionTools &&
+    createFlowContinuation({
+      ...selectionTools,
+      pane: host,
+      paper,
+      footer: controls.footer,
+      signal,
+      pageOf,
+      lastPage: () => (!motion && start + metrics.columns < pages ? start + metrics.columns : null),
+      turn: () =>
+        new Promise((resolve) => {
+          if (begin(1, resolve)) motion.finish(true);
+          else resolve(false);
+        }),
+      cancelTurn: () => motion?.stop(),
+    });
   const chapterOffsets = controls.headings.map((h) => index.offsetOf(h));
   const cancelDrag = bindSpreadInput({
     host,
@@ -119,6 +138,7 @@ export function mountSpread({
   }
 
   function settle() {
+    continuation?.clear();
     cancelDrag();
     motion?.stop();
   }
@@ -135,7 +155,8 @@ export function mountSpread({
     render(target);
     onChange?.();
   }
-  function begin(direction) {
+  function begin(direction, onTurn) {
+    if (!onTurn) continuation?.clear();
     motion?.stop();
     const to = spreadStart(start + direction * metrics.columns, pages, metrics.columns);
     if (to === start) return false;
@@ -152,6 +173,7 @@ export function mountSpread({
           render(to);
           onChange?.();
         }
+        onTurn?.(commit);
       },
     });
     return true;
@@ -248,6 +270,7 @@ export function mountSpread({
     if (!signal.aborted) layout();
   });
   return {
+    continuation,
     get anchor() {
       return position;
     },

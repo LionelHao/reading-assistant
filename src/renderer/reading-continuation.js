@@ -1,14 +1,62 @@
 import { button, element } from './reflection-fields.js';
 import { selectionLimit } from './reading-marks.js';
 
-// 两次选取隔着一次原页替换。只保留第一段的值，不持有已经离屏的画布或 Range。
-export function createPdfContinuation({
+export function createPdfContinuation({ marks, canTurn, ...options }) {
+  function canStart(anchor) {
+    if (anchor.pdfRanges || !canTurn(anchor.page)) return false;
+    const index = marks.pdfIndex(anchor.page);
+    if (!index || !anchor.end) return false;
+    const last = index.text.trimEnd().length;
+    if (anchor.end === last) return true;
+    const rest = index.text.slice(anchor.end).trim();
+    if (!rest || rest !== index.root.dataset.footer) return false;
+    const page = index.root.getBoundingClientRect();
+    const line = index.range(anchor.end - 1, anchor.end).getBoundingClientRect();
+    const number = index.range(last - rest.length, last).getBoundingClientRect();
+    return number.top > page.top + page.height * 0.86 && number.top > line.bottom + line.height / 2;
+  }
+
+  return createContinuation({
+    ...options,
+    prepare(anchor) {
+      if (!canStart(anchor)) return;
+      const { page, start, end, scroll } = anchor;
+      const text = marks.pdfIndex(page).text.slice(start, end);
+      return { page, next: page + 1, start, end, scroll, length: text.length + 1, text };
+    },
+    target({ next }) {
+      const index = marks.pdfIndex(next);
+      if (index) return { index, from: index.text.search(/\S/u), surface: index.root };
+    },
+    accepts(index, point) {
+      const hit = point.offsetNode.parentElement;
+      return hit.closest('.textLayer span') && hit.getBoundingClientRect();
+    },
+    anchor({ first, next, from, end, index }) {
+      const { page, start, scroll, text } = first;
+      return {
+        page,
+        scroll,
+        text: text + '\n' + index.text.slice(from, end),
+        pdfRanges: [
+          { page, start, end: first.end },
+          { page: next, start: from, end },
+        ],
+      };
+    },
+  });
+}
+
+// 翻页会替换 PDF 文字层。翻页前保留选文的值，翻页后再取得新页的索引。
+export function createContinuation({
   pane,
   paper,
   footer,
-  marks,
   signal,
-  canTurn,
+  prepare,
+  target,
+  accepts,
+  anchor: savedAnchor,
   turn,
   cancelTurn,
   save,
@@ -33,23 +81,14 @@ export function createPdfContinuation({
   let timer;
 
   function canStart(anchor) {
-    if (draft || pane.inert || anchor.pdfRanges || !canTurn(anchor.page)) return false;
-    const index = marks.pdfIndex(anchor.page);
-    if (!index || !anchor.end) return false;
-    const last = index.text.trimEnd().length;
-    if (anchor.end === last) return true;
-    const rest = index.text.slice(anchor.end).trim();
-    if (!rest || rest !== index.root.dataset.footer) return false;
-    const page = index.root.getBoundingClientRect();
-    const line = index.range(anchor.end - 1, anchor.end).getBoundingClientRect();
-    const number = index.range(last - rest.length, last).getBoundingClientRect();
-    return number.top > page.top + page.height * 0.86 && number.top > line.bottom + line.height / 2;
+    return !draft && !pane.inert && Boolean(prepare(anchor));
   }
 
   function clear() {
     if (!draft) return;
-    if (!draft.index) cancelTurn();
+    const turning = !draft.index;
     draft = undefined;
+    if (turning) cancelTurn();
     clearTimeout(timer);
     CSS.highlights.delete('pdf-continuation');
     caret.remove();
@@ -58,12 +97,12 @@ export function createPdfContinuation({
   }
 
   async function start(anchor) {
-    if (!canStart(anchor)) return;
-    const { page, start, end, scroll } = anchor;
-    const text = marks.pdfIndex(page).text.slice(start, end);
-    if (text.length + 2 > selectionLimit) return feedback('跨页选文超过 4000 字，请缩短选区。', true);
-    const next = page + 1;
-    const state = { first: { page, start, end }, text, scroll, next };
+    if (draft || pane.inert) return;
+    const first = prepare(anchor);
+    if (!first) return;
+    if (first.length >= selectionLimit) return feedback('跨页选文超过 4000 字，请缩短选区。', true);
+    const { next } = first;
+    const state = { first, next };
     draft = state;
     window.getSelection().removeAllRanges();
     bar.hidden = false;
@@ -71,21 +110,22 @@ export function createPdfContinuation({
     try {
       const ready = await turn(next);
       if (draft !== state) return;
-      const index = ready && marks.pdfIndex(next);
-      const from = index ? index.text.search(/\S/u) : -1;
-      if (from < 0) {
+      const destination = ready && target(first);
+      if (!destination || destination.from < 0) {
         clear();
         feedback(ready ? '下一页没有可选文字，未保存划线。' : '翻页失败，未保存划线。', true);
         return;
       }
+      const { index, from, surface } = destination;
+      state.surface = surface;
       const head = index.range(from, from + 1);
       state.index = index;
       state.from = state.end = from;
       state.head = head;
       hint.textContent = '从第 ' + next + ' 页开头向右移动或拖选';
-      index.root.append(caret);
+      surface.append(caret);
       placeCaret(head.getBoundingClientRect(), false);
-      caret.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      if (surface !== paper) caret.scrollIntoView({ block: 'nearest', inline: 'nearest' });
       pane.focus({ preventScroll: true });
       window.getSelection().collapse(head.startContainer, head.startOffset);
     } catch (error) {
@@ -96,7 +136,7 @@ export function createPdfContinuation({
   }
 
   function placeCaret(rect, tail) {
-    const box = draft.index.root.getBoundingClientRect();
+    const box = draft.surface.getBoundingClientRect();
     caret.style.left = (tail ? rect.right : rect.left) - box.left + 'px';
     caret.style.top = rect.top - box.top + 'px';
     caret.style.height = Math.max(14, rect.height) + 'px';
@@ -129,15 +169,14 @@ export function createPdfContinuation({
   }
 
   function extend(event) {
-    const { index, from, head, first, next, text } = draft;
+    const { index, from, head, first, next } = draft;
     const { clientX: x, clientY: y } = event;
     // 空白处的浏览器插入点可能指向完全不同的一行。
     const point = document.caretPositionFromPoint(x, y);
     if (!point || !index.root.contains(point.offsetNode) || point.offsetNode.nodeType !== Node.TEXT_NODE)
       return;
-    const hit = point.offsetNode.parentElement;
-    if (!hit.closest('.textLayer span')) return;
-    const box = hit.getBoundingClientRect();
+    const box = accepts(index, point, event, next);
+    if (!box) return;
     if (x < box.left || x > box.right || y < box.top || y > box.bottom) return;
     // 翻页时鼠标通常仍在上一屏右下角。移到首行才开始跟随，按下则允许直接指定任一行。
     if (!draft.tracking) {
@@ -160,7 +199,7 @@ export function createPdfContinuation({
     }
     CSS.highlights.set('pdf-continuation', new Highlight(draft.range));
     placeCaret(index.range(end - 1, end).getBoundingClientRect(), true);
-    const length = text.length + 1 + end - from;
+    const length = first.length + end - from;
     draft.tooLong = length > selectionLimit;
     hint.textContent = draft.tooLong
       ? '超过 4000 字，请缩短选区'
@@ -171,14 +210,8 @@ export function createPdfContinuation({
     const state = draft;
     if (!state?.range || state.tooLong || finish.hidden || finish.disabled) return;
     finish.disabled = cancel.disabled = true;
-    const { first, text, scroll, next, from, end, index } = state;
     try {
-      await save({
-        page: first.page,
-        scroll,
-        text: text + '\n' + index.text.slice(from, end),
-        pdfRanges: [first, { page: next, start: from, end }],
-      });
+      await save(savedAnchor(state));
       if (draft === state) clear();
     } catch (error) {
       if (draft !== state) return;
@@ -191,7 +224,11 @@ export function createPdfContinuation({
   pane.addEventListener(
     'pointerdown',
     (event) => {
-      if (!draft || event.button !== 0) return;
+      if (!draft || event.button !== 0 || event.target === finish || bar.contains(event.target)) return;
+      if (event.target.closest('.spread-edge')) {
+        clear();
+        return;
+      }
       event.preventDefault();
       event.stopPropagation();
       if (!draft.index?.root.contains(event.target) || finish.disabled) return;
@@ -231,7 +268,7 @@ export function createPdfContinuation({
   document.addEventListener(
     'click',
     (event) => {
-      if (draft && pane.contains(event.target)) {
+      if (draft && pane.contains(event.target) && event.target !== finish && !bar.contains(event.target)) {
         event.preventDefault();
         event.stopPropagation();
       }

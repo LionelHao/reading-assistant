@@ -65,7 +65,7 @@ const discussion = createDiscussionPanel({
   openSource: jumpToSource,
   onVisibility(visible) {
     if (visible) {
-      pdf?.continuation.clear();
+      (pdf ?? pager)?.continuation?.clear();
       study.close(false);
       setDrawer(false);
       compareText();
@@ -83,7 +83,7 @@ const discussion = createDiscussionPanel({
 const study = createChapterStudyPanel({
   openSource: jumpToSource,
   onVisibility(visible) {
-    if (visible) pdf?.continuation.clear();
+    if (visible) (pdf ?? pager)?.continuation?.clear();
     pane.inert = visible || discussion.visible || !shelf.hidden;
     bubble.hidden = true;
   },
@@ -97,11 +97,11 @@ const marks = createReadingMarks({
     void discussion.open({ ids, from });
   },
   onSelection(position) {
-    bubble.hidden = !position || discussion.visible || study.visible || !shelf.hidden || transitioning || pdf?.continuation.active;
+    bubble.hidden = !position || discussion.visible || study.visible || !shelf.hidden || transitioning || (pdf ?? pager)?.continuation?.active;
     if (bubble.hidden) return;
     const { line, bounds, anchor, backward } = position;
     pdf?.focusPage(anchor.page);
-    continueSelection.hidden = !pdf?.continuation.canStart(anchor);
+    continueSelection.hidden = !(pdf ?? pager)?.continuation?.canStart(anchor);
     if (selection !== anchor.text) {
       selection = anchor.text;
       scheduleSave();
@@ -178,7 +178,7 @@ async function refreshIncoming() {
 }
 
 function setDrawer(visible, restoreFocus = false) {
-  if (visible) pdf?.continuation.clear();
+  if (visible) (pdf ?? pager)?.continuation?.clear();
   if (visible) discussion.close(false);
   shelf.hidden = shelfShade.hidden = !visible;
   openShelf.setAttribute('aria-expanded', String(visible));
@@ -547,6 +547,7 @@ async function openDocument(id, { keepDiscussion = false } = {}) {
     if (!pdf) {
       pager = mountSpread({
         host: pane, flow: reader, body, toolbar: $('.reader-tools'), chapterControl,
+        selectionTools: { marks, feedback, save: anchor => saveHighlight(id, anchor) },
         marksLayer: $('#discussion-marks'), anchor: location?.textPosition, legacy: location,
         onRender: marks.reflow,
         onChange: () => { if (!comparison && !transitioning) scheduleSave(); },
@@ -680,9 +681,10 @@ for (const button of [bubble, discussionToggle]) {
 $('#discuss-selection').addEventListener('click', () => openDiscussion(discussionToggle, true));
 continueSelection.addEventListener('click', () => {
   const anchor = marks.navigatorAnchor();
-  if (anchor && pdf?.continuation.canStart(anchor)) {
+  const continuation = (pdf ?? pager)?.continuation;
+  if (anchor && continuation?.canStart(anchor)) {
     bubble.hidden = true;
-    void pdf.continuation.start(anchor);
+    void continuation.start(anchor);
   }
 });
 async function saveHighlight(id, anchor) {

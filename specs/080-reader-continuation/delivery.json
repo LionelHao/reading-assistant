@@ -1,0 +1,43 @@
+{
+  "bundle": "/Users/leo/Applications/阅读助理.app",
+  "platform": "macOS arm64",
+  "signature": "Developer ID Application, hardened runtime, deep strict, unchanged entitlements, no timestamp or notarization",
+  "hashMethod": "071 tree SHA-256 of sorted relative POSIX paths, modes and content hashes or symlink targets",
+  "installed": {
+    "build": "20261219.35",
+    "version": "0.1.0",
+    "entries": 12118,
+    "tree": "dc61d3473f386c06894b4d6b354ecfc8a2cd0732ddfd0e32bbbb33b9b1d5d69f",
+    "sealed": "57bf0bc7fa98067709cd135226981b096ad4bb3bf591c28b5d09e13483cf5fa7"
+  },
+  "replaced": [
+    {
+      "build": "20261217.33",
+      "version": "0.1.0",
+      "entries": 12117,
+      "tree": "5acb7b18ceff770db58823181a0cab76c3545cf1c609bfb3a3299f34e8447b2b",
+      "sealed": "4ae0ef5fcfe123163a31e0486943c6d98d01ae15fb19039de65b364b2171bfff"
+    },
+    {
+      "build": "20261219.34",
+      "version": "0.1.0",
+      "entries": 12117,
+      "tree": "faad824a950fb109054a2740cad13a45a871b782a12397a397ff5be49c6188ee",
+      "sealed": "b639903b04533b2a4814d99e185c7d3052dd0fc723ed8542d03d7a42024ed263"
+    }
+  ],
+  "cleanupBytes": {
+    "deleted": [
+      "/private/tmp/reading-rebuild.8IX6qC/阅读助理.app",
+      "/private/tmp/reading-rebuild.8IX6qC/check",
+      "/private/tmp/reading-rebuild.8IX6qC/smoke",
+      "/private/tmp/reading-mac-080.4kuNRO/阅读助理.app",
+      "/private/tmp/reading-mac-080.4kuNRO/check",
+      "/private/tmp/reading-mac-080.4kuNRO/smoke",
+      "/private/tmp/reading-mac-080.4kuNRO/tmp/node-compile-cache"
+    ],
+    "before": 371799597056,
+    "after": 373776494592,
+    "delta": 1976897536
+  }
+}
