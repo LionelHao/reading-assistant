@@ -6,6 +6,7 @@ type Candidate = { id: number; source: { text: string } };
 type Hit = { id: number; score: number; lexicalRank?: number; vectorRank?: number };
 type Context = { queryIndex: number; phase: 'initial' | 'supplement' };
 type Stage = 'embedding' | 'bm25' | 'vector' | 'fusion' | 'rerank' | 'selection';
+type Report = (stage: 'embedding' | 'rerank', state: string) => void;
 
 // Only attach to a traced operation. Background indexing must never start a remote trace.
 function begin(name: Stage, context?: Context) {
@@ -21,11 +22,13 @@ export async function queryVectors(
   embed: (questions: string[], signal: AbortSignal) => Promise<Float32Array[]>,
   signal?: AbortSignal,
   timeoutMs = 2500,
+  report?: Report,
 ) {
   signal?.throwIfAborted();
   const step = begin('embedding');
   const queryCount = questions.length;
   const finish = (retrievalState: string, vectors: Float32Array[]) => {
+    report?.('embedding', retrievalState);
     recordData(step, () => ({ outputs: { retrievalState, queryCount, vectorCount: vectors.length } }));
     endStep(step, { queryCount, retrievalState }, signal?.aborted ? 'cancelled' : 'complete');
     signal?.throwIfAborted();
@@ -74,8 +77,8 @@ function rankedStage(
   }
 }
 
-export function shelfRanks(context: Context, terms: () => Hit[], dense?: () => Hit[]) {
-  const lexical = rankedStage('bm25', context, terms);
+export function shelfRanks(context: Context, terms?: () => Hit[], dense?: () => Iterable<Hit>) {
+  const lexical = rankedStage('bm25', context, () => terms?.() ?? [], !!terms);
   const vectors = rankedStage('vector', context, () => rankVectors(dense?.() ?? [], 0.38, 30), !!dense);
   // The original shelf used 35 + zero-based rank. The common API counts from 1.
   return rankedStage('fusion', context, () => fuseRanks(lexical, vectors, 34));
@@ -84,7 +87,7 @@ export function shelfRanks(context: Context, terms: () => Hit[], dense?: () => H
 const activeScorers = new WeakSet<PairScorer>();
 
 // A multi-part question shares one deadline. Do not load several copies of the local model.
-export function shelfReranker(score?: PairScorer, timeoutMs = 22000) {
+export function shelfReranker(score?: PairScorer, timeoutMs = 22000, report?: Report) {
   let deadline: AbortSignal | undefined;
   return async function rerank<T extends Candidate>(
     query: string,
@@ -97,6 +100,7 @@ export function shelfReranker(score?: PairScorer, timeoutMs = 22000) {
     const step = begin('rerank', context);
     const batch = candidates.slice(pinned, pinned + 8);
     const finish = (retrievalState: string, scores: number[] = []) => {
+      report?.('rerank', retrievalState);
       const ranked = batch
         .map((hit, i) => ({ hit, score: scores[i] ?? 0, index: i }))
         .sort((a, b) => b.score - a.score || a.index - b.index);

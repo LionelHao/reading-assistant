@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -6,9 +7,10 @@ import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import test from 'node:test';
 import { createArchiveSync } from '../src/main/archive-sync.js';
-import { assertNoCredentials, booksFolder, discussionArchive, documentArchive, storageFiles, viewpointsFolder } from '../src/main/archive-format.js';
+import { assertNoCredentials, booksFolder, discussionArchive, discussionRecord, documentArchive, storageFiles, viewpointsFolder } from '../src/main/archive-format.js';
 import { createDiscussionStore } from '../src/main/discussion-store.js';
 import { createDiscussions } from '../src/main/discussion.js';
+import { standaloneWords } from '../src/main/domain/discussion-recall.ts';
 import { createGitHubPublisher } from '../src/main/github-publisher.js';
 
 const document = '1122334455667788';
@@ -237,6 +239,93 @@ test('逐轮讨论按书回填且独立于授权观点，观点保留原文坐�
   assert.ok(viewpoint.url.includes('/' + viewpointsFolder + '/'));
 });
 
+test('089 新队列和旧任务重试均在同步与提炼前剔除本机来源，保留获准的引用编号', async t => {
+  const root = await mkdtemp(join(tmpdir(), 'reader-private-archive-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const database = join(root, 'queue.sqlite');
+  const writes = [];
+  const distilled = [];
+  const library = {
+    list: async () => ({ items: [{ id: document }] }),
+    text: async () => ({ item: { kind: 'web', title: '测试书', importedAt }, body: { text: '正文' } }),
+  };
+  const sync = createArchiveSync({
+    database, library,
+    publisher: {
+      snapshot: async () => ({ sha: 'fixed', projects: [] }),
+      publish: async ({ files }) => { writes.push(...files); return { status: 'published' }; },
+    },
+    distill: async snapshot => {
+      distilled.push(structuredClone(snapshot));
+      return { title: '观点', markdown: '合成观点' };
+    },
+  });
+  await sync.configure(true);
+  await sync.run();
+  const shared = { number: 3, kind: 'project', path: '10-Projects/demo/a.md', title: '旧版引用', text: '可用原文' };
+  const first = { ...turn('first', '我的问题'), reply: '我的答复[1][2][3]', sources: [
+    { number: 1, kind: 'project', localOnly: true, title: '私人标题', text: '私人日记', path: 'Daily/a.md' },
+    { number: 2, kind: 'project', memory: { session: 'private-id', round: 1 }, text: '私人讨论' },
+    shared,
+  ] };
+  const session = { id: 'session', document, anchor, createdAt: importedAt, turns: [first] };
+  sync.enqueueDiscussion(session, first);
+  const id = sync.approve({ sessionId: session.id, through: first.id, document, anchor, turns: [first], approvedAt: importedAt });
+  const db = new DatabaseSync(database);
+  t.after(() => db.close());
+  const rows = () => db.prepare("SELECT id,kind,payload FROM jobs WHERE kind IN ('discussion','archive')").all();
+  const privateFields = /私人|Daily|private-id|localOnly|"memory"/u;
+  const pending = rows();
+  assert.equal(pending.length, 2);
+  assert.doesNotMatch(JSON.stringify(pending), privateFields);
+  assert.equal(first.sources.length, 3);
+
+  // 将同一批待处理任务还原为未过滤的旧快照，重试必须沿用原 ID 与范围。
+  for (const job of pending) {
+    const payload = JSON.parse(job.payload);
+    if (job.kind === 'discussion') payload.turn = first;
+    else payload.turns = [first];
+    db.prepare("UPDATE jobs SET payload=?,status='failed' WHERE id=?").run(JSON.stringify(payload), job.id);
+  }
+  sync.retry();
+  await sync.run();
+  assert.equal(sync.status(id).jobs.find(job => job.id === id).status, 'published');
+  assert.equal(distilled.length, 1);
+  assert.deepEqual(distilled[0].turns[0].sources, [shared]);
+  assert.equal(distilled[0].turns[0].requiresLocalReview, true);
+  assert.doesNotMatch(JSON.stringify([rows(), distilled]), privateFields);
+  const records = writes.filter(file => file.path.includes('/讨论/'));
+  assert.equal(records.length, 2);
+  for (const { bytes } of records) {
+    assert.doesNotMatch(bytes.toString(), privateFields);
+    assert.match(bytes.toString(), /我的答复\[1\]\[2\]\[3\][\s\S]*\[3\] 旧版引用[\s\S]*可用原文/u);
+  }
+  const [local] = discussionRecord({ sessionId: session.id, document, anchor, turn: first, index: 0, createdAt: importedAt },
+    await documentArchive(library, document));
+  assert.deepEqual(records.find(file => file.path === local.path).bytes, local.bytes);
+});
+
+test('089 未标号的派生回答须在本机核验，旧版无依赖记录仍可独立回读', () => {
+  const folder = booksFolder + '/测试书-' + document.slice(0, 12);
+  const sessionId = '12345678-eeee-cccc-8888-0123456789ab';
+  const files = [true, false].map(restricted => {
+    const entry = turn('first', '接着说');
+    if (restricted) entry.requiresLocalReview = true;
+    const [file] = discussionRecord({ sessionId, document, anchor, turn: entry, index: 0, createdAt: importedAt },
+      { folder, text: folder + '/全文.txt' });
+    return [file.path, file.bytes.toString()];
+  });
+  assert.equal(standaloneWords(files[0][1], 1), undefined);
+  assert.equal(standaloneWords(files[1][1], 1).question, '接着说');
+  const result = execFileSync('python3', ['-I', '-B', '-c', `
+import json, sys
+sys.path.insert(0, "src/main")
+from dev_brain_rounds import parse_round
+print(json.dumps([parse_round(path, data.encode()).standalone for path, data in json.load(sys.stdin)]))
+`], { input: JSON.stringify(files), encoding: 'utf8' });
+  assert.deepEqual(JSON.parse(result), [false, true]);
+});
+
 test('删除会话撤销旧任务，暂停上传时仍能重试知识库删除', async t => {
   const root = await mkdtemp(join(tmpdir(), 'reader-discussion-delete-'));
   t.after(() => rm(root, { recursive: true, force: true }));
@@ -310,6 +399,13 @@ test('删除会话撤销旧任务，暂停上传时仍能重试知识库删除',
   sync = createArchiveSync(options);
   assert.equal(sync.isDiscussionDeleted(session.id), true);
   assert.equal(sync.isDiscussionDeleted(neighbor.id), false);
+  const oldPath = '20-Areas/阅读/书籍/书-' + document.slice(0, 12) + '/讨论/';
+  const withdrawn = [
+    oldPath + session.id + '/第0001轮.md',
+    oldPath + '阅读讨论-' + archiveId.slice(0, 16) + '.md',
+    '20-Areas/观点/观点-' + archiveId.slice(0, 16) + '.md',
+  ];
+  assert.deepEqual(sync.withdrawnPaths([...withdrawn, oldPath + neighbor.id + '/第0001轮.md']), withdrawn);
   offline = false;
   sync.retry(jobId);
   await sync.run();

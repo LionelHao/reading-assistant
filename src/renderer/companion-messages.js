@@ -1,5 +1,4 @@
 import { renderDiscussionReply } from './discussion-markdown.js';
-import { groupChoices } from './reflection-fields.js';
 
 const states = {
   pending: '等候发言',
@@ -103,93 +102,6 @@ export function appendDiscussionMessages(node, turn, turns, { onReply, openCitat
     if (failed || (speech.state === 'complete' && speech.text?.trim()))
       onReply?.({ section, speech, status, failed });
   }
-}
-
-export function workPermissionCard(decide) {
-  const card = document.createElement('section');
-  card.className = 'companion-suggestion work-permission';
-  card.setAttribute('aria-labelledby', 'work-permission-question');
-  const question = document.createElement('p');
-  question.id = 'work-permission-question';
-  question.tabIndex = -1;
-  question.textContent = '你关闭了工作笔记的主动查阅。本次提问可以查阅这台 Mac 已授权的全部工作笔记，相关摘录会提供给所选模型。是否允许？';
-  const detail = document.createElement('p');
-  detail.textContent = '其中可能包含敏感项目。允许后只在本次提问中查阅，已取得的摘录可在本场讨论中继续使用。';
-  card.append(question, detail);
-  for (const [label, allowed] of [['仅本次允许', true], ['不允许', false]]) {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.textContent = label;
-    button.addEventListener('click', () => decide(allowed));
-    card.append(button);
-  }
-  return card;
-}
-
-/** 只显示本次原问与本机找到的书名、时间和轮次。凭证和往期原话不进页面。 */
-export function recallCard(text, offer, decide) {
-  const card = document.createElement('section');
-  card.className = 'discussion-recall';
-  card.setAttribute('aria-labelledby', 'recall-heading');
-  const question = document.createElement('p');
-  question.className = 'discussion-question';
-  question.textContent = text;
-  const heading = document.createElement('h3');
-  heading.id = 'recall-heading';
-  heading.setAttribute('aria-describedby', 'recall-record recall-note');
-  heading.tabIndex = -1;
-  const groups = offer.groups?.length ? groupChoices(offer.groups) : undefined;
-  heading.textContent = groups ? '这次想回看哪些讨论？' : '有一场讨论可能相关，要回看吗？';
-  const record = document.createElement('div');
-  record.id = 'recall-record';
-  if (groups) {
-    record.append(groups.list);
-  } else {
-    record.className = 'recall-record';
-    const book = document.createElement('strong');
-    book.textContent = offer.title;
-    record.append(book);
-    for (const { date, round } of offer.rounds) {
-      const row = document.createElement('span');
-      row.textContent = `${date} · 第 ${round} 轮`;
-      record.append(row);
-    }
-  }
-  const note = document.createElement('p');
-  note.id = 'recall-note';
-  note.className = 'recall-note';
-  note.textContent = `同意后，本轮模型会收到${groups ? '所选讨论的' : ''}问答片段，供${offer.partners.join('、')}参考。回复按现有设置保存和同步。`;
-  const actions = document.createElement('div');
-  actions.className = 'discussion-actions';
-  for (const [label, approved] of [
-    ['同意回看', true],
-    ['只聊这次', false],
-    ['返回修改', undefined],
-  ]) {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.textContent = label;
-    if (approved) {
-      button.className = 'primary';
-      if (groups) {
-        button.disabled = true;
-        groups.list.addEventListener('change', () => {
-          const count = groups.values().length;
-          button.disabled = count < 1 || count > 3;
-        });
-      }
-    }
-    button.addEventListener('click', () => decide(approved, groups && (approved ? groups.values() : [])));
-    actions.append(button);
-  }
-  card.addEventListener('keydown', (event) => {
-    if (event.key !== 'Escape') return;
-    event.stopPropagation();
-    event.preventDefault();
-    decide();
-  });
-  card.append(question, heading, record, note, actions);
-  return card;
 }
 
 export function appendSuggestion(node, turn, picker, accept, dismiss) {

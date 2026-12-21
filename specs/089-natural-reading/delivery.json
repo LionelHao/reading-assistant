@@ -1,0 +1,39 @@
+{
+  "bundle": "/Users/leo/Applications/阅读助理.app",
+  "platform": "macOS arm64",
+  "signature": "Developer ID Application, hardened runtime, deep strict, unchanged entitlements, no timestamp or notarization",
+  "hashMethod": "071 tree SHA-256 of sorted relative POSIX paths, modes and content hashes or symlink targets",
+  "installed": {
+    "build": "20261221.40",
+    "version": "0.1.0",
+    "entries": 12129,
+    "tree": "b7bc0c1508e93f4980972d459bbbc8535f64ad4dfbc5654ede4c62cc1efb2257",
+    "sealed": "2dd3a20712e9ea3a997de28a2032db064e69f86eb53a1fd79a65d4bb780fd9fd"
+  },
+  "replaced": [
+    {
+      "build": "20261220.39",
+      "version": "0.1.0",
+      "entries": 12121,
+      "tree": "1e3102b737521e2a731bd73e9b3a7cb8f9eb559bd196efadda5efc7b15d52ed4",
+      "sealed": "2670966b399c812cd6a56dd76b2d45f744f72b2a9ea8b89a503fcad3c1f80ce7"
+    }
+  ],
+  "cleanupBytes": {
+    "deleted": [
+      "/private/tmp/reading-mac-089.1pcnTOov/阅读助理.app",
+      "/private/tmp/reading-mac-089.1pcnTOov/smoke",
+      "/private/tmp/reading-mac-089.1pcnTOov/work",
+      "/private/tmp/reading-mac-089.1pcnTOov/index-checks"
+    ],
+    "before": 371631525888,
+    "after": 372273938432,
+    "delta": 642412544
+  },
+  "inventory": {
+    "roots": 329,
+    "archivesScanned": 4,
+    "otherMacBundles": 0,
+    "unread": []
+  }
+}

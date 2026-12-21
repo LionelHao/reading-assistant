@@ -47,6 +47,27 @@ async function fixture(t) {
   return { projects, state, signal: new AbortController().signal };
 }
 
+test('089 AC-1 阅读索引自动就绪后仍保留独立写作的旧范围', async (t) => {
+  const { projects, state, signal } = await fixture(t);
+  const full = { daily: true, inbox: true };
+  const previous = { daily: false, inbox: false };
+  state.result = { current: true, preferences: previous, indexedPreferences: previous };
+  await projects.refresh();
+  assert.notEqual(projects.status(), 'ready');
+  assert.equal((await projects.vaultStatus()).current, false);
+  state.result = { current: true, preferences: full, indexedPreferences: full, error: null };
+  await projects.refresh();
+  assert.equal(projects.status(), 'ready');
+  assert.deepEqual(await projects.vaultStatus(), state.result);
+  assert.deepEqual(await projects.readPreferences(), previous);
+  assert.deepEqual(await projects.forWriting.vaultStatus(), { ...state.result, preferences: previous });
+  const daily = { ...sources, work: false, daily: true };
+  const result = await projects.forWriting.search('日记', undefined, false, signal, '', daily);
+  assert.deepEqual(result.hits, []);
+  assert.ok(state.calls.every(([name]) => name === 'status' || name === 'refresh'));
+  assert.equal(daily.daily, true);
+});
+
 test('AC-4 仅显式授予工作笔记即可盘点，追读使用精确标识，保留本地副本说明', async (t) => {
   const { projects, state, signal } = await fixture(t);
   assert.equal(projects.connected(), true);

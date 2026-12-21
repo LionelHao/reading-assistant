@@ -87,3 +87,13 @@
 | [078 · Mac PDF 跨屏续选](078-pdf-continuation/spec.md) | 075、076、077 |
 | [079 · Mac 问答追踪中的模型输入输出](079-local-model-details/spec.md) | 003、008、060 |
 | [080 · Mac 全格式跨页划线](080-reader-continuation/spec.md) | 074、075、077、078 |
+| [081 · Mac 书架优先使用原书封面](081-file-covers/spec.md) | 031、069、072 |
+| [082 · Mac 滑动翻页与页边阴影](082-reader-slide/spec.md) | 074、075、078、080 |
+| [083 · Mac 桌面留存书架原件](083-desktop-originals/spec.md) | 000、031、081 |
+| [084 · Mac 网页文章封面](084-web-covers/spec.md) | 069、072、081、083 |
+| [085 · 个人检索服务与手机接入](085-personal-rag/spec.md) | 006、015、016、018、019、031、055、060、072、079 |
+| [086 · iPhone 与 iPad 阅读设计稿（已确认）](086-mobile-design/spec.md) | 006、069、070、075、080、081、082、084、085 |
+| [087 · iPhone 与 iPad 通用阅读器及既有 iCloud 书架](087-universal-reader/spec.md) | 006、069、075、080、081、082、084、085、086 |
+| [088 · 个人检索部署与独立查阅](088-rag-deployment/spec.md) | 006、055、085、087 |
+| [089 · Mac 普通阅读默认查阅与跨场接续](089-natural-reading/spec.md) | 019、024、026、037、059、060、065、085 |
+| [090 · Mac 个人知识库读写与关系图](090-vault-workspace/spec.md) | 006、019、026、060、089 |

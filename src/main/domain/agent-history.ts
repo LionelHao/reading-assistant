@@ -1,10 +1,14 @@
 import { allowedNote, canReadTurn } from './companion-context.ts';
 import { speechTranscript, type CompanionSources } from './companions.ts';
-import type { Anchor, Evidence, PastTurn } from './reading.ts';
+import type { Anchor, Evidence, PastTurn, Source } from './reading.ts';
 import { historicalText } from './request-citations.ts';
 
 type Note = 'work' | 'viewpoints' | 'daily' | 'inbox';
-export type HistoryDependency = Note | { document: string };
+export type HistoryDependency = Note | { document: string } | { memory: string };
+
+export function memoryKey(source: Source) {
+  return JSON.stringify([source.memory?.session, source.memory?.round, source.contentHash]);
+}
 type Dependencies = Record<string, HistoryDependency[]>;
 export interface HistoryMemory {
   [key: string]: Evidence[] | Dependencies | undefined;
@@ -18,6 +22,8 @@ interface HistoryRun {
   history: HistoricalTurn[];
   portable?: { allowsDocument?(origin: string, document: string): boolean };
   signal: AbortSignal;
+  validMemory?: (source: Source) => boolean;
+  validDependency?: (key: string) => boolean;
 }
 
 interface Round {
@@ -38,7 +44,13 @@ const none = { current: false, shelf: false, work: false, viewpoints: false, dai
 
 function turnMaterials(turn: HistoricalTurn, memory: HistoryMemory | undefined) {
   const local = turn.id && memory && Object.hasOwn(memory, turn.id) ? memory[turn.id] : undefined;
-  return [...(turn.sources ?? []), ...(Array.isArray(local) ? local : [])];
+  // Public citation markers contain no old conversation text. Only the private
+  // snapshot can supply the actual excerpt after its origin has been verified.
+  const stored = Array.isArray(local) ? local : [];
+  const publicSources = (turn.sources ?? []).filter(
+    (s) => !s.memory || !stored.some((m) => m.memory && memoryKey(m) === memoryKey(s)),
+  );
+  return [...publicSources, ...stored];
 }
 
 function inherited(turn: HistoricalTurn, memory: HistoryMemory | undefined) {
@@ -50,10 +62,12 @@ function inherited(turn: HistoricalTurn, memory: HistoryMemory | undefined) {
 function dependencies() {
   const notes = new Set<Note>();
   const documents = new Set<string>();
+  const memories = new Set<string>();
   return {
     inputs(sources: Evidence[], origin: string, anchor: Anchor) {
       for (const source of sources) {
-        if (source.kind === 'project') {
+        if (source.memory) memories.add(memoryKey(source));
+        else if (source.kind === 'project') {
           const kind = noteKinds.find((key) => allowedNote(source, { ...none, [key]: true }));
           if (kind) notes.add(kind);
         } else if (source.kind === 'library' && source.document) {
@@ -67,10 +81,15 @@ function dependencies() {
       for (const id of turn.focusDocuments ?? []) documents.add(id);
       for (const input of inherited(turn, memory)) {
         if (typeof input === 'string') notes.add(input);
+        else if ('memory' in input) memories.add(input.memory);
         else documents.add(input.document);
       }
     },
-    list: (): HistoryDependency[] => [...notes, ...[...documents].map((document) => ({ document }))],
+    list: (): HistoryDependency[] => [
+      ...notes,
+      ...[...documents].map((document) => ({ document })),
+      ...[...memories].map((memory) => ({ memory })),
+    ],
   };
 }
 
@@ -93,14 +112,18 @@ export function canReadWithMemory(
   origin: string,
   anchor: Anchor,
   visible: (document: string) => boolean,
+  validMemory?: (source: Source) => boolean,
+  validDependency?: (key: string) => boolean,
 ) {
   return (
     inherited(turn, memory).every((input) =>
       typeof input === 'string'
         ? noteKinds.includes(input) && permissions[input]
-        : input.document === origin
-          ? permissions.current
-          : permissions.shelf && visible(input.document),
+        : 'memory' in input
+          ? validDependency?.(input.memory) === true
+          : input.document === origin
+            ? permissions.current
+            : permissions.shelf && visible(input.document),
     ) &&
     canReadTurn(
       { ...turn, reply: '', sources: turnMaterials(turn, memory) },
@@ -108,6 +131,7 @@ export function canReadWithMemory(
       origin,
       anchor,
       visible,
+      validMemory,
     )
   );
 }
@@ -127,10 +151,19 @@ function authorizedRounds(run: HistoryRun, memory: HistoryMemory | undefined, pe
   const originals = new Map<number, Evidence[]>();
   const used = dependencies();
   for (const [index, turn] of run.history.entries()) {
-    // Cross-discussion access expires with the original question, including any paraphrase.
+    // Old one-shot approvals carry no persistent, independently verifiable locator.
     if (turn.action === 'recall') continue;
     const byNumber = new Map<number, Evidence>();
-    const readable = canReadWithMemory(turn, memory, permissions, origin, run.anchor, visible);
+    const readable = canReadWithMemory(
+      turn,
+      memory,
+      permissions,
+      origin,
+      run.anchor,
+      visible,
+      run.validMemory,
+      run.validDependency,
+    );
     for (const source of turnMaterials(turn, memory)) {
       if (
         !readable &&
@@ -140,6 +173,7 @@ function authorizedRounds(run: HistoryRun, memory: HistoryMemory | undefined, pe
           origin,
           run.anchor,
           visible,
+          run.validMemory,
         )
       )
         continue;

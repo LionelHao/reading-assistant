@@ -1248,10 +1248,10 @@
     {
       "id": "agent.rules",
       "file": "agent/rules.md",
-      "version": 2,
+      "version": 3,
       "role": "fragment",
       "variables": [],
-      "sha256": "692e6bfd0c13f305505dd7e7710c70c63fdf42061a85e62293e0e7d81ba034d8",
+      "sha256": "d866a5a3472afa1baabe69ed4374eb9e9bf7f189f6dad960fd51b0b413bee192",
       "contract": "统一阅读范围、追查与材料使用原则。",
       "evaluations": [
         "tests/reading-agent.test.js"
@@ -1298,15 +1298,15 @@
     {
       "id": "tools.search",
       "file": "tools/search.md",
-      "version": 1,
+      "version": 2,
       "role": "tool",
       "variables": [],
-      "sha256": "854212025170e08760ae0029ff9c0c2cf444e692bc72c0cb3c86f7c3741ea6a9",
-      "contract": "按 query 搜索。current 为当前书或文章，shelf 为其他书架资料，work 为工作笔记，viewpoints 为归档观点，daily 为日记，inbox 为收件箱。",
+      "sha256": "cdb2b8fce2c19f72cd71b6c4638baab7db7339438bc5c094cdfbd127d5a41fe4",
+      "contract": "按 query 搜索。current 为当前书或文章，shelf 为其他书架资料，work 为工作笔记，viewpoints 为归档观点，daily 为日记，inbox 为收件箱，discussions 为其他场次的阅读讨论原话。用主题或关键细节查找，只查本轮 sources 允许的来源。",
       "evaluations": [
         "tests/reading-agent.test.js"
       ],
-      "purpose": "按 query 搜索。current 为当前书或文章，shelf 为其他书架资料，work 为工作笔记，viewpoints 为归档观点，daily 为日记，inbox 为收件箱。",
+      "purpose": "按 query 搜索。current 为当前书或文章，shelf 为其他书架资料，work 为工作笔记，viewpoints 为归档观点，daily 为日记，inbox 为收件箱，discussions 为其他场次的阅读讨论原话。用主题或关键细节查找，只查本轮 sources 允许的来源。",
       "platforms": [
         "desktop"
       ]

@@ -1,0 +1,129 @@
+{
+  "node": "v22.22.2",
+  "platform": "darwin",
+  "arch": "arm64",
+  "setup": "Two loopback clients, separate service and desktop Node processes, synthetic TXT, mocked 1024-D vectors, no model calls",
+  "timing": "Nearest rank. Desktop reads body.json while searching keyword then hybrid. Refresh through whenIdle. CPU per phase, RSS at phase end, peak since process start.",
+  "journalMode": "wal",
+  "integrityCheck": "ok",
+  "initial": 2304,
+  "final": 2784,
+  "snippetsPerGrant": 2176,
+  "crossGrantRequestsForbidden": 2,
+  "firstHttpMs": {
+    "keyword": 96.06,
+    "hybrid": 94.15
+  },
+  "steady": {
+    "elapsedMs": 1405.03,
+    "desktopProcess": {
+      "cpuMs": 1140.82,
+      "rssMiB": 172.25,
+      "processPeakMiB": 182.28
+    },
+    "serviceProcess": {
+      "cpuMs": 1552.02,
+      "rssMiB": 168.78,
+      "processPeakMiB": 170.2
+    },
+    "desktopBodyReadMs": {
+      "n": 20,
+      "p50": 43.69,
+      "p95": 48.7
+    },
+    "keyword": {
+      "desktopMs": {
+        "n": 20,
+        "p50": 0.83,
+        "p95": 1.24
+      },
+      "httpMs": {
+        "n": 20,
+        "p50": 68.14,
+        "p95": 77
+      },
+      "serviceMs": {
+        "n": 20,
+        "p50": 67,
+        "p95": 75
+      }
+    },
+    "hybrid": {
+      "desktopMs": {
+        "n": 20,
+        "p50": 41.37,
+        "p95": 47.46
+      },
+      "httpMs": {
+        "n": 20,
+        "p50": 68.79,
+        "p95": 78.31
+      },
+      "serviceMs": {
+        "n": 20,
+        "p50": 68,
+        "p95": 76
+      }
+    },
+    "matchingOrderedHits": 280
+  },
+  "updating": {
+    "elapsedMs": 1658.49,
+    "desktopProcess": {
+      "cpuMs": 1870.91,
+      "rssMiB": 180.42,
+      "processPeakMiB": 182.28
+    },
+    "serviceProcess": {
+      "cpuMs": 1910.19,
+      "rssMiB": 161.8,
+      "processPeakMiB": 170.2
+    },
+    "desktopBodyReadMs": {
+      "n": 20,
+      "p50": 34.88,
+      "p95": 79.9
+    },
+    "incrementalRefreshMs": {
+      "n": 20,
+      "p50": 78.15,
+      "p95": 91.96
+    },
+    "bothRequestsOverlappedRefresh": 20,
+    "keyword": {
+      "desktopMs": {
+        "n": 20,
+        "p50": 33.98,
+        "p95": 46.15
+      },
+      "httpMs": {
+        "n": 20,
+        "p50": 70.36,
+        "p95": 90.32
+      },
+      "serviceMs": {
+        "n": 20,
+        "p50": 69,
+        "p95": 90
+      }
+    },
+    "hybrid": {
+      "desktopMs": {
+        "n": 20,
+        "p50": 40.04,
+        "p95": 51.2
+      },
+      "httpMs": {
+        "n": 20,
+        "p50": 70.01,
+        "p95": 89.93
+      },
+      "serviceMs": {
+        "n": 20,
+        "p50": 69,
+        "p95": 89
+      }
+    },
+    "matchingOrderedHits": 280
+  }
+}

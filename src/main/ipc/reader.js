@@ -1,4 +1,5 @@
 import { BrowserWindow, dialog, ipcMain, shell } from 'electron';
+import { vaultActions } from './vault.js';
 import { writingActions } from './writing.js';
 import { importWeChatInWindow } from '../wechat-window.js';
 import { publicWebUrl } from '../web-import.js';
@@ -11,7 +12,6 @@ const discussionId = (id) =>
 
 /** Limit every operation to the main frame of the app's own reader. */
 export function registerReaderIpc(services, rendererUrl) {
-  const permissions = new Map();
   const {
     library,
     modelSettings,
@@ -48,15 +48,15 @@ export function registerReaderIpc(services, rendererUrl) {
   }
   const actions = {
     ...writingActions(services.writing),
+    ...vaultActions(services.vault),
     'settings:companions': () => companionSettings.status(),
-    'settings:save-companions': (_event, input) => companionSettings.save(input),
+    'settings:save-companions': companionAction(companionSettings.saveDefault),
     'settings:get-companion': companionAction(companionRegistry.get),
     'settings:create-companion': companionAction(companionRegistry.create),
     'settings:update-companion': companionAction(companionRegistry.update),
     'settings:restore-companion': companionAction(companionRegistry.restoreDefault),
     'discussion:dismiss': (_event, id, turnId) => discussions.dismiss(id, turnId),
     'settings:vault': () => projects.vaultStatus(),
-    'settings:save-vault': (_event, input) => projects.savePreferences(input),
     'settings:model': () => modelSettings.status(),
     'settings:save-model': (_event, input) => modelSettings.save(input),
     'settings:web-search': () => modelSettings.webSearchStatus(),
@@ -94,6 +94,7 @@ export function registerReaderIpc(services, rendererUrl) {
         void refreshShelf();
       return result;
     },
+    'library:cover': (_event, id) => library.cover(id),
     'library:get': (event, id) =>
       library.get(
         id,
@@ -171,23 +172,6 @@ export function registerReaderIpc(services, rendererUrl) {
       }
     },
     'discussion:cancel': (_event, id) => discussions.cancel(id),
-    'discussion:respond-permission': (event, ...args) => {
-      const [id, token, allowed] = args;
-      const pending = permissions.get(token);
-      if (
-        args.length !== 3 ||
-        !discussionId(id) ||
-        typeof token !== 'string' ||
-        !token ||
-        token.length > 256 ||
-        typeof allowed !== 'boolean' ||
-        pending?.id !== id ||
-        pending.frame !== event.senderFrame
-      )
-        throw new Error('本次查阅确认已失效。');
-      permissions.delete(token);
-      return discussions.respondPermission(id, token, allowed);
-    },
     'discussion:resolve-citation': (_event, ...args) => {
       const [id, turnId, speechId, number] = args;
       if (
@@ -222,8 +206,6 @@ export function registerReaderIpc(services, rendererUrl) {
     'discussion:ask': async (event, requestId, id, prompt, retryOf, options) => {
       if (typeof requestId !== 'string') throw new Error('无效的讨论请求。');
       const sender = event.sender;
-      const frame = event.senderFrame;
-      let permission;
       const controller = new AbortController();
       const abort = () => controller.abort();
       sender.once('destroyed', abort);
@@ -236,17 +218,12 @@ export function registerReaderIpc(services, rendererUrl) {
           retryOf,
           (update) => {
             if (controller.signal.aborted || sender.isDestroyed()) return;
-            if (update.type === 'permission') {
-              permission = update.token;
-              permissions.set(permission, { id, frame });
-            }
             sender.send('discussion:update', requestId, update);
           },
           controller.signal,
           options,
         );
       } finally {
-        permissions.delete(permission);
         if (!sender.isDestroyed()) {
           sender.removeListener('destroyed', abort);
           sender.removeListener('did-start-loading', abort);

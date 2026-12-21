@@ -10,7 +10,9 @@ export async function writeEpub(path, overrides = {}) {
       '<container><rootfiles><rootfile full-path="OPS/book.opf"/></rootfiles></container>',
     'OPS/book.opf': `<package version="3.0" xmlns:dc="http://purl.org/dc/elements/1.1/">
       <metadata><dc:title>林间小径</dc:title><dc:creator>林青</dc:creator></metadata>
-      <manifest><item id="b" href="b.xhtml" media-type="application/xhtml+xml"/>
+      <manifest>
+      ${overrides['OPS/cover.jpg'] ? '<item id="art" href="cover.jpg" media-type="image/jpeg" properties="cover-image"/>' : ''}
+      <item id="b" href="b.xhtml" media-type="application/xhtml+xml"/>
       <item id="a" href="text/a%201.xhtml" media-type="application/xhtml+xml"/></manifest>
       <spine><itemref idref="a"/><itemref idref="b"/></spine></package>`,
     'OPS/b.xhtml': '<html><head><title>黄昏</title></head><body><p>黄昏</p><p>云雀归巢。</p></body></html>',

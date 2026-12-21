@@ -1,6 +1,4 @@
 import Foundation
-import SwiftUI
-import WebKit
 import CryptoKit
 
 struct ArticleMetadata: Codable {
@@ -44,130 +42,50 @@ struct ArticleSnapshot: Codable {
             text.replacingOccurrences(of:"&",with:"&amp;").replacingOccurrences(of:"<",with:"&lt;").replacingOccurrences(of:">",with:"&gt;")
         }
         let attribution = [meta.byline,meta.sourceURL?.host ?? ""].filter { !$0.isEmpty }.joined(separator:" · ")
-        return """
+        let header = "<header><h1>\(escaped(title))</h1><p>\(escaped(attribution))</p></header>"
+        return Self.shell(header: header, body: html.isEmpty ? "<div class='plain'>" + escaped(text) + "</div>" : html)
+    }
+
+    // TXT sections are inserted as text nodes in the isolated script world. Parsing them as
+    // markup would change CRLF offsets, which are significant in existing saved selections.
+    static var plainDocument: String { shell(header: "", body: "") }
+
+    private static func shell(header: String, body: String) -> String {
+        """
         <!doctype html><html lang="zh"><head><meta charset="utf-8">
         <meta name="viewport" content="width=device-width,initial-scale=1">
         <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
-        <style>:root{color-scheme:light dark}body{margin:22px;color:#232822;background:#f8f6ee;font:18px/1.7 Georgia,serif;overflow-wrap:anywhere}
-        @media(prefers-color-scheme:dark){body{color:#ecece5;background:#20241f}}h1{font-size:1.52em;line-height:1.35}header p{font:14px -apple-system;color:#727970}
-        img,svg,video{max-width:100%;height:auto}figure{margin:1em 0}pre,table{display:block;overflow:auto}
-        ::highlight(discussion-marks){background:#ffdb70;color:#24251e}
-        ::highlight(reading-source){background:#ffdb70;color:#24251e}</style></head><body>
-        <header><h1>\(escaped(title))</h1><p>\(escaped(attribution))</p></header>
-        <article id="saved-article">\(html.isEmpty ? "<pre>" + escaped(text) + "</pre>" : html)</article></body></html>
+        <style>
+        :root { color-scheme:light dark; --paper:#fffdf7; --ink:#25291f; --accent:#193e30; --subtle:#677267 }
+        @media(prefers-color-scheme:dark) {
+            :root { --paper:#20241f; --ink:#ecece5; --accent:#c1d9c3; --subtle:#b5c0b3 }
+        }
+        html,body { margin:0; width:100%; height:100%; overflow:clip; background:var(--paper); color:var(--ink) }
+        body { touch-action:pan-y pinch-zoom; -webkit-text-size-adjust:100% }
+        #spread { position:absolute; inset:0; overflow:clip; background:var(--paper); transform-origin:left center }
+        #flow { position:absolute; column-count:1; column-fill:auto; text-align:justify; line-break:strict;
+            font:19px/1.8 "Songti SC","STSong",Georgia,serif; letter-spacing:.016em; overflow-wrap:anywhere }
+        #flow header { break-inside:avoid; text-align:center; -webkit-user-select:none }
+        #flow header p { font:14px/1.45 -apple-system,sans-serif; color:var(--subtle) }
+        .plain { white-space:pre-wrap }
+        h1,h2,h3,h4 { color:var(--accent); line-height:1.4; margin:0 0 .5em; break-after:avoid }
+        h1 { font-size:1.52em } h2 { font-size:1.32em }
+        p { margin:0 0 .6em; widows:1; orphans:1 }
+        ul,ol { padding-inline-start:1.4em }
+        img,svg,video { display:block; margin:.6em auto; max-width:100%; max-height:var(--image-height);
+            height:auto; object-fit:contain; break-inside:avoid }
+        figure { margin:1em 0 } figcaption { color:var(--subtle); font-size:.8em; text-align:center }
+        blockquote { margin:.8em .2em; padding:0 .8em; border-left:3px solid var(--subtle) }
+        pre { font-size:.87em; white-space:pre-wrap; white-space:break-spaces }
+        table { display:block; overflow:auto; max-height:var(--image-height); break-inside:avoid; touch-action:auto }
+        #folios { position:absolute; inset:auto 0 12px 0; display:flex; pointer-events:none;
+            color:var(--subtle); font:14px Georgia,serif; -webkit-user-select:none }
+        #folios span { flex:1; text-align:center }
+        ::highlight(discussion-marks),::highlight(reading-source) { background:#f7e4a3; color:#24251e }
+        ::highlight(continuation),::selection { background:#cce4d4; color:#173622 }
+        </style></head><body><div id="spread">
+        <main id="flow">\(header)<article id="saved-article">\(body)</article></main>
+        <div id="folios" aria-hidden="true"></div></div></body></html>
         """
-    }
-}
-
-struct ArticleReader: UIViewRepresentable {
-    let html: String
-    let jump: SourceJump?
-    var passages: [Passage] = []
-    let onSelect: (Passage?) -> Void
-    let onMissingQuote: () -> Void
-
-    func makeCoordinator() -> Coordinator { Coordinator(self) }
-    func makeUIView(context: Context) -> WKWebView {
-        let config = WKWebViewConfiguration()
-        config.websiteDataStore = .nonPersistent()
-        config.defaultWebpagePreferences.allowsContentJavaScript = false
-        let controller = config.userContentController
-        let coordinator = context.coordinator
-        controller.add(coordinator, contentWorld:.defaultClient, name:"articleSelection")
-        if let file = Bundle.main.url(forResource:"article-dom",withExtension:"js"),
-           let library = try? String(contentsOf:file,encoding:.utf8) {
-            controller.addUserScript(WKUserScript(source:library + Self.observeSelection,
-                injectionTime:.atDocumentEnd,forMainFrameOnly:true,in:.defaultClient))
-        }
-        let view = WKWebView(frame:.zero,configuration:config)
-        view.navigationDelegate = coordinator
-        view.isOpaque = false
-        view.loadHTMLString(html,baseURL:nil)
-        return view
-    }
-    func updateUIView(_ view: WKWebView, context: Context) {
-        context.coordinator.parent = self
-        context.coordinator.reveal(view)
-    }
-    static func dismantleUIView(_ view: WKWebView, coordinator: Coordinator) {
-        view.configuration.userContentController.removeScriptMessageHandler(forName:"articleSelection",contentWorld:.defaultClient)
-        view.navigationDelegate = nil
-    }
-
-    private static let observeSelection = """
-    const article = document.getElementById('saved-article');
-    const heading = article.querySelector('h1,h2');
-    if (heading && heading.textContent.trim() === document.querySelector('header h1').textContent) heading.remove();
-    document.addEventListener('selectionchange', () => {
-      const s = getSelection();
-      const hit = s.rangeCount ? ReadingArticle.selection(article,s.getRangeAt(0)) : null;
-      window.webkit.messageHandlers.articleSelection.postMessage(hit || {});
-    });
-    """
-    final class Coordinator: NSObject, WKScriptMessageHandler, WKNavigationDelegate {
-        var parent: ArticleReader
-        private var ready = false
-        private var lastJump: UUID?
-        private var drawn: [Passage] = []
-        init(_ parent: ArticleReader) { self.parent = parent }
-        func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
-            guard message.frameInfo.isMainFrame, let hit = message.body as? [String:Any],
-                  let quote = hit["text"] as? String, !quote.isEmpty,
-                  let start = hit["start"] as? Int, start >= 0 else { parent.onSelect(nil); return }
-            parent.onSelect(Passage(kind:.web,spans:[.init(page:0,range:NSRange(location:start,length:quote.utf16.count))],
-                quote:quote,preceding:hit["sourcePrefix"] as? String,following:hit["sourceSuffix"] as? String))
-        }
-        func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
-            ready = true
-            reveal(webView)
-        }
-        private func reference(_ passage: Passage) -> [String: Any] {
-            var ref: [String: Any] = ["text": passage.quote, "sourcePrefix": passage.preceding ?? "",
-                                      "sourceSuffix": passage.following ?? ""]
-            if let span = passage.spans.first, span.fits(Int.max) {
-                ref["start"] = span.range.location
-                ref["end"] = NSMaxRange(span.range)
-            }
-            return ref
-        }
-        func reveal(_ view: WKWebView) {
-            guard ready else { return }
-            let passages = parent.passages.filter { $0.kind == .web }
-            if passages != drawn {
-                drawn = passages
-                view.callAsyncJavaScript("""
-                const article = document.getElementById('saved-article');
-                const ranges = refs.map(ref => ReadingArticle.locate(article, ref)).filter(Boolean);
-                CSS.highlights.set('discussion-marks', new Highlight(...ranges));
-                """, arguments: ["refs": passages.map(reference)], in: nil, in: .defaultClient, completionHandler: nil)
-            }
-            guard let jump = parent.jump else {
-                if lastJump != nil {
-                    lastJump = nil
-                    view.evaluateJavaScript("if (globalThis.CSS?.highlights) CSS.highlights.delete('reading-source'); else getSelection().removeAllRanges();",
-                                            in: nil, in: .defaultClient, completionHandler: nil)
-                }
-                return
-            }
-            guard jump.id != lastJump else { return }
-            lastJump = jump.id
-            view.callAsyncJavaScript("""
-            const range = ReadingArticle.locate(document.getElementById('saved-article'),ref);
-            if (!range) return false;
-            if (globalThis.Highlight && CSS.highlights) CSS.highlights.set('reading-source',new Highlight(range));
-            else { const s=getSelection(); s.removeAllRanges(); s.addRange(range); }
-            const rect = range.getBoundingClientRect(); window.scrollBy(0,rect.top-window.innerHeight*0.28);
-            return true;
-            """, arguments:["ref":reference(jump.passage)], in:nil, in:.defaultClient) { [weak self] result in
-                guard let self, self.lastJump == jump.id else { return }
-                if (try? result.get() as? Bool) != true { self.parent.onMissingQuote() }
-            }
-        }
-        func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction,
-                     decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
-            // Opening the source site is a separate explicit action in the reader menu.
-            let url = action.request.url
-            decisionHandler(action.targetFrame?.isMainFrame == true && url?.absoluteString == "about:blank" ? .allow : .cancel)
-        }
     }
 }

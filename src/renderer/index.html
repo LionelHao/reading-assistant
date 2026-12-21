@@ -18,6 +18,7 @@
     <link rel="stylesheet" href="./discussion-excerpt.css">
     <link rel="stylesheet" href="./spread.css">
     <link rel="stylesheet" href="./pdf-spread.css">
+    <link rel="stylesheet" href="./vault/workspace.css">
     <script src="./index.js" defer></script>
     <script type="module" src="./shelf.js"></script>
     <script type="module" src="./sync-panel.js"></script>
@@ -29,6 +30,7 @@
       <header class="home-toolbar">
         <div class="app-title"><span class="app-mark" aria-hidden="true">阅</span>阅读助理</div>
         <div class="reader-actions">
+          <button class="ui-icon-folder" id="open-vault" type="button" hidden>个人知识库</button>
           <button class="ui-icon-start-writing" id="jump-writing" type="button" hidden>我的创作</button>
           <button class="ui-icon-thought-review" id="open-reflection" type="button" aria-haspopup="dialog" hidden>思想回顾</button>
           <button class="ui-icon-pulse" type="button" data-open-traces aria-haspopup="dialog" title="问答追踪" aria-label="问答追踪"><span>问答追踪</span></button>
@@ -79,6 +81,8 @@
         </div>
       </main>
     </div>
+
+    <div id="vaultWorkspace" role="region" aria-label="个人知识库" hidden></div>
 
     <main id="writing-view" aria-label="写作" hidden>
       <header class="writing-toolbar">
@@ -374,7 +378,8 @@
       </form>
       <button id="choose-files" class="file-import" type="button" hidden>
         <span>选择 TXT、EPUB 或 PDF</span>
-        <small>可以多选，也可拖入文件。未加密的 EPUB 仅在本机保存。</small></button>
+        <small>可以多选，也可拖入文件。未加密的 EPUB 仅在本机保存。</small>
+        <small class="originals-note">原件另存到「桌面/阅读助理原件」，删书后仍保留。</small></button>
       <p id="shelf-status" role="status" aria-live="polite"></p>
       <button id="verify-wechat" type="button" hidden>打开微信验证窗口</button>
     </dialog>
@@ -458,7 +463,7 @@
       <nav id="settings-nav" aria-label="设置分类">
         <button type="button" class="ui-icon-pulse" data-section="settings-model-form" aria-current="true">模型连接</button>
         <button type="button" class="ui-icon-distant-peaks" data-section="settings-companions-form">阅读伙伴</button>
-        <button type="button" class="ui-icon-folder" data-section="settings-vault-form">个人知识库</button>
+        <button type="button" class="ui-icon-folder" data-section="settings-vault-section">个人知识库</button>
         <button type="button" class="ui-icon-search" data-section="settings-web-search-form">联网搜索</button>
         <button type="button" class="ui-icon-cloud" data-section="settings-icloud-section">书架同步</button>
         <button type="button" class="ui-icon-settings" data-section="settings-dependencies-section">运行依赖</button>
@@ -489,32 +494,19 @@
           <label for="settings-default-companion">新讨论默认邀请</label>
           <select id="settings-default-companion" required></select>
           <p id="settings-companion-description" class="settings-note"></p>
-          <fieldset class="companion-sources">
-            <legend>普通讨论时，伙伴可以主动查阅</legend>
-            <label><input type="checkbox" name="current"> 当前书</label>
-            <label><input type="checkbox" name="shelf"> 其他书架资料</label>
-            <label><input type="checkbox" name="work"> 工作笔记</label>
-            <label><input type="checkbox" name="viewpoints"> 已归档观点</label>
-            <label><input type="checkbox" name="daily"> 日记</label>
-            <label><input type="checkbox" name="inbox"> 收件箱</label>
-          </fieldset>
-          <p class="settings-note">选中的原文始终可读。已读片段可随本场历史提供给所选模型。关闭工作笔记的主动查阅后，每次新查阅前会请求本次提问的授权。</p>
-          <p class="settings-note">日记和收件箱还需在下方加入知识库索引。这里的选择不会扩大索引范围。</p>
-          <button id="settings-save-companions" type="submit">保存伙伴设置</button>
+          <button id="settings-save-companions" type="submit">保存默认伙伴</button>
         </fieldset>
         <p id="settings-companions-status" class="settings-note" role="status"></p>
       </form>
-      <form id="settings-vault-form" class="settings-dependencies">
-        <h3>个人知识库 · dev-brain</h3>
-        <p class="settings-note">以下设置决定这台 Mac 的索引范围。伙伴能主动查阅哪些资料，取决于上方的选择。</p>
-        <label><input id="settings-vault-daily" type="checkbox" disabled> 包含日记（Daily）</label>
-        <label><input id="settings-vault-inbox" type="checkbox" disabled> 包含收件箱（00-Inbox）</label>
-        <div class="form-actions">
-          <button id="settings-save-vault" type="submit" disabled>保存检索范围</button>
+      <section id="settings-vault-section" class="settings-dependencies" aria-labelledby="settings-vault-title">
+        <div class="settings-header">
+          <h3 id="settings-vault-title">个人知识库 · dev-brain</h3>
           <button id="settings-check-vault" type="button">查看索引状态</button>
         </div>
+        <p class="settings-note">阅读讨论时，伙伴会按需查阅书架和个人知识库，包括日记、收件箱和过往讨论原话。相关摘录会随本场对话提供给所选模型。</p>
+        <p class="settings-note">想限制这次查阅，可以直接说「只看这本书」「别查知识库」或「别翻以前的讨论」。</p>
         <p id="settings-vault-status" class="settings-note" role="status" aria-live="polite"></p>
-      </form>
+      </section>
       <form id="settings-web-search-form" class="settings-dependencies">
         <h3>桌面联网搜索</h3>
         <label><input id="settings-web-search-enabled" type="checkbox"> 允许阅读助理按本轮要求联网搜索</label>

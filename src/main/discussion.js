@@ -4,7 +4,7 @@ import { noDiscussionTrace, recordModelResult } from './discussion-telemetry.ts'
 import { citationNumbers } from '../shared/citations.js';
 import { fixedReply } from './ai/graphs/companions.ts';
 import { runReadingAgent } from './ai/graphs/reading-agent.ts';
-import { agentAccess } from './ai/graphs/agent-access.ts';
+import { createReadingMemory } from './application/reading-memory.ts';
 import { planRetrievalIntent } from './ai/chains/retrieval-intent.ts';
 import { runDiscussion } from './ai/graphs/discussion.ts';
 import { bundledCompanions } from './ai/prompts/companions.ts';
@@ -17,7 +17,7 @@ import {
   rosterForTurn,
   stopSpeech,
 } from './domain/companion-turn.ts';
-import { canReadWithMemory, turnDependencies } from './domain/agent-history.ts';
+import { canReadWithMemory, turnDependencies, memoryKey } from './domain/agent-history.ts';
 import { canReadTurn } from './domain/companion-context.ts';
 import { recallIntent } from './domain/discussion-recall.ts';
 import { pdfSelection, samePdfRanges } from './domain/pdf-selection.ts';
@@ -55,28 +55,17 @@ export function createDiscussions({
   // An explicitly injected planner belongs to the earlier evaluation contract.
   // Normal Mac questions never fall back to it on an error or an empty result.
   const usesReadingAgent = Boolean(companionSettings && !planIntent);
-  const permissions = new Map();
-  function respondPermission(id, token, allowed) {
-    const pending = permissions.get(id);
-    if (
-      !pending ||
-      pending.token !== token ||
-      typeof allowed !== 'boolean' ||
-      active.get(id) !== pending.owner
-    )
-      return false;
-    pending.settle(allowed);
-    return true;
-  }
-
-  function readableSources(sources) {
+  // Legacy preferences are still used by the separate reflection workflow.
+  // Ordinary reading follows the connected device and the reader's words.
+  function readableSources() {
     const connected = Boolean(projects?.search && (projects.connected?.() ?? true));
     return {
-      ...sources,
+      current: true,
+      shelf: true,
       work: connected,
-      viewpoints: sources.viewpoints && connected,
-      daily: sources.daily && connected,
-      inbox: sources.inbox && connected,
+      viewpoints: connected,
+      daily: connected,
+      inbox: connected,
     };
   }
 
@@ -87,7 +76,14 @@ export function createDiscussions({
     if (!speech?.sourceNumbers?.includes(number) || !citationNumbers(speech.text).has(number)) return null;
     const source = turn.sources.find((s) => s.number === number);
     if (!source) return null;
-    const access = readableSources((await preferencesForTurn()).sources);
+    const access = readableSources();
+    if (source.memory) {
+      const snapshot = (await store.memory?.(id))?.[turnId];
+      const original =
+        Array.isArray(snapshot) &&
+        snapshot.find((s) => s.number === number && s.memory && memoryKey(s) === memoryKey(source));
+      return original && (await past?.valid(original, session.document, access)) ? original : null;
+    }
     const allowed = canReadTurn(
       { sources: [source], reply: '' },
       access,
@@ -150,6 +146,23 @@ export function createDiscussions({
     });
 
   const access = recallAccess({ projects, preferencesForTurn, removed, portable, reflections });
+  const past =
+    usesReadingAgent && (store.all || projects?.recall)
+      ? createReadingMemory({
+          store,
+          library,
+          removed,
+          visible: (origin, document) => portable?.allowsDocument?.(origin, document) ?? true,
+          versionVisible: (origin, version) =>
+            portable?.allowsArchivedVersion?.(origin, version) ??
+            portable?.allowsDocument?.(origin, version) ??
+            true,
+          hash: blobHash,
+          archive: projects,
+          matches: matchesArchive,
+          discovery: access.discovery,
+        })
+      : undefined;
   const reflection = bindReflection({
     registry,
     gate: recall,
@@ -401,21 +414,13 @@ export function createDiscussions({
       }
     }
 
-    async function confirmWork() {
-      signal.throwIfAborted();
-      return new Promise((resolve) => {
-        const token = randomUUID();
-        const abort = () => settle(false);
-        function settle(allowed) {
-          signal.removeEventListener('abort', abort);
-          permissions.delete(id);
-          resolve(allowed);
-        }
-        permissions.set(id, { token, owner: controller, settle });
-        signal.addEventListener('abort', abort, { once: true });
-        notify({ type: 'permission', turnId: turn.id, kind: 'work', token });
-      });
-    }
+    // Public turns carry only a citation marker. The full text and its origin
+    // stay in localHistory and are rechecked on each new request or citation.
+    const verified = new Map();
+    const approvedSnapshots = new WeakSet();
+    const validMemory = (source) => approvedSnapshots.has(source);
+    const validDependency = (key) => verified.has(key);
+    const queried = [];
 
     /** 将最新一轮替换写入磁盘，再更新当前窗口。 */
     async function publish() {
@@ -429,12 +434,38 @@ export function createDiscussions({
           for (const n of sourceNumbers) used.add(n);
           return { ...s, sourceNumbers };
         });
-        visible = { ...turn, speeches, sources: turn.sources.filter((source) => used.has(source.number)) };
+        const sources = turn.sources
+          .filter((source) => used.has(source.number))
+          .map((source) =>
+            source.memory
+              ? {
+                  kind: 'project',
+                  memory: source.memory,
+                  number: source.number,
+                  contentHash: source.contentHash,
+                  title: '过往讨论',
+                  text: '查看当时的提问和回复',
+                }
+              : source.kind === 'project'
+                ? { ...source, localOnly: true }
+                : source,
+          );
+        visible = { ...turn, speeches, sources };
         delete visible.suggestion;
       }
       const session = await store.update(
         id,
         (current) => {
+          // A reply may paraphrase private evidence without citing it. Another
+          // device cannot verify those inputs from just the published Markdown.
+          if (
+            turn.agentVersion &&
+            (dependencies.length ||
+              turn.sources.some(
+                (s) => s.kind === 'project' || (s.kind === 'library' && s.document !== current.document),
+              ))
+          )
+            visible.requiresLocalReview = true;
           const index = current.turns.findIndex((item) => item.id === turn.id);
           if (index >= 0) current.turns[index] = visible;
           else {
@@ -522,8 +553,27 @@ export function createDiscussions({
         if (retry && webRequested !== Boolean(request?.retryWeb))
           throw new Error('重试联网问题需要重新同意联网。');
         if (webRequested) turn.webRequested = true;
-        const preferences = await preferencesForTurn();
-        if (usesReadingAgent) memory = (await store.memory?.(id)) ?? {};
+        const preferences = usesReadingAgent
+          ? { defaultId: (await companionSettings.read()).defaultId, sources: readableSources() }
+          : await preferencesForTurn();
+        if (usesReadingAgent) {
+          memory = (await store.memory?.(id)) ?? {};
+          if (past) {
+            for (const previous of prior.turns) {
+              const snapshot = memory[previous.id];
+              if (!Array.isArray(snapshot)) continue;
+              for (const source of snapshot) {
+                if (
+                  source.memory &&
+                  (await past.valid(source, prior.document, preferences.sources, signal))
+                ) {
+                  verified.set(memoryKey(source), source);
+                  approvedSnapshots.add(source);
+                }
+              }
+            }
+          }
+        }
         companions = { preferences, roster: [], profiles: [], mode: 'independent', suggest: false };
         const visible = (document) => portable?.allowsDocument?.(prior.document, document) ?? true;
         const canRead = (item) =>
@@ -531,10 +581,12 @@ export function createDiscussions({
             ? canReadWithMemory(
                 item,
                 memory,
-                readableSources(preferences.sources),
+                preferences.sources,
                 prior.document,
                 prior.anchor,
                 visible,
+                validMemory,
+                validDependency,
               )
             : canReadTurn(item, preferences.sources, prior.document, prior.anchor, visible);
         let ids = [preferences.defaultId];
@@ -600,6 +652,7 @@ export function createDiscussions({
         if (accepting) turn.speeches[0].replyTo = prior.turns.at(-1).speeches[0].id;
       }
       const eligible =
+        !usesReadingAgent &&
         companions &&
         recall &&
         request &&
@@ -608,10 +661,7 @@ export function createDiscussions({
         prior.document !== selectionOnlyDocument &&
         !turn.webRequested;
       if (eligible) {
-        const scope =
-          usesReadingAgent && !agentAccess(text, history).local('work')
-            ? 'selection'
-            : explicitLocalScope(text);
+        const scope = explicitLocalScope(text);
         const intent = recallIntent(text, scope);
         const discovery = intent
           ? access.discovery(prior.document, companions.preferences.sources)
@@ -718,21 +768,37 @@ export function createDiscussions({
         portable,
       };
       const initial = companions?.preferences.sources;
-      const permitted = turn.agentVersion && readableSources(initial);
       const final = turn.agentVersion
         ? await runReadingAgent({
             ...run,
             memory,
             dependencies,
-            permissions: permitted,
-            confirmWork,
+            permissions: initial,
+            validMemory,
+            validDependency,
+            pastDiscussions: past
+              ? async (query, permissions) => {
+                  const found = await past.search({ session: prior, permissions, query, signal }, queried);
+                  queried.push(...found);
+                  return found;
+                }
+              : undefined,
             async validate() {
               signal.throwIfAborted();
-              const current = (await preferencesForTurn()).sources;
+              const current = readableSources();
+              const changed = '资料权限已变化，请重新提问。';
+              if (past) {
+                const check = new Map(verified);
+                for (const source of queried) check.set(memoryKey(source), source);
+                for (const source of check.values()) {
+                  if (!(await past.valid(source, item.id, current, signal))) throw new Error(changed);
+                }
+              }
               if (
                 dependencies.some(
                   (d) =>
                     typeof d !== 'string' &&
+                    'document' in d &&
                     d.document !== item.id &&
                     portable?.allowsDocument?.(item.id, d.document) === false,
                 ) ||
@@ -742,10 +808,9 @@ export function createDiscussions({
                     s.document !== item.id &&
                     portable?.allowsDocument?.(item.id, s.document) === false,
                 ) ||
-                JSON.stringify(current) !== JSON.stringify(initial) ||
-                JSON.stringify(readableSources(current)) !== JSON.stringify(permitted)
+                JSON.stringify(current) !== JSON.stringify(initial)
               )
-                throw new Error('资料权限已变化，请重新提问。');
+                throw new Error(changed);
               signal.throwIfAborted();
             },
           })
@@ -819,7 +884,6 @@ export function createDiscussions({
       if (!signal.aborted) turn.error = error.message || '生成回复失败。';
       return await publish();
     } finally {
-      permissions.get(id)?.settle(false);
       active.delete(id);
       const cited = citationNumbers(turn.reply);
       const resolved = new Set(
@@ -844,7 +908,6 @@ export function createDiscussions({
 
   return {
     reflection,
-    respondPermission,
     resolveCitation,
     create,
     get,

@@ -171,3 +171,64 @@ test('074 AC-2 滑动期间惯性事件落到纸面父层也要延续这一轮�
     ['turn', -1],
   ]);
 });
+
+test('082 AC-2 滑动横扫跟手，反向收回后回弹，惯性只能提交一幅', async (t) => {
+  const { $, calls, wheel, window } = fixture(t);
+  $('main').classList.add('spread-slide');
+  const pause = () => new Promise((resolve) => window.setTimeout(resolve, 110));
+  wheel(60, 200);
+  $('article').classList.add('spread-moving');
+  wheel(-44, 226, {}, 'main');
+  await pause();
+  assert.deepEqual(calls.splice(0), [
+    ['start', 1],
+    ['move', 0.06],
+    ['move', 0.016],
+    ['finish', false],
+  ]);
+  $('article').classList.remove('spread-moving');
+  wheel(-29, 600);
+  wheel(-140, 660);
+  wheel(-180, 740);
+  wheel(-14, 850);
+  assert.deepEqual(calls.splice(0), [
+    ['start', -1],
+    ['move', 0.029],
+    ['move', 0.169],
+    ['finish', true],
+  ]);
+  wheel(74, 1100);
+  await pause();
+  assert.deepEqual(calls, [
+    ['start', 1],
+    ['move', 0.074],
+    ['finish', true],
+  ]);
+});
+
+test('082 AC-2 横扫时失焦、打开弹窗或重排不延迟提交，非滑动模式沿用阈值', async (t) => {
+  const { $, calls, wheel, cancel, window } = fixture(t);
+  $('main').classList.add('spread-slide');
+  wheel(60, 200);
+  window.dispatchEvent(new window.Event('blur'));
+  window.dispatchEvent(new window.Event('focus'));
+  wheel(60, 500);
+  cancel();
+  wheel(60, 800);
+  $('dialog').open = true;
+  await new Promise((resolve) => window.setTimeout(resolve, 110));
+  assert.deepEqual(calls.splice(0), [
+    ['start', 1],
+    ['move', 0.06],
+    ['finish', false],
+    ['start', 1],
+    ['move', 0.06],
+    ['start', 1],
+    ['move', 0.06],
+    ['finish', false],
+  ]);
+  $('dialog').open = false;
+  $('main').classList.remove('spread-slide');
+  wheel(60, 1100);
+  assert.deepEqual(calls, [['turn', 1]]);
+});

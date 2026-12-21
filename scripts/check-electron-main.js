@@ -14,7 +14,7 @@ import { parseQualityLog } from '../src/main/application/quality-log.ts';
 
 const root = process.env.READING_CHECK_ROOT;
 assert(root && realpathSync(join(root, 'app')) === realpathSync(app.getAppPath()));
-for (const key of ['home', 'appData', 'userData', 'sessionData', 'crashDumps', 'logs', 'temp']) {
+for (const key of ['home', 'desktop', 'appData', 'userData', 'sessionData', 'crashDumps', 'logs', 'temp']) {
   const folder = join(root, key === 'temp' ? 'tmp' : key);
   mkdirSync(folder, { recursive: true });
   app.setPath(key, folder);
@@ -224,7 +224,7 @@ async function checkSpread(_api, scene) {
     await frame();
   }
   const state = () => find('.spread-paper')?.dataset;
-  await until(() => state()?.columns === '2' && Number(state().pages) > 2);
+  await until(() => doc.hasFocus() && state()?.columns === '2' && Number(state().pages) > 2);
   const seek = find('.spread-seek');
   const pages = Number(state().pages);
   if (Number(seek.max) !== Math.ceil(pages / 2) - 1) throw Error('页数与进度条不一致');
@@ -275,6 +275,57 @@ async function checkSpread(_api, scene) {
   await jump(0);
   if (!find('.spread-prev').disabled) throw Error('首页可以越界');
   const first = visible()[0][0];
+  if (!reduced) {
+    const paper = find('.spread-paper');
+    const viewport = find('.spread-viewport');
+    const bounds = paper.getBoundingClientRect();
+    const drag = (type, fraction) =>
+      paper.dispatchEvent(
+        new globalThis.PointerEvent(type, {
+          bubbles: true,
+          cancelable: true,
+          pointerType: 'mouse',
+          pointerId: 7,
+          isPrimary: true,
+          clientX: bounds.right - 4 - fraction * bounds.width,
+          clientY: bounds.top + 60,
+        }),
+      );
+    const animations = () =>
+      viewport.getAnimations({ subtree: true }).filter((a) => a.animationName?.startsWith('slide-'));
+    if (globalThis.getComputedStyle(paper, '::after').content !== 'none') throw Error('滑动模式仍有固定书脊');
+    drag('pointerdown', 0);
+    drag('pointermove', 0.38);
+    await until(() => animations().length === 2);
+    if (
+      animations().some((a) => Math.abs(a.currentTime - 380) > 2) ||
+      paper.querySelectorAll('.spread-flow').length !== 1 ||
+      state().start !== '0'
+    )
+      throw Error('滑动中途位置、正文副本或页码不符');
+    drag('pointercancel', 0.38);
+    await until(() => !find('.spread-moving') && !animations().length);
+    if (state().start !== '0' || visible()[0][0] !== first) throw Error('取消滑动后正文位置错误');
+    const choose = async (effect) => {
+      find('.spread-effect').click();
+      await until(() => find('.spread-menu:popover-open'));
+      find('.spread-menu:popover-open [data-effect="' + effect + '"]').click();
+      await until(() => !find('.spread-menu:popover-open'));
+    };
+    await choose('turn');
+    drag('pointerdown', 0);
+    drag('pointermove', 0.35);
+    if (!find('.spread-leaf') || globalThis.getComputedStyle(paper, '::after').content === 'none')
+      throw Error('纸页翻转缺少纸张或书脊');
+    drag('pointercancel', 0.35);
+    await until(() => !find('.spread-moving'));
+    await choose('none');
+    await until(() => doc.hasFocus() && find('.spread-effect').dataset.effect === 'none');
+    find('.spread-next').click();
+    if (find('.spread-moving') || state().start !== '2') throw Error('无动效未立即完成');
+    find('.spread-prev').click();
+    await choose('slide');
+  }
   find('.spread-next').click();
   if (Boolean(find('.spread-moving')) === reduced) throw Error(scene + ' 动效与系统设置不符');
   await until(() => state().start === '2' && !visible()[0].includes(first));
@@ -301,6 +352,12 @@ async function checkSpread(_api, scene) {
   globalThis.getSelection().removeAllRanges();
   await until(() => state().start === '2' && Number(state().pages) === pages);
   find('.spread-prev').click();
+  if (!reduced)
+    await until(() =>
+      find('.slide-backward')
+        ?.getAnimations({ subtree: true })
+        .some((a) => a.animationName === 'slide-sheet' && a.currentTime > 0 && a.currentTime < 1000),
+    );
   await until(() => state().start === '0' && visible()[0][0] === first);
   return { scene, pages, characters: seen };
 }
@@ -326,6 +383,12 @@ async function check(contents) {
   try {
     await other.loadURL('about:blank');
     assert.equal(await other.webContents.executeJavaScript('typeof window.readingAssistant'), 'object');
+    assert.match(
+      await other.webContents.executeJavaScript(
+        'window.readingAssistant.library.cover("x").then(() => "allowed",error=>error.message)',
+      ),
+      /只能从阅读助理窗口/,
+    );
     const denial = await other.webContents.executeJavaScript(
       'window.readingAssistant.library.list().then(() => "allowed",error=>error.message)',
     );
@@ -336,13 +399,20 @@ async function check(contents) {
       ),
       /只能从阅读助理窗口/,
     );
-    for (const operation of ['retryIndex', 'respondPermission', 'resolveCitation']) {
+    for (const operation of ['retryIndex', 'resolveCitation']) {
       const denied = await other.webContents.executeJavaScript(
         'window.readingAssistant.discussion.' + operation + '().then(() => "allowed",error=>error.message)',
       );
       assert.match(denied, /只能从阅读助理窗口/);
     }
-    for (const operation of ['getCompanion', 'createCompanion', 'updateCompanion', 'restoreCompanion']) {
+    for (const operation of [
+      'getCompanion',
+      'createCompanion',
+      'updateCompanion',
+      'restoreCompanion',
+      'saveCompanions',
+      'vault',
+    ]) {
       const denied = await other.webContents.executeJavaScript(
         'window.readingAssistant.settings.' + operation + '({}).then(() => "allowed",error=>error.message)',
       );
@@ -357,15 +427,31 @@ async function check(contents) {
   } finally {
     other.destroy();
   }
-  const invoke = (fn, arg) =>
-    contents.executeJavaScript(
+  const invoke = (fn, arg) => {
+    if (fn === checkSpread) {
+      // The real page turn handler ignores clicks while the reader is unfocused.
+      window.focus();
+      contents.focus();
+    }
+    return contents.executeJavaScript(
       '(' + fn.toString() + ')(window.readingAssistant,' + JSON.stringify(arg) + ')',
     );
+  };
   assert.deepEqual(await invoke(() => [typeof globalThis.require, typeof globalThis.process]), [
     'undefined',
     'undefined',
   ]);
   assert.deepEqual((await invoke((api) => api.library.list())).items, []);
+  if (process.env.READING_CHECK_RAG_LOAD) {
+    const { measureWindow } = await import('./fixtures/rag-electron-window.js');
+    embeddingsOnline = true;
+    await measureWindow({ root, invoke, dialog });
+    assert.equal(calls.length + traceBatches.length + webQueries.length + pageReads.length, 0);
+    assert.deepEqual(unexpected, []);
+    assert(embeddingBatches > 0);
+    app.once('quit', () => console.log('ELECTRON_RAG_OK', { embeddingBatches }));
+    return;
+  }
   const memory = await invoke(async (api) => {
     const doc = globalThis.document;
     doc.querySelector('#open-reflection').click();
@@ -554,17 +640,14 @@ async function check(contents) {
   assert(JSON.stringify(calls[3].messages).includes('晨光透过树叶。'));
   const guard = await invoke(
     async (api, { id, turn }) => {
-      const rejected = await api.discussion.respondPermission(id, 'forged', true).then(
-        () => 'allowed',
-        (error) => error.message,
-      );
+      const obsolete = 'respondPermission' in api.discussion || 'saveVault' in api.settings;
       const source = await api.discussion.resolveCitation(id, turn.id, turn.speeches[0].id, 1);
       const forged = await api.discussion.resolveCitation(id, turn.id, turn.id, 1);
-      return { rejected, source, forged };
+      return { obsolete, source, forged };
     },
     { id: discussion.id, turn: saved.turns[0] },
   );
-  assert.match(guard.rejected, /已失效/u);
+  assert.equal(guard.obsolete, false);
   assert.equal(guard.source.text, '晨光透过树叶。');
   assert.equal(guard.forged, null);
   assert(!JSON.stringify(calls).includes('不可传给模型的相邻段落'));
@@ -608,6 +691,28 @@ async function check(contents) {
     }
     doc.querySelector('[data-open-settings]').click();
     await waitFor(() => doc.querySelector('#settings-web-search-enabled').checked, '默认开关');
+    await waitFor(() => !doc.querySelector('#settings-manage-companions').disabled, '伙伴管理');
+    await waitFor(() => !doc.querySelector('#settings-check-vault').disabled, '索引状态');
+    const partners = doc.querySelector('#settings-companions-form');
+    const vault = doc.querySelector('#settings-vault-section');
+    if (
+      partners.querySelector('input') ||
+      vault.querySelector('input') ||
+      doc.querySelector('#settings-save-vault')
+    )
+      throw Error('普通阅读仍显示分项开关或保存范围');
+    if (
+      !partners.querySelector('#settings-default-companion').value ||
+      !vault.querySelector('#settings-vault-status').textContent
+    )
+      throw Error('未载入默认伙伴或索引状态');
+    if (!/过往讨论原话.*所选模型.*别查知识库.*别翻以前的讨论/su.test(vault.textContent))
+      throw Error('缺少个人知识库查阅说明或限制示例');
+    for (const section of [partners, vault]) {
+      doc.querySelector('[data-section="' + section.id + '"]').click();
+      if (doc.activeElement !== section.querySelector('h3') || section.scrollWidth > section.clientWidth + 1)
+        throw Error('设置章节定位或宽度异常 ' + section.id);
+    }
     doc.querySelector('#close-settings').click();
     doc.querySelector('[data-book]').click();
     await waitFor(() => !doc.querySelector('#open-discussion').disabled, '打开资料');
@@ -695,6 +800,8 @@ async function check(contents) {
       if (saved.length === 2 && saved[1].state !== 'streaming') return saved[1];
     });
     await wait(() => !doc.querySelector('#companion-add').disabled);
+    if (doc.querySelector('.discussion-recall, .work-permission'))
+      throw Error('普通讨论不应弹出回看或工作笔记确认');
     return { turn, budget, selected, count: doc.querySelectorAll('.companion-speech').length };
   }, id);
   assert.match(debate.selected, /博远/);
@@ -1037,6 +1144,10 @@ async function check(contents) {
     find('[data-filter="epub"]').click();
     const card = find('[data-book]');
     const id = card.dataset.book;
+    await waitFor(() => card.querySelector('.book-cover img')?.naturalWidth);
+    const cover = card.querySelector('.book-cover img');
+    if (card.querySelector('.book-cover svg') || Math.max(cover.naturalWidth, cover.naturalHeight) > 640)
+      throw Error('EPUB 封面重复排字或未缩小');
     card.click();
     await waitFor(() => find('.source-epub img')?.complete && !find('#open-discussion').disabled);
     const { body } = await api.library.get(id);
@@ -1084,6 +1195,15 @@ async function check(contents) {
       marked: anchor.highlighted && body.text.slice(anchor.start, anchor.end),
     };
   });
+  if (process.platform === 'darwin') {
+    for (const name of ['fixture.txt', 'fixture.epub']) {
+      assert.deepEqual(
+        readFileSync(join(root, 'desktop', '阅读助理原件', name)),
+        readFileSync(join(root, name)),
+      );
+    }
+    console.log('DESKTOP_ORIGINALS_083_OK');
+  }
   assert.deepEqual(epub, {
     title: '林间小径',
     chapters: ['目录', '清晨', '黄昏'],

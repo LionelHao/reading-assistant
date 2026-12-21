@@ -4,6 +4,24 @@ set -eu
 cd "$(dirname "$0")/.."
 build_dir=$(mktemp -d -t reading-ios-check)
 trap 'rm -rf "$build_dir"' EXIT
+typecheck_probe() {
+    # Keep the reader's views and extensions. Only the probe owns @main in
+    # this compilation. The production file and Xcode target are unchanged.
+    probe_sdk=$(xcrun --sdk iphoneos --show-sdk-path)
+    sed '/^@main$/d' ReadingAssistant/ReadingAssistantApp.swift > "$build_dir/ReadingAssistantApp.swift"
+    set -- Tests/SyntheticModel.swift Tests/RAGDeviceProbe.swift "$build_dir/ReadingAssistantApp.swift"
+    for source in ReadingAssistant/*.swift; do
+        if [ "$source" != ReadingAssistant/ReadingAssistantApp.swift ]; then
+            set -- "$@" "$source"
+        fi
+    done
+    xcrun swiftc -typecheck -target arm64-apple-ios17.0 -sdk "$probe_sdk" "$@"
+    echo "PASS standalone RAG probe typecheck (arm64 iphoneos)"
+}
+case "${1:-}" in
+    --probe-typecheck) typecheck_probe; exit 0 ;;
+    --shelf-roundtrip) typecheck_probe ;;
+esac
 cp ../prompts/manifest.json "$build_dir/"
 cp -R ../prompts/portable "$build_dir/"
 sdk=$(xcrun --sdk macosx --show-sdk-path)
@@ -14,11 +32,14 @@ compile() {
         -L "$sdk/System/iOSSupport/usr/lib/swift" "$@"
 }
 compile ReadingAssistant/*.swift -o "$build_dir/ReadingAssistant"
-compile -D READER_CHECKS ReadingAssistant/Document.swift ReadingAssistant/ArticleReader.swift ReadingAssistant/ModelClient.swift ReadingAssistant/PromptCatalog.swift \
-    ReadingAssistant/ScannedMarks.swift ReadingAssistant/SelectionViews.swift ReadingAssistant/ReadingStyle.swift ReadingAssistant/CloudPilot.swift ReadingAssistant/CloudShelf.swift ReadingAssistant/OfflineRAG.swift Tests/ReaderChecks.swift -o "$build_dir/ReaderChecks"
+compile -D READER_CHECKS ReadingAssistant/ReaderLayout.swift ReadingAssistant/PagedArticle.swift ReadingAssistant/ShelfDesign.swift \
+    ReadingAssistant/Document.swift ReadingAssistant/ArticleReader.swift ReadingAssistant/ModelClient.swift ReadingAssistant/PromptCatalog.swift \
+    ReadingAssistant/ScannedMarks.swift ReadingAssistant/SelectionViews.swift ReadingAssistant/ReadingStyle.swift ReadingAssistant/CloudPilot.swift ReadingAssistant/CloudShelf.swift ReadingAssistant/OfflineRAG.swift \
+    ReadingAssistant/PersonalRAG.swift ReadingAssistant/MobileRetrieval.swift ReadingAssistant/KnowledgeSearch.swift Tests/ReaderChecks.swift Tests/UniversalReaderChecks.swift Tests/ShelfChecks.swift \
+    Tests/SyntheticModel.swift Tests/PersonalRAGChecks.swift -o "$build_dir/ReaderChecks"
 if [ "${1:-}" = "--shelf-roundtrip" ]; then
     node --experimental-strip-types Tests/shelf-desktop.mjs seed "$build_dir"
-    "$build_dir/ReaderChecks" --shelf-roundtrip "$build_dir/cloud"
+    node --experimental-strip-types --import ../scripts/offline-env.js Tests/rag-loopback.mjs "$build_dir"
     node --experimental-strip-types Tests/shelf-desktop.mjs verify "$build_dir"
 elif [ "${1:-}" = "--pilot-roundtrip" ]; then
     shift

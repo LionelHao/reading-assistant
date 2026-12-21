@@ -71,7 +71,7 @@
     0 0.6px 1px #3f372945,
     0 2px 2px #3f372919;
 }
-.spread-paper[data-columns='2']::after {
+.spread-host:not(.spread-slide) .spread-paper[data-columns='2']::after {
   content: '';
   position: absolute;
   inset: 0;
@@ -301,8 +301,62 @@
 .spread-moving {
   pointer-events: none;
 }
-.spread-moving .spread-folio {
+.spread-slide .spread-moving #discussion-marks {
+  visibility: hidden;
+}
+.spread-host:not(.spread-slide) .spread-moving .spread-folio {
   opacity: 0.25;
+}
+/* 左右两栏共用一张纸。投影只沿活动纸张的右侧边缘，停稳即消失。 */
+.spread-viewport {
+  contain: layout;
+}
+.spread-viewport::view-transition {
+  overflow: clip;
+  border-radius: inherit;
+}
+.spread-viewport::view-transition-group(root) {
+  animation: none;
+}
+.spread-viewport::view-transition-old(root),
+.spread-viewport::view-transition-new(root) {
+  mix-blend-mode: normal;
+}
+.slide-forward::view-transition-old(root),
+.slide-backward::view-transition-new(root),
+.pdf-window .slide-sheet {
+  z-index: 2;
+  animation: slide-sheet 1s linear both paused;
+}
+.slide-forward::view-transition-new(root),
+.slide-backward::view-transition-old(root),
+.pdf-window .slide-below {
+  z-index: 1;
+  animation: slide-below 1s linear both paused;
+}
+@keyframes slide-sheet {
+  from {
+    transform: translate3d(0, 0, 0);
+    box-shadow: none;
+  }
+  12%,
+  85% {
+    box-shadow:
+      1px 0 1px #231b112b,
+      5px 0 17px #231b1126;
+  }
+  to {
+    transform: translate3d(-100%, 0, 0);
+    box-shadow: none;
+  }
+}
+@keyframes slide-below {
+  from {
+    transform: translate3d(18%, 0, 0);
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+  }
 }
 .spread-turn {
   perspective: 2300px;

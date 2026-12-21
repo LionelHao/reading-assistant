@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
-import { preferencesSchema } from '../application/companion-input.ts';
+import { defaultCompanionSchema, preferencesSchema } from '../application/companion-input.ts';
 import { type Companion, type CompanionPreferences } from '../domain/companions.ts';
 import { customCompanionId } from './companion-files.ts';
 import type { createCompanionRegistry } from './companion-registry.ts';
@@ -32,7 +32,7 @@ export function createCompanionSettings(file: string, source: Companion[] | Dire
       !parsed.success ||
       (!available(parsed.data.defaultId) && !(fromDisk && customCompanionId.test(parsed.data.defaultId)))
     )
-      throw new Error('请重新选择默认阅读伙伴和可主动查阅的资料。');
+      throw new Error('请重新选择默认阅读伙伴。');
     return parsed.data;
   }
   async function read() {
@@ -56,6 +56,14 @@ export function createCompanionSettings(file: string, source: Companion[] | Dire
     }
     return { ...registry.list(), preferences };
   }
+  // The old flags still describe the scope of the separate reflection workflow.
+  // Changing the default reader must never rewrite those flags.
+  async function saveDefault(input: unknown) {
+    const parsed = defaultCompanionSchema.safeParse(input);
+    if (!parsed.success) throw new Error('请重新选择默认阅读伙伴。');
+    const { preferences } = await status();
+    return save({ ...preferences, defaultId: parsed.data.defaultId });
+  }
   async function status() {
     try {
       const preferences = await read();
@@ -77,5 +85,5 @@ export function createCompanionSettings(file: string, source: Companion[] | Dire
       };
     }
   }
-  return { read, save, status, registry };
+  return { read, save, saveDefault, status, registry };
 }

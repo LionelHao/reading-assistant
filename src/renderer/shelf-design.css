@@ -241,6 +241,10 @@
     0 2px 4px #37312019,
     0 5px 10px #342a150c;
 }
+.book-cover img {
+  object-fit: contain;
+}
+.book-cover img,
 .book-cover svg {
   display: block;
   width: 100%;
@@ -468,4 +472,19 @@
   .shelf-search {
     width: 160px;
   }
+}
+
+#vaultWorkspace {
+  position: fixed;
+  inset: 0;
+  background: var(--surface);
+}
+@media (max-width: 920px) {
+  .home-toolbar :is([data-open-traces], [data-open-settings]) span { display: none; }
+}
+@media (max-width: 750px) {
+  .home-toolbar :is(#jump-writing, #open-reflection)::before { display: none; }
+  .home-toolbar .reader-actions { gap: 4px; }
+  .home-toolbar button { padding-inline: 4px; }
+  .home-toolbar .primary { padding-inline: 8px; margin-left: 0; }
 }

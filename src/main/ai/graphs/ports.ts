@@ -42,6 +42,9 @@ export interface DiscussionRun {
   authorizeModelInput?(phase: string, messages: readonly Message[]): Promise<void>;
   companions?: CompanionRun;
   recall?: { explicit: boolean; material: RecallMaterial[]; validate(): Promise<void> };
+  pastDiscussions?(query: string, sources: CompanionSources): Promise<Source[]>;
+  validMemory?(source: Source): boolean;
+  validDependency?(key: string): boolean;
   planIntent?(run: DiscussionRun, bounds: RetrievalBounds, localQuestion?: string): Promise<RetrievalPlan>;
   retrievalPlan?: RetrievalPlan;
   loadBody?(): Promise<Body>;

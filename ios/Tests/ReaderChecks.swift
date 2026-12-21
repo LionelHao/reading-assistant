@@ -34,6 +34,7 @@ import JavaScriptCore
 
     @MainActor static func main() async throws {
         try checkScopedHistory()
+        try UniversalReaderChecks.run()
         let testPrompt = try PromptCatalog.render("portable.test")
         let sample = Passage(kind: .text, spans: [.init(page: 0, range: NSRange(location: 0, length: 1))],
                              quote: "🌲{{question}}", preceding: "前文", following: "后文")
@@ -61,6 +62,13 @@ import JavaScriptCore
         precondition(!txtIsPDF)
         let pages = Documents.sections(try String(contentsOf: Documents.directory(textID).appending(path: "reader.txt"), encoding: .utf8))
         precondition(pages.count > 1 && pages.joined() == original)
+        let across = NSRange(location: pages[0].utf16.count - 1, length: 6)
+        let quote = (original as NSString).substring(with: across)
+        let reference = CloudReference(text: quote, start: across.location, end: NSMaxRange(across))
+        let excerpt = ShelfFiles.locate(reference, local: textID, pdf: false)!
+        precondition(excerpt.spans.count == 2 && ShelfFiles.range(of: excerpt, in: original) == across)
+        precondition(ShelfFiles.locate(CloudReference(text: quote), local: textID, pdf: false) == nil)
+        print("PASS multi-section TXT references round-trip exact UTF-16 offsets without guessing ambiguous matches")
         let section = pages.last! as NSString
         let range = section.range(of: "重复。", options: .backwards)
         let selected = Passage(kind: .text, spans: [.init(page: pages.count - 1, range: range)], quote: section.substring(with: range))
@@ -139,6 +147,18 @@ import JavaScriptCore
         let legacyScan = Passage(kind: .pdf, spans: [.init(page: 0, range: NSRange(location: 0, length: 7))],
                                  quote: "READING")
         let scanDoc = PDFDocument(url: scan)!
+        var scanRef = CloudReference(kind: "library", text: "READING NOTES（识别摘录）", page: 1,
+                                     evidenceID: String(repeating: "a", count: 64))
+        guard let pageOnly = ShelfFiles.locate(scanRef, local: scanID, pdf: true) else {
+            fatalError("扫描 PDF 应可打开引用页")
+        }
+        precondition(pageOnly.kind == .pdf && pageOnly.page == 0 && pageOnly.quote == scanRef.text)
+        precondition(pageOnly.spans.count == 1 && pageOnly.spans[0].range.length == 0)
+        precondition(pageOnly.pdfSelection(in: scanDoc).pages.isEmpty)
+        for invalidPage in [0, scanDoc.pageCount + 1] {
+            scanRef.page = invalidPage
+            precondition(ShelfFiles.locate(scanRef, local: scanID, pdf: true) == nil)
+        }
         let recovered = try ScannedMarks.recover(legacyScan, in: scanDoc)!
         precondition(recovered.count == 1 && recovered[0].page == 0)
         let bounds = recovered[0].bounds
@@ -156,7 +176,7 @@ import JavaScriptCore
         precondition(scanDoc.page(at: 0)!.annotations.contains { $0.type == "Highlight" && $0.bounds == bounds })
         scanReader.clearAnnotations()
         precondition(scanDoc.page(at: 0)!.annotations.isEmpty)
-        print("PASS PDF import, exact PDF citation, scanned-page OCR and persisted highlight geometry")
+        print("PASS PDF import, exact citation, verified scan page without text, invalid page rejection, OCR and persisted highlight geometry")
 
         let store = temp.appending(path: "shelf.sqlite")
         try autoreleasepool {
@@ -211,6 +231,7 @@ import JavaScriptCore
         let origin = OfflineRAG.LocalBook(id:text.id,title:text.book.title,pdf:false)
         let books = first.downloads.map { OfflineRAG.LocalBook(id:$0.id,title:$0.book.title,pdf:$0.book.pdf) }
         let passage = Passage(kind:.text,spans:[.init(page:0,range:NSRange(location:0,length:6))],quote:"第一段原文。")
+        try await personalRAGChecks(first, origin, books, passage, projects, phone: onlyPhone)
         let unavailable = temp.appending(path:"disconnected-cloud")
         try fm.moveItem(at:folder,to:unavailable)
         var contexts:[OfflineRAG.AnswerContext] = []
@@ -292,17 +313,122 @@ import JavaScriptCore
         chat.completed = true; chat.passageData = Data()
         try db.save()
         let stable = book.objectID
-        let old = UserDefaults.standard.object(forKey:ShelfFiles.excludedKey)
-        defer { UserDefaults.standard.set(old, forKey:ShelfFiles.excludedKey) }
         let hash = try ShelfFiles.contentID(own)
-        try await CloudShelf().removeFromPhone(book, db:db)
+        try await CloudShelf(defaults: defaults).removeFromPhone(book, db:db)
         let bookCount = try db.count(for:NSFetchRequest<Book>(entityName:"Book"))
         let chatCount = try db.count(for:NSFetchRequest<Discussion>(entityName:"Discussion"))
         precondition(bookCount == 0 && chatCount == 0 && !fm.fileExists(atPath:Documents.directory(onlyPhone).path))
-        precondition(book.objectID == stable && UserDefaults.standard.stringArray(forKey:ShelfFiles.excludedKey)!.contains(hash))
+        precondition(book.objectID == stable && defaults.stringArray(forKey:ShelfFiles.excludedKey)!.contains(hash))
         print("PASS offline article HTML, image, byline, original link, RAG, two-way discussion and quote offsets")
         print("PASS last book removal, local original removal, history removal, exclusion and stable SwiftUI row identity")
         print("PASS native downloads PDF/TXT and resolves the desktop citation; only catalogued turns leave the phone")
+        try await twoMobileReaders(folder, phoneDB: db, first: first, passage: passage, independent: hash)
+    }
+
+    @MainActor static func twoMobileReaders(_ folder: URL, phoneDB: NSManagedObjectContext,
+                                             first: ShelfFiles.Changes, passage: Passage, independent: String) async throws {
+        let fm = FileManager.default
+        let temp = folder.deletingLastPathComponent()
+        let phoneSuite = UUID().uuidString, tabletSuite = UUID().uuidString
+        let phoneDefaults = UserDefaults(suiteName: phoneSuite)!, tabletDefaults = UserDefaults(suiteName: tabletSuite)!
+        defer {
+            phoneDefaults.removePersistentDomain(forName: phoneSuite)
+            tabletDefaults.removePersistentDomain(forName: tabletSuite)
+        }
+        let previous = Data("previous-bookmark".utf8)
+        tabletDefaults.set(previous, forKey: ShelfFiles.bookmarkKey)
+        let phone = CloudShelf(defaults: phoneDefaults), tablet = CloudShelf(defaults: tabletDefaults)
+        precondition(!phone.connected && tablet.connected)
+        let wrong = temp.appending(path: "wrong")
+        let root = wrong.appending(path: "books-v1")
+        try fm.createDirectory(at: root, withIntermediateDirectories: true)
+        let text = first.downloads.first { $0.book.kind == "txt" }!
+        let tabletProjects = temp.appending(path: "tablet-projects.json")
+        for file in [".catalog.json.icloud", "catalog.json"] {
+            try Data(#"{"version":2,"books":[]}"#.utf8).write(to: root.appending(path: file))
+            do {
+                _ = try ShelfFiles.exchange(folder: wrong, locals: [], outgoing: [:], known: [],
+                                            excluded: [text.book.id], projectFile: tabletProjects)
+                preconditionFailure("Incomplete or unsupported catalog accepted")
+            } catch {
+                precondition(!fm.fileExists(atPath: root.appending(path: "excluded").path))
+            }
+            do {
+                try await tablet.connect(wrong)
+                preconditionFailure("Invalid folder replaced the saved bookmark")
+            } catch {
+                precondition(tablet.connected && tabletDefaults.data(forKey: ShelfFiles.bookmarkKey) == previous)
+            }
+        }
+        // Reuse the isolated directory to exercise shared exclusions without modifying the Mac fixture.
+        let catalog = ShelfFiles.Catalog(version: 1, books: [text.book])
+        try JSONEncoder().encode(catalog).write(to: root.appending(path: "catalog.json"))
+        let blocked = try ShelfFiles.exchange(folder: wrong, locals: [], outgoing: [:], known: [],
+                                              excluded: [text.book.id, independent], projectFile: tabletProjects)
+        let other = try ShelfFiles.exchange(folder: wrong, locals: [], outgoing: [:], known: [],
+                                            excluded: [], projectFile: tabletProjects)
+        let markers = try ShelfFiles.list(root.appending(path: "excluded"))
+        precondition(markers == [text.book.id + ".json"] && blocked.errors.isEmpty && other.errors.isEmpty)
+        precondition(other.catalogCount == 0 && other.downloads.isEmpty && !other.access.permitsLocal(text.book.id))
+        print("PASS pending/invalid catalog preserves bookmark, shared exclusions skip independent imports")
+
+        // Core Data must see only one entity definition per managed class in this process.
+        let model = phoneDB.persistentStoreCoordinator!.managedObjectModel
+        let tabletStore = NSPersistentStoreCoordinator(managedObjectModel: model)
+        _ = try tabletStore.addPersistentStore(type: .sqlite, at: temp.appending(path: "tablet.sqlite"))
+        let tabletDB = NSManagedObjectContext(concurrencyType: .mainQueueConcurrencyType)
+        tabletDB.persistentStoreCoordinator = tabletStore
+        // Give the existing phone its own files so the new tablet must download and verify all originals.
+        var phoneChanges = first
+        phoneChanges.downloads = []
+        for item in first.downloads {
+            let copy = UUID()
+            try fm.moveItem(at: Documents.directory(item.id), to: Documents.directory(copy))
+            phoneChanges.downloads.append(.init(book: item.book, id: copy))
+            phoneChanges.localIDs[item.book.id] = copy
+        }
+        try phone.apply(phoneChanges, known: [], in: phoneDB)
+        let books = NSFetchRequest<Book>(entityName: "Book")
+        let phoneBooks = try phoneDB.fetch(books)
+        phoneBooks.first { $0.isPDF }!.page = 1
+        try phoneDB.save()
+        let incoming = try ShelfFiles.exchange(folder: folder, locals: [], outgoing: [:], known: [],
+                                               excluded: [], projectFile: tabletProjects)
+        precondition(incoming.errors.isEmpty && incoming.downloads.count == 3 && incoming.events.count == 4)
+        precondition(incoming.events.contains { $0.author == "iphone" && $0.passage?.kind == .web })
+        try tablet.apply(incoming, known: [], in: tabletDB)
+        let tabletBooks = try tabletDB.fetch(books)
+        precondition(tabletBooks.count == 3 && tabletBooks.allSatisfy { $0.page == 0 })
+        let (relay, imported) = try tablet.snapshot(tabletDB, books: tabletBooks)
+        precondition(relay.isEmpty && imported == Set(incoming.events.map { $0.turn.id }))
+        for localOnly in [false, true] {
+            let key = UUID().uuidString.lowercased()
+            let row = Discussion(context: tabletDB)
+            row.bookID = text.id; row.created = .now; row.completed = true
+            row.question = localOnly ? "平板私有轮次" : "来自平板的测试问题"
+            row.answer = "平板回执 [1]"
+            row.passageData = try JSONEncoder().encode(SavedTurn(turn: key, session: key, fromMac: false,
+                                                                  passage: passage, localOnly: localOnly))
+        }
+        try tabletDB.save()
+        let (send, known) = try tablet.snapshot(tabletDB, books: tabletBooks)
+        precondition(send.count == 1 && send[text.id]?.map(\.turn.question) == ["来自平板的测试问题"])
+        let sent = try ShelfFiles.exchange(folder: folder, locals: tabletBooks.map { .init(id: $0.id, pdf: $0.isPDF) },
+                                           outgoing: send, known: known, excluded: [], projectFile: tabletProjects)
+        precondition(sent.errors.isEmpty && sent.events.isEmpty && sent.downloads.isEmpty)
+        let locals = phoneBooks.map { ShelfFiles.Local(id: $0.id, pdf: $0.isPDF) }
+        let (outgoing, seen) = try phone.snapshot(phoneDB, books: phoneBooks)
+        let received = try ShelfFiles.exchange(folder: folder, locals: locals, outgoing: outgoing, known: seen,
+                                               excluded: [], projectFile: temp.appending(path: "offline-projects.json"))
+        precondition(received.errors.isEmpty && received.downloads.isEmpty)
+        precondition(received.events.contains { $0.turn.question == "来自平板的测试问题" && $0.passage == passage })
+        try phone.apply(received, known: seen, in: phoneDB)
+        let (resend, all) = try phone.snapshot(phoneDB, books: phoneBooks)
+        precondition(resend.isEmpty && all.count == 5 && phoneBooks.first { $0.isPDF }?.page == 1)
+        let replay = try ShelfFiles.exchange(folder: folder, locals: locals, outgoing: resend, known: all,
+                                             excluded: [], projectFile: temp.appending(path: "offline-projects.json"))
+        precondition(replay.errors.isEmpty && replay.events.isEmpty && replay.downloads.isEmpty)
+        print("PASS independent phone/tablet stores share a Mac catalog without relaying received or private turns")
     }
 
     @MainActor static func pilotRoundTrip() async throws {

@@ -10,7 +10,6 @@ const profiles = [
   { id: 'mingbian', name: '明辨', description: '寻找反例' },
 ];
 const question = '关了读书榜之后，我还会读书吗？';
-const token = crypto.randomUUID();
 
 async function fixture(t) {
   const dom = new JSDOM(html);
@@ -23,40 +22,18 @@ async function fixture(t) {
   });
   const session = { id: 'session', document: 'book', anchor: { text: '知足者富。' }, turns: [] };
   const calls = [];
-  const dismissed = [];
   const changed = [];
   const discussion = {
     list: async () => [],
     create: async () => structuredClone(session),
-    dismiss: async (...args) => {
-      dismissed.push(args);
-      return true;
-    },
     ask: async (id, text, retryOf, update, options) => {
       calls.push({ id, text, retryOf, options });
-      if (!options.recall) {
-        return {
-          ...structuredClone(session),
-          recallOffer: {
-            token,
-            partners: options.ids.map((target) => profiles.find((item) => item.id === target).name),
-            title: '知足 <img src="fake">',
-            rounds: [
-              { round: 1, date: '2024-10-01' },
-              { round: 3, date: '2024-10-02' },
-            ],
-            body: '不在预览内的往期原话',
-          },
-        };
-      }
       const reply = {
         id: 'turn',
         question: text,
         reply: '今天的回答',
         state: 'complete',
         sources: [],
-        ...(options.recall.approved && { action: 'recall' }),
-        ...discussion.overrides,
       };
       if (discussion.failure) throw discussion.failure;
       update({ type: 'turn', turn: reply });
@@ -85,107 +62,62 @@ async function fixture(t) {
   panel.setDocument({ id: session.document });
   const open = () => panel.open({ anchor: session.anchor });
   await open();
-  return { $, prompt, calls, dismissed, changed, panel, open, submit, discussion };
+  return { $, prompt, calls, changed, panel, open, submit, discussion };
 }
 
-test('026 AC-7 授权前只见本轮原问和命中信息，双击确认仍只按原收件人与模式发送一次', async (t) => {
-  const { $, calls, changed, dismissed, submit } = await fixture(t);
+test('089 AC-4 相关旧话直接接续，多位伙伴和交叉讨论模式只发送一次', async (t) => {
+  const { $, calls, changed, submit } = await fixture(t);
   $('#companion-add').click();
   $('[data-partner-id="mingbian"]').click();
   $('#companion-exchange').click();
   await submit();
-  const card = $('.discussion-recall');
-  assert.equal(changed.length, 0);
-  assert.equal($('.discussion-turn'), null);
-  assert.equal(document.activeElement, card.querySelector('h3'));
-  assert.equal(card.querySelector('.discussion-question').textContent, question);
-  assert.equal(card.querySelector('img'), null);
-  assert.match(card.textContent, /知足 <img.*2024-10-01 · 第 1 轮.*2024-10-02 · 第 3 轮/s);
-  assert.match(card.textContent, /本轮模型.*问川、明辨.*保存和同步/s);
-  assert.doesNotMatch(card.outerHTML, /往期原话/);
-  assert.equal(card.outerHTML.includes(token), false);
-  assert.equal($('#discussion-form').hidden, true);
-  assert.equal($('#ask-discussion').disabled, true);
-  assert.equal($('#stop-discussion').hidden, true);
-  const agree = card.querySelector('.primary');
-  agree.click();
-  agree.click();
-  card.querySelector('button:nth-child(2)').click();
-  await settle();
-  assert.equal(calls.length, 2);
-  assert.deepEqual(calls[1], {
-    id: 'session',
-    text: question,
-    retryOf: undefined,
-    options: { ids: ['wenchuan', 'mingbian'], mode: 'exchange', recall: { token, approved: true } },
-  });
-  assert.equal($('.discussion-recall'), null);
+  assert.deepEqual(calls, [
+    {
+      id: 'session',
+      text: question,
+      retryOf: undefined,
+      options: { ids: ['wenchuan', 'mingbian'], mode: 'exchange' },
+    },
+  ]);
   assert.deepEqual(changed, ['book']);
-  assert.deepEqual(dismissed, []);
-  assert.match($('.discussion-turn').textContent, /关了读书榜.*本轮回看.*今天的回答/s);
-  assert.doesNotMatch($('.discussion-turn').textContent, /邀请伙伴/);
+  assert.equal($('.discussion-recall, .work-permission'), null);
+  assert.equal($('#discussion-form').hidden, false);
+  assert.equal($('#ask-discussion').disabled, false);
+  assert.equal($('#stop-discussion').hidden, true);
+  assert.match($('.discussion-turn').textContent, /关了读书榜.*今天的回答/s);
+  assert.doesNotMatch($('.discussion-turn').textContent, /邀请伙伴|已同意|只聊这次/);
 });
 
-test('026 AC-7 只聊这次继续原问题，取消编辑和关闭令原按钮失效', async (t) => {
-  const { $, calls, prompt, dismissed, panel, open, submit } = await fixture(t);
+test('089 AC-4 未保存的失败提问可直接修改重发，旧版回看中断记录保留部分回复', async (t) => {
+  const { $, submit, prompt, discussion, calls, panel } = await fixture(t);
+  discussion.failure = new Error('未保存问题');
   await submit();
-  const stale = $('.discussion-recall .primary');
-  const key = new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
-  document.activeElement.dispatchEvent(key);
-  assert.equal(key.defaultPrevented, true);
-  assert.equal(document.activeElement, prompt);
-  assert.equal(prompt.value, question);
-  assert.equal(prompt.readOnly, false);
-  stale.click();
-  assert.equal(calls.length, 1);
-  await submit();
-  $('.discussion-recall button:last-child').click();
-  assert.equal(prompt.value, question);
-  assert.equal(calls.length, 2);
-  await submit();
-  const previous = $('.discussion-recall .primary');
-  panel.close(false);
-  assert.equal($('.discussion-recall'), null);
-  await open();
-  previous.click();
-  assert.equal(calls.length, 3);
-  assert.deepEqual(
-    dismissed,
-    Array.from({ length: 3 }, () => ['session', token]),
-  );
-  await submit();
-  $('.discussion-recall button:nth-child(2)').click();
-  await settle();
-  assert.equal(calls.length, 5);
-  assert.deepEqual(calls[4].options, {
-    ids: ['wenchuan'],
-    mode: 'independent',
-    recall: { token, approved: false },
-  });
-  assert.equal(calls[4].text, question);
-  assert.doesNotMatch($('.discussion-turn').textContent, /已同意/);
-});
-
-test('026 AC-5 过期后恢复输入，回看中断须重新同意', async (t) => {
-  const { $, submit, prompt, discussion } = await fixture(t);
-  await submit();
-  discussion.failure = new Error('已过期');
-  $('.discussion-recall .primary').click();
-  await settle();
-  assert.match($('#discussion-status').textContent, /已过期/);
+  assert.match($('#discussion-status').textContent, /未保存问题/);
   assert.equal(prompt.value, question);
   assert.equal($('#ask-discussion').disabled, false);
   discussion.failure = undefined;
-  discussion.overrides = { state: 'interrupted', reply: '部分回复' };
   await submit();
-  $('.discussion-recall .primary').click();
-  await settle();
-  assert.match($('.discussion-turn').textContent, /部分回复.*重新提问并确认/s);
+  assert.equal(calls.length, 2);
+  assert.equal($('.discussion-recall'), null);
+  assert.equal($('.discussion-reply').textContent.trim(), '今天的回答');
+
+  const legacy = {
+    id: 'legacy',
+    document: 'book',
+    anchor: { text: '知足者富。' },
+    turns: [{ id: 'past', action: 'recall', question, sources: [], state: 'interrupted', reply: '部分回复' }],
+  };
+  discussion.list = async () => [legacy];
+  discussion.get = async () => structuredClone(legacy);
+  await panel.open({ ids: ['legacy'] });
+  assert.match($('.discussion-turn').textContent, /关了读书榜.*已同意本轮回看.*部分回复.*上次生成中断/s);
+  assert.doesNotMatch($('.discussion-turn').textContent, /重新提问并确认|许可已使用/);
   assert.equal($('.discussion-turn button'), null);
+  assert.equal(calls.length, 2);
 });
 
-test('026 AC-7 切换资料后晚到的回看提示自动撤销', async (t) => {
-  const { $, submit, panel, dismissed, discussion } = await fixture(t);
+test('089 AC-4 切换资料后晚到的回答不覆盖新资料，也不弹回看提示', async (t) => {
+  const { $, submit, panel, discussion, calls } = await fixture(t);
   const { ask } = discussion;
   const wait = Promise.withResolvers();
   discussion.ask = async (...args) => {
@@ -194,8 +126,12 @@ test('026 AC-7 切换资料后晚到的回看提示自动撤销', async (t) => {
   };
   await submit();
   panel.setDocument({ id: 'different' });
+  await panel.open({ anchor: { text: '新的划线' } });
   wait.resolve();
   await settle();
-  assert.equal($('.discussion-recall'), null);
-  assert.deepEqual(dismissed, [['session', token]]);
+  assert.equal(calls.length, 1);
+  assert.equal($('.discussion-recall, .discussion-turn'), null);
+  assert.equal($('#discussion-anchor').textContent, '新的划线');
+  assert.equal($('#discussion-form').hidden, false);
+  assert.equal($('#ask-discussion').disabled, false);
 });

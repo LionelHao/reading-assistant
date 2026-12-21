@@ -35,6 +35,8 @@ export function webCitationSnapshot(source) {
 export function sourcesForTransfer(turn) {
   const used = citationNumbers(typeof turn.reply === 'string' ? turn.reply : '');
   return turn.sources.flatMap(source => {
+    // Personal reading access does not authorize publishing the retrieved excerpts.
+    if (source?.memory || source?.localOnly) return [];
     if (source?.kind !== 'web') return [source];
     return used.has(source.number) ? [webCitationSnapshot(source)] : [];
   });

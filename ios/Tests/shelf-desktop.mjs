@@ -101,6 +101,14 @@ if (phase === 'seed') {
   await checkCompanionRound();
   const s=(await store.all()).find(s=>s.turns.some(t=>t.question==='来自手机的测试问题'));
   assert.equal(s.turns.length,1);
+  const turns=(await store.all()).flatMap(session=>session.turns);
+  const tablet=turns.filter(turn=>turn.question==='来自平板的测试问题');
+  assert.equal(tablet.length,1);
+  assert.equal(tablet[0].pilotAuthor,'iphone');
+  assert.equal(tablet[0].sources[0].text,'第一段原文。');
+  assert.equal(tablet[0].sources[0].start,0);
+  assert.equal(tablet[0].sources[0].end,6);
+  assert.equal(turns.some(turn=>turn.question==='平板私有轮次'),false);
   assert.equal(s.turns[0].sources[0].page,1);
   assert.notEqual(s.turns[0].sources[0].document,s.document);
   assert.ok(s.turns[0].sources[0].text.includes('石桥') || s.turns[0].sources[0].text.includes('⽯桥'));
@@ -110,11 +118,11 @@ if (phase === 'seed') {
   const ref=webSession.turns[0].sources.find(source=>source.number===4);
   assert.equal(ref.kind,'web');assert.equal(ref.url,'https://example.org/observation');
   assert.equal(ref.text,'公开观测站示例摘录。');assert.equal(ref.sourceStart,5);
-  const originalTurn=(await store.all()).flatMap(row=>row.turns).find(t=>t.question==='网页讨论');
+  const originalTurn=turns.find(t=>t.question==='网页讨论');
   assert.equal(originalTurn.sources.find(source=>source.number===4).contentHash,'a'.repeat(64));
   await store.remove(s.id);
   await createCloudShelf(cloud,lib,store).refresh();
   assert.ok(!(await store.all()).some(a=>a.id===s.id));
   assert.equal((await readdir(join(cloud,'books-v1'))).filter(n=>/^[0-9a-f]{64}$/.test(n)).length,3);
-  console.log('PASS desktop catalog, exclusions, phone-only isolation, bidirectional discussions, replay and local removal');
+  console.log('PASS Mac, phone and tablet discussions, exclusions, private isolation, replay and local removal');
 }

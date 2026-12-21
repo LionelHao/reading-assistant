@@ -59,13 +59,50 @@ enum OfflineRAG {
         return data
     }
 
-    static func prepare(question: String, origin: LocalBook, passage: Passage, books:[LocalBook],
-                        script: URL? = nil, projectFile: URL = projects) throws -> AnswerContext {
+    private static func runtime(question: String, script: URL?) throws -> (JSContext, JSValue, String) {
         guard let script = script ?? Bundle.main.url(forResource:"reading-rag",withExtension:"cjs"),
               let context = JSContext() else { throw ReadingError.message("缺少本地检索组件。") }
         context.evaluateScript(try String(contentsOf:script,encoding:.utf8))
         guard let core = context.objectForKeyedSubscript("ReadingRAG"), !core.isUndefined,
-              let json = context.objectForKeyedSubscript("JSON") else { throw ReadingError.message("无法启动本地检索。") }
+              let mode = core.invokeMethod("scope",withArguments:[question])?.toString(),
+              context.exception == nil, ["selection","current","other","shelf","projects","all"].contains(mode) else {
+            throw ReadingError.message("无法确定本次提问的检索范围。")
+        }
+        return (context, core, mode)
+    }
+
+    static func scope(_ question: String, script: URL?) throws -> String {
+        try runtime(question: question, script: script).2
+    }
+
+    // Independent lookups share the discussion's explicit exclusions, but
+    // have no selection, conversation, answer template or inferred origin.
+    static func searchBoundary(_ question: String, script: URL?) throws -> String? {
+        let (context, core, mode) = try runtime(question: question, script: script)
+        if mode == "selection" { return mode }
+        guard let boundary = core.invokeMethod("explicitScope", withArguments: [question]),
+              !boundary.isUndefined, context.exception == nil else { throw PersonalRAGError.invalid }
+        return boundary.isNull ? nil : boundary.toString()
+    }
+
+    static func searchGrants(_ question: String, scope: String, books: [PersonalRAGClient.Collections.Book],
+                             projects: [String], script: URL?) throws -> (Set<String>, Set<String>) {
+        let (context, core, _) = try runtime(question: question, script: script)
+        let candidates = books.map { ["id": $0.id, "title": $0.title, "kind": $0.kind] }
+        guard let titleValues = core.invokeMethod("filterBooks", withArguments: [question, candidates, scope]),
+              let titles = titleValues.toArray() as? [[String: String]], context.exception == nil,
+              let projectValues = core.invokeMethod("filterProjects", withArguments: [question, projects]),
+              let names = projectValues.toArray() as? [String], context.exception == nil else {
+            throw PersonalRAGError.invalid
+        }
+        return (Set(titles.compactMap { $0["id"] }), Set(names))
+    }
+
+    static func prepare(question: String, origin: LocalBook, passage: Passage, books:[LocalBook],
+                        script: URL? = nil, projectFile: URL = projects, allowProjects: Bool = true,
+                        remote: [CloudReference]? = nil, formats: [String: String] = [:]) throws -> AnswerContext {
+        let (context, core, mode) = try runtime(question: question, script: script)
+        guard let json = context.objectForKeyedSubscript("JSON") else { throw ReadingError.message("无法启动本地检索。") }
         func parse(_ data: Data) throws -> JSValue {
             guard let string = String(data:data,encoding:.utf8),
                   let value = json.invokeMethod("parse",withArguments:[string]), context.exception == nil else {
@@ -74,19 +111,28 @@ enum OfflineRAG {
             return value
         }
         let originID = try ShelfFiles.contentID(.init(id:origin.id,pdf:origin.pdf))
-        guard let mode = core.invokeMethod("scope",withArguments:[question])?.toString(),
-              context.exception == nil, ["selection","current","other","shelf","projects","all"].contains(mode) else {
-            throw ReadingError.message("无法确定本次提问的检索范围。")
-        }
         var anchor = CloudReference(text:passage.quote, scope:"selection", page:origin.pdf ? passage.page+1 : nil,
             sourceStart:0,sourcePrefix:passage.preceding,sourceSuffix:passage.following,pilotCitation:true)
-        if !origin.pdf, let span = passage.spans.first {
+        if !origin.pdf, !passage.spans.isEmpty {
             let text = try String(contentsOf:Documents.directory(origin.id).appending(path:"reader.txt"),encoding:.utf8)
-            anchor.start = Documents.sections(text).prefix(span.page).reduce(0){ $0 + $1.utf16.count } + span.range.location
-            anchor.end = anchor.start.map { $0 + span.range.length }
+            if let range = ShelfFiles.range(of: passage, in: text) {
+                anchor.start = range.location
+                anchor.end = NSMaxRange(range)
+            }
         }
         let endPage = origin.pdf ? passage.spans.last.map { $0.page + 1 } : nil
         let input = try parse(JSONEncoder().encode(Request(question:question,document:originID,title:origin.title,anchor:anchor,endPage:endPage)))
+        let prompt = try PromptCatalog.answerAsset()
+        func render(_ method: String, _ arguments: [Any]) throws -> AnswerContext {
+            guard let answer = core.invokeMethod(method,withArguments:arguments),
+                  context.exception == nil, let encoded = json.invokeMethod("stringify",withArguments:[answer])?.toString() else {
+                throw ReadingError.message("无法整理本次检索的引用。")
+            }
+            return try JSONDecoder().decode(AnswerContext.self,from:Data(encoded.utf8))
+        }
+        if let remote {
+            return try render("prepareRemote", [input, try parse(JSONEncoder().encode(remote)), prompt, formats])
+        }
         let jsBooks = JSValue(newArrayIn:context)!
         for book in books where mode != "projects" && mode != "selection" &&
             (mode != "current" || book.id == origin.id) && (mode != "other" || book.id != origin.id) {
@@ -95,15 +141,10 @@ enum OfflineRAG {
             _ = jsBooks.invokeMethod("push",withArguments:[try parse(data)])
         }
         var projectRows = JSValue(newArrayIn:context)!
-        if mode == "projects" || mode == "all", FileManager.default.fileExists(atPath:projectFile.path) {
+        if allowProjects, mode == "projects" || mode == "all", FileManager.default.fileExists(atPath:projectFile.path) {
             let data = try parse(Data(contentsOf:projectFile))
             if let rows = data.objectForKeyedSubscript("rows") { projectRows = rows }
         }
-        let prompt = try PromptCatalog.answerAsset()
-        guard let answer = core.invokeMethod("prepare",withArguments:[input,jsBooks,projectRows,prompt]),
-              context.exception == nil, let encoded = json.invokeMethod("stringify",withArguments:[answer])?.toString() else {
-            throw ReadingError.message("本地检索失败。")
-        }
-        return try JSONDecoder().decode(AnswerContext.self,from:Data(encoded.utf8))
+        return try render("prepare", [input,jsBooks,projectRows,prompt])
     }
 }

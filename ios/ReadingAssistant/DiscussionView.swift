@@ -7,7 +7,9 @@ struct SourceDetails: View {
     @Environment(\.managedObjectContext) private var db
     @Environment(\.dismiss) private var dismiss
     @State private var target: Book?
+    @State private var pageTarget: Book?
     @State private var loaded = false
+    @State private var unresolved = false
     var body: some View {
         NavigationStack {
             Group {
@@ -16,7 +18,20 @@ struct SourceDetails: View {
                     ScrollView {
                         VStack(alignment:.leading, spacing:12) {
                             Text(source.title ?? "引用原文").font(.headline)
+                            if source.kind == "library" {
+                                Text(unresolved ? "未能定位这段原文，以下为当时的摘录。" :
+                                     "本机没有对应版本，以下为当时的摘录。").foregroundStyle(.secondary)
+                            }
+                            if let page = source.page {
+                                if let pageTarget {
+                                    NavigationLink("打开第 \(page) 页") {
+                                        ReaderView(book: pageTarget, initialReference: source)
+                                    }
+                                } else { Text("第 \(page) 页") }
+                            }
+                            if let section = source.sectionPath { Text(section) }
                             if let path = source.path { Text(path + (source.locator.map { " · " + $0 } ?? "")).font(.caption).textSelection(.enabled) }
+                            if let version = source.version { Text("版本 " + version).font(.caption.monospaced()).textSelection(.enabled) }
                             Text(source.text ?? "这条来源没有保存摘录。").textSelection(.enabled)
                             if let link = source.url.flatMap(URL.init(string:)), ["https","http"].contains(link.scheme?.lowercased()) {
                                 Link("打开原始来源", destination:link)
@@ -28,7 +43,20 @@ struct SourceDetails: View {
             .toolbar { ToolbarItem(placement:.cancellationAction) { Button("关闭") { dismiss() } } }
             .task {
                 let books = (try? db.fetch(NSFetchRequest<Book>(entityName:"Book"))) ?? []
-                if let id = source.document { target = books.first { ShelfFiles.cachedID($0.id) == id } }
+                pageTarget = nil
+                unresolved = false
+                if let id = source.document, let found = books.first(where: { ShelfFiles.cachedID($0.id) == id }) {
+                    let match = ShelfFiles.locate(source, local: found.id, pdf: found.isPDF)
+                    if match?.spans.contains(where: { $0.range.length > 0 }) == true {
+                        target = found
+                    } else {
+                        unresolved = true
+                        // A zero-length PDF match verifies only the page. Keep the excerpt on this screen.
+                        if let match, match.kind == .pdf, source.page == match.page + 1 {
+                            pageTarget = found
+                        }
+                    }
+                }
                 loaded = true
             }
         }
@@ -39,22 +67,31 @@ struct AnswerView: View {
     @ObservedObject var item: Discussion
     let goBack: (Passage) -> Void
     @State private var reference: CloudReference?
+    @State private var missing: String?
     private var references: [CloudReference] {
         (try? JSONDecoder().decode(SavedTurn.self, from:item.passageData))?.sources ?? []
     }
     private func open(_ number: Int) {
         if let source = references.first(where:{ $0.number == number }) {
             if source.document == ShelfFiles.cachedID(item.bookID), let id = source.document, !id.isEmpty,
-               let passage = ShelfFiles.locate(source, local:item.bookID, pdf:FileManager.default.fileExists(atPath:Documents.original(item.bookID, pdf:true).path)) {
+               let passage = ShelfFiles.locate(source, local:item.bookID, pdf:FileManager.default.fileExists(atPath:Documents.original(item.bookID, pdf:true).path)),
+               passage.spans.contains(where: { $0.range.length > 0 }) {
                 goBack(passage)
             } else { reference = source }
         } else if number == 1, (try? JSONDecoder().decode(SavedTurn.self, from:item.passageData))?.sources == nil, let passage = item.passage { goBack(passage) }
+        else { missing = "未找到对应的引用来源。" }
     }
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(item.question).font(.system(.title3, design: .serif, weight: .semibold))
-                .foregroundStyle(ReadingStyle.ink)
+            Text(item.question).textSelection(.enabled)
+                .foregroundStyle(ReadingStyle.ink).lineSpacing(4).padding(13)
+                .background(ReadingStyle.wash, in: RoundedRectangle(cornerRadius: 14))
+                .frame(maxWidth: .infinity, alignment: .trailing)
             if !item.answer.isEmpty {
+                HStack(spacing: 7) {
+                    Image("ShelfLogo").resizable().scaledToFit().frame(width: 23, height: 23)
+                    Text("阅读助理").font(.subheadline.weight(.semibold)).foregroundStyle(ReadingStyle.accent)
+                }
                 Text(linkedAnswer).lineSpacing(5).foregroundStyle(ReadingStyle.ink)
                     .environment(\.openURL, OpenURLAction { url in
                         guard url.scheme == "reading-source", let number = Int(url.lastPathComponent) else { return .discarded }
@@ -74,6 +111,7 @@ struct AnswerView: View {
             }
         }.frame(maxWidth:.infinity, alignment:.leading)
         .sheet(item:$reference) { SourceDetails(source:$0) }
+        .readingAlert($missing)
     }
 
     private var linkedAnswer: AttributedString {
@@ -93,32 +131,88 @@ struct AnswerView: View {
 }
 
 
+private struct ExcerptCard: View {
+    let passage: Passage
+    let goBack: (Passage) -> Void
+    @State private var enlarged = false
+    @State private var size = 21
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 6) {
+                Text("选段 · \(passage.quote.count) 字")
+                    .font(.caption.weight(.semibold)).foregroundStyle(ReadingStyle.muted)
+                Spacer(minLength: 2)
+                Button { enlarged = true } label: {
+                    ReadingStyle.icon("zoom-in", size: 18).frame(width: 44, height: 44)
+                }.accessibilityLabel("放大摘录")
+                Button { goBack(passage) } label: {
+                    HStack(spacing: 4) {
+                        ReadingStyle.icon("return-to-passage", size: 16)
+                        Text("原文").font(.subheadline)
+                    }.frame(minWidth: 54, minHeight: 44)
+                }.accessibilityLabel("回到原文，" + passage.label)
+            }
+            Text(passage.quote).font(.system(.body, design: .serif)).lineSpacing(5)
+                .lineLimit(5).padding(.bottom, 14)
+        }
+        .padding(.horizontal, 14)
+        .background(Color.yellow.opacity(0.105), in: RoundedRectangle(cornerRadius: 10))
+        .overlay(alignment: .leading) { Capsule().fill(.yellow.opacity(0.7)).frame(width: 3) }
+        .tint(ReadingStyle.accent)
+        .sheet(isPresented: $enlarged) {
+            NavigationStack {
+                ScrollView {
+                    Text(passage.quote).textSelection(.enabled)
+                        .font(.system(size: CGFloat(size), design: .serif)).lineSpacing(8)
+                        .frame(maxWidth: 680, alignment: .leading).padding(22)
+                }
+                .frame(maxWidth: .infinity)
+                .safeAreaInset(edge: .bottom) {
+                    Stepper("字号  \(size)", value: $size, in: 15...36)
+                        .padding().background(ReadingStyle.surface)
+                }
+                .background(ReadingStyle.paper)
+                .navigationTitle(passage.label + " · 摘录").navigationBarTitleDisplayMode(.inline)
+                .toolbar { Button("完成") { enlarged = false } }
+            }
+        }
+    }
+}
+
 struct QuestionView: View {
     let book: Book
     let passage: Passage
+    var prior: Discussion? = nil
     let goBack: (Passage) -> Void
     @Environment(\.managedObjectContext) private var db
-    @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var phase
     @State private var question = ""
     @State private var item: Discussion?
     @State private var work: Task<Void, Never>?
+    @State private var phaseLabel = ""
+    @State private var timing = ""
     @State private var error: String?
     @FocusState private var editing: Bool
 
     var body: some View {
-        NavigationStack {
+        Group {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
-                    VStack(alignment: .leading, spacing: 10) {
-                        Label(passage.label + " · 原文", systemImage: "quote.opening")
-                            .font(.caption.weight(.semibold)).foregroundStyle(ReadingStyle.accent)
-                        Text(passage.quote).font(.system(.body, design: .serif)).lineSpacing(4).lineLimit(6)
+                    ExcerptCard(passage: passage, goBack: goBack)
+                    if let prior, !prior.isDeleted {
+                        if !prior.completed { Text("回复未完成").font(.caption).foregroundStyle(.secondary) }
+                        AnswerView(item: prior, goBack: goBack)
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading).padding(16)
-                    .background(ReadingStyle.wash, in: RoundedRectangle(cornerRadius: 12))
                     if let item { AnswerView(item: item, goBack: goBack) }
-                    if work != nil { ProgressView("正在回答…") }
+                    if work != nil {
+                        HStack {
+                            ProgressView(phaseLabel)
+                            Spacer()
+                            Button("停止") { work?.cancel() }
+                        }
+                    }
+                    if !timing.isEmpty { Text(timing).font(.caption).foregroundStyle(.secondary) }
                     if let error { Text(error).foregroundStyle(.red) }
                 }.padding(20)
             }
@@ -132,10 +226,12 @@ struct QuestionView: View {
                             .background(ReadingStyle.surface, in: RoundedRectangle(cornerRadius: 15))
                             .overlay(RoundedRectangle(cornerRadius: 15).strokeBorder(ReadingStyle.rule))
                         Button {
+                            guard work == nil else { return }
                             editing = false
+                            phaseLabel = "正在查阅资料…"
                             work = Task { await send() }
                         } label: {
-                            Image(systemName: "arrow.up").font(.headline)
+                            ReadingStyle.icon("send", size: 21)
                                 .frame(width: 44, height: 44)
                                 .background(readyToSend ? ReadingStyle.accent : ReadingStyle.wash, in: Circle())
                                 .foregroundStyle(readyToSend ? ReadingStyle.onAccent : ReadingStyle.muted)
@@ -144,8 +240,6 @@ struct QuestionView: View {
                 }
             }
             .tint(ReadingStyle.accent)
-            .navigationTitle("选段提问").navigationBarTitleDisplayMode(.inline)
-            .toolbar { Button("完成") { dismiss() } }
             .onDisappear { work?.cancel() }
             .onChange(of: phase) { _, phase in
                 if phase != .active, db.hasChanges {
@@ -162,40 +256,53 @@ struct QuestionView: View {
     @MainActor private func send() async {
         defer { work = nil }
         error = nil
+        timing = ""
         do {
+            let start = ProcessInfo.processInfo.systemUptime
             let settings = try Credentials.load().validated()
+            let config = try PersonalRAG.load()
             let key = UUID().uuidString.lowercased()
             let origin = OfflineRAG.LocalBook(id:book.id,title:book.title,pdf:book.isPDF)
             let books = try db.fetch(NSFetchRequest<Book>(entityName:"Book")).map { OfflineRAG.LocalBook(id:$0.id,title:$0.title,pdf:$0.isPDF) }
             let prompt = question.trimmingCharacters(in:.whitespacesAndNewlines)
-            let selection = passage
-            let context = try await Task.detached {
-                try OfflineRAG.prepare(question:prompt, origin:origin, passage:selection, books:books)
-            }.value
+            let retrieval = MobileRetrieval(settings: config, modelURL: settings.baseURL)
+            let outcome = try await retrieval.prepare(question: prompt, origin: origin, passage: passage, books: books)
             try Task.checkCancellation()
-            let encoded = try JSONEncoder().encode(SavedTurn(turn:key, session:key, fromMac:false, passage:passage, sources:context.sources))
+            guard !book.isDeleted, book.managedObjectContext != nil, try PersonalRAG.load() == config,
+                  try Credentials.load().validated().baseURL == settings.baseURL else { throw PersonalRAGError.revoked }
+            phaseLabel = "正在回答…"
+            timing = outcome.label
+            let context = outcome.context
+            let encoded = try JSONEncoder().encode(SavedTurn(turn:key, session:key, fromMac:false,
+                passage:passage, sources:context.sources, localOnly:outcome.localOnly))
             let record = Discussion(context: db)
             record.bookID = book.id
             record.created = .now
             record.passageData = encoded
-            record.question = question.trimmingCharacters(in: .whitespacesAndNewlines)
+            record.question = prompt
             record.answer = ""
             record.completed = false
             try db.save()
+            question = ""
             item = record
             var saved = Date.distantPast
+            let generation = ProcessInfo.processInfo.systemUptime
             try await ModelClient.stream(settings: settings, question: record.question, passage: passage, messages:context.messages) { piece in
+                try Task.checkCancellation()
                 record.answer += piece
                 if Date().timeIntervalSince(saved) >= 0.5 {
                     try db.save()
                     saved = .now
                 }
             }
+            try Task.checkCancellation()
+            let finish = ProcessInfo.processInfo.systemUptime
+            timing += " · 生成 \(Int((finish - generation) * 1000)) ms · 共 \(Int((finish - start) * 1000)) ms"
             record.completed = true
             try db.save()
-            NotificationCenter.default.post(name: .pilotTurnSaved, object: nil)
+            if !outcome.localOnly { NotificationCenter.default.post(name: .pilotTurnSaved, object: nil) }
         } catch {
-            self.error = error.localizedDescription
+            self.error = Task.isCancelled ? "已停止。" : error.localizedDescription
             do { if db.hasChanges { try db.save() } }
             catch { self.error = "无法保存讨论：\(error.localizedDescription)" }
         }
@@ -204,26 +311,22 @@ struct QuestionView: View {
 
 struct HistoryView: View {
     @FetchRequest private var items: FetchedResults<Discussion>
-    @Environment(\.dismiss) private var dismiss
     @Environment(\.managedObjectContext) private var db
     @State private var removal: Discussion?
     @State private var error: String?
-    let focused: Bool
     let didRemove: (Passage?) -> Void
     let goBack: (Passage) -> Void
 
-    init(book: Book, discussion: Discussion? = nil, goBack: @escaping (Passage) -> Void,
+    init(book: Book, goBack: @escaping (Passage) -> Void,
          didRemove: @escaping (Passage?) -> Void) {
-        self.focused = discussion != nil
         self.didRemove = didRemove
         self.goBack = goBack
         _items = FetchRequest(sortDescriptors: [SortDescriptor(\Discussion.created, order: .reverse)],
-                              predicate: discussion.map { NSPredicate(format: "SELF == %@", $0) }
-                                  ?? NSPredicate(format: "bookID == %@", book.id as NSUUID))
+                              predicate: NSPredicate(format: "bookID == %@", book.id as NSUUID))
     }
 
     var body: some View {
-        NavigationStack {
+        Group {
             List(items) { item in
                 VStack(alignment: .leading, spacing: 8) {
                     HStack {
@@ -248,9 +351,7 @@ struct HistoryView: View {
             }
             .scrollContentBackground(.hidden).background(ReadingStyle.paper).tint(ReadingStyle.accent)
             .overlay { if items.isEmpty { ContentUnavailableView("暂无讨论", systemImage: "text.bubble") } }
-            .navigationTitle("本书讨论").navigationBarTitleDisplayMode(.inline)
-            .toolbar { Button("关闭") { dismiss() } }
-            .confirmationDialog("从这台 iPhone 删除这条讨论？", isPresented: Binding(
+            .confirmationDialog("从此设备删除这条讨论？", isPresented: Binding(
                 get: { removal != nil }, set: { if !$0 { removal = nil } }
             ), titleVisibility: .visible, presenting: removal) { item in
                 Button("删除讨论", role: .destructive) {
@@ -258,7 +359,6 @@ struct HistoryView: View {
                     do {
                         try ShelfFiles.removeDiscussion(item, in: db)
                         didRemove(passage)
-                        if focused { dismiss() }
                     } catch { self.error = error.localizedDescription }
                 }
                 Button("取消", role: .cancel) {}

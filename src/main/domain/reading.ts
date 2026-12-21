@@ -60,6 +60,8 @@ export interface Anchor {
   pilotCitation?: boolean;
 }
 export interface Source {
+  /** Local locator only. Never included in the model payload or a sync projection. */
+  memory?: { session: string; round: number };
   kind: 'library' | 'project' | 'web';
   document?: string;
   title: string;

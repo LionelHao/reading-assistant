@@ -1,7 +1,7 @@
 import { element } from './reflection-fields.js';
 import { preferences, spreadControls } from './spread-controls.js';
 import { bindSpreadInput } from './spread-input.js';
-import { animateTurn } from './spread-motion.js';
+import { animateTurn, slideLayers } from './spread-motion.js';
 import { spreadStart } from './spread-position.js';
 import { createPdfContinuation } from './reading-continuation.js';
 
@@ -25,6 +25,20 @@ function transition({ paper, pane, surfaces, direction, effect, done }) {
   incoming.append(group);
   paper.append(incoming);
   paper.classList.add('spread-moving');
+  if (effect === 'slide') {
+    const forward = direction === 1;
+    const [front, back] = forward ? [pane, incoming] : [incoming, pane];
+    front.classList.add('slide-sheet');
+    back.classList.add('slide-below');
+    const paint = slideLayers(paper, forward);
+    return animateTurn(effect, paint ?? (() => {}), (commit) => {
+      front.classList.remove('slide-sheet');
+      back.classList.remove('slide-below');
+      paper.classList.remove('spread-moving');
+      incoming.remove();
+      done(commit);
+    });
+  }
   const outgoing = [...pane.querySelectorAll('.pdf-page')];
   const pair =
     outgoing.length === 2 &&
@@ -32,11 +46,6 @@ function transition({ paper, pane, surfaces, direction, effect, done }) {
     pane.scrollWidth <= pane.clientWidth &&
     incoming.scrollWidth <= incoming.clientWidth;
   function paint(t) {
-    if (effect === 'slide') {
-      pane.style.transform = 'translate3d(' + -100 * direction * t + '%,0,0)';
-      incoming.style.transform = 'translate3d(' + 100 * direction * (1 - t) + '%,0,0)';
-      return;
-    }
     const front = t < 0.5;
     const angle = (front ? -180 * t : 180 * (1 - t)) * direction;
     const top = front ? pane : incoming,

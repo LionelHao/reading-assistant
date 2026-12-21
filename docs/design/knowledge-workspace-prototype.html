@@ -1,0 +1,2147 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:"
+    />
+    <title>阅读助理 · 个人知识库交互设计稿</title>
+    <style>
+      html {
+        color-scheme: light dark;
+      }
+      body {
+        background: light-dark(#eeefe9, #171a18);
+        font:
+          14px/1.5 -apple-system,
+          BlinkMacSystemFont,
+          'PingFang SC',
+          sans-serif;
+        margin: 0;
+        padding: clamp(8px, 2.4vw, 42px) clamp(8px, 3.6vw, 68px) 88px;
+      }
+      #ra-vault {
+        margin: auto;
+        max-width: 1460px;
+      }
+      #ra-vault .ra-window {
+        box-shadow: 0 13px 40px #192c2411;
+        min-height: max(680px, calc(100vh - 132px));
+      }
+      #ra-vault .ra-window .graph {
+        height: max(525px, calc(100vh - 322px));
+      }
+      .review {
+        position: fixed;
+        z-index: 12;
+        bottom: 14px;
+        left: 50%;
+        transform: translateX(-50%);
+        display: flex;
+        gap: 5px;
+        background: #22382f;
+        color: #fbfbf5;
+        padding: 7px;
+        border-radius: 30px;
+        box-shadow: 0 5px 24px #17211c24;
+        align-items: center;
+        max-width: 95vw;
+        white-space: nowrap;
+      }
+      .review button {
+        font: inherit;
+        font-size: 13px;
+        padding: 8px 14px;
+        border: 0;
+        border-radius: 30px;
+        cursor: pointer;
+        background: none;
+        color: inherit;
+      }
+      .review button[aria-pressed='true'] {
+        background: #f2f3eb;
+        color: #183a2e;
+        font-weight: 600;
+      }
+      .review button:hover {
+        box-shadow: inset 0 0 0 1px #adbdb3;
+      }
+      .review small {
+        margin: 0 7px;
+        color: #bfcec5;
+      }
+      .review .arr {
+        font-size: 19px;
+        padding: 2px 8px;
+      }
+      @media (max-width: 590px) {
+        .review small,
+        .review .arr {
+          display: none;
+        }
+        .review {
+          gap: 2px;
+          padding: 4px;
+        }
+        .review button {
+          font-size: 12px;
+          padding: 7px;
+        }
+      }
+      @media (min-width: 795px) {
+        body {
+          padding: 14px 20px 0;
+        }
+        #ra-vault .ra-window {
+          height: calc(100vh - 90px);
+          min-height: 545px;
+        }
+        #ra-vault .ra-window :is(.journal, .shell, .net) {
+          min-height: 0;
+          overflow: auto;
+        }
+        #ra-vault .ra-window :is(.journal, .shell, .net) > :is(.work, .rail, .side) {
+          overflow: auto;
+        }
+        #ra-vault .ra-window .net .graph {
+          flex: 1;
+          min-height: 360px;
+          height: auto;
+        }
+        #ra-vault .ra-window .topline,
+        #ra-vault .ra-window .status {
+          flex: none;
+        }
+        #ra-vault .ra-window .work > .bar {
+          position: sticky;
+          top: 0;
+          background: var(--paper);
+          z-index: 2;
+        }
+        #ra-vault .ra-window .tbl {
+          overflow: auto;
+        }
+        #ra-vault .ra-window .sheet {
+          padding-block: 26px 12px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Mac 个人知识库交互设计稿。比较笔记、日记和关系图三个默认落点，仅使用内存中的示例。 -->
+    <div id="ra-vault">
+      <style>
+        #ra-vault {
+          color-scheme: light dark;
+          container-type: inline-size;
+          width: 100%;
+          text-align: left;
+        }
+        #ra-vault .ra-window {
+          --ink: light-dark(#262f2a, #e5e9de);
+          --dim: light-dark(#667369, #a5b4a8);
+          --green: light-dark(#1c614b, #9dd8b9);
+          --paper: light-dark(#fffefa, #202522);
+          --panel: light-dark(#f6f6ef, #282e2a);
+          --soft: light-dark(#e2eee4, #30483c);
+          --line: light-dark(#e3e5da, #3e4740);
+          --warm: light-dark(#986126, #f3c791);
+          --sky: light-dark(#557790, #9ac3df);
+          --wine: light-dark(#9d5c60, #edacaa);
+          --lemon: light-dark(#fff0c1, #534522);
+          --font: 'Songti SC', STSong, 'Noto Serif CJK SC', serif;
+          color: var(--ink);
+          background: var(--paper);
+          font:
+            14px/1.55 -apple-system,
+            BlinkMacSystemFont,
+            'PingFang SC',
+            'Microsoft YaHei',
+            sans-serif;
+          border: 1px solid var(--line);
+          border-radius: 13px;
+          overflow: hidden;
+          position: relative;
+          isolation: isolate;
+          min-width: 0;
+          display: flex;
+          flex-direction: column;
+          min-height: 668px;
+          max-width: 100%;
+          text-align: left;
+          letter-spacing: 0;
+        }
+        #ra-vault .ra-window * {
+          box-sizing: border-box;
+        }
+        #ra-vault .ra-window :is(button, input, textarea, select) {
+          font: inherit;
+          color: inherit;
+          letter-spacing: inherit;
+        }
+        #ra-vault .ra-window :is(p, h1, h2, h3, ul, blockquote) {
+          margin: 0;
+          padding: 0;
+        }
+        #ra-vault .ra-window button {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          gap: 6px;
+          min-height: 30px;
+          padding: 5px 8px;
+          border: 0;
+          background: transparent;
+          border-radius: 6px;
+          text-align: left;
+          white-space: normal;
+          line-height: 1.4;
+          flex-shrink: 0;
+          max-width: 100%;
+        }
+        #ra-vault .ra-window button:not(:disabled) {
+          cursor: pointer;
+        }
+        #ra-vault .ra-window button:hover:not(:disabled) {
+          background: var(--soft);
+          color: var(--green);
+        }
+        #ra-vault .ra-window button:disabled {
+          opacity: 0.35;
+        }
+        #ra-vault .ra-window .on {
+          color: var(--green);
+          background: var(--soft);
+          font-weight: 600;
+        }
+        #ra-vault .ra-window button.main {
+          background: light-dark(#215d49, #9ed8bb);
+          color: light-dark(#fff, #182c21);
+          padding: 6px 13px;
+          font-weight: 550;
+        }
+        #ra-vault .ra-window button.main:hover {
+          background: light-dark(#154734, #bce8d0);
+          color: light-dark(white, #12251b);
+        }
+        #ra-vault .ra-window .outline {
+          border: 1px solid var(--line);
+          background: var(--paper);
+        }
+        #ra-vault .ra-window :is(input, textarea, select) {
+          border: 1px solid var(--line);
+          border-radius: 7px;
+          background: var(--paper);
+          padding: 8px 10px;
+          min-width: 0;
+          max-width: 100%;
+        }
+        #ra-vault .ra-window .ic {
+          width: 16px;
+          height: 16px;
+          flex: none;
+          display: inline-block;
+          vertical-align: -3px;
+        }
+        #ra-vault .ra-window .row {
+          display: flex;
+          align-items: center;
+          gap: 7px;
+          min-width: 0;
+          flex-wrap: wrap;
+        }
+        #ra-vault .ra-window .push {
+          margin-left: auto;
+        }
+        #ra-vault .ra-window .muted,
+        #ra-vault .ra-window small {
+          color: var(--dim);
+          font-size: 12px;
+          font-weight: 400;
+        }
+        #ra-vault .ra-window .topline {
+          display: flex;
+          align-items: center;
+          flex-wrap: wrap;
+          gap: 10px;
+          padding: 9px 15px;
+          background: var(--panel);
+          border-bottom: 1px solid var(--line);
+          font-size: 13px;
+        }
+        #ra-vault .ra-window .traffic {
+          display: flex;
+          gap: 6px;
+          margin-right: 5px;
+        }
+        #ra-vault .ra-window .traffic i {
+          display: block;
+          width: 11px;
+          height: 11px;
+          background: #ec8473;
+          border-radius: 50%;
+        }
+        #ra-vault .ra-window .traffic i:nth-child(2) {
+          background: #e6ba59;
+        }
+        #ra-vault .ra-window .traffic i:nth-child(3) {
+          background: #7cb487;
+        }
+        #ra-vault .ra-window .brand {
+          font-size: 14px;
+          letter-spacing: 0.03em;
+          font-weight: 650;
+          white-space: nowrap;
+        }
+        #ra-vault .ra-window .topline nav {
+          display: flex;
+          align-items: center;
+          gap: 4px;
+          flex-wrap: wrap;
+        }
+        #ra-vault .ra-window .shell {
+          display: grid;
+          grid-template-columns: clamp(185px, 21%, 266px) minmax(0, 1fr) clamp(238px, 27%, 350px);
+          flex: 1;
+        }
+        #ra-vault .ra-window .side {
+          padding: 17px 13px;
+          background: var(--panel);
+          border-right: 1px solid var(--line);
+          min-width: 0;
+          font-size: 13px;
+        }
+        #ra-vault .ra-window .side .wide {
+          display: flex;
+          width: 100%;
+          justify-content: flex-start;
+          margin: 1px 0;
+          gap: 9px;
+          padding: 8px;
+          overflow-wrap: anywhere;
+        }
+        #ra-vault .ra-window .side .group {
+          color: var(--dim);
+          font-size: 12px;
+          margin: 20px 7px 6px;
+        }
+        #ra-vault .ra-window .side .search {
+          color: var(--dim);
+          border: 1px solid var(--line);
+          background: var(--paper);
+          margin-bottom: 14px;
+        }
+        #ra-vault .ra-window kbd {
+          font:
+            11px -apple-system,
+            sans-serif;
+          color: var(--dim);
+          padding: 1px 3px;
+          border: 1px solid var(--line);
+          border-radius: 4px;
+          background: transparent;
+        }
+        #ra-vault .ra-window .work {
+          min-width: 0;
+          display: flex;
+          flex-direction: column;
+        }
+        #ra-vault .ra-window .bar {
+          padding: 10px 14px;
+          gap: 3px;
+          font-size: 13px;
+          border-bottom: 1px solid var(--line);
+        }
+        #ra-vault .ra-window .bar .crumb {
+          color: var(--dim);
+          margin: 0 4px;
+          font-size: 12px;
+          overflow-wrap: anywhere;
+        }
+        #ra-vault .ra-window .sheet {
+          padding: clamp(22px, 3.7cqw, 56px);
+          max-width: 805px;
+          margin: 0 auto;
+          width: 100%;
+        }
+        #ra-vault .ra-window h1 {
+          font: 700 clamp(26px, 3.1cqw, 40px)/1.32 var(--font);
+          letter-spacing: 0.025em;
+          overflow-wrap: anywhere;
+        }
+        #ra-vault .ra-window .meta {
+          margin: 12px 0 24px;
+          gap: 10px;
+          font-size: 12px;
+          color: var(--dim);
+        }
+        #ra-vault .ra-window .copy {
+          font: var(--body-size, 16px)/1.96 var(--font);
+          overflow-wrap: anywhere;
+          white-space: pre-wrap;
+        }
+        #ra-vault .ra-window .copy p {
+          margin: 0 0 1em;
+        }
+        #ra-vault .ra-window .copy h2 {
+          font: 700 19px/1.6 var(--font);
+          margin: 1.35em 0 0.45em;
+        }
+        #ra-vault .ra-window .copy blockquote {
+          padding: 5px 0 5px 16px;
+          border-left: 3px solid var(--green);
+          margin: 1.2em 0;
+          color: var(--green);
+        }
+        #ra-vault .ra-window .copy .jump {
+          padding: 0 1px;
+          min-height: 0;
+          display: inline;
+          border-radius: 2px;
+          text-decoration: underline;
+          text-decoration-color: color-mix(in srgb, var(--green) 45%, transparent);
+          text-underline-offset: 4px;
+          color: var(--green);
+          font-weight: 600;
+          line-height: inherit;
+        }
+        #ra-vault .ra-window .copy .missing {
+          text-decoration-style: dashed;
+          color: var(--warm);
+        }
+        #ra-vault .ra-window .tag {
+          font:
+            13px -apple-system,
+            sans-serif;
+          color: var(--green);
+          margin-right: 13px;
+        }
+        #ra-vault .ra-window .pinpoint {
+          background: var(--lemon);
+          border-radius: 4px;
+        }
+        #ra-vault .ra-window .rail {
+          border-left: 1px solid var(--line);
+          min-width: 0;
+          padding: 17px 16px;
+          background: color-mix(in srgb, var(--panel) 40%, var(--paper));
+          font-size: 13px;
+        }
+        #ra-vault .ra-window .mini,
+        #ra-vault .ra-window .graph {
+          position: relative;
+        }
+        #ra-vault .ra-window .mini {
+          height: 174px;
+          margin: 4px 0 13px;
+          overflow: hidden;
+        }
+        #ra-vault .ra-window .rail h3 {
+          font-size: 14px;
+          font-weight: 600;
+          line-height: 1.4;
+        }
+        #ra-vault .ra-window .line-tabs {
+          gap: 10px;
+          border-bottom: 1px solid var(--line);
+          margin-bottom: 3px;
+        }
+        #ra-vault .ra-window .line-tabs button {
+          font-size: 13px;
+          padding: 7px 2px;
+          border-radius: 0;
+          border-bottom: 2px solid transparent;
+          color: var(--dim);
+        }
+        #ra-vault .ra-window .line-tabs button.sel {
+          color: var(--green);
+          border-color: var(--green);
+          font-weight: 600;
+        }
+        #ra-vault .ra-window button.ref {
+          display: block;
+          width: 100%;
+          padding: 13px 4px;
+          border-radius: 0;
+          border-bottom: 1px solid var(--line);
+        }
+        #ra-vault .ra-window .ref b {
+          display: flex;
+          align-items: center;
+          gap: 6px;
+          font-size: 13px;
+          font-weight: 600;
+          overflow-wrap: anywhere;
+        }
+        #ra-vault .ra-window .ref span {
+          display: block;
+          font-size: 12px;
+          line-height: 1.7;
+          color: var(--dim);
+          margin-top: 5px;
+          overflow-wrap: anywhere;
+        }
+        #ra-vault .ra-window mark {
+          background: var(--soft);
+          color: var(--green);
+        }
+        #ra-vault .ra-window .status {
+          margin-top: auto;
+          padding: 7px 14px;
+          border-top: 1px solid var(--line);
+          font-size: 12px;
+          color: var(--dim);
+          background: var(--panel);
+          overflow-wrap: anywhere;
+        }
+        #ra-vault .ra-window .empty {
+          font-size: 13px;
+          color: var(--dim);
+          padding: 17px 4px;
+          line-height: 1.8;
+        }
+        #ra-vault .ra-window .tbl {
+          max-width: 900px;
+          width: 100%;
+          margin: 0 auto;
+          padding: 24px 30px;
+        }
+        #ra-vault .ra-window .tbl h1 {
+          margin-bottom: 16px;
+        }
+        #ra-vault .ra-window .tbl .ref {
+          padding: 14px 10px;
+        }
+        #ra-vault .ra-window .tbl .ref b {
+          font: 600 17px/1.6 var(--font);
+        }
+        #ra-vault .ra-window .tbl .ref span {
+          font-size: 13px;
+        }
+        #ra-vault .ra-window .editor {
+          width: 100%;
+          display: block;
+          resize: vertical;
+          font-size: 16px;
+          line-height: 1.9;
+          min-height: 275px;
+          padding: 12px 14px;
+        }
+        #ra-vault .ra-window .note-title {
+          width: 100%;
+          font: 600 22px/1.45 var(--font);
+          padding: 8px 0;
+          border: 0;
+          border-bottom: 1px solid var(--line);
+          border-radius: 0;
+          margin-bottom: 12px;
+        }
+        #ra-vault .ra-window .editbar {
+          margin: 0 0 7px;
+          font-size: 13px;
+        }
+        #ra-vault .ra-window .suggest {
+          display: flex;
+          gap: 3px;
+          flex-wrap: wrap;
+          max-width: 100%;
+          margin: 6px 0;
+          overflow-wrap: anywhere;
+        }
+        #ra-vault .ra-window .suggest button {
+          font-size: 13px;
+          background: var(--soft);
+          color: var(--green);
+        }
+        #ra-vault .ra-window .veil {
+          position: absolute;
+          inset: 0;
+          z-index: 10;
+          background: #121c193d;
+          display: flex;
+          align-items: flex-start;
+          justify-content: center;
+          padding: 77px 12px 10px;
+        }
+        #ra-vault .ra-window .dialog {
+          background: var(--paper);
+          border: 1px solid var(--line);
+          width: min(480px, 100%);
+          max-height: 100%;
+          overflow: auto;
+          padding: 20px 22px;
+          box-shadow: 0 12px 48px #13281d26;
+          border-radius: 14px;
+        }
+        #ra-vault .ra-window .dialog h2 {
+          font: 600 20px var(--font);
+        }
+        #ra-vault .ra-window .dialog .editor {
+          min-height: 140px;
+        }
+        #ra-vault .ra-window .dialog .meta {
+          margin-bottom: 12px;
+        }
+        #ra-vault .ra-window .dialog .ref {
+          padding: 8px 4px;
+        }
+        #ra-vault .ra-window .dates {
+          display: grid;
+          grid-template-columns: repeat(7, minmax(0, 1fr));
+          gap: 3px;
+          margin: 14px 0;
+        }
+        #ra-vault .ra-window .dates button {
+          flex-direction: column;
+          font-size: 14px;
+          gap: 1px;
+          padding: 6px 1px;
+        }
+        #ra-vault .ra-window .dates button:after {
+          content: '';
+          height: 4px;
+          width: 4px;
+          border-radius: 50%;
+          background: transparent;
+        }
+        #ra-vault .ra-window .dates .has:after {
+          background: var(--green);
+        }
+        #ra-vault .ra-window .journal {
+          display: grid;
+          grid-template-columns: minmax(195px, 26%) minmax(0, 1fr);
+          flex: 1;
+        }
+        #ra-vault .ra-window .journal .side {
+          padding: 23px 18px;
+        }
+        #ra-vault .ra-window .journal .sheet {
+          max-width: 710px;
+          padding-top: 26px;
+        }
+        #ra-vault .ra-window .journal .rail {
+          border: 0;
+          border-top: 1px solid var(--line);
+          padding: 12px 20px;
+        }
+        #ra-vault .ra-window .graph {
+          height: 510px;
+          overflow: hidden;
+          touch-action: none;
+          background-image: radial-gradient(
+            circle,
+            color-mix(in srgb, var(--dim) 17%, transparent) 0.75px,
+            transparent 0.95px
+          );
+          background-size: 17px 17px;
+          cursor: grab;
+        }
+        #ra-vault .ra-window .edges {
+          position: absolute;
+          inset: 0;
+          width: 100%;
+          height: 100%;
+          pointer-events: none;
+        }
+        #ra-vault .ra-window .dot {
+          width: 8px;
+          height: 8px;
+          background: var(--node, var(--green));
+          border-radius: 50%;
+          display: inline-block;
+          flex: none;
+        }
+        #ra-vault .ra-window .nd {
+          position: absolute;
+          transform: translate(-50%, -50%);
+          height: 24px;
+          width: 26px;
+          min-height: 0;
+          display: flex;
+          flex-direction: column;
+          padding: 0;
+          overflow: visible;
+          font-size: 12px;
+          border-radius: 50%;
+        }
+        #ra-vault .ra-window .nd .dot {
+          width: var(--s);
+          height: var(--s);
+          box-shadow: 0 0 0 3px var(--paper);
+        }
+        #ra-vault .ra-window .nd.here .dot {
+          outline: 1.5px solid var(--node);
+          outline-offset: 4px;
+        }
+        #ra-vault .ra-window .nd .label {
+          position: absolute;
+          top: calc(50% + var(--s) / 2 + 6px);
+          text-align: center;
+          white-space: nowrap;
+          color: var(--ink);
+          background: var(--paper);
+          line-height: 1.35;
+          font-weight: 500;
+          padding: 0 2px;
+          border-radius: 3px;
+        }
+        #ra-vault .ra-window .nd.here .label {
+          color: var(--green);
+          font-weight: 700;
+        }
+        #ra-vault .ra-window .mini .nd {
+          font-size: 11px;
+        }
+        #ra-vault .ra-window .net {
+          display: grid;
+          grid-template-columns: minmax(0, 1fr) clamp(220px, 25%, 320px);
+          flex: 1;
+        }
+        #ra-vault .ra-window .net .rail {
+          padding: 25px 18px;
+        }
+        #ra-vault .ra-window .net .rail h2 {
+          font: 600 21px/1.5 var(--font);
+          margin: 13px 0 8px;
+        }
+        #ra-vault .ra-window .net .zoom {
+          position: absolute;
+          bottom: 13px;
+          right: 13px;
+          background: var(--paper);
+          border: 1px solid var(--line);
+          border-radius: 8px;
+          gap: 0;
+        }
+        #ra-vault .ra-window .net .legend {
+          font-size: 12px;
+          gap: 13px;
+          padding: 9px 18px;
+          border-top: 1px solid var(--line);
+        }
+        #ra-vault .ra-window .legend button {
+          font-size: 12px;
+          padding: 3px 5px;
+          min-height: 22px;
+        }
+        #ra-vault .ra-window .gridbooks {
+          display: grid;
+          grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+          gap: 23px;
+          margin: 26px 0;
+        }
+        #ra-vault .ra-window .cover {
+          font: 600 21px/1.4 var(--font);
+          padding: 14px 13px;
+          box-shadow:
+            inset 4px 0 #1112,
+            0 5px 10px #15230e12;
+          border-radius: 3px;
+          position: relative;
+          aspect-ratio: 3/4;
+          overflow: hidden;
+        }
+        #ra-vault .ra-window .cover svg {
+          position: absolute;
+          width: 100%;
+          left: 0;
+          bottom: 0;
+        }
+        #ra-vault .ra-window .shelf-call {
+          padding: 28px;
+          background: var(--soft);
+          border-radius: 10px;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 20px;
+          flex-wrap: wrap;
+          margin: 22px 0;
+        }
+        #ra-vault .ra-window .old-tools {
+          padding: 5px 7px;
+          color: var(--dim);
+        }
+        #ra-vault .ra-window .saved {
+          padding: 8px 16px;
+          background: var(--soft);
+          color: var(--green);
+          font-size: 13px;
+        }
+        #ra-vault .ra-window .shelf-call h2 {
+          font: 600 24px var(--font);
+          margin: 0 0 6px;
+        }
+        #ra-vault .ra-window .shelf-call p {
+          font-size: 14px;
+          color: var(--dim);
+        }
+        @container (max-width:890px) {
+          #ra-vault .ra-window .shell {
+            grid-template-columns: 164px minmax(0, 1fr) 211px;
+          }
+          #ra-vault .ra-window .sheet {
+            padding: 24px 19px;
+          }
+          #ra-vault .ra-window .side,
+          #ra-vault .ra-window .rail {
+            padding: 13px 9px;
+          }
+          #ra-vault .ra-window .line-tabs {
+            gap: 6px;
+          }
+          #ra-vault .ra-window .topline {
+            gap: 6px;
+            padding: 9px 11px;
+          }
+          #ra-vault .ra-window .old-tools {
+            display: none;
+          }
+        }
+        @container (max-width:730px) {
+          #ra-vault .ra-window .shell,
+          #ra-vault .ra-window .net,
+          #ra-vault .ra-window .journal {
+            display: block;
+          }
+          #ra-vault .ra-window .rail {
+            border: 0;
+            border-top: 1px solid var(--line);
+            padding: 15px;
+          }
+          #ra-vault .ra-window .side {
+            display: flex;
+            gap: 4px;
+            align-items: center;
+            flex-wrap: wrap;
+            border-right: 0;
+            border-bottom: 1px solid var(--line);
+            padding: 8px;
+          }
+          #ra-vault .ra-window .side .wide {
+            width: auto;
+            margin: 0;
+          }
+          #ra-vault .ra-window .side .recent,
+          #ra-vault .ra-window .side .group,
+          #ra-vault .ra-window .side kbd,
+          #ra-vault .ra-window .traffic {
+            display: none;
+          }
+          #ra-vault .ra-window .journal .side {
+            display: block;
+            padding: 12px;
+          }
+          #ra-vault .ra-window .journal .dates {
+            margin: 6px 0;
+          }
+          #ra-vault .ra-window .topline {
+            flex-wrap: wrap;
+          }
+          #ra-vault .ra-window .copy {
+            font-size: 16px;
+          }
+          #ra-vault .ra-window .topline nav {
+            margin-left: 0;
+          }
+          #ra-vault .ra-window .topline .brand {
+            width: 100%;
+          }
+          #ra-vault .ra-window .shell .side .wide:not(.search):not([data-a='list:-1']):not([data-a='new']) {
+            display: none;
+          }
+          #ra-vault .ra-window .bar .crumb {
+            max-width: 40%;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+          }
+          #ra-vault .ra-window .journal .side .recent {
+            display: none;
+          }
+          #ra-vault .ra-window .tbl {
+            padding: 20px;
+          }
+          #ra-vault .ra-window .graph {
+            height: 530px;
+          }
+          #ra-vault .ra-window .bar {
+            padding: 9px;
+          }
+          #ra-vault .ra-window .mini {
+            max-width: 350px;
+            margin-inline: auto;
+          }
+          #ra-vault .ra-window .nd {
+            font-size: 11px;
+          }
+        }
+      </style>
+      <div
+        class="viz-carousel"
+        aria-label="知识库入口方案"
+        data-previous-label="上一个方案"
+        data-next-label="下一个方案"
+      >
+        <section data-variant="笔记与反链" aria-label="笔记与反链">
+          <div class="ra-window" aria-label="笔记工作区"></div>
+        </section>
+        <section data-variant="日记时间线" aria-label="日记时间线" hidden>
+          <div class="ra-window" aria-label="日记工作区"></div>
+        </section>
+        <section data-variant="全库关系图" aria-label="全库关系图" hidden>
+          <div class="ra-window" aria-label="关系图工作区"></div>
+        </section>
+      </div>
+
+      <script>
+        (() => {
+          const root = document.getElementById('ra-vault');
+          const shapes = {
+            book: 'M3 5q5-2 9 1 4-3 9-1v15q-5-2-9 1-4-3-9-1ZM12 6v15',
+            library: 'M4 4v16m4-16v16m4-16v16m3-15 5 14',
+            vault: 'M3 5h7l2 3h9v12H3zM3 11h18',
+            edit: 'M14 6l4 4m-14 10 5-1L21 7l-4-4L5 15Z',
+            graph:
+              'M10 5a2 2 0 1 0 4 0 2 2 0 1 0-4 0 M3 18a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0M16 17a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0M11 7 6 15m7-8 5 8M8 18h8',
+            calendar: 'M4 5h16v16H4zM8 3v4m8-4v4M4 10h16M8 14h2m3 0h2m-7 3h2',
+            note: 'M5 3h10l4 4v14H5ZM14 3v6h5M8 13h8M8 17h6',
+            quick: 'M12 3H4v17h16v-8M14 4l5 5m-9 2 7-8 4 4-8 8-4 1Z',
+            back: 'M15 5l-7 7 7 7',
+            forward: 'M9 5l7 7-7 7',
+            plus: 'M5 12h14m-7-7v14',
+            minus: 'M5 12h14',
+            search: 'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0m-2 5 6 6',
+            expand: 'M14 4h6v6M20 4l-6 6M4 14v6h6m-6 0 6-6',
+            close: 'M5 5l14 14M19 5 5 19',
+            arrow: 'M4 12h16m-7-7 7 7-7 7',
+            link: 'M10 14l4-4m-5 0 4-5a4 4 0 0 1 6 6l-2 2M7 11l-2 2a4 4 0 0 0 6 6l4-5',
+            target: 'M4 12a8 8 0 1 0 16 0 8 8 0 1 0-16 0M12 1v6m0 10v6M1 12h6m10 0h6',
+            clock: 'M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0M12 7v5l3 2',
+            check: 'M4 12l5 5L20 6',
+            inbox: 'M3 13l3-9h12l3 9v7H3zM3 13h6l1 3h4l1-3h6',
+          };
+          const icon = (k) =>
+            k
+              ? '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' +
+                shapes[k] +
+                '"/></svg>'
+              : '';
+          const esc = (v) =>
+            String(v)
+              .replaceAll('&', '&amp;')
+              .replaceAll('<', '&lt;')
+              .replaceAll('>', '&gt;')
+              .replaceAll('"', '&quot;');
+          const line = String.fromCharCode(10),
+            dot = ' · ';
+          const types = ['知识笔记', '日记', '随手记', '阅读笔记', '项目笔记'];
+          const paths = ['30-Knowledge', 'Daily', '00-Inbox', '20-Areas/阅读', '10-Projects'];
+          const symbols = ['note', 'calendar', 'quick', 'book', 'vault'];
+          const colors = ['green', 'warm', 'wine', 'sky', 'dim'];
+          const drafts = [
+            [
+              '重读的价值',
+              0,
+              20,
+              49,
+              46,
+              '上次读完一本书，我把折角都抚平了。这次重读，才发现当初停下来的地方，和今天完全不同。',
+              '> 同一段话能读出新意，往往因为我带着一个新问题回来。',
+              '## 第二次读，先不看划线',
+              '先把书合上，写下还记得的三件事。再去看旧的[[页边批注]]，就能发现，留下来的和曾经觉得重要的并不总是同一件事。',
+              '## 下次试试',
+              '拿《[[山间来信]]》做一次小实验。读到第三封信时停一停，记下一个想追问的问题。',
+              '#阅读方法  #重读',
+            ],
+            [
+              '12 月 21 日',
+              1,
+              21,
+              31,
+              26,
+              '早起，窗台上还有一小片昨夜的雨。趁水烧开的工夫，又读了几页旧书。',
+              '## 晨读',
+              '翻回第三封信，突然明白了[[重读的价值]]。去年记的是山的名字，今天却在意他为什么绕了远路。',
+              '## 今天想记住的事',
+              '午休时读到了[[给阅读留白]]。今晚先不急着找下一本，给一个没想明白的问题留点时间。',
+              '#日记  #晨读',
+            ],
+            [
+              '旧书里的车票',
+              2,
+              20,
+              64,
+              19,
+              '翻到一张旧车票，才记起当时在火车上读这本书。[[重读的价值]]，也许还有重新遇见那天的自己。',
+              '下次出发带上[[旅行书单]]。',
+            ],
+            [
+              '给阅读留白',
+              0,
+              19,
+              19,
+              52,
+              '等过一段时间再打开同一本书，才看得到[[重读的价值]]。',
+              '读完的当晚，记下一个疑问就够了。可以像读《[[山间来信]]》时那样，让问题陪着自己走一段路。',
+            ],
+            [
+              '页边批注',
+              0,
+              18,
+              73,
+              52,
+              '写批注时，用自己的话提一个问题。留出一点空白，过段时间再试着回答。',
+              '把读书时的问题整理到[[问题清单]]。',
+            ],
+            [
+              '山间来信',
+              3,
+              17,
+              42,
+              72,
+              '第三封信写的是一条绕远的路。第一次读，我以为他在找一片林子。第二次才发现，他只是不想太快到家。',
+              '相关记录还有[[慢行地图]]。',
+            ],
+            [
+              '12 月 18 日',
+              1,
+              18,
+              11,
+              30,
+              '重读的价值会不会和间隔多久有关？今早读了十页，试着把昨天的笔记放在一边。',
+              '晚上去了[[河边散步]]。',
+            ],
+            ['河边散步', 2, 18, 13, 12, '走到桥边的时候想到了[[给阅读留白]]。停下来也有它的用处。'],
+            ['旅行书单', 3, 16, 85, 30, '车上读《[[山间来信]]》，回来再翻[[城市小史]]。'],
+            [
+              '问题清单',
+              4,
+              15,
+              85,
+              70,
+              '每次重新打开一页书，先记一条仍没有答案的问题。',
+              '和[[阅读实验]]放在一起看。',
+            ],
+            ['慢行地图', 0, 13, 23, 81, '去看水边的旧码头。带着[[旅行书单]]，走到哪儿读到哪儿。'],
+            ['城市小史', 3, 12, 87, 10, '在一座城市里，怎么从老路找到从前的河道？', '翻看[[慢行地图]]。'],
+            [
+              '阅读实验',
+              4,
+              11,
+              63,
+              83,
+              '一次只改变一个条件。看看不做[[页边批注]]会记得多少。',
+              '先从[[一周复盘]]开始。',
+            ],
+            ['一周复盘', 0, 9, 80, 91, '这周最大的收获，是重新整理了[[问题清单]]。'],
+            ['12 月 20 日', 1, 20, 46, 11, '在收拾书架时看到了[[旧书里的车票]]。想找个时间到水边走走。'],
+            ['12 月 19 日', 1, 19, 10, 68, '早晨把[[慢行地图]]标了出来。'],
+            ['等一场雪', 2, 16, 52, 91, '预报说周三有雪，记得把窗台的花搬进来。'],
+            ['同一个问题', 2, 14, 60, 64, '隔了一年再看自己的[[问题清单]]，很多问题都换了问法。'],
+          ];
+          const make = (title, type, day, x, y, ...parts) => ({
+            title,
+            type,
+            day,
+            x,
+            y,
+            body: parts.join(line),
+          });
+          const btn = (a, label, k = '', cls = '', attr = '') =>
+            '<button type="button" class="' +
+            cls +
+            '" data-a="' +
+            esc(a) +
+            '" ' +
+            attr +
+            '>' +
+            icon(k) +
+            label +
+            '</button>';
+          const tool = (a, k, t, off = false) =>
+            btn(a, '', k, '', 'aria-label="' + t + '" data-tooltip="' + t + '"' + (off ? ' disabled' : ''));
+          const notes = drafts.map((x) => make(...x));
+          const recent = [0, 1, 2, 3, 4, 5];
+          let serial = 0,
+            revision = 0;
+          const init = (el, variant) => {
+            const $ = (q) => el.querySelector(q),
+              all = (q) => [...el.querySelectorAll(q)];
+            const opts = { size: 16, mini: true };
+            const undo = [],
+              redo = [];
+            let view = {
+              page: ['note', 'journal', 'graph'][variant],
+              id: variant === 1 ? 1 : 0,
+              tab: 'in',
+              filter: -1,
+              day: 21,
+              net: 'all',
+              depth: 1,
+            };
+            let edit = null,
+              pop = '',
+              scale = 1,
+              pan = [0, 0],
+              flash = '',
+              week = 0,
+              seen = 0;
+            const byTitle = (t) => notes.findIndex((n) => n.title === t);
+            const links = (n) => [
+              ...new Set(
+                [...n.body.matchAll(/\[\[([^\[\]\x0D\x0A]+)\]\]/gu)]
+                  .map((m) => byTitle(m[1].split(/[|#]/u)[0]))
+                  .filter((i) => i >= 0),
+              ),
+            ];
+            const incoming = (i) => notes.flatMap((n, j) => (j !== i && links(n).includes(i) ? [j] : []));
+            const near = (i) => [...new Set([...incoming(i), ...links(notes[i])])].filter((j) => i !== j);
+            const mentions = (i) =>
+              notes.flatMap((n, j) =>
+                j !== i && !links(n).includes(i) && n.body.includes(notes[i].title) ? [j] : [],
+              );
+            const kname = (i) => esc(notes[i].title);
+            const first = (n) => n.body.split(line).find((t) => t.trim() && !t.startsWith('#')) || n.body;
+            const plain = (t) =>
+              t.replace(/\[\[([^\[\]]+)\]\]/gu, (m, s) => s.split('|').at(-1)).replace(/^> /u, '');
+            const path = (i) =>
+              paths[notes[i].type] +
+              '/' +
+              (notes[i].type === 1 ? '2026-12-' + String(notes[i].day).padStart(2, '0') : notes[i].title) +
+              '.md';
+            const color = (i) => 'var(--' + colors[notes[i].type] + ')';
+            const label = (i, max = 12) =>
+              esc(notes[i].title.length > max ? notes[i].title.slice(0, max - 1) + '…' : notes[i].title);
+            const format = (s) =>
+              esc(s).replace(/\[\[([^\[\]]+)\]\]/gu, (m, t) => {
+                const title = t.split(/[|#]/u)[0],
+                  i = notes.findIndex((n) => esc(n.title) === title);
+                return i < 0
+                  ? btn('missing', t, '', 'jump missing')
+                  : btn('open:' + i, t.split('|').at(-1), '', 'jump');
+              });
+            const restore = (state) => {
+              const v = state?.privateContent;
+              if (v?.variant !== variant || !['note', 'journal', 'graph', 'shelf', 'list'].includes(v.screen))
+                return;
+              if (v.screen === view.page || edit || pop) return;
+              view = {
+                ...view,
+                page: v.screen,
+                id: v.screen === 'journal' ? 1 : 0,
+                day: 21,
+                filter: -1,
+                net: 'all',
+                tab: 'in',
+              };
+              render();
+            };
+            const remember = () => {
+              const api = window.openai;
+              if (api?.setWidgetState)
+                api
+                  .setWidgetState({ modelContent: null, privateContent: { screen: view.page, variant } })
+                  .catch(() => {});
+            };
+            const jump = (page, id = view.id, more = {}) => {
+              if (edit) saveDraft();
+              undo.push({ ...view });
+              redo.length = 0;
+              view = { ...view, page, id, tab: 'in', focus: null, filter: -1, net: 'all', depth: 1, ...more };
+              if (page === 'note' || page === 'journal') {
+                if (recent.includes(id)) recent.splice(recent.indexOf(id), 1);
+                recent.unshift(id);
+              }
+              pop = '';
+              edit = null;
+              scale = 1;
+              pan = [0, 0];
+              remember();
+              render();
+            };
+            function open(i, focus = null) {
+              week = notes[i].type === 1 ? Math.floor((notes[i].day - 15) / 7) : 0;
+              jump(notes[i].type === 1 ? 'journal' : 'note', i, { focus, day: notes[i].day });
+            }
+            const top = () =>
+              '<div class="topline"><div class="traffic" aria-hidden="true"><i></i><i></i><i></i></div><span class="brand">阅读助理</span><nav class="push">' +
+              (view.page === 'shelf'
+                ? btn('home', '个人知识库', 'vault', 'on') +
+                  '<span class="old-tools">' +
+                  icon('edit') +
+                  ' 我的创作　' +
+                  icon('clock') +
+                  ' 思想回顾　问答追踪　设置</span>' +
+                  btn('quick', '随手记', 'quick', 'outline') +
+                  '<span class="old-tools">＋ 导入资料</span>'
+                : btn('shelf', '书架', 'library') +
+                  btn('home', '个人知识库', 'vault', ['note', 'list'].includes(view.page) ? 'on' : '') +
+                  btn('today', '今日日记', 'calendar', view.page === 'journal' ? 'on' : '') +
+                  btn('graph', '关系图谱', 'graph', view.page === 'graph' ? 'on' : '') +
+                  btn('quick', '随手记', 'plus', 'main')) +
+              '</nav>' +
+              '</div>';
+            const status = () =>
+              '<div class="status row" aria-live="polite">' +
+              icon('vault') +
+              'dev-brain' +
+              (view.page === 'note' || view.page === 'journal' ? '　' + esc(path(view.id)) : '') +
+              '<span class="push">' +
+              (flash || '设计预览 · 示例数据，刷新后重置') +
+              '</span></div>';
+            const historyBar = () =>
+              tool('back', 'back', '返回上一页', !undo.length) +
+              tool('forward', 'forward', '前进', !redo.length);
+            const side = () => {
+              const nav = (a, t, k, on) => btn(a, t, k, 'wide' + (on ? ' on' : ''));
+              const rows = types
+                .map((t, i) =>
+                  nav(
+                    'list:' + i,
+                    t + '<small class="push">' + notes.filter((n) => n.type === i).length + '</small>',
+                    symbols[i],
+                    view.page === 'list' && view.filter === i,
+                  ),
+                )
+                .join('');
+              return (
+                '<aside class="side">' +
+                btn('search', '快速查找 <kbd class="push">⌘ O</kbd>', 'search', 'wide search') +
+                nav('new', '新建笔记', 'plus', false) +
+                (view.page === 'note' ? nav('linkNote', '关联随手记', 'link', false) : '') +
+                '<div class="group">我的知识库</div>' +
+                nav(
+                  'list:-1',
+                  '全部笔记<small class="push">' + notes.length + '</small>',
+                  'vault',
+                  view.page === 'list' && view.filter < 0,
+                ) +
+                rows +
+                '<div class="recent"><div class="group">最近打开</div>' +
+                recent
+                  .slice(0, 5)
+                  .map((i) =>
+                    nav(
+                      'open:' + i,
+                      label(i, 11),
+                      symbols[notes[i].type],
+                      view.page === 'note' && view.id === i,
+                    ),
+                  )
+                  .join('') +
+                '</div></aside>'
+              );
+            };
+            function ref(i, action = 'open', highlight = -1) {
+              const n = notes[i],
+                title = notes[highlight]?.title;
+              let text = plain(
+                title ? n.body.split(line).find((t) => t.includes(title)) || first(n) : first(n),
+              );
+              const at = title ? text.indexOf(title) : 0,
+                start = Math.max(0, at - 14);
+              text =
+                (start ? '…' : '') + text.slice(start, start + 58) + (text.length > start + 58 ? '…' : '');
+              return btn(
+                action + ':' + i,
+                '<b><i class="dot" style="--node:' +
+                  color(i) +
+                  '"></i>' +
+                  kname(i) +
+                  '<small class="push">' +
+                  (action === 'bind' ? '补链接' : n.type === 1 ? '日记' : '12/' + n.day) +
+                  '</small></b><span>' +
+                  (title ? esc(text).replace(esc(title), '<mark>' + esc(title) + '</mark>') : esc(text)) +
+                  '</span>',
+                '',
+                'ref',
+              );
+            }
+            const empty = (t) => '<p class="empty">' + t + '</p>';
+            function related(i, mini = true) {
+              const items = { in: incoming(i), out: links(notes[i]), plain: mentions(i) },
+                tab = view.tab;
+              return (
+                '<aside class="rail">' +
+                (mini && opts.mini
+                  ? '<div class="row"><h3>局部关系图</h3><span class="push"></span>' +
+                    tool('local', 'expand', '展开局部关系图') +
+                    '</div><div class="mini"></div>'
+                  : '') +
+                '<div class="row line-tabs">' +
+                Object.entries({ in: '反向链接', out: '出链', plain: '未链接' })
+                  .map(([k, t]) => btn('tab:' + k, t + ' ' + items[k].length, '', tab === k ? 'sel' : ''))
+                  .join('') +
+                '</div>' +
+                (items[tab]
+                  .map((j) =>
+                    ref(
+                      j,
+                      tab === 'in' ? 'origin' : tab === 'plain' ? 'bind' : 'open',
+                      tab === 'out' ? -1 : i,
+                    ),
+                  )
+                  .join('') ||
+                  empty(
+                    tab === 'in'
+                      ? '还没有笔记链接到这里。'
+                      : tab === 'out'
+                        ? '正文还没有指向其他笔记。'
+                        : '没有发现未链接的提及。',
+                  )) +
+                '</aside>'
+              );
+            }
+            function editBox() {
+              return (
+                '<div class="editbar row">' +
+                btn('link', '插入链接', 'link', 'outline') +
+                btn('section', '小标题', '', 'outline') +
+                btn('quote', '引用', '', 'outline') +
+                '<small class="push">Markdown</small></div><textarea class="editor" aria-label="编辑正文" placeholder="写下此刻想到的事，输入 [[ 链接另一篇笔记">' +
+                esc(edit.body) +
+                '</textarea><div class="suggest"></div><div class="row"><small class="savehint">仅在本次预览中保留</small><span class="push"></span>' +
+                btn('cancel', '取消') +
+                btn('save', '完成', 'check', 'main') +
+                '</div>'
+              );
+            }
+            function sheet() {
+              const i = view.id,
+                n = notes[i],
+                journal = n.type === 1;
+              let article = n.body
+                .split(line)
+                .map((t, l) => {
+                  const tag = t.startsWith('## ') ? 'h2' : t.startsWith('> ') ? 'blockquote' : 'p';
+                  const txt =
+                    t.startsWith('#') && tag === 'p'
+                      ? t
+                          .split(/\s+/)
+                          .filter(Boolean)
+                          .map((s) => '<span class="tag">' + esc(s) + '</span>')
+                          .join('')
+                      : format(t.replace(/^(## |> )/u, ''));
+                  const on = Number.isInteger(view.focus) && t.includes('[[' + notes[view.focus].title);
+                  return '<' + tag + ' class="' + (on ? 'pinpoint' : '') + '">' + txt + '</' + tag + '>';
+                })
+                .join('');
+              return (
+                '<div class="work"><div class="bar row">' +
+                historyBar() +
+                '<span class="crumb">' +
+                types[n.type] +
+                '　/　' +
+                (journal ? '2026 年 12 月' : n.type === 0 ? '阅读方法' : label(i, 9)) +
+                '</span><span class="push"></span>' +
+                tool('local', 'graph', '查看相关笔记') +
+                (edit ? '' : btn('edit', journal ? '续写' : '编辑', 'edit', 'outline')) +
+                '</div>' +
+                '<div class="sheet"><h1>' +
+                kname(i) +
+                '</h1><div class="meta row">' +
+                icon(journal ? 'calendar' : 'clock') +
+                (journal
+                  ? '2026 年 · 星期' + '日一二三四五六'[(n.day + 1) % 7]
+                  : '12 月 ' + n.day + ' 日更新') +
+                '<span>·</span><span>' +
+                n.body.replace(/\s/g, '').length +
+                ' 字</span>' +
+                (n.changed ? '<span>· 预览已修改</span>' : '') +
+                '</div>' +
+                (edit
+                  ? editBox()
+                  : '<article class="copy">' +
+                    (article || empty('还没开始记录。点「续写」写下今天的第一句话。')) +
+                    '</article>') +
+                '</div></div>'
+              );
+            }
+            function journalNav() {
+              const start = 15 + week * 7,
+                day = view.day;
+              return (
+                '<div class="side"><div class="row"><b>2026 年 12 月</b><span class="push"></span>' +
+                tool('lastweek', 'back', '上一周', week <= -2) +
+                tool('nextweek', 'forward', '下一周', week >= 0) +
+                '</div><div class="dates">' +
+                Array.from({ length: 7 }, (_, k) => {
+                  const d = start + k;
+                  return d < 1
+                    ? '<span></span>'
+                    : btn(
+                        'day:' + d,
+                        '<small>' + '日一二三四五六'[(d + 1) % 7] + '</small>' + d,
+                        '',
+                        (day === d ? 'on ' : '') +
+                          (notes.some((n) => n.type === 1 && n.day === d) ? 'has' : ''),
+                        d > 21 ? 'disabled' : '',
+                      );
+                }).join('') +
+                '</div><div class="row">' +
+                btn('today', '回到今天', 'calendar', 'outline') +
+                btn('list:1', '全部日记', 'book') +
+                '</div><div class="recent"><div class="group">最近几天</div>' +
+                notes
+                  .map((n, i) => ({ ...n, i }))
+                  .filter((n) => n.type === 1)
+                  .sort((a, b) => b.day - a.day)
+                  .slice(0, 4)
+                  .map((n) => ref(n.i))
+                  .join('') +
+                '</div></div>'
+              );
+            }
+            function list() {
+              let group = notes
+                .map((n, i) => i)
+                .filter((i) => view.filter === -1 || notes[i].type === view.filter)
+                .sort((a, b) => notes[b].day - notes[a].day);
+              return (
+                '<div class="work"><div class="bar row">' +
+                historyBar() +
+                '<span class="crumb">个人知识库</span><span class="push"></span>' +
+                btn('search', '查找', 'search') +
+                '</div><div class="tbl"><h1>' +
+                (types[view.filter] || '全部笔记') +
+                '</h1><div class="row">' +
+                btn(
+                  view.filter === 1 ? 'today' : view.filter === 2 ? 'quick' : 'new',
+                  view.filter === 1 ? '写今日日记' : view.filter === 2 ? '新建随手记' : '新建笔记',
+                  'plus',
+                  'outline',
+                ) +
+                '</div>' +
+                group.map((i) => ref(i)).join('') +
+                '</div></div>'
+              );
+            }
+            function shelf() {
+              const titles = ['山间来信', '城市小史', '读与写', '松风集', '慢行地图'];
+              return (
+                '<div class="tbl"><h1>我的书架</h1><div class="shelf-call"><div><h2>个人知识库</h2><p>' +
+                [
+                  '接着读《重读的价值》，也可以新建笔记。',
+                  '打开今天的日记，接着写下一个想法。',
+                  '从全库关系图找到相关笔记。',
+                ][variant] +
+                '</p></div><div class="row">' +
+                btn('home', '打开知识库', 'vault', 'main') +
+                btn('today', '写日记', 'calendar', 'outline') +
+                '</div></div><b>最近阅读</b><div class="gridbooks">' +
+                titles
+                  .map(
+                    (t, k) =>
+                      '<div class="cover" style="background:' +
+                      ['#284e44', '#dfbc85', '#914f44', '#cad9c6', '#415b6a'][k] +
+                      ';color:' +
+                      (k % 2 ? '#31352c' : '#fff9e9') +
+                      '">' +
+                      t +
+                      '<svg viewBox="0 0 130 100" fill="none" stroke="currentColor" opacity=".65">' +
+                      Array.from(
+                        { length: 10 },
+                        (_, j) =>
+                          '<path d="M-10 ' +
+                          (50 + j * 5) +
+                          ' Q35 ' +
+                          (j * 4 - k * 9) +
+                          ' 64 ' +
+                          (46 + j * 4) +
+                          'T 158 ' +
+                          (21 + j * 6) +
+                          '"/>',
+                      ).join('') +
+                      '</svg></div>',
+                  )
+                  .join('') +
+                '</div><small>示例书架 · 本次只演示进入知识库的路径</small></div>'
+              );
+            }
+
+            function network() {
+              const i = view.id,
+                show = view.net === 'local',
+                n = notes[i];
+              return (
+                '<div class="net"><div class="work"><div class="bar row">' +
+                historyBar() +
+                '<b>关系图谱</b><span class="push"></span>' +
+                btn('net:all', '全库', '', '' + (!show ? 'on' : '')) +
+                btn('net:local', '局部', '', show ? 'on' : '') +
+                (show ? btn('depth', view.depth + ' 层', '', 'outline') : '') +
+                tool('search', 'search', '查找笔记') +
+                '</div><div class="graph" aria-label="笔记关系图"><div class="row zoom">' +
+                tool('minus', 'minus', '缩小图谱') +
+                tool('reset', 'target', '恢复视图') +
+                tool('plus', 'plus', '放大图谱') +
+                '</div></div><div class="row legend">' +
+                btn('filter:-1', '全部', '', view.filter === -1 ? 'on' : '') +
+                types
+                  .map((t, k) =>
+                    btn(
+                      'filter:' + k,
+                      '<i class="dot" style="--node:var(--' + colors[k] + ')"></i>' + t,
+                      '',
+                      view.filter === k ? 'on' : '',
+                    ),
+                  )
+                  .join('') +
+                '</div></div><div class="rail"><div class="row muted">' +
+                icon(symbols[n.type]) +
+                types[n.type] +
+                '</div><h2>' +
+                kname(i) +
+                '</h2><p style="line-height:1.85;overflow-wrap:anywhere">' +
+                esc(plain(first(n)).slice(0, 105)) +
+                '</p><div class="meta">' +
+                btn('open:' + i, '打开笔记', 'book', 'main') +
+                '</div><div class="line-tabs row"><b>相连笔记</b><small>' +
+                near(i).length +
+                '</small></div>' +
+                near(i)
+                  .map((j) =>
+                    btn(
+                      'focus:' + j,
+                      '<b><i class="dot" style="--node:' +
+                        color(j) +
+                        '"></i>' +
+                        label(j, 10) +
+                        '<small class="push">' +
+                        (links(n).includes(j) ? '出链' : '反链') +
+                        '</small></b>',
+                      '',
+                      'ref',
+                    ),
+                  )
+                  .join('') +
+                empty('点节点打开笔记。拖动画布平移，滚轮缩放。') +
+                '</div></div>'
+              );
+            }
+            function draw() {
+              const little = $('.mini'),
+                canvas = little || $('.graph');
+              if (!canvas || canvas.offsetWidth === 0) return;
+              const small = !!little,
+                i = view.id,
+                w = canvas.clientWidth,
+                h = canvas.clientHeight;
+              const local = small || view.net === 'local';
+              let around = near(i).sort((a, b) => Number(b >= drafts.length) - Number(a >= drafts.length));
+              if (local && !small && view.depth === 2)
+                around = [...new Set([...around, ...around.flatMap(near)])].filter((j) => j !== i);
+              const group = (
+                local ? [i, ...around.slice(0, small ? 5 : notes.length)] : notes.map((n, j) => j)
+              ).filter((j) => small || view.filter < 0 || notes[j].type === view.filter);
+              const pos = new Map();
+              group.forEach((j, k) => {
+                let x, y;
+                if (local) {
+                  const count = group.length - Number(group.includes(i)),
+                    offset = group.includes(i) ? 1 : 0;
+                  const angle = (2 * Math.PI * (k - offset)) / Math.max(1, count) - Math.PI / 2;
+                  x = j === i ? w / 2 : w / 2 + Math.cos(angle) * (w / 2 - (small ? 38 : 57));
+                  y = j === i ? h / 2 - 10 : h / 2 - 10 + Math.sin(angle) * (h / 2 - (small ? 26 : 48));
+                } else {
+                  x = 39 + ((w - 78) * notes[j].x) / 100;
+                  y = 6 + ((h - 52) * notes[j].y) / 100;
+                }
+                if (!small) {
+                  x = (x - w / 2) * scale + w / 2 + pan[0];
+                  y = (y - h / 2) * scale + h / 2 + pan[1];
+                }
+                pos.set(j, [x, y]);
+              });
+              const edges = [],
+                points = [];
+              for (const j of group) {
+                const [x, y] = pos.get(j),
+                  refCount = incoming(j).length;
+                const s = small ? (i === j ? 15 : 8) : i === j ? 21 : 10 + Math.min(12, refCount * 3);
+                for (const t of links(notes[j])) {
+                  if (!pos.has(t) || t === j) continue;
+                  const [u, v] = pos.get(t),
+                    len = Math.hypot(u - x, v - y) || 1;
+                  const active = j === i || t === i;
+                  const endX = u - ((u - x) * 13) / len,
+                    endY = v - ((v - y) * 13) / len;
+                  edges.push(
+                    '<g data-edge="' +
+                      j +
+                      ' ' +
+                      t +
+                      '" stroke="var(--' +
+                      (active ? 'green' : 'dim') +
+                      ')" opacity="' +
+                      (active ? 0.63 : 0.29) +
+                      '" stroke-width="' +
+                      (active ? 1.4 : 1) +
+                      '"><line x1="' +
+                      x +
+                      '" y1="' +
+                      y +
+                      '" x2="' +
+                      u +
+                      '" y2="' +
+                      v +
+                      '"/>' +
+                      (small
+                        ? ''
+                        : '<path d="M-5 -2.7 0 0 -5 2.7" transform="translate(' +
+                          endX +
+                          ' ' +
+                          endY +
+                          ') rotate(' +
+                          (Math.atan2(v - y, u - x) * 180) / Math.PI +
+                          ')" fill="none"/>') +
+                      '</g>',
+                  );
+                }
+                const l =
+                  notes[j].type === 1
+                    ? '12/' + notes[j].day
+                    : label(j, small ? (w < 214 ? 5 : 6) : w < 460 ? 4 : 9);
+                points.push(
+                  btn(
+                    'open:' + j,
+                    '<i class="dot"></i><span class="label">' + l + '</span>',
+                    '',
+                    'nd' + (j === i ? ' here' : ''),
+                    'aria-label="打开' +
+                      kname(j) +
+                      '" data-node="' +
+                      j +
+                      '" style="left:' +
+                      x +
+                      'px;top:' +
+                      y +
+                      'px;--node:' +
+                      color(j) +
+                      ';--s:' +
+                      s +
+                      'px"',
+                  ),
+                );
+              }
+              const zoom = canvas.querySelector('.zoom');
+              canvas.innerHTML =
+                '<svg class="edges" aria-hidden="true">' + edges.join('') + '</svg>' + points.join('');
+              if (!group.length) canvas.innerHTML = empty('这组笔记中没有该类型。选择「全部」查看关系。');
+              if (zoom) {
+                canvas.append(zoom);
+                zoom.style.zIndex = '2';
+              }
+              if (!small) {
+                for (const node of canvas.querySelectorAll('.nd')) {
+                  node.onmouseenter = () => {
+                    const j = Number(node.dataset.node),
+                      show = new Set([j, ...near(j)]);
+                    canvas
+                      .querySelectorAll('.nd')
+                      .forEach((a) => (a.style.opacity = show.has(Number(a.dataset.node)) ? '1' : '.24'));
+                    canvas
+                      .querySelectorAll('g')
+                      .forEach(
+                        (a) =>
+                          (a.style.opacity = a.dataset.edge.split(' ').includes(String(j)) ? '1' : '.11'),
+                      );
+                  };
+                  node.onmouseleave = () =>
+                    canvas.querySelectorAll('.nd,g').forEach((a) => (a.style.opacity = ''));
+                }
+                canvas.onwheel = (e) => {
+                  e.preventDefault();
+                  zoomBy(e.deltaY > 0 ? 0.9 : 1.1);
+                };
+                canvas.onpointerdown = (e) => {
+                  if (e.target.closest('button')) return;
+                  canvas.setPointerCapture(e.pointerId);
+                  const [x, y] = pan;
+                  canvas.onpointermove = (f) => {
+                    pan = [x + f.clientX - e.clientX, y + f.clientY - e.clientY];
+                    draw();
+                  };
+                  canvas.onpointerup = canvas.onpointercancel = () => {
+                    canvas.onpointermove = null;
+                  };
+                };
+              }
+            }
+            function zoomBy(f) {
+              scale = Math.max(0.65, Math.min(2.6, scale * f));
+              draw();
+            }
+            function results() {
+              let term = ($('.find')?.value || '').toLowerCase();
+              const ids = term
+                ? notes.flatMap((n, i) => ((n.title + ' ' + n.body).toLowerCase().includes(term) ? [i] : []))
+                : recent;
+              $('.hits').innerHTML =
+                ids
+                  .slice(0, 6)
+                  .map((i) => ref(i))
+                  .join('') ||
+                empty('没有找到，可以新建这篇笔记。') + btn('createSearch', '新建笔记', 'plus', 'outline');
+            }
+            function dialog(kind, name = '', extra = -1) {
+              pop = kind;
+              const titles = {
+                quick: '随手记',
+                new: '新建笔记',
+                search: '快速查找',
+                bind: '补上这条链接？',
+                missing: '新建链接目标',
+                empty: '填写笔记标题',
+              };
+              const quick = kind === 'quick',
+                search = kind === 'search',
+                bind = kind === 'bind';
+              const n = notes[extra];
+              let content = search
+                ? '<input class="find" style="width:100%;margin-top:17px" aria-label="搜索笔记标题和正文" placeholder="搜索标题或正文"><div class="hits"></div>'
+                : bind
+                  ? '<div class="meta">来源　' +
+                    esc(path(extra)) +
+                    '</div><p style="line-height:1.9">' +
+                    esc(n.body.split(line).find((t) => t.includes(notes[view.id].title))).replace(
+                      kname(view.id),
+                      '<mark>[[' + kname(view.id) + ']]</mark>',
+                    ) +
+                    '</p><p class="empty">只修改来源笔记的第一处提及。当前笔记将自动显示这条反向链接。</p><div class="row">' +
+                    btn('close', '取消', '', 'push') +
+                    btn('confirm:' + extra, '补上链接', 'link', 'main') +
+                    '</div>'
+                  : '<div class="meta">' +
+                    (quick ? '独立笔记 · 00-Inbox' : '知识笔记 · 30-Knowledge') +
+                    '</div><input class="note-title" aria-label="笔记标题" placeholder="' +
+                    (quick ? '标题可留空' : '笔记标题') +
+                    '" value="' +
+                    esc(name) +
+                    '"><textarea class="editor" aria-label="新笔记正文" placeholder="写点什么，输入 [[ 链接其他笔记"></textarea><div class="suggest"></div><div class="row">' +
+                    btn('link', '插入链接', 'link', 'outline') +
+                    '<span class="push"></span>' +
+                    btn('add', quick ? '记下并返回' : '创建并打开', 'check', 'main') +
+                    '</div><div class="muted" style="margin-top:12px">示例内容只在本次预览中保留</div>';
+              $('.veil')?.remove();
+              el.insertAdjacentHTML(
+                'beforeend',
+                '<div class="veil"><div role="dialog" aria-label="' +
+                  titles[kind] +
+                  '" class="dialog"><div class="row"><h2>' +
+                  titles[kind] +
+                  '</h2><span class="push"></span>' +
+                  tool('close', 'close', '关闭浮层') +
+                  '</div>' +
+                  content +
+                  '</div></div>',
+              );
+              if (search) results();
+
+              const target = search ? $('.find') : quick ? $('.dialog textarea') : $('.note-title');
+              target?.focus({ preventScroll: true });
+            }
+            function activeBox() {
+              return $('.dialog textarea') || $('.sheet textarea');
+            }
+            function hint() {
+              const ta = activeBox(),
+                s = ta.value.slice(0, ta.selectionStart),
+                k = s.lastIndexOf('[['),
+                t = s.slice(k + 2),
+                host = ta.parentElement.querySelector('.suggest');
+              host.innerHTML = '';
+              if (k < 0 || t.includes(']') || t.includes(line)) return;
+              host.innerHTML =
+                notes
+                  .flatMap((n, j) =>
+                    n.title.includes(t) && (!edit || pop || j !== view.id)
+                      ? [btn('insert:' + j, label(j, 14), symbols[n.type])]
+                      : [],
+                  )
+                  .slice(0, 6)
+                  .join('') || '<small>可直接输入标题，再用 ]] 结束。</small>';
+            }
+            function change() {
+              const area = activeBox();
+              if (!area) return;
+              if (!pop && edit) {
+                edit.body = area.value;
+                $('.savehint').textContent = '预览草稿 · ' + area.value.length + ' 字';
+              }
+              hint();
+            }
+            function saveDraft() {
+              if (edit && edit.body !== notes[view.id].body) {
+                Object.assign(notes[view.id], { body: edit.body, changed: true });
+                revision++;
+              }
+              edit = null;
+            }
+            function add(title, body, type, day = 21) {
+              const id = notes.length;
+              notes.push({
+                ...make(
+                  title,
+                  type,
+                  day,
+                  [33, 71, 9, 93, 49, 25][serial % 6],
+                  [60, 37, 91, 51, 28, 7][serial % 6],
+                  body,
+                ),
+                changed: true,
+              });
+              serial++;
+              revision++;
+              return id;
+            }
+            function daily(d) {
+              const n = notes.findIndex((n) => n.type === 1 && n.day === d);
+              week = Math.floor((d - 15) / 7);
+              if (n !== -1) open(n);
+              else {
+                jump('journal', add('12 月 ' + d + ' 日', '', 1, d), { day: d });
+                startEdit();
+              }
+            }
+            function startEdit() {
+              edit = { body: notes[view.id].body };
+              view.focus = null;
+              render();
+              const area = activeBox();
+              area.focus({ preventScroll: true });
+              area.setSelectionRange(area.value.length, area.value.length);
+            }
+            function home() {
+              if (variant === 0) open(0);
+              if (variant === 1) daily(21);
+              if (variant === 2) jump('graph', 0);
+            }
+            function render() {
+              seen = revision;
+              const p = view.page;
+              let body =
+                p === 'note'
+                  ? '<div class="shell">' + side() + sheet() + related(view.id) + '</div>'
+                  : p === 'journal'
+                    ? '<div class="journal">' +
+                      journalNav() +
+                      '<div class="work">' +
+                      sheet() +
+                      (edit ? '' : related(view.id, false)) +
+                      '</div></div>'
+                    : p === 'graph'
+                      ? network()
+                      : p === 'list'
+                        ? '<div class="journal">' + side() + list() + '</div>'
+                        : shelf();
+              el.innerHTML = top() + body + status();
+              flash = '';
+              draw();
+              if ($('.pinpoint')) $('.pinpoint').scrollIntoView({ block: 'nearest' });
+            }
+            el.addEventListener('input', (e) => {
+              if (e.target.matches('.find')) results();
+              if (e.target.matches('textarea')) change();
+            });
+            el.addEventListener('keydown', (e) => {
+              if (e.key === 'Escape') {
+                if (pop) {
+                  pop = '';
+                  $('.veil')?.remove();
+                } else if (edit) {
+                  edit = null;
+                  render();
+                }
+              }
+              if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'o') {
+                e.preventDefault();
+                dialog('search');
+              }
+              if (
+                (e.metaKey || e.ctrlKey) &&
+                (e.key === 'Enter' || e.key === 's') &&
+                (edit || $('.dialog textarea'))
+              ) {
+                e.preventDefault();
+                $(pop ? '[data-a=add]' : '[data-a=save]')?.click();
+              }
+              if (e.target.matches('.find') && e.key === 'Enter') $('.hits button')?.click();
+              if (
+                e.target.matches('textarea') &&
+                e.key === 'Enter' &&
+                e.target.parentElement.querySelector('.suggest button')
+              ) {
+                e.preventDefault();
+                e.target.parentElement.querySelector('.suggest button').click();
+              }
+            });
+            el.addEventListener('click', (e) => {
+              const b = e.target.closest('[data-a]');
+              if (!b) {
+                if (e.target.matches('.veil')) {
+                  pop = '';
+                  $('.veil').remove();
+                }
+                return;
+              }
+              const [a, raw] = b.dataset.a.split(':'),
+                j = Number(raw);
+              switch (a) {
+                case 'open':
+                  open(j);
+                  break;
+                case 'origin':
+                  open(j, view.id);
+                  break;
+                case 'home':
+                  if (view.page === 'shelf') home();
+                  else if (view.page === 'note') jump('list');
+                  else open(0);
+                  break;
+                case 'shelf':
+                  jump('shelf');
+                  break;
+                case 'today':
+                  daily(21);
+                  break;
+                case 'day':
+                  daily(j);
+                  break;
+                case 'lastweek':
+                case 'nextweek':
+                  week += a === 'lastweek' ? -1 : 1;
+                  render();
+                  break;
+                case 'list':
+                  jump('list', view.id, { filter: j });
+                  break;
+                case 'search':
+                case 'new':
+                case 'quick':
+                  dialog(a);
+                  break;
+                case 'linkNote':
+                  dialog('quick');
+                  activeBox().value = '关于 [[' + notes[view.id].title + ']]' + line;
+                  break;
+                case 'close':
+                  pop = '';
+                  $('.veil')?.remove();
+                  break;
+                case 'dismiss':
+                  $('.saved')?.remove();
+                  break;
+                case 'edit':
+                  startEdit();
+                  break;
+                case 'cancel':
+                  edit = null;
+                  render();
+                  break;
+                case 'save':
+                  saveDraft();
+                  flash = '已更新预览 · 关系图和反链已刷新';
+                  render();
+                  break;
+                case 'createSearch':
+                  dialog('new', $('.find').value);
+                  break;
+                case 'missing':
+                  dialog('missing', b.textContent);
+                  break;
+                case 'add': {
+                  const body = $('.dialog textarea').value.trim(),
+                    quick = pop === 'quick';
+                  const title =
+                    $('.note-title').value.trim() ||
+                    (quick ? '随手记 ' + String(serial + 1).padStart(2, '0') : '');
+                  const error = (message) => {
+                    const box = $('.dialog .muted');
+                    box.textContent = message;
+                    box.setAttribute('role', 'alert');
+                  };
+                  if (!title || /[\[\]#|/]/.test(title))
+                    return error('请填写不含方括号、斜杠、# 和 | 的标题。');
+                  if (quick && !body) return error('先写下一句话。');
+                  if (byTitle(title) !== -1) return error('已有同名笔记，请换一个标题。');
+                  const id = add(title, body, quick ? 2 : 0);
+                  if (quick) {
+                    pop = '';
+                    recent.unshift(id);
+                    flash = '已记入示例收件箱';
+                    render();
+                    $('.topline').insertAdjacentHTML(
+                      'afterend',
+                      '<div class="row saved" role="status">已记入示例收件箱　' +
+                        label(id, 12) +
+                        '<span class="push"></span>' +
+                        btn('open:' + id, '打开随手记', 'arrow', 'outline') +
+                        tool('dismiss', 'close', '关闭提示') +
+                        '</div>',
+                    );
+                  } else open(id);
+                  break;
+                }
+                case 'link':
+                case 'insert':
+                case 'section':
+                case 'quote': {
+                  const t = activeBox(),
+                    l = t.selectionStart,
+                    r = t.selectionEnd;
+                  const start = a === 'insert' ? t.value.lastIndexOf('[[', l) : l;
+                  const str =
+                    a === 'insert'
+                      ? '[[' + notes[j].title + ']]'
+                      : a === 'link'
+                        ? '[['
+                        : a === 'section'
+                          ? line + '## '
+                          : line + '> ';
+                  t.setRangeText(str, Math.max(0, start), r, 'end');
+                  t.focus({ preventScroll: true });
+                  change();
+                  break;
+                }
+                case 'bind':
+                  dialog('bind', '', j);
+                  break;
+                case 'confirm': {
+                  const title = notes[view.id].title;
+                  notes[j].body = notes[j].body.replace(title, () => '[[' + title + ']]');
+                  notes[j].changed = true;
+                  revision++;
+                  view.tab = 'in';
+                  flash = '已在来源笔记中补上链接';
+                  pop = '';
+                  render();
+                  break;
+                }
+                case 'tab':
+                  view.tab = raw;
+                  render();
+                  break;
+                case 'graph':
+                case 'local':
+                  jump('graph', view.id, { net: a === 'local' ? 'local' : 'all' });
+                  break;
+                case 'focus':
+                  jump('graph', j, { net: 'local' });
+                  break;
+                case 'net':
+                  view.net = raw;
+                  view.filter = -1;
+                  scale = 1;
+                  pan = [0, 0];
+                  render();
+                  break;
+                case 'filter':
+                  view.filter = j;
+                  render();
+                  break;
+                case 'depth':
+                  view.depth = 3 - view.depth;
+                  render();
+                  break;
+                case 'minus':
+                case 'plus':
+                  zoomBy(a === 'minus' ? 0.83 : 1.2);
+                  break;
+                case 'reset':
+                  scale = 1;
+                  pan = [0, 0];
+                  draw();
+                  break;
+                case 'back':
+                case 'forward': {
+                  const from = a === 'back' ? undo : redo,
+                    to = a === 'back' ? redo : undo;
+                  if (!from.length) return;
+                  saveDraft();
+                  to.push({ ...view });
+                  view = from.pop();
+                  pop = '';
+                  scale = 1;
+                  pan = [0, 0];
+                  week = view.page === 'journal' ? Math.floor((view.day - 15) / 7) : 0;
+                  render();
+                  break;
+                }
+              }
+            });
+            function style() {
+              el.style.setProperty('--body-size', opts.size + 'px');
+              render();
+            }
+            style();
+            restore(window.openai?.widgetState);
+            window.addEventListener('openai:set_globals', (e) => restore(e.detail?.globals?.widgetState));
+            if (typeof ResizeObserver !== 'undefined')
+              new ResizeObserver(() => {
+                if (el.offsetWidth && seen !== revision && !edit && !pop) render();
+                else draw();
+              }).observe(el);
+            if (globalThis.Tweak) {
+              const tweak = new Tweak({ container: el, onChange: style });
+              tweak.addSlider(opts, 'size', { label: '正文字号', min: 14, max: 21, step: 1, unit: 'px' });
+              if (variant === 0) tweak.addToggle(opts, 'mini', { label: '显示局部关系图' });
+            }
+          };
+          root.querySelectorAll('.ra-window').forEach(init);
+        })();
+      </script>
+    </div>
+
+    <nav class="review" aria-label="切换设计方案">
+      <small>交互稿</small>
+      <button class="arr" aria-label="上个方案" data-step="-1">‹</button>
+      <button data-index="0">笔记与反链</button><button data-index="1">日记时间线</button
+      ><button data-index="2">全库关系图</button>
+      <button class="arr" aria-label="下个方案" data-step="1">›</button>
+    </nav>
+    <script>
+      const review = document.querySelector('.review');
+      const views = [...document.querySelectorAll('[data-variant]')];
+      const url = new URL(location.href);
+      let selected = 0;
+      function choose(index) {
+        selected = (index + 3) % 3;
+        views.forEach((el, i) => (el.hidden = i !== selected));
+        review
+          .querySelectorAll('[data-index]')
+          .forEach((b, i) => b.setAttribute('aria-pressed', String(i === selected)));
+        url.searchParams.set('variant', 'ABC'[selected]);
+        if (location.href !== url.href) {
+          try {
+            history.replaceState(null, '', url.href);
+          } catch {
+            location.hash = 'ABC'[selected];
+          }
+        }
+        window.scrollTo(0, 0);
+      }
+      review.onclick = (e) => {
+        const b = e.target.closest('button');
+        if (b) choose(b.dataset.step ? selected + Number(b.dataset.step) : Number(b.dataset.index));
+      };
+      document.addEventListener('keydown', (e) => {
+        if (
+          e.target.matches('input,textarea,select,[contenteditable]') ||
+          e.altKey ||
+          e.metaKey ||
+          e.ctrlKey ||
+          e.shiftKey
+        )
+          return;
+        if (e.key === 'ArrowLeft' || e.key === 'ArrowRight')
+          choose(selected + (e.key === 'ArrowLeft' ? -1 : 1));
+      });
+      document.querySelectorAll('[data-tooltip]').forEach((b) => (b.title = b.dataset.tooltip));
+      choose(Math.max(0, ['A', 'B', 'C'].indexOf(url.searchParams.get('variant') || location.hash.slice(1))));
+    </script>
+  </body>
+</html>

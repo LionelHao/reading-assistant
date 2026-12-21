@@ -1,6 +1,6 @@
 """Use the existing dev-brain index contract with a separate app-owned database."""
 from array import array
-from contextlib import closing
+from contextlib import closing, contextmanager
 from heapq import nlargest
 import json
 import os
@@ -71,8 +71,8 @@ def validate_sources(value):
 def restrict_snapshot(connection, prefs, current=None):
     # A connection-local view also covers term ranking, interview continuations
     # and homepage injection. The read-only published database is not modified.
-    # Raw transcripts require one-shot approval even when the reader explicitly
-    # searches the vault. Filter before ranking so copies cannot displace notes.
+    # Discussion recall has its own source checks. Filter raw transcripts
+    # before ranking so copies cannot bypass them or displace notes.
     transcripts = re.compile(r"^(?:20-Areas/阅读/书籍/[^/]+|10-Projects/[^/]+)/讨论/")
 
     def readable(path):
@@ -82,10 +82,10 @@ def restrict_snapshot(connection, prefs, current=None):
     connection.execute("CREATE TEMP VIEW chunks AS SELECT rowid, * FROM main.chunks WHERE note_allowed(path)")
 
 
-def scoped_ids(connection, query, project, vector):
+def scoped_ids(connection, query, project, vector, *, lexical=True):
     """Apply the same lexical/vector fusion as brainrag, before each top-40 cutoff."""
     prefix = f"10-Projects/{project}/" if project else ""
-    words = sorted(set(index.terms(query)))
+    words = sorted(set(index.terms(query))) if lexical else []
     ranking = {}
     if words:
         expr = " OR ".join(f'"{term}"' for term in words)
@@ -186,8 +186,8 @@ def evidence_for_query(db, query, project, overview, hint="", sources=None):
         return results
 
 
-def search_rows(connection, revision, query, project, overview, vector):
-    ids = scoped_ids(connection, query, project, vector)
+def search_rows(connection, revision, query, project, overview, vector, *, lexical=True):
+    ids = scoped_ids(connection, query, project, vector, lexical=lexical)
     if project and overview:
         homepage = f"10-Projects/{project}/{project}.md"
         rows = connection.execute(
@@ -264,20 +264,89 @@ def snapshot_search(db, query, project, overview, sources, inventory, query_embe
         return result
 
 
+MOBILE_WORK = dict(work=True, viewpoints=False, daily=False, inbox=False, current=False, shelf=False)
+# Keep this in sync with projectFile in the shared offline reader.
+PRIVATE_FOLDERS = re.compile(r"讨论|观点|个人观点|日记|收件箱|Daily|00-Inbox|个人作品|写作草稿|草稿|思想回顾|长期问题", re.I)
+
+
+def mobile_view(conn, projects):
+    """Restrict both retrieval lanes and the iCloud export before any top-k cutoff."""
+    scope = dict(daily=False, inbox=False, sources=MOBILE_WORK)
+
+    def readable(path):
+        parts = path.split("/")
+        return (len(parts) >= 3 and parts[0] == "10-Projects"
+                and (projects is None or parts[1] in projects)
+                and not any(PRIVATE_FOLDERS.fullmatch(part) for part in parts[1:-1])
+                and not re.search(r"[\x00-\x1f\x7f-\x9f]", path)
+                and allowed(path, scope))
+
+    conn.create_function("mobile_allowed", 1, readable, deterministic=True)
+    conn.execute("""CREATE TEMP VIEW chunks AS
+                    SELECT rowid, * FROM main.chunks
+                    WHERE path GLOB '10-Projects/*/*' AND mobile_allowed(path)""")
+
+
+@contextmanager
+def mobile_snapshot(db, projects):
+    # An open connection can still see a replaced file, including after a
+    # model-only update with the same Git revision. Never publish that result.
+    before = db.stat()
+    with local_snapshot(db, MOBILE_WORK, require_current=True) as (conn, meta, _, _, _):
+        mobile_view(conn, projects)
+        yield conn, meta
+    after = db.stat()
+    if (db.with_suffix(".error").exists() or not os.path.samestat(before, after)
+            or before.st_mtime_ns != after.st_mtime_ns or before.st_size != after.st_size):
+        raise SnapshotUnavailable("项目索引已更新。")
+
+
+def mobile_search(db, request):
+    """Use the reader's published Git snapshot. No refresh or remote verification from HTTP."""
+    if not isinstance(request, dict) or set(request) not in ({"projects"}, {"projects", "query", "mode"}):
+        raise ValueError("Invalid request")
+    projects = request["projects"]
+    if (not isinstance(projects, list) or len(projects) > 256
+            or any(not isinstance(p, str) or not p.strip() or len(p) > 255 or p.startswith(".")
+                   or re.search(r"[/\\\x00-\x1f\x7f-\x9f]", p) for p in projects)
+            or len(set(projects)) != len(projects)):
+        raise ValueError("Invalid projects")
+    if "query" in request:
+        query, mode = request["query"], request["mode"]
+        if (not projects or not isinstance(query, str) or not query.strip() or len(query) > 500
+                or mode not in ("keyword", "semantic", "hybrid", "deep")):
+            raise ValueError("Invalid search")
+
+    with mobile_snapshot(db, set(projects)) as (conn, meta):
+        visible = {row["path"].split("/")[1] for row in conn.execute("SELECT DISTINCT path FROM chunks")}
+        result = dict(revision=meta["sha"], updatedAt=meta["synced_at"],
+                      projects=[p for p in projects if p in visible])
+        if "query" in request:
+            if len(visible) != len(projects):
+                raise SnapshotUnavailable("项目范围已变化。")
+            dense = mode != "keyword"
+            vector = local_query(query, meta["model_digest"]) if dense and meta["model_digest"] else None
+            hits = search_rows(conn, meta["sha"], query, "", False, vector,
+                               lexical=mode != "semantic" or vector is None)
+            for hit in hits:
+                hit["title"] = project_title(hit["path"], hit["title"])
+            result.update(hits=hits, degraded=["model_unavailable"] if dense and vector is None else [])
+    return result
+
+
 def export_projects(database):
     # The mobile snapshot is limited to project notes in the existing application index.
-    with closing(connect_readonly(database)) as conn:
-        conn.row_factory = sqlite3.Row
-        conn.execute("BEGIN")
-        sha = conn.execute("SELECT value FROM meta WHERE key='sha'").fetchone()[0]
+    with mobile_snapshot(database, None) as (conn, meta):
+        sha = meta["sha"]
         rows = []
-        for row in conn.execute("SELECT * FROM chunks WHERE path LIKE '10-Projects/%' ORDER BY path, rowid"):
+        for row in conn.execute("SELECT * FROM chunks ORDER BY path, rowid"):
             if not has_evidence(row["body"]):
                 continue
             source = index.evidence(row, sha, full=True)
             rows.append(dict(kind="project", title=source["heading"] or Path(source["path"]).stem,
                              path=source["path"], locator=source["locator"], url=source["url"], text=source["text"]))
         return dict(revision=sha, rows=rows)
+
 
 def main(operation, path, *args):
     database = Path(path)
@@ -287,6 +356,14 @@ def main(operation, path, *args):
         return status(database)
     if operation == "export-projects":
         return export_projects(database)
+    if operation == "mobile-search" and not args:
+        raw = sys.stdin.buffer.read(262145)
+        if len(raw) > 262144:
+            raise ValueError("Request too large")
+        try:
+            return mobile_search(database, json.loads(raw))
+        except SnapshotUnavailable:
+            return dict(error="index_stale")
     if operation == "verify-review" and len(args) == 1:
         from dev_brain_recall import verify_review
         return verify_review(database, json.loads(args[0]))

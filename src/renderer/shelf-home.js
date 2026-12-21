@@ -1,4 +1,4 @@
-import { assignCovers, createBookCover } from './book-covers.js';
+import { assignCovers, createBookCover, createFileCovers } from './book-covers.js';
 
 const $ = selector => document.querySelector(selector);
 const library = window.readingAssistant.library;
@@ -38,7 +38,7 @@ function positionLabel(item, location) {
   return '阅读中';
 }
 
-function makeCard(item, location, starred, coverIndex) {
+function makeCard(item, location, starred, coverIndex, fileCovers) {
   const tile = element('div', 'book-tile');
   const open = element('button', 'book-card');
   open.type = 'button';
@@ -81,12 +81,14 @@ function makeCard(item, location, starred, coverIndex) {
     badge.setAttribute('aria-label', '已标星');
     cover.append(badge);
   }
+  if (['epub', 'pdf', 'web'].includes(item.kind)) fileCovers?.watch(cover);
   return tile;
 }
 
 export function createShelfHome({ open, update, report }) {
   let state = { items: [], locations: {}, starred: [] };
   let covers = new Map();
+  const fileCovers = library.cover && createFileCovers(library.cover);
   let filter = 'all';
   let trigger;
   let deletingId;
@@ -227,8 +229,9 @@ export function createShelfHome({ open, update, report }) {
       const matches = filter === 'all' || filter === item.kind || (filter === 'starred' && starred.includes(item.id));
       return matches && [item.title, item.byline].filter(Boolean).join(' ').toLowerCase().includes(term);
     });
+    fileCovers?.reset();
     grid.replaceChildren(
-      ...visible.map(item => makeCard(item, locations[item.id], starred.includes(item.id), covers.get(item.id))),
+      ...visible.map(item => makeCard(item, locations[item.id], starred.includes(item.id), covers.get(item.id), fileCovers)),
     );
     renderIndex();
     $('#shelf-empty').hidden = visible.length > 0;

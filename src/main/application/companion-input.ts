@@ -9,6 +9,7 @@ const sourceSchema = z.strictObject({
   inbox: z.boolean(),
 });
 const identifier = z.string().regex(/^[a-z][a-z0-9_]{0,39}$/);
+export const defaultCompanionSchema = z.strictObject({ defaultId: identifier });
 export const preferencesSchema = z.strictObject({ defaultId: identifier, sources: sourceSchema });
 export const profileSchema = z.strictObject({
   id: identifier,

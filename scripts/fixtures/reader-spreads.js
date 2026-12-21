@@ -90,6 +90,7 @@ export async function prepareReaderSpreads(root, project) {
   await library.addArticle({
     title: '小图书馆的两道门',
     byline: '河岸随笔',
+    webCover: Buffer.from(image, 'base64'),
     source,
     finalUrl: source,
     html: '<img src="data:image/jpeg;base64,' + image + '" alt="书桌"/>' + html,
@@ -120,6 +121,14 @@ async function exercise(api, { action, mac }) {
     get('[data-filter="' + kind + '"]').click();
     const card = kind === 'pdf' ? '[data-book="' + pdfId + '"]' : '[data-book]';
     await until(() => get(card));
+    if (kind === 'pdf' && pageCount === 3) {
+      // Covers load only when a book enters the scrolling shelf's viewport.
+      get(card).scrollIntoView({ block: 'center', behavior: 'instant' });
+      await frame();
+      await frame();
+      await until(() => get(card + ' .book-cover img')?.naturalWidth === 640);
+      if (get(card + ' .book-cover svg')) throw Error('PDF 首页上仍有模板排字');
+    }
     get(card).click();
     await until(
       () => !get('#reader-view').hidden && get('.source-' + kind) && !get('#open-discussion').disabled,
@@ -134,6 +143,26 @@ async function exercise(api, { action, mac }) {
   const second = '.source-pdf > [data-page="2"] .textLayer span';
   if (action === 'web') {
     get('#writing-back').click();
+    await until(() => !get('#shelf-home').hidden);
+    get('[data-filter="all"]').click();
+    await until(() => get('.book-cover.web-cover img')?.naturalHeight === 514);
+    const web = get('.book-cover.web-cover');
+    const picture = web.querySelector('img');
+    const other = get('.book-cover:not(.web-cover)').getBoundingClientRect();
+    const frame = web.getBoundingClientRect();
+    const art = picture.getBoundingClientRect();
+    // Equal grid tracks can differ by one Chromium layout unit. Integer offsets can round in opposite directions.
+    if (
+      web.querySelector('svg') ||
+      picture.naturalWidth !== 400 ||
+      !art.width ||
+      art.width !== frame.width ||
+      art.height !== frame.height ||
+      Math.abs(art.width - other.width) > 1 / 64 ||
+      Math.abs(art.height - other.height) > 2 / 64 ||
+      Math.abs(art.height - (art.width * 257) / 200) > 1 / 64
+    )
+      throw Error('网页封面应与其他封面等大，不重复排字' + JSON.stringify({ art, frame, other }));
     await open('web');
     const img = get('.source-web img');
     await until(() => get('#reading-pane .spread-paper')?.dataset.columns === '2' && img?.naturalWidth);
@@ -229,7 +258,14 @@ async function exercise(api, { action, mac }) {
     await until(() => ready() && pane.scrollWidth === pane.clientWidth && mark());
     turn('#next-page');
     if (!globalThis.matchMedia('(prefers-reduced-motion: reduce)').matches)
-      await until(() => get('.pdf-window.spread-moving .pdf-incoming canvas'));
+      await until(
+        () =>
+          get('.pdf-window.spread-moving .pdf-incoming canvas') &&
+          get('.pdf-window')
+            .getAnimations({ subtree: true })
+            .filter((a) => a.animationName?.startsWith('slide-') && a.currentTime > 0 && a.currentTime < 1000)
+            .length === 2,
+      );
     await until(() => numbers() === '3' && get('#next-page').disabled && !mark());
     turn('#back-to-shelf');
     await open('pdf');
@@ -334,7 +370,7 @@ async function exercise(api, { action, mac }) {
       await until(() => visible('#selection-actions') && get('#page-number').value === String(page));
     }
     async function begin() {
-      await until(() => numbers() === '1,2');
+      await until(() => numbers() === '1,2' && !get('.pdf-host[aria-busy="true"]'));
       if (!pages()[1].textContent.endsWith('30')) throw Error('缺少测试页码');
       await select(2, 'Before. '.length, content(2).length);
       await until(() => visible('#continue-selection'));

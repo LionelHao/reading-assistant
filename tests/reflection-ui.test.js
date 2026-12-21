@@ -133,7 +133,7 @@ async function fixture(t) {
     get: async () => structuredClone(session),
     ask: async (_id, text, _retry, _update, options) => {
       sends.push({ text, options });
-      return options.recall ? structuredClone(session) : { ...session, recallOffer: offer };
+      return structuredClone(session);
     },
     remove: async (...args) => {
       removed.push(args);
@@ -378,7 +378,7 @@ test('037 AC-6/7 确认问题与关联各自选择，改写保留版本，分叉
   assert.equal(state().questions[0].title, '重读怎样帮助理解？');
 });
 
-test('037 AC-4/5/8 书旁入口与标记不触发发现，日常回看可逐场取舍，删除仅清理明选记录', async (t) => {
+test('037/089 书旁入口与标记不触发发现，日常讨论不弹回看确认，删除仅清理明选记录', async (t) => {
   const { $, all, input, action, openBook, session, review, offer, changes, calls, sends, removed, state } =
     await fixture(t);
   state().reviews.push(review);
@@ -402,23 +402,18 @@ test('037 AC-4/5/8 书旁入口与标记不触发发现，日常回看可逐场�
   input('#discussion-question', '现在再说呢？');
   $('#discussion-form').requestSubmit();
   await settle();
-  const first = all('#recall-record input');
-  first[0].click();
-  first[2].click();
-  $('.discussion-recall button.primary').click();
-  await settle();
-  assert.deepEqual(sends[1].options.recall, {
-    token: offer.token,
-    approved: true,
-    selected: [offer.groups[0].id, offer.groups[2].id],
-  });
+  assert.equal($('.discussion-recall'), null);
+  assert.equal($('#discussion-form').hidden, false);
   input('#discussion-question', '这次不用以前的了');
   $('#discussion-form').requestSubmit();
   await settle();
-  $('#recall-record input').click();
-  $('.discussion-recall button:nth-child(2)').click();
-  await settle();
-  assert.deepEqual(sends[3].options.recall, { token: offer.token, approved: false, selected: [] });
+  assert.deepEqual(
+    sends.map(({ text }) => text),
+    ['现在再说呢？', '这次不用以前的了'],
+  );
+  assert.ok(sends.every(({ options }) => !('recall' in options)));
+  assert.equal(calls.length, 0);
+  assert.equal($('.discussion-recall'), null);
   $('#delete-discussion').click();
   assert.equal($('#confirm-delete-discussion').disabled, true);
   await settle();

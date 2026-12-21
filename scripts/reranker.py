@@ -1,9 +1,12 @@
 """一次只对同一问题的候选打分，stdout 只返回按输入次序排列的原始 logits。"""
 
+import fcntl
+from functools import lru_cache
 import json
 import os
 from pathlib import Path
 import sys
+import tempfile
 
 os.environ["HF_HUB_OFFLINE"] = "1"
 os.environ["HF_HUB_DISABLE_TELEMETRY"] = "1"
@@ -16,7 +19,8 @@ MODEL = Path(sys.prefix).parent / "model" if Path(sys.prefix).name == ".venv" el
 BATCH_SIZE = 4
 
 
-def score(question: str, passages: list[str]) -> list[float]:
+@lru_cache(maxsize=1)
+def load_model():
     import torch
     from transformers import AutoModelForSequenceClassification, AutoTokenizer
 
@@ -24,6 +28,11 @@ def score(question: str, passages: list[str]) -> list[float]:
     model = AutoModelForSequenceClassification.from_pretrained(
         MODEL, local_files_only=True, trust_remote_code=False, use_safetensors=True, dtype=torch.float32
     ).eval()
+    return torch, tokenizer, model
+
+
+def score(question: str, passages: list[str]) -> list[float]:
+    torch, tokenizer, model = load_model()
     scores = []
     with torch.inference_mode():
         for start in range(0, len(passages), BATCH_SIZE):
@@ -41,8 +50,7 @@ def score(question: str, passages: list[str]) -> list[float]:
     return scores
 
 
-def main() -> None:
-    request = json.load(sys.stdin.buffer)
+def respond(request) -> None:
     question, passages = request["question"], request["passages"]
     if not (
         isinstance(question, str) and question.strip() and len(question) <= 1000
@@ -50,7 +58,29 @@ def main() -> None:
         and all(isinstance(p, str) and p.strip() for p in passages)
     ):
         raise ValueError("输入无效")
-    print(json.dumps(score(question, passages), allow_nan=False))
+    print(json.dumps(score(question, passages), allow_nan=False), flush=True)
+
+
+def main() -> None:
+    # Both the one-shot desktop scorer and the service take this lock before
+    # importing Torch. Keep the file in place so concurrent processes agree on its inode.
+    lock = Path(tempfile.gettempdir()) / f"reading-assistant-reranker-{os.getuid()}.lock"
+    fd = os.open(lock, os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        if sys.argv[1:] == ["--worker"]:
+            while True:
+                line = sys.stdin.buffer.readline(1024 * 1024)
+                if not line:
+                    break
+                if not line.endswith(b"\n"):
+                    raise ValueError("输入过长")
+                respond(json.loads(line))
+                del line
+        else:
+            respond(json.load(sys.stdin.buffer))
+    finally:
+        os.close(fd)
 
 
 if __name__ == "__main__":

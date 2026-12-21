@@ -4,7 +4,7 @@ function translate(flow, offset) {
   flow.style.transform = 'translate3d(' + -offset + 'px,0,0)';
 }
 
-// 滑动直接平移浏览器已经排好的连续分栏。纸张效果才需要分别裁出背页和翻动的纸。
+// 纸页翻转分别裁出背页和翻动的纸。
 function fold({ paper, flow, step, columns, from, to }) {
   const turn = element('div', 'spread-turn');
   turn.inert = true;
@@ -43,13 +43,80 @@ function fold({ paper, flow, step, columns, from, to }) {
   };
 }
 
-export function createMotion({ paper, flow, step, columns, from, to, effect, done }) {
-  const paint =
-    effect === 'turn'
-      ? fold({ paper, flow, step, columns, from, to })
-      : effect === 'slide'
-        ? (t) => translate(flow, (from + t * (to - from)) * step)
-        : () => {};
+// 图文可视区的快照和 PDF 的现有画布使用相同的两条暂停动画。
+// 向前揭开上层，向后按相反顺序盖回；始终只有上层右边缘投影。
+export function slideLayers(container, forward) {
+  const layers = container
+    .getAnimations({ subtree: true })
+    .filter(
+      (animation) => animation.animationName === 'slide-sheet' || animation.animationName === 'slide-below',
+    );
+  if (layers.length !== 2) return null;
+  return (t) => {
+    for (const layer of layers) layer.currentTime = 1000 * (forward ? t : 1 - t);
+  };
+}
+
+function slide({ paper, viewport, flow, step, from, to, showFolio, done }) {
+  let progress = 0;
+  let paint;
+  let closed = false;
+  let transition, ready;
+  const forward = to > from;
+  const fallback = (t) => {
+    translate(flow, (from + t * (to - from)) * step);
+    showFolio(t < 0.5 ? from : to);
+  };
+  const reset = () => {
+    transition?.skipTransition();
+    viewport.classList.remove('slide-forward', 'slide-backward');
+  };
+  // 只截取纸面，不冻结工具栏或讨论区，也不复制或重新排版整本书。
+  if (viewport.startViewTransition) {
+    viewport.classList.add(forward ? 'slide-forward' : 'slide-backward');
+    transition = viewport.startViewTransition(() => {
+      if (closed) return;
+      translate(flow, to * step);
+      showFolio(to);
+    });
+    ready = transition.ready.then(() => {
+      if (closed) return;
+      paint = slideLayers(viewport, forward);
+      if (!paint) useFallback();
+      else paint(progress);
+    }, useFallback);
+  } else useFallback();
+  function useFallback() {
+    if (closed) return;
+    reset();
+    paint = fallback;
+    paint(progress);
+  }
+  return animateTurn(
+    'slide',
+    (t) => {
+      progress = t;
+      paint?.(t);
+    },
+    (commit) => {
+      closed = true;
+      reset();
+      if (!commit) showFolio(from);
+      paper.classList.remove('spread-moving');
+      translate(flow, (commit ? to : from) * step);
+      done(commit);
+    },
+    ready,
+  );
+}
+
+export function createMotion(options) {
+  const { paper, flow, step, from, to, effect, done } = options;
+  if (effect === 'slide') {
+    paper.classList.add('spread-moving');
+    return slide(options);
+  }
+  const paint = effect === 'turn' ? fold(options) : () => {};
   paper.classList.add('spread-moving');
   return animateTurn(effect, paint, (committing) => {
     paper.querySelector('.spread-turn')?.remove();
@@ -60,11 +127,14 @@ export function createMotion({ paper, flow, step, columns, from, to, effect, don
 }
 
 // 图文分栏和 PDF 原页共用跟手、提交、回弹的节奏。
-export function animateTurn(effect, paint, done) {
+export function animateTurn(effect, paint, done, ready) {
   let progress = 0;
   let frame;
   let committing = false;
+  let stopped = false;
   function stop() {
+    if (stopped) return;
+    stopped = true;
     cancelAnimationFrame(frame);
     done(committing);
   }
@@ -80,16 +150,27 @@ export function animateTurn(effect, paint, done) {
       committing = commit;
       const end = commit ? 1 : 0;
       if (effect === 'none' || progress === end) return stop();
-      const duration = commit ? (effect === 'turn' ? 505 : 355) * (1 - progress * 0.65) : 205;
-      const start = performance.now();
+      const duration = commit ? (effect === 'turn' ? 505 : 540) * (1 - progress * 0.65) : 205;
+      // 局部快照可能跨多帧才就绪。长文排版耗时不能抵扣滑动时间。
+      let start = effect === 'slide' ? undefined : performance.now();
       function tick(time) {
+        start ??= time;
         const t = Math.min(1, Math.max(0, (time - start) / duration));
-        const ease = progress === 0 ? t * t * (3 - 2 * t) : 1 - (1 - t) ** 3;
+        const ease =
+          progress !== 0
+            ? 1 - (1 - t) ** 3
+            : effect === 'slide'
+              ? 1 - (1 + 5 * t) * (1 - t) ** 5
+              : t * t * (3 - 2 * t);
         paint(progress + (end - progress) * ease);
         if (t < 1) frame = requestAnimationFrame(tick);
         else stop();
       }
-      frame = requestAnimationFrame(tick);
+      if (ready) {
+        ready.then(() => {
+          if (!stopped) frame = requestAnimationFrame(tick);
+        });
+      } else frame = requestAnimationFrame(tick);
     },
   };
 }

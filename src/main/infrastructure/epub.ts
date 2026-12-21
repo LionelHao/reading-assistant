@@ -1,3 +1,4 @@
+import { bitmapType } from './bitmap.ts';
 import { posix } from 'node:path';
 import { buffer } from 'node:stream/consumers';
 import { crc32 } from 'node:zlib';
@@ -95,14 +96,27 @@ async function readPackage(files: Archive) {
   const packagePath = path;
   const manifest = new Map<string, string>();
   const spine: string[] = [];
+  let coverImage: string | undefined;
+  let coverId: string | undefined;
+  let coverPage: string | undefined;
+  let namedCover: string | undefined;
   const metadata = { title: '', creator: '' };
   let field: keyof typeof metadata | undefined;
   parse(await files.xml(path), {
     open(name, attrs, parent) {
       if (parent === 'metadata' && (name === 'title' || name === 'creator') && !metadata[name]) field = name;
+      if (parent === 'metadata' && name === 'meta' && attrs.name?.toLowerCase() === 'cover')
+        coverId ??= attrs.content?.trim();
+      if (parent === 'guide' && name === 'reference' && attrs.type === 'cover') coverPage ??= attrs.href;
       if (parent === 'manifest' && name === 'item' && attrs.id && attrs.href) {
         if (manifest.has(attrs.id)) throw new BookError(damaged);
         manifest.set(attrs.id, attrs.href);
+        if (attrs.properties?.split(/\s+/u).includes('cover-image')) coverImage ??= attrs.href;
+        if (
+          /^cover(?:[-_]?image)?$/iu.test(attrs.id) ||
+          /(?:^|\/)cover\.(?:jpe?g|png|gif|webp)$/iu.test(attrs.href)
+        )
+          namedCover ??= attrs.href;
       }
       if (parent === 'spine' && name === 'itemref') {
         if (spine.length >= 2000) throw new BookError(tooLarge);
@@ -127,6 +141,12 @@ async function readPackage(files: Archive) {
     title: clean(metadata.title).slice(0, 512),
     byline: clean(metadata.creator).slice(0, 512),
     chapters,
+    // Resolve optional references only when the shelf asks. A bad cover must not block import.
+    coverPath() {
+      const href = coverImage || (coverId && manifest.get(coverId)) || coverPage || namedCover;
+      if (href) return resolveEntry(packagePath, href);
+      if (/^cover\.x?html?$/iu.test(posix.basename(chapters[0]))) return chapters[0];
+    },
   };
 }
 
@@ -249,11 +269,11 @@ async function extract(files: Archive) {
   return { title, byline, body: { text, blocks, images } };
 }
 
-export async function readEpub(path: string) {
+async function withArchive<T>(path: string, operation: (files: Archive) => Promise<T>) {
   try {
     const zip = await openPromise(path, { autoClose: false, strictFileNames: true });
     try {
-      return await extract(await archive(zip));
+      return await operation(await archive(zip));
     } finally {
       zip.close();
     }
@@ -261,4 +281,33 @@ export async function readEpub(path: string) {
     if (error instanceof BookError) throw error;
     throw new BookError(damaged, { cause: error });
   }
+}
+
+export function readEpub(path: string) {
+  return withArchive(path, extract);
+}
+
+export function readEpubCover(path: string) {
+  return withArchive(path, async (files) => {
+    const book = await readPackage(files);
+    let image = book.coverPath();
+    if (!image || !files.has(image)) return null;
+    // Some books point to an XHTML page or an SVG wrapper. Never send that markup to the window.
+    if (/\.(?:x?html?|svg)$/iu.test(image)) {
+      const page = image;
+      image = undefined;
+      parse(await files.xml(page), {
+        open(name, attrs) {
+          if (image || (name !== 'img' && name !== 'image')) return;
+          const ref = attrs.src || attrs.href || attrs['xlink:href'];
+          const target = ref && resolveEntry(page, ref);
+          if (target && files.has(target)) image = target;
+        },
+      });
+    }
+    if (!image) return null;
+    const bytes = await files.read(image, 8 * MiB);
+    const type = bitmapType(bytes);
+    return type ? 'data:image/' + type + ';base64,' + bytes.toString('base64') : null;
+  });
 }

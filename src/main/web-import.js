@@ -235,12 +235,12 @@ async function download(startUrl, signal, limit, accept, allowsType, client = fe
 }
 
 /** 将允许的图片保存为本地内嵌数据，失败时保留图片说明。 */
-async function preserveImage(image, index, pageUrl, signal) {
+async function preserveImage(image, index, pageUrl, loadImage) {
   const alt = image.getAttribute('alt') || '';
   if (index < 12) {
     try {
       const url = publicWebUrl(new URL(image.getAttribute('src'), pageUrl).href);
-      const result = await download(url, signal, 1024 * 1024, 'image/*', (mime) => imageTypes.has(mime));
+      const result = await loadImage(url);
       image.setAttribute('src', `data:${result.mime};base64,${result.bytes.toString('base64')}`);
       return;
     } catch {
@@ -290,12 +290,25 @@ function articleBodyText(body) {
   return content.textContent;
 }
 
+function declaredCover(document, pageUrl) {
+  for (const field of ['og:image', 'twitter:image', 'twitter:image:src']) {
+    const value = document.querySelector(`meta[property="${field}"],meta[name="${field}"]`)?.content.trim();
+    if (!value) continue;
+    try {
+      return publicWebUrl(new URL(value, pageUrl).href);
+    } catch {
+      // An invalid declaration does not rule out another public image.
+    }
+  }
+}
+
 /** 共用下载和验证窗口的正文清理，且验证页永远不会作为资料保存。 */
 export async function extractArticleHtml(originalUrl, pageUrl, html, options = {}) {
   if (isWeChatVerificationUrl(pageUrl.href)) throw weChatVerificationRequired();
   const dom = new JSDOM(html, { url: pageUrl.href, contentType: options.contentType || 'text/html' });
   try {
     const { document } = dom.window;
+    const coverUrl = !options.textOnly && declaredCover(document, pageUrl);
     const published =
       options.textOnly &&
       document.querySelector(
@@ -353,7 +366,33 @@ export async function extractArticleHtml(originalUrl, pageUrl, html, options = {
     }
     const images = [...body.querySelectorAll('img[src]')];
     const imageSignal = options.signal || AbortSignal.timeout(12_000);
-    await Promise.all(images.map((image, index) => preserveImage(image, index, pageUrl, imageSignal)));
+    // Share in-flight downloads when the lead image is also the declared cover.
+    const pending = new Map();
+    function loadImage(url) {
+      if (!pending.has(url.href)) {
+        pending.set(
+          url.href,
+          download(
+            url,
+            imageSignal,
+            1024 * 1024,
+            'image/*',
+            (mime) => imageTypes.has(mime),
+            options.imageClient,
+          ),
+        );
+      }
+      return pending.get(url.href);
+    }
+    const [webCover] = await Promise.all([
+      coverUrl
+        ? loadImage(coverUrl).then(
+            (result) => result.bytes,
+            () => null,
+          )
+        : null,
+      ...images.map((image, index) => preserveImage(image, index, pageUrl, loadImage)),
+    ]);
     const text = (
       isXArticle ? articleBodyText(body) : isWeChat ? body.textContent : article.textContent
     ).trim();
@@ -365,6 +404,7 @@ export async function extractArticleHtml(originalUrl, pageUrl, html, options = {
       source: originalUrl.href,
       finalUrl: pageUrl.href,
       byline: article.byline?.trim() || '',
+      ...(webCover && { webCover }),
       html: body.innerHTML,
       text,
     };

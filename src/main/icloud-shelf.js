@@ -155,7 +155,9 @@ export function createCloudShelf(folder, library, store, onChange = () => {}, po
     }
     catalog.sort(sorted);
     portable?.setCatalog(catalog);
-    let projects = previous.projects;
+    // Keep the previous bytes for recovery, but only advertise a snapshot
+    // that still has a verified, current project source on this sync.
+    let projects;
     if (portable) {
       try {
         const snapshot = await portable.projectData();

@@ -4,7 +4,7 @@ import CoreData
 
 struct ReaderView: View {
     @ObservedObject var book: Book
-    var initialReference: CloudReference? = nil
+    let initialReference: CloudReference?
     @FetchRequest private var discussions: FetchedResults<Discussion>
 
     init(book: Book, initialReference: CloudReference? = nil) {
@@ -15,124 +15,342 @@ struct ReaderView: View {
     }
 
     @Environment(\.managedObjectContext) private var db
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduced
+    @AppStorage("reader.layout") private var layout = "auto"
+    @AppStorage("reader.motion") private var motion = "slide"
+    @AppStorage("reader.font") private var font = UIDevice.current.userInterfaceIdiom == .pad ? 20 : 19
+    @State private var zoom = 1.0
+    @State private var pdfColumns = 1
     @State private var articleHTML: String?
     @State private var originalURL: URL?
-    @State private var pages: [String] = []
-    @State private var referencePage: Int?
+    @State private var sections: [String] = []
+    @State private var sectionStarts: [Int] = []
+    @State private var leaves: [FlowLeaf] = []
+    @State private var request: FlowRequest?
+    @State private var page = 0
+    @State private var offset = 0
     @State private var document: PDFDocument?
     @State private var selected: Passage?
+    @State private var canExtend = false
+    @State private var extending: Passage?
+    @State private var resetSelection = 0
     @State private var jump: SourceJump?
     @State private var recognized: String?
     @State private var recognizing = false
+    @State private var tool: Tool?
     @State private var pane: Pane?
+    @State private var expanded = false
     @State private var error: String?
+    @State private var loaded = false
 
-    enum Pane: Identifiable {
-        case question(Passage), history, discussion(Discussion)
-        var id: Int { switch self { case .question: return 0; case .history: return 1; case .discussion: return 2 } }
+    enum Pane { case question(Passage), history, discussion(Discussion) }
+    enum Tool: String, Identifiable {
+        case settings = "阅读设置", index = "目录", grid = "多页浏览"
+        var id: String { rawValue }
     }
 
-    private var page: Int {
-        if let initial = initialReference?.page { return referencePage ?? max(0, initial - 1) }
-        return Int(book.page)
+    private var count: Int { document?.pageCount ?? leaves.count }
+    private var animation: String { reduced ? "none" : motion }
+    private var hasSelection: Bool { selected != nil || extending != nil }
+    private var availableMarks: [Passage] {
+        var marks = discussions.compactMap(\.passage)
+        if document != nil, let extending { marks.append(selected ?? extending) }
+        return marks
     }
-    private var count: Int { document?.pageCount ?? pages.count }
 
     var body: some View {
-        let passages = discussions.compactMap(\.passage)
-        VStack(spacing: 0) {
-            if let articleHTML {
-                ArticleReader(html:articleHTML,jump:jump, passages: passages,onSelect:{ selected = $0 },
-                              onMissingQuote:{ error = "已打开文章，未能唯一定位这段引用。" })
-            } else if let recognized {
-                TextPageView(text: recognized, page: page, kind: .recognized, jump: jump, passages: passages) { selected = $0 }
-            } else if let document {
-                PDFReaderView(document: document, page: page, jump: jump, singlePage: initialReference != nil, passages: passages,
-                              onOpenMark: { passage in
-                                  if let record = discussions.first(where: { $0.passage == passage }) { pane = .discussion(record) }
-                              },
-                              onSelect: { selected = $0 }, onPage: turn)
-            } else if pages.indices.contains(page) {
-                TextPageView(text: pages[page], page: page, kind: .text, jump: jump, passages: passages) { selected = $0 }
-            } else { Spacer(); Text(error == nil ? "正在打开…" : "无法载入文档"); Spacer() }
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(ReadingStyle.paper)
-        .navigationTitle(book.title).navigationBarTitleDisplayMode(.inline)
-        .toolbar(.visible, for: .navigationBar)
-        .toolbarBackground(ReadingStyle.paper, for: .navigationBar)
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Menu {
-                    Button(book.isWeb ? "本文讨论" : "本书讨论", systemImage: "text.bubble") { pane = .history }
-                    if let originalURL { Link("打开来源网页",destination:originalURL) }
-                    if book.isPDF {
-                        if recognized != nil {
-                            Button("查看 PDF 原页", systemImage: "doc.richtext") {
-                                recognized = nil; selected = nil; jump = nil
+        GeometryReader { geo in
+            let side = geo.size.width >= 800
+            let panelWidth = min(450, max(372, geo.size.width * 0.33))
+            let reserve = pane != nil && side && !expanded ? panelWidth : 0
+            let width = max(1, geo.size.width - reserve)
+            let spread = ReaderLayout(width: width, height: geo.size.height, size: font, layout: layout,
+                                      pdf: book.isPDF, page: page, count: count)
+            ZStack(alignment: .bottomTrailing) {
+                VStack(spacing: 0) {
+                    header(width: width, spread: spread)
+                    Divider()
+                    readingContent(spread)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .clipped()
+                    Divider()
+                    footer(spread, width: width)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .padding(.trailing, reserve)
+                .accessibilityHidden(pane != nil && (!side || expanded))
+                if let pane {
+                    if !side && !expanded {
+                        Color.black.opacity(0.15).onTapGesture { closePane() }
+                    }
+                    discussion(pane, side: side)
+                        .frame(width: side && !expanded ? panelWidth : geo.size.width,
+                               height: side || expanded ? geo.size.height :
+                                 min(geo.size.height, max(400, geo.size.height * 0.69)))
+                        .background(ReadingStyle.surface)
+                        .clipShape(RoundedRectangle(cornerRadius: side || expanded ? 0 : 20))
+                        .shadow(color: .black.opacity(0.09), radius: 12)
+                }
+            }
+            .sheet(item: $tool) { item in
+                NavigationStack {
+                    Group {
+                        if item == .settings {
+                            ScrollView {
+                                ReaderSettings(layout: $layout, motion: $motion, size: $font, zoom: $zoom,
+                                               pdf: book.isPDF, columns: spread.columns)
                             }
                         } else {
-                            Button("识别本页文字", systemImage: "text.viewfinder") { Task { await recognize() } }
-                                .disabled(document == nil || recognizing)
+                            ReaderIndex(pdf: document, leaves: leaves, spread: spread, jump: { index in
+                                tool = nil
+                                go(index)
+                            }, grid: item == .grid)
                         }
                     }
-                } label: { Image(systemName: "ellipsis") }
-                .accessibilityLabel("阅读工具")
+                    .navigationTitle(item == .settings ? item.rawValue : book.title)
+                    .navigationBarTitleDisplayMode(.inline)
+                    .toolbar { Button("完成") { tool = nil } }
+                    .background(ReadingStyle.paper)
+                }
+                .presentationDetents(item == .settings ? [.medium, .large] : [.large])
             }
         }
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            VStack(spacing: 8) {
-                if recognizing { ProgressView("正在识别本页…") }
-                if recognized != nil {
-                    Button("返回 PDF 原页", systemImage: "doc.richtext") {
-                        recognized = nil; selected = nil; jump = nil
-                    }
-                }
-                if count > 0 {
-                    ProgressView(value: Double(page + 1), total: Double(count))
-                        .tint(ReadingStyle.accent).accessibilityLabel("阅读进度")
-                }
-                ViewThatFits(in: .horizontal) {
-                    HStack { if !book.isWeb { pagination }; Spacer(minLength: 12); askButton }
-                    VStack { if !book.isWeb { pagination }; askButton }
-                }
-            }.padding(.horizontal, 18).padding(.vertical, 8).background(ReadingStyle.paper)
-        }
-        .task {
+        .background(ReadingStyle.paper)
+        .tint(ReadingStyle.accent)
+        .toolbar(.hidden, for: .navigationBar)
+        .task(id: book.id) {
+            guard !loaded else { return }
             await openBook()
             if document != nil { await restorePDFMarks() }
-        }
-        .sheet(item: $pane) { pane in
-            switch pane {
-            case .question(let passage): QuestionView(book: book, passage: passage, goBack: show)
-            case .history: HistoryView(book: book, goBack: show, didRemove: clearRemovedSelection)
-            case .discussion(let record): HistoryView(book: book, discussion: record, goBack: show, didRemove: clearRemovedSelection)
-            }
         }
         .readingAlert($error)
     }
 
-    private var pagination: some View {
+    private func header(width: CGFloat, spread: ReaderLayout) -> some View {
         HStack(spacing: 0) {
-            Button { turn(page - 1) } label: {
-                Image(systemName: "chevron.left").frame(width: 44, height: 44)
-            }.disabled(page == 0).accessibilityLabel(book.isPDF ? "上一页" : "上一节")
-            Text(count == 0 ? "…" : "\(page + 1) / \(count)")
-                .font(.subheadline.monospacedDigit()).foregroundStyle(ReadingStyle.ink)
-            Button { turn(page + 1) } label: {
-                Image(systemName: "chevron.right").frame(width: 44, height: 44)
-            }.disabled(page + 1 >= count).accessibilityLabel(book.isPDF ? "下一页" : "下一节")
-        }.fixedSize(horizontal: true, vertical: false)
+            Button { dismiss() } label: {
+                HStack(spacing: 2) {
+                    ReadingStyle.icon("previous-page")
+                    if width > 600 && initialReference == nil { Text("书架") }
+                }.frame(minWidth: 44, minHeight: 44)
+            }.accessibilityLabel(initialReference == nil ? "返回书架" : "返回讨论")
+            Text(book.title).font(ReadingStyle.heading(width > 600 ? 21 : 18))
+                .foregroundStyle(ReadingStyle.ink).lineLimit(1)
+                .padding(.leading, width > 600 ? 66 : 2)
+                .frame(maxWidth: .infinity, alignment: width > 600 ? .center : .leading)
+            HStack(spacing: 0) {
+                Button { tool = .settings } label: {
+                    Group {
+                        if book.isPDF { ReadingStyle.icon("zoom-in") }
+                        else { Text("Aa").font(.system(size: 21, design: .serif)) }
+                    }.frame(width: 44, height: 44)
+                }.accessibilityLabel(book.isPDF ? "缩放与版式" : "阅读设置")
+                    .disabled(recognized != nil || extending != nil)
+                Button { pane = .history } label: {
+                    ReadingStyle.icon("discussion").frame(width: 44, height: 44)
+                }.accessibilityLabel("本书讨论").disabled(pane != nil || extending != nil)
+                Menu {
+                    Button("多页浏览", systemImage: "square.grid.3x3") { tool = .grid }
+                        .disabled(count == 0 || extending != nil)
+                    Button("本书讨论", systemImage: "text.bubble") { pane = .history }
+                        .disabled(pane != nil || extending != nil)
+                    if let originalURL { Link("打开来源网页", destination: originalURL) }
+                    if book.isPDF {
+                        if recognized != nil {
+                            Button("返回 PDF 原页", systemImage: "doc.richtext") { go(page) }
+                        } else if spread.columns == 2 {
+                            ForEach(spread.first..<max(spread.first, spread.last + 1), id: \.self) { index in
+                                Button("识别第 \(index + 1) 页文字") { Task { await recognize(index) } }
+                                    .disabled(recognizing || extending != nil)
+                            }
+                        } else {
+                            Button("识别本页文字", systemImage: "text.viewfinder") { Task { await recognize(page) } }
+                                .disabled(document == nil || recognizing || extending != nil)
+                        }
+                    }
+                } label: { ReadingStyle.icon("more").frame(width: 44, height: 44) }
+                .accessibilityLabel("阅读工具")
+            }.foregroundStyle(ReadingStyle.ink)
+        }.padding(.horizontal, width > 600 ? 18 : 6).padding(.vertical, 3)
     }
 
-    private var askButton: some View {
-        Button { if let selected { pane = .question(selected) } } label: {
-            Label("选段提问", systemImage: "text.bubble")
-        }.buttonStyle(ReadingAction()).disabled(selected == nil)
-            .accessibilityHint("先长按正文选择文字")
+    @ViewBuilder private func readingContent(_ spread: ReaderLayout) -> some View {
+        if let recognized {
+            TextPageView(text: recognized, page: page, kind: .recognized, jump: jump,
+                         passages: availableMarks) { selected = $0 }
+        } else if let document {
+            PDFReaderView(document: document, page: spread.first, jump: jump, singlePage: true,
+                          paired: spread.columns == 2, zoom: zoom, motion: animation,
+                          selectionReset: resetSelection, navigationEnabled: !hasSelection,
+                          passages: availableMarks, onOpenMark: openMark,
+                          onSelect: { pdfSelected($0, in: document) }, onPage: go)
+                .onChange(of: spread, initial: true) { _, value in
+                    pdfColumns = value.columns
+                    savePosition(page: page, columns: value.columns)
+                }
+        } else if articleHTML != nil || !sections.isEmpty {
+            PagedArticle(html: articleHTML, sections: sections, fontSize: font,
+                         columns: spread.columns, motion: animation, initialOffset: offset,
+                         request: request, jump: jump, passages: availableMarks,
+                         onLayout: { newLeaves, index, anchor in
+                             leaves = newLeaves
+                             reportTurn(index, anchor: anchor, columns: spread.columns)
+                         },
+                         onTurn: { reportTurn($0, anchor: $1, columns: spread.columns) },
+                         onSelect: { passage, more in
+                             selected = passage
+                             canExtend = more
+                         }, onOpenMark: openMark, onError: { error = $0 })
+                .id(book.id)
+                .overlay {
+                    if leaves.isEmpty, error == nil { ProgressView("正在排版…") }
+                }
+                .background(ReadingStyle.surface)
+                .padding(spread.columns == 2 ? 12 : 0)
+                .background(ReadingStyle.rail)
+        } else if loaded {
+            ContentUnavailableView("无法载入文档", systemImage: "doc")
+        } else { ProgressView("正在打开…") }
+    }
+
+    @ViewBuilder private func footer(_ spread: ReaderLayout, width: CGFloat) -> some View {
+        if recognizing { ProgressView("正在识别…").padding(6) }
+        if recognized != nil {
+            Button("返回 PDF 第 \(page + 1) 页", systemImage: "doc.richtext") { go(page) }
+                .frame(minHeight: 40)
+        }
+        if hasSelection && pane == nil {
+            HStack(spacing: 10) {
+                Button("取消") { cancelSelection() }.frame(minWidth: 46, minHeight: 44)
+                Spacer(minLength: 0)
+                if extending != nil {
+                    if selected == nil {
+                        Text("选到下一页的结束处").font(.footnote).foregroundStyle(ReadingStyle.muted)
+                    } else { Text("已选 2 页").font(.footnote) }
+                } else if canExtend {
+                    Button("继续到下一页", action: extend).frame(minHeight: 44)
+                }
+                Button {
+                    if let passage = selected { ask(passage) }
+                } label: {
+                    if extending != nil { Text("完成") }
+                    else { Text("选段提问") }
+                }.buttonStyle(ReadingAction()).disabled(selected == nil)
+            }
+            .font(.subheadline).padding(.horizontal, 14).padding(.vertical, 6)
+        } else if count > 0 && recognized == nil {
+            ReaderControls(spread: spread, chapter: width < 640 ? "" :
+                            book.isPDF ? "原页" : book.isWeb ? "目录" : "第 \(ReaderPosition.section(for: offset, starts: sectionStarts) + 1) 节",
+                           jump: go, contents: { tool = .index }, pages: { tool = .grid })
+        } else if recognized == nil { Color.clear.frame(height: 56) }
+    }
+
+    // Keep one mounted discussion while the available width, keyboard or presentation changes.
+    private func discussion(_ current: Pane, side: Bool) -> some View {
+        VStack(spacing: 0) {
+            HStack {
+                Text(panelTitle).font(ReadingStyle.heading(20))
+                Spacer()
+                Button { expanded.toggle() } label: {
+                    ReadingStyle.icon(expanded ? "collapse" : "expand", size: 19).frame(width: 44, height: 44)
+                }.accessibilityLabel(expanded ? "收起讨论" : "展开讨论")
+                Button(action: closePane) {
+                    ReadingStyle.icon("close", size: 20).frame(width: 44, height: 44)
+                }.accessibilityLabel("关闭讨论")
+            }
+            .padding(.leading, 20).padding(.trailing, 8).padding(.top, side || expanded ? 3 : 12)
+            .overlay(alignment: .top) {
+                if !side && !expanded { Capsule().fill(ReadingStyle.rule).frame(width: 38, height: 5).padding(.top, 7) }
+            }
+            .contentShape(Rectangle())
+            .gesture(DragGesture(minimumDistance: 20).onEnded { drag in
+                if drag.translation.height < -45 { expanded = true }
+                if drag.translation.height > 55 {
+                    if expanded { expanded = false }
+                    else if !side { closePane() }
+                }
+            })
+            Divider()
+            Group {
+                switch current {
+                case .question(let passage):
+                    QuestionView(book: book, passage: passage, goBack: show)
+                case .history:
+                    HistoryView(book: book, goBack: show, didRemove: clearRemovedSelection)
+                case .discussion(let item):
+                    if let passage = item.passage, !item.isDeleted {
+                        QuestionView(book: book, passage: passage, prior: item, goBack: show)
+                    } else {
+                        HistoryView(book: book, goBack: show, didRemove: clearRemovedSelection)
+                    }
+                }
+            }.frame(maxWidth: expanded ? 790 : .infinity)
+        }.frame(maxWidth: .infinity)
+    }
+
+    private var panelTitle: String {
+        if case .history = pane { return book.isWeb ? "本文讨论" : "本书讨论" }
+        return "选段讨论"
+    }
+    private func closePane() {
+        pane = nil
+        expanded = false
+    }
+
+    private func openMark(_ hit: Passage) {
+        guard pane == nil, extending == nil, let item = discussions.first(where: { $0.passage == hit }) else { return }
+        selected = nil
+        jump = SourceJump(passage: hit)
+        if book.isPDF { page = hit.page }
+        pane = .discussion(item)
+    }
+
+    private func ask(_ passage: Passage) {
+        selected = nil
+        extending = nil
+        canExtend = false
+        request = FlowRequest(action: .cancel)
+        resetSelection += 1
+        if book.isPDF { page = passage.page }
+        jump = SourceJump(passage: passage)
+        pane = .question(passage)
+    }
+
+    private func cancelSelection() {
+        if let extending, book.isPDF { page = extending.page }
+        extending = nil
+        selected = nil
+        jump = nil
+        canExtend = false
+        request = FlowRequest(action: .cancel)
+        resetSelection += 1
+    }
+
+    private func extend() {
+        guard let passage = selected, canExtend else { return }
+        extending = passage
+        selected = nil
+        canExtend = false
+        if book.isPDF {
+            page = passage.page + 1
+            resetSelection += 1
+            jump = nil
+        } else { request = FlowRequest(action: .extend) }
+    }
+
+    private func pdfSelected(_ value: Passage?, in document: PDFDocument) {
+        guard pane == nil else { return }
+        if let extending {
+            selected = value.flatMap { ReaderLayout.joinPDF(extending, $0, document: document) }
+        } else {
+            selected = value
+            canExtend = value.map { ReaderLayout.pdfTail($0, document: document) } ?? false
+        }
     }
 
     @MainActor private func openBook() async {
+        defer { loaded = true }
         do {
             let id = book.id
             if book.isWeb {
@@ -140,27 +358,111 @@ struct ReaderView: View {
                 let presentation = try await Task.detached {
                     let article = try ArticleSnapshot.read(id)
                     let metadata = try ArticleSnapshot.metadata(id)
-                    return (article.document(title:title,meta:metadata),metadata.sourceURL)
+                    return (article.document(title: title, meta: metadata), metadata.sourceURL)
                 }.value
+                offset = ReaderPosition.restore(id, section: 0, sections: [])
                 articleHTML = presentation.0
                 originalURL = presentation.1
             } else if book.isPDF {
-                guard let pdf = PDFDocument(url: Documents.original(id, pdf: true)), pdf.pageCount > 0
-                else { throw ReadingError.message("无法读取书架中的 PDF。") }
+                guard let pdf = PDFDocument(url: Documents.original(id, pdf: true)), pdf.pageCount > 0,
+                      !pdf.isLocked else { throw ReadingError.message("无法读取书架中的 PDF。") }
+                page = min(pdf.pageCount - 1, max(0, Int(book.page)))
                 document = pdf
             } else {
-                pages = try await Task.detached {
+                let pages = try await Task.detached {
                     let text = try String(contentsOf: Documents.directory(id).appending(path: "reader.txt"),
                                           encoding: .utf8)
                     return Documents.sections(text)
                 }.value
+                guard !pages.isEmpty else { throw ReadingError.message("文档没有正文。") }
+                var start = 0
+                sectionStarts = pages.map { section in
+                    defer { start += section.utf16.count }
+                    return start
+                }
+                offset = ReaderPosition.restore(id, section: Int(book.page), sections: pages)
+                sections = pages
             }
-            if page >= count || page < 0 { turn(0) }
             if let ref = initialReference {
                 if let target = ShelfFiles.locate(ref, local: id, pdf: book.isPDF) { show(target) }
-                else if let n = ref.page, n > 0 { turn(n - 1) }
+                else if let n = ref.page, n > 0 { go(n - 1) }
             }
         } catch { self.error = error.localizedDescription }
+    }
+
+    private func reportTurn(_ index: Int, anchor: Int, columns: Int) {
+        guard leaves.indices.contains(index) else { return }
+        request = nil
+        page = index
+        guard extending == nil else { return }
+        offset = max(0, anchor)
+        savePosition(page: index, columns: columns)
+    }
+
+    private func savePosition(page index: Int, columns: Int) {
+        guard initialReference == nil, !book.isDeleted, count > 0, extending == nil else { return }
+        let defaults = UserDefaults.standard
+        let end = min(count, index / columns * columns + columns)
+        let progress = Int((Double(end) * 100 / Double(count)).rounded())
+        defaults.set(progress, forKey: "reader.progress." + book.id.uuidString)
+        let sourcePage: Int
+        if book.isPDF { sourcePage = index }
+        else {
+            defaults.set(offset, forKey: ReaderPosition.key(book.id))
+            sourcePage = ReaderPosition.section(for: offset, starts: sectionStarts)
+        }
+        guard Int(book.page) != sourcePage else { return }
+        book.page = Int64(sourcePage)
+        do { try db.save() } catch { self.error = error.localizedDescription }
+    }
+
+    private func go(_ index: Int) {
+        guard index >= 0, index < count, extending == nil else { return }
+        jump = nil
+        selected = nil
+        canExtend = false
+        if book.isPDF {
+            resetSelection += 1
+            recognized = nil
+            page = index
+            savePosition(page: index, columns: pdfColumns)
+        } else { request = FlowRequest(action: .page(index)) }
+    }
+
+    @MainActor private func recognize(_ index: Int) async {
+        let id = book.id, current = page
+        recognizing = true
+        defer { recognizing = false }
+        do {
+            let text = try await Task.detached { try Documents.recognizePage(id: id, index: index) }.value
+            if page == current {
+                go(index)
+                recognized = text
+            }
+        } catch { self.error = error.localizedDescription }
+    }
+
+    private func clearRemovedSelection(_ passage: Passage?) {
+        if case .discussion = pane { closePane() }
+        guard let passage else { return }
+        if jump?.passage == passage { jump = nil }
+        if selected == passage { selected = nil }
+    }
+
+    private func show(_ passage: Passage) {
+        closePane()
+        if book.isPDF {
+            guard passage.page >= 0, passage.page < count else { error = "无法找到对应的原页。"; return }
+            go(passage.page)
+        }
+        if passage.kind == .recognized {
+            do {
+                recognized = try String(contentsOf: Documents.directory(book.id)
+                    .appending(path: "ocr-\(passage.page).txt"), encoding: .utf8)
+            } catch { self.error = error.localizedDescription; return }
+        } else { recognized = nil }
+        selected = nil
+        jump = SourceJump(passage: passage)
     }
 
     @MainActor private func restorePDFMarks() async {
@@ -186,45 +488,5 @@ struct ReaderView: View {
                 try db.save()
             } catch { self.error = error.localizedDescription; return }
         }
-    }
-
-    private func turn(_ index: Int) {
-        guard index >= 0, index < count, index != page else { return }
-        selected = nil
-        recognized = nil
-        jump = nil
-        if initialReference?.page != nil { referencePage = index; return }
-        book.page = Int64(index)
-        do { try db.save() } catch { self.error = error.localizedDescription }
-    }
-
-    @MainActor private func recognize() async {
-        let index = page
-        let id = book.id
-        recognizing = true
-        defer { recognizing = false }
-        do {
-            let text = try await Task.detached { try Documents.recognizePage(id: id, index: index) }.value
-            if page == index { recognized = text; selected = nil }
-        } catch { self.error = error.localizedDescription }
-    }
-
-    private func clearRemovedSelection(_ passage: Passage?) {
-        guard let passage else { return }
-        if jump?.passage == passage { jump = nil }
-        if selected == passage { selected = nil }
-    }
-
-    private func show(_ passage: Passage) {
-        pane = nil
-        turn(passage.page)
-        if passage.kind == .recognized {
-            do {
-                recognized = try String(contentsOf: Documents.directory(book.id)
-                    .appending(path: "ocr-\(page).txt"), encoding: .utf8)
-            } catch { self.error = error.localizedDescription; return }
-        } else { recognized = nil }
-        selected = passage.spans.contains(where: { $0.range.length > 0 }) ? passage : nil
-        jump = SourceJump(passage: passage)
     }
 }

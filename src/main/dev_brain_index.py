@@ -18,7 +18,11 @@ import dev_brain_rounds
 
 # Bump after a change to the path policy, splitting, or lexical indexing.
 LAYOUT = "mirror-v3"
+# The deployed read-only service and independent workflows still compare the
+# original preferences file with meta.preferences. The index can cover more
+# paths than these readers are allowed to query.
 DEFAULT_PREFS = {"daily": False, "inbox": False}
+READING_PREFS = {"daily": True, "inbox": True}
 ORIGIN = f"https://github.com/{source.REPO}.git"
 
 
@@ -26,16 +30,19 @@ class SnapshotUnavailable(ValueError):
     """A safe status message, also suitable for the settings panel."""
 
 
-def preferences(db):
-    try:
-        value = json.loads((db.parent / "dev-brain-preferences.json").read_text(encoding="utf-8"))
-    except FileNotFoundError:
-        return DEFAULT_PREFS.copy()
+def validate_preferences(value):
     if not isinstance(value, dict) or set(value) != set(DEFAULT_PREFS) or not all(
         type(flag) is bool for flag in value.values()
     ):
         raise SnapshotUnavailable("知识库目录设置无效。")
     return value
+
+
+def preferences(db):
+    try:
+        return validate_preferences(json.loads((db.parent / "dev-brain-preferences.json").read_text(encoding="utf-8")))
+    except FileNotFoundError:
+        return DEFAULT_PREFS.copy()
 
 
 def allowed(path, prefs):
@@ -47,8 +54,7 @@ def allowed(path, prefs):
     personal = (folder == "Daily" and prefs["daily"]) or (folder == "00-Inbox" and prefs["inbox"])
     if not source.allowed(path, personal):
         return False
-    # Proactive lookups and the project inventory further narrow the indexed scope.
-    # A query cannot re-enable a disabled personal folder.
+    # Queries may only narrow the scope of the chosen reader.
     scope = prefs.get("sources")
     if scope is None:
         return True
@@ -115,10 +121,18 @@ def metadata(db):
 
 def indexed_prefs(meta):
     if "preferences" in meta:
-        return json.loads(meta["preferences"])
+        return validate_preferences(json.loads(meta["preferences"]))
     if meta.get("profile") == "work":
         return DEFAULT_PREFS.copy()
     return None
+
+
+def indexed_coverage(meta):
+    # Older publishers set profile to work or personal on each publication.
+    # A rollback therefore cannot leave a stale full-coverage marker behind.
+    if meta.get("profile") == "reading":
+        return READING_PREFS.copy()
+    return indexed_prefs(meta)
 
 
 def status(db):
@@ -127,12 +141,15 @@ def status(db):
     try:
         meta = metadata(db)
         result.update(indexedSha=meta.get("sha"), files=int(meta.get("files", 0)),
-                      chunks=int(meta.get("chunks", 0)), indexedPreferences=indexed_prefs(meta))
-        result["preferences"] = preferences(db)
+                      chunks=int(meta.get("chunks", 0)), indexedPreferences=indexed_coverage(meta))
+        result["preferences"] = READING_PREFS.copy()
+        legacy = preferences(db)
         result["mirrorSha"] = mirror_head(mirror_root())
         if db.with_suffix(".error").exists():
             result["error"] = LAST_ERRORS.get(db.with_suffix(".error").read_text(encoding="ascii"), LAST_ERRORS["index"])
-        result["current"] = (not result["error"] and meta.get("layout") == LAYOUT and result["indexedSha"] == result["mirrorSha"]
+        result["current"] = (not result["error"] and meta.get("format") == index.FORMAT
+                             and meta.get("layout") == LAYOUT and result["indexedSha"] == result["mirrorSha"]
+                             and indexed_prefs(meta) == legacy
                              and result["indexedPreferences"] == result["preferences"])
     except SnapshotUnavailable as error:
         result["error"] = str(error)
@@ -152,7 +169,7 @@ def verify_source(root, sha):
 
 
 @contextmanager
-def local_snapshot(db, sources):
+def local_snapshot(db, sources, *, require_current=False):
     """Read one published revision. Freshness can lapse, authorization cannot."""
     root = mirror_root()
     mirror = mirror_head(root)
@@ -165,17 +182,30 @@ def local_snapshot(db, sources):
                 or not re.fullmatch(r"[0-9a-f]{40}", meta.get("sha", ""))
                 or indexed_prefs(meta) != prefs):
             raise SnapshotUnavailable("本地副本格式或授权范围已变化。")
-        files = dict(conn.execute("SELECT path, oid FROM files"))
+        coverage = indexed_coverage(meta)
+        if sources is not None and any(sources[key] and not coverage[key] for key in READING_PREFS):
+            raise SnapshotUnavailable("日记或收件箱尚未完成索引。")
+        # Remote reads do not need a change list. Reject old revisions before listing
+        # the Git tree and leave the full file manifest inside SQLite.
+        if require_current:
+            if (meta["layout"] != LAYOUT or mirror != meta["sha"] or not meta.get("synced_at")
+                    or db.with_suffix(".error").exists()):
+                raise SnapshotUnavailable("项目索引需要更新。")
+            files = {}
+            file_count = conn.execute("SELECT count(*) FROM files").fetchone()[0]
+        else:
+            files = dict(conn.execute("SELECT path, oid FROM files"))
+            file_count = len(files)
         # Some v1 publishers also include a complete manifest. Trust those only after
         # comparing every path and object with the local Git tree at the recorded SHA.
-        if meta["layout"] == "mirror-v1" and files != entries_at(root, meta["sha"], prefs):
+        if meta["layout"] == "mirror-v1" and files != entries_at(root, meta["sha"], coverage):
             raise SnapshotUnavailable("旧版知识库清单与原版本不符。")
         chunks = conn.execute("SELECT count(*) FROM chunks").fetchone()[0]
-        if (len(files) != int(meta["files"]) or chunks != int(meta["chunks"])
+        if (file_count != int(meta["files"]) or chunks != int(meta["chunks"])
                 or chunks != conn.execute("SELECT count(*) FROM ft").fetchone()[0]
                 or conn.execute("SELECT 1 FROM chunks WHERE path NOT IN (SELECT path FROM files) LIMIT 1").fetchone()):
             raise SnapshotUnavailable("知识库本地副本不完整。")
-        scope = {**prefs, "sources": sources}
+        scope = {**(coverage if sources is not None else prefs), "sources": sources}
         # A newer authorized tree may already be local even when indexing its
         # blobs failed. Never read a deleted path or name a denied change.
         current = entries_at(root, mirror, scope) if mirror != meta["sha"] else None
@@ -315,7 +345,7 @@ def update_candidate(conn, root, sha, prefs, meta, digest):
     cached_digest = meta.get("cached_model_digest", meta.get("model_digest", ""))
     if digest and digest != cached_digest:
         conn.execute("UPDATE chunks SET vector=NULL")
-    entries = entries_at(root, sha, prefs)
+    entries = entries_at(root, sha, READING_PREFS)
     files = dict(conn.execute("SELECT path,oid FROM files"))
     if meta.get("layout") not in (LAYOUT, "mirror-v2"):
         # Legacy indexes lack a manifest. Reparse once, keeping exact encoder input matches.
@@ -330,7 +360,7 @@ def update_candidate(conn, root, sha, prefs, meta, digest):
     chunks = conn.execute("SELECT COUNT(*) FROM chunks").fetchone()[0]
     updated = dict(sha=sha, files=str(len(entries)), chunks=str(chunks), format=index.FORMAT,
                    layout=LAYOUT, preferences=json.dumps(prefs, sort_keys=True),
-                   profile="personal" if any(prefs.values()) else "work",
+                   profile="reading",
                    model_digest=digest, cached_model_digest=digest or cached_digest)
     conn.executemany("INSERT OR REPLACE INTO meta VALUES(?,?)", updated.items())
     conn.commit()
@@ -380,7 +410,8 @@ def refresh_locked(db, poll):
         digest = index.model_digest()
     except (OSError, ValueError):
         digest = ""
-    if ((poll or meta.get("synced_at")) and meta.get("layout") == LAYOUT and meta["sha"] == sha and
+    if ((poll or meta.get("synced_at")) and meta.get("layout") == LAYOUT and meta.get("format") == index.FORMAT
+            and meta["sha"] == sha and indexed_coverage(meta) == READING_PREFS and
             indexed_prefs(meta) == prefs and meta["model_digest"] == digest):
         if not poll:
             verify_source(root, sha)

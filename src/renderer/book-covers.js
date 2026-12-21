@@ -120,6 +120,7 @@ export function createBookCover(item, index) {
   const { paper, foreground, file } = templates[index];
   const cover = document.createElement('span');
   cover.className = 'book-cover';
+  if (item.kind === 'web') cover.classList.add('web-cover');
   cover.style.backgroundColor = paper;
   cover.style.backgroundImage = `url("./assets/covers/${file}")`;
   const svg = document.createElementNS(svgNS, 'svg');
@@ -151,4 +152,128 @@ export function createBookCover(item, index) {
   }
   cover.append(svg);
   return cover;
+}
+
+// Keep the entire banner legible. Only the blurred background extends beyond the frame.
+function webThumbnail(image) {
+  const canvas = document.createElement('canvas');
+  canvas.width = covers.viewBox[2] * 2;
+  canvas.height = covers.viewBox[3] * 2;
+  const { width, height } = canvas;
+  const ctx = canvas.getContext('2d');
+  const w = image.naturalWidth;
+  const h = image.naturalHeight;
+  if (w < 100 || h < 60 || Math.max(w / h, h / w) > 12) return null;
+  function draw(scale) {
+    const x = Math.round((width - w * scale) / 2);
+    const y = Math.round((height - h * scale) / 2);
+    ctx.drawImage(image, x, y, width - 2 * x, height - 2 * y);
+  }
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0, 0, width, height);
+  const blur = 48;
+  const bleed = blur * 3;
+  ctx.filter = `blur(${blur}px)`;
+  draw(Math.max((width + 2 * bleed) / w, (height + 2 * bleed) / h));
+  ctx.filter = 'none';
+  draw(Math.min(width / w, height / h));
+  return canvas.toDataURL('image/jpeg', 0.92);
+}
+
+async function decodeCover(source, web) {
+  const image = document.createElement('img');
+  image.alt = '';
+  image.draggable = false;
+  image.src = source;
+  await image.decode();
+  const scale = 640 / Math.max(image.naturalWidth, image.naturalHeight);
+  if (web) {
+    const thumbnail = webThumbnail(image);
+    if (!thumbnail) return null;
+    image.src = thumbnail;
+    await image.decode();
+  } else if (scale < 1) {
+    // Retain a thumbnail, not the full-resolution EPUB bitmap, between shelf renders.
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+    canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+    const context = canvas.getContext('2d');
+    context.fillStyle = '#fff';
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+    image.src = canvas.toDataURL('image/jpeg', 0.9);
+    await image.decode();
+  }
+  return image;
+}
+
+function showCover(cover, image) {
+  if (!image) return;
+  cover.querySelector('svg').replaceWith(image);
+  cover.style.backgroundImage = 'none';
+  cover.style.backgroundColor = 'var(--surface)';
+  cover.classList.remove('two-lines');
+}
+
+export function createFileCovers(read) {
+  const cache = new Map();
+  const queue = new Map();
+  const loading = new Map();
+
+  async function load(id, cover) {
+    loading.set(id, cover);
+    try {
+      const source = await read(id);
+      const web = cover.classList.contains('web-cover');
+      const image = source ? await decodeCover(source, web) : null;
+      // A clip can supply a missing web cover while the shelf remains open.
+      if (!web || image) cache.set(id, image);
+      if (cache.size > 48) cache.delete(cache.keys().next().value);
+      const current = loading.get(id);
+      if (current?.isConnected) showCover(current, image);
+    } catch {
+      // Keep the complete template on I/O or decode failure. Retry on the next shelf render.
+    } finally {
+      loading.delete(id);
+      drain();
+    }
+  }
+
+  function drain() {
+    while (queue.size && loading.size < 2) {
+      const [id, cover] = queue.entries().next().value;
+      queue.delete(id);
+      observer.unobserve(cover);
+      if (cover.isConnected) void load(id, cover);
+    }
+  }
+
+  const observer = new IntersectionObserver(
+    (entries) => {
+      for (const { target, isIntersecting } of entries) {
+        if (!target.isConnected) continue;
+        const id = target.parentElement.dataset.book;
+        if (!isIntersecting) {
+          queue.delete(id);
+          continue;
+        }
+        queue.set(id, target);
+      }
+      drain();
+    },
+    { rootMargin: '240px' },
+  );
+
+  return {
+    reset() {
+      observer.disconnect();
+      queue.clear();
+    },
+    watch(cover) {
+      const id = cover.parentElement.dataset.book;
+      if (loading.has(id)) loading.set(id, cover);
+      else if (cache.has(id)) showCover(cover, cache.get(id));
+      else observer.observe(cover);
+    },
+  };
 }

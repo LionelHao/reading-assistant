@@ -1,0 +1,903 @@
+#vaultWorkspace {
+  container-type: inline-size;
+  width: 100%;
+  text-align: left;
+}
+#vaultWorkspace .vault-window {
+  --ink: light-dark(#262f2a, #e5e9de);
+  --dim: light-dark(#667369, #a5b4a8);
+  --green: light-dark(#1c614b, #9dd8b9);
+  --paper: light-dark(#fffefa, #202522);
+  --panel: light-dark(#f6f6ef, #282e2a);
+  --soft: light-dark(#e2eee4, #30483c);
+  --line: light-dark(#e3e5da, #3e4740);
+  --warm: light-dark(#986126, #f3c791);
+  --sky: light-dark(#557790, #9ac3df);
+  --wine: light-dark(#9d5c60, #edacaa);
+  --lemon: light-dark(#fff0c1, #534522);
+  --font: 'Songti SC', STSong, 'Noto Serif CJK SC', serif;
+  color: var(--ink);
+  background: var(--paper);
+  font:
+    14px/1.55 -apple-system,
+    BlinkMacSystemFont,
+    'PingFang SC',
+    'Microsoft YaHei',
+    sans-serif;
+  height: 100%;
+  overflow: hidden;
+  position: relative;
+  isolation: isolate;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  max-width: 100%;
+  text-align: left;
+  letter-spacing: 0;
+}
+#vaultWorkspace .vault-window * {
+  box-sizing: border-box;
+}
+#vaultWorkspace .vault-window :is(button, input, textarea, select) {
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+}
+#vaultWorkspace .vault-window :is(p, h1, h2, h3, ul, blockquote) {
+  margin: 0;
+  padding: 0;
+}
+#vaultWorkspace .vault-window button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 5px 8px;
+  border: 0;
+  background: transparent;
+  border-radius: 6px;
+  text-align: left;
+  white-space: normal;
+  line-height: 1.4;
+  flex-shrink: 0;
+  max-width: 100%;
+}
+#vaultWorkspace .vault-window button:not(:disabled) {
+  cursor: pointer;
+}
+#vaultWorkspace .vault-window button:hover:not(:disabled) {
+  background: var(--soft);
+  color: var(--green);
+}
+#vaultWorkspace .vault-window button:disabled {
+  opacity: 0.35;
+}
+#vaultWorkspace .vault-window .on {
+  color: var(--green);
+  background: var(--soft);
+  font-weight: 600;
+}
+#vaultWorkspace .vault-window button.main {
+  background: light-dark(#215d49, #9ed8bb);
+  color: light-dark(#fff, #182c21);
+  padding: 6px 13px;
+  font-weight: 550;
+}
+#vaultWorkspace .vault-window button.main:hover {
+  background: light-dark(#154734, #bce8d0);
+  color: light-dark(white, #12251b);
+}
+#vaultWorkspace .vault-window .outline {
+  border: 1px solid var(--line);
+  background: var(--paper);
+}
+#vaultWorkspace .vault-window :is(input, textarea, select) {
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--paper);
+  padding: 8px 10px;
+  min-width: 0;
+  max-width: 100%;
+}
+#vaultWorkspace .vault-window .ic {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  display: inline-block;
+  vertical-align: -3px;
+}
+#vaultWorkspace .vault-window .row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+#vaultWorkspace .vault-window .push {
+  margin-left: auto;
+}
+#vaultWorkspace .vault-window .muted,
+#vaultWorkspace .vault-window small {
+  color: var(--dim);
+  font-size: 12px;
+  font-weight: 400;
+}
+#vaultWorkspace .vault-window .topline {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 9px 15px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+}
+#vaultWorkspace .vault-window .topline nav {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+#vaultWorkspace .vault-window .shell {
+  display: grid;
+  grid-template-columns: clamp(185px, 21%, 266px) minmax(0, 1fr) clamp(238px, 27%, 350px);
+  flex: 1;
+}
+#vaultWorkspace .vault-window .side {
+  padding: 17px 13px;
+  background: var(--panel);
+  border-right: 1px solid var(--line);
+  min-width: 0;
+  font-size: 13px;
+}
+#vaultWorkspace .vault-window .side .wide {
+  display: flex;
+  width: 100%;
+  justify-content: flex-start;
+  margin: 1px 0;
+  gap: 9px;
+  padding: 8px;
+  overflow-wrap: anywhere;
+}
+#vaultWorkspace .vault-window .side .group {
+  color: var(--dim);
+  font-size: 12px;
+  margin: 20px 7px 6px;
+}
+#vaultWorkspace .vault-window .side .search {
+  color: var(--dim);
+  border: 1px solid var(--line);
+  background: var(--paper);
+  margin-bottom: 14px;
+}
+#vaultWorkspace .vault-window kbd {
+  font:
+    11px -apple-system,
+    sans-serif;
+  color: var(--dim);
+  padding: 1px 3px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: transparent;
+}
+#vaultWorkspace .vault-window .work {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+#vaultWorkspace .vault-window .bar {
+  padding: 10px 14px;
+  gap: 3px;
+  font-size: 13px;
+  border-bottom: 1px solid var(--line);
+}
+#vaultWorkspace .vault-window .bar .crumb {
+  color: var(--dim);
+  margin: 0 4px;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+#vaultWorkspace .vault-window .sheet {
+  padding: clamp(22px, 3.7cqw, 56px);
+  max-width: 805px;
+  margin: 0 auto;
+  width: 100%;
+}
+#vaultWorkspace .vault-window h1 {
+  font: 700 clamp(26px, 3.1cqw, 40px)/1.32 var(--font);
+  letter-spacing: 0.025em;
+  overflow-wrap: anywhere;
+}
+#vaultWorkspace .vault-window .meta {
+  margin: 12px 0 24px;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--dim);
+}
+#vaultWorkspace .vault-window .copy {
+  font: var(--body-size, 16px)/1.96 var(--font);
+  overflow-wrap: anywhere;
+}
+#vaultWorkspace .vault-window .copy p {
+  margin: 0 0 1em;
+}
+#vaultWorkspace .vault-window .copy h2 {
+  font: 700 19px/1.6 var(--font);
+  margin: 1.35em 0 0.45em;
+}
+#vaultWorkspace .vault-window .copy blockquote {
+  padding: 5px 0 5px 16px;
+  border-left: 3px solid var(--green);
+  margin: 1.2em 0;
+  color: var(--green);
+}
+#vaultWorkspace .vault-window .copy .jump {
+  padding: 0 1px;
+  min-height: 0;
+  display: inline;
+  border-radius: 2px;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--green) 45%, transparent);
+  text-underline-offset: 4px;
+  color: var(--green);
+  font-weight: 600;
+  line-height: inherit;
+}
+#vaultWorkspace .vault-window .pinpoint {
+  background: var(--lemon);
+  border-radius: 4px;
+}
+#vaultWorkspace .vault-window .rail {
+  border-left: 1px solid var(--line);
+  min-width: 0;
+  padding: 17px 16px;
+  background: color-mix(in srgb, var(--panel) 40%, var(--paper));
+  font-size: 13px;
+}
+#vaultWorkspace .vault-window .mini,
+#vaultWorkspace .vault-window .graph {
+  position: relative;
+}
+#vaultWorkspace .vault-window .mini {
+  height: 174px;
+  margin: 4px 0 13px;
+  overflow: hidden;
+}
+#vaultWorkspace .vault-window .rail h3 {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+#vaultWorkspace .vault-window .line-tabs {
+  gap: 10px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 3px;
+}
+#vaultWorkspace .vault-window .line-tabs button {
+  font-size: 13px;
+  padding: 7px 2px;
+  border-radius: 0;
+  border-bottom: 2px solid transparent;
+  color: var(--dim);
+}
+#vaultWorkspace .vault-window .line-tabs button.sel {
+  color: var(--green);
+  border-color: var(--green);
+  font-weight: 600;
+}
+#vaultWorkspace .vault-window button.ref {
+  display: block;
+  width: 100%;
+  padding: 13px 4px;
+  border-radius: 0;
+  border-bottom: 1px solid var(--line);
+}
+#vaultWorkspace .vault-window .ref b {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+#vaultWorkspace .vault-window .ref span {
+  display: block;
+  font-size: 12px;
+  line-height: 1.7;
+  color: var(--dim);
+  margin-top: 5px;
+  overflow-wrap: anywhere;
+}
+#vaultWorkspace .vault-window mark {
+  background: var(--soft);
+  color: var(--green);
+}
+#vaultWorkspace .vault-window .status {
+  margin-top: auto;
+  padding: 7px 14px;
+  border-top: 1px solid var(--line);
+  font-size: 12px;
+  color: var(--dim);
+  background: var(--panel);
+  overflow-wrap: anywhere;
+}
+#vaultWorkspace .vault-window .empty {
+  font-size: 13px;
+  color: var(--dim);
+  padding: 17px 4px;
+  line-height: 1.8;
+}
+#vaultWorkspace .vault-window .tbl {
+  max-width: 900px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 24px 30px;
+}
+#vaultWorkspace .vault-window .tbl h1 {
+  margin-bottom: 16px;
+}
+#vaultWorkspace .vault-window .tbl .ref {
+  padding: 14px 10px;
+}
+#vaultWorkspace .vault-window .tbl .ref b {
+  font: 600 17px/1.6 var(--font);
+}
+#vaultWorkspace .vault-window .tbl .ref span {
+  font-size: 13px;
+}
+#vaultWorkspace .vault-window .editor {
+  width: 100%;
+  display: block;
+  resize: vertical;
+  font-size: 16px;
+  line-height: 1.9;
+  min-height: 275px;
+  padding: 12px 14px;
+}
+#vaultWorkspace .vault-window .note-title {
+  width: 100%;
+  font: 600 22px/1.45 var(--font);
+  padding: 8px 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  margin-bottom: 12px;
+}
+#vaultWorkspace .vault-window .editbar {
+  margin: 0 0 7px;
+  font-size: 13px;
+}
+#vaultWorkspace .vault-window .suggest {
+  display: flex;
+  gap: 3px;
+  flex-wrap: wrap;
+  max-width: 100%;
+  margin: 6px 0;
+  overflow-wrap: anywhere;
+}
+#vaultWorkspace .vault-window .suggest button {
+  font-size: 13px;
+  background: var(--soft);
+  color: var(--green);
+}
+#vaultWorkspace .vault-window .dialog {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  width: min(480px, 100%);
+  max-height: 100%;
+  overflow: auto;
+  padding: 20px 22px;
+  box-shadow: 0 12px 48px #13281d26;
+  border-radius: 14px;
+}
+#vaultWorkspace .vault-window .dialog .ref {
+  padding: 8px 4px;
+}
+#vaultWorkspace .vault-window .dates {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 3px;
+  margin: 14px 0;
+}
+#vaultWorkspace .vault-window .dates button {
+  flex-direction: column;
+  font-size: 14px;
+  gap: 1px;
+  padding: 6px 1px;
+}
+#vaultWorkspace .vault-window .dates button:after {
+  content: '';
+  height: 4px;
+  width: 4px;
+  border-radius: 50%;
+  background: transparent;
+}
+#vaultWorkspace .vault-window .dates .has:after {
+  background: var(--green);
+}
+#vaultWorkspace .vault-window .journal {
+  display: grid;
+  grid-template-columns: minmax(195px, 26%) minmax(0, 1fr);
+  flex: 1;
+}
+#vaultWorkspace .vault-window .journal .side {
+  padding: 23px 18px;
+}
+#vaultWorkspace .vault-window .journal .sheet {
+  max-width: 710px;
+  padding-top: 26px;
+}
+#vaultWorkspace .vault-window .graph {
+  min-height: 250px;
+  flex: 1;
+  overflow: hidden;
+  touch-action: none;
+  background-image: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--dim) 17%, transparent) 0.75px,
+    transparent 0.95px
+  );
+  background-size: 17px 17px;
+  cursor: grab;
+}
+#vaultWorkspace .vault-window .edges {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+#vaultWorkspace .vault-window .dot {
+  width: 8px;
+  height: 8px;
+  background: var(--node, var(--green));
+  border-radius: 50%;
+  display: inline-block;
+  flex: none;
+}
+#vaultWorkspace .vault-window .nd {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  height: 20px;
+  width: 22px;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: visible;
+  font-size: 12px;
+  border-radius: 50%;
+}
+#vaultWorkspace .vault-window .nd .dot {
+  width: var(--s);
+  height: var(--s);
+  box-shadow: 0 0 0 3px var(--paper);
+}
+#vaultWorkspace .vault-window .nd.here .dot {
+  outline: 1.5px solid var(--node);
+  outline-offset: 4px;
+}
+#vaultWorkspace .vault-window .nd .label {
+  position: absolute;
+  top: calc(50% + var(--s) / 2 + 6px);
+  text-align: center;
+  white-space: nowrap;
+  color: var(--ink);
+  background: var(--paper);
+  line-height: 1.35;
+  font-weight: 500;
+  padding: 0 2px;
+  border-radius: 3px;
+}
+#vaultWorkspace .vault-window .nd.here .label {
+  color: var(--green);
+  font-weight: 700;
+}
+#vaultWorkspace .vault-window .mini .nd {
+  font-size: 11px;
+}
+#vaultWorkspace .vault-window .net {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(220px, 25%, 320px);
+  flex: 1;
+}
+#vaultWorkspace .vault-window .net .rail {
+  padding: 25px 18px;
+}
+#vaultWorkspace .vault-window .net .rail h2 {
+  font: 600 21px/1.5 var(--font);
+  margin: 13px 0 8px;
+}
+#vaultWorkspace .vault-window .net .zoom {
+  position: absolute;
+  bottom: 13px;
+  right: 13px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  gap: 0;
+}
+#vaultWorkspace .vault-window .net .legend {
+  font-size: 12px;
+  gap: 13px;
+  padding: 9px 18px;
+  border-top: 1px solid var(--line);
+}
+#vaultWorkspace .vault-window .legend button {
+  font-size: 12px;
+  padding: 3px 5px;
+  min-height: 22px;
+}
+@container (max-width:890px) {
+  #vaultWorkspace .vault-window .shell {
+    grid-template-columns: 164px minmax(0, 1fr) 211px;
+  }
+  #vaultWorkspace .vault-window .sheet {
+    padding: 24px 19px;
+  }
+  #vaultWorkspace .vault-window .side,
+  #vaultWorkspace .vault-window .rail {
+    padding: 13px 9px;
+  }
+  #vaultWorkspace .vault-window .line-tabs {
+    gap: 6px;
+  }
+  #vaultWorkspace .vault-window .topline {
+    gap: 6px;
+    padding: 9px 11px;
+  }
+}
+#vaultWorkspace .vault-window {
+  --areas: light-dark(#b9883d, #dbbe8e);
+  --project: light-dark(#7767a0, #aea1cf);
+  --atlas: light-dark(#347f83, #7dbbbb);
+}
+#vaultWorkspace .vault-window .side .wide {
+  padding: 7px 6px;
+}
+#vaultWorkspace .vault-window .tbl {
+  padding: 23px 26px;
+}
+#vaultWorkspace .vault-window .tbl h1 {
+  font-size: 27px;
+  margin-bottom: 7px;
+}
+#vaultWorkspace .vault-window .entries {
+  margin: 13px 0;
+}
+#vaultWorkspace .vault-window .tbl .ref {
+  padding: 11px 5px;
+}
+#vaultWorkspace .vault-window .tbl .ref b {
+  font:
+    600 15px/1.45 -apple-system,
+    'PingFang SC',
+    sans-serif;
+}
+#vaultWorkspace .vault-window .tbl .ref span {
+  font-size: 12px;
+  margin-top: 4px;
+  line-height: 1.65;
+}
+#vaultWorkspace .vault-window .entries .ref b > span {
+  margin: 0;
+}
+#vaultWorkspace .vault-window .entries .ref b {
+  flex-wrap: wrap;
+}
+#vaultWorkspace .vault-window .entries strong {
+  font-size: 16px;
+  color: var(--green);
+  font-weight: 600;
+}
+#vaultWorkspace .vault-window .entries .loc {
+  font-size: 11px;
+}
+#vaultWorkspace .vault-window .chips {
+  margin: 15px 0;
+  font-size: 12px;
+}
+#vaultWorkspace .vault-window .book-row summary {
+  padding: 8px 5px;
+  cursor: pointer;
+  color: var(--green);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+#vaultWorkspace .vault-window .book-row details {
+  padding-left: 14px;
+}
+#vaultWorkspace .vault-window .book-row details details {
+  border-left: 1px solid var(--line);
+  margin-left: 7px;
+}
+#vaultWorkspace .vault-window .book-row details .ref {
+  padding: 7px 6px 10px 15px;
+}
+#vaultWorkspace .vault-window .book-row details .ref b {
+  font-size: 13px;
+}
+#vaultWorkspace .vault-window .ref b,
+#vaultWorkspace .vault-window .ref span,
+#vaultWorkspace .vault-window .rail,
+#vaultWorkspace .vault-window .status {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+#vaultWorkspace .vault-window .dates small {
+  text-align: center;
+}
+#vaultWorkspace .vault-window .graph .nd {
+  width: 16px;
+  height: 16px;
+}
+#vaultWorkspace .vault-window .nd .spare {
+  display: none;
+}
+#vaultWorkspace .vault-window .nd:hover,
+#vaultWorkspace .vault-window .nd:focus {
+  z-index: 5 !important;
+}
+#vaultWorkspace .vault-window .nd:is(:hover, :focus) .spare {
+  display: inline;
+}
+#vaultWorkspace .vault-window .floor {
+  position: absolute;
+  bottom: 14px;
+  left: 14px;
+  background: var(--paper);
+  padding: 4px;
+}
+#vaultWorkspace .vault-window .net .zoom {
+  z-index: 6;
+}
+#vaultWorkspace .vault-window .net .legend {
+  gap: 4px;
+}
+#vaultWorkspace .vault-window .chips button {
+  gap: 6px;
+}
+#vaultWorkspace .vault-window .editor {
+  min-height: 315px;
+}
+#vaultWorkspace .vault-window .dialog .editor {
+  min-height: 150px;
+}
+#vaultWorkspace .vault-window .journal > .work > .work {
+  flex: none;
+}
+#vaultWorkspace .vault-window .entries .ref:hover {
+  border-radius: 6px;
+}
+
+/* Keep scrolling local to each pane so heading, tools and shelf return stay visible. */
+#vaultWorkspace .vault-window:focus {
+  outline: none;
+}
+#vaultWorkspace .vault-window .topline {
+  min-height: var(--toolbar);
+  padding-block: 6px;
+  gap: 8px;
+  user-select: none;
+}
+#vaultWorkspace .vault-window .topline .exit {
+  font-weight: 600;
+}
+.mac-titlebar #vaultWorkspace .vault-window .topline {
+  padding-left: max(16px, env(titlebar-area-x, 82px));
+  -webkit-app-region: drag;
+}
+.mac-titlebar #vaultWorkspace .vault-window .topline button {
+  -webkit-app-region: no-drag;
+}
+#vaultWorkspace .vault-window :is(.shell, .journal, .net) {
+  min-height: 0;
+  grid-template-rows: minmax(0, 1fr);
+  overflow: auto;
+}
+#vaultWorkspace .vault-window :is(.work, .side, .rail, .tbl, .sheet) {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+#vaultWorkspace .vault-window .work {
+  scrollbar-gutter: auto;
+}
+#vaultWorkspace .vault-window .bar {
+  flex-shrink: 0;
+}
+#vaultWorkspace .vault-window :is(.tbl, .sheet) {
+  flex: 1;
+}
+#vaultWorkspace .vault-window .bar .crumb {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 50%;
+}
+#vaultWorkspace .vault-window .status {
+  padding-block: 4px;
+  flex-wrap: nowrap;
+}
+#vaultWorkspace .vault-window .current-path {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+#vaultWorkspace .vault-window .status button {
+  padding: 2px 9px;
+  min-height: 24px;
+}
+#vaultWorkspace .vault-window .saved {
+  padding: 7px 16px;
+  background: var(--soft);
+  color: var(--green);
+  font-size: 13px;
+}
+#vaultWorkspace .vault-window .loading {
+  margin: auto;
+  text-align: center;
+  max-width: 40em;
+  padding: 22px;
+}
+#vaultWorkspace .vault-window .loading p {
+  margin: 12px auto;
+  overflow-wrap: anywhere;
+}
+#vaultWorkspace .vault-window .quick-count {
+  margin: 6px 0 10px;
+}
+#vaultWorkspace .vault-window .quick-add {
+  margin: 12px 0 24px;
+}
+#vaultWorkspace .vault-window .daily-add {
+  margin-top: 14px;
+}
+#vaultWorkspace .vault-window .dialog {
+  width: min(540px, 93%);
+  max-height: calc(100% - 90px);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+#vaultWorkspace .vault-window .dialog::backdrop {
+  background: #17272050;
+}
+#vaultWorkspace .vault-window .dialog h2 {
+  font: 600 21px var(--font);
+}
+#vaultWorkspace .vault-window .dialog .meta {
+  margin-bottom: 12px;
+}
+#vaultWorkspace .vault-window .dialog .find {
+  width: 100%;
+  margin: 16px 0;
+}
+#vaultWorkspace .vault-window .dialog:is(.review, .compose:not(.quick)) {
+  width: min(780px, 93%);
+}
+#vaultWorkspace .vault-window .dialog .editor {
+  height: min(48vh, 640px);
+  font: 16px/1.8 var(--ui);
+  resize: none;
+}
+#vaultWorkspace .vault-window .dialog.quick .editor {
+  height: 22vh;
+}
+#vaultWorkspace .vault-window .dialog .suggest {
+  margin: 10px 0;
+  max-height: 112px;
+  overflow: auto;
+}
+#vaultWorkspace .vault-window .dialog .discard {
+  color: var(--wine);
+}
+#vaultWorkspace .vault-window .editor-error:not(:empty) {
+  font-size: 13px;
+  color: var(--wine);
+  margin: 10px 0;
+}
+#vaultWorkspace .vault-window .dialog .final-raw {
+  white-space: pre-wrap;
+  overflow: auto;
+  max-height: 50vh;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--panel);
+  padding: 14px;
+  font: 15px/1.9 var(--ui);
+}
+#vaultWorkspace .vault-window .copy :is(h1, h2, h3, h4, h5, h6) {
+  font: 700 20px/1.6 var(--font);
+  margin: 1.35em 0 0.45em;
+}
+#vaultWorkspace .vault-window .copy :is(ul, ol) {
+  padding-left: 1.4em;
+  margin-bottom: 1em;
+}
+#vaultWorkspace .vault-window .copy :is(pre, code) {
+  font:
+    14px/1.7 ui-monospace,
+    Menlo,
+    monospace;
+  background: var(--panel);
+  border-radius: 5px;
+}
+#vaultWorkspace .vault-window .copy code {
+  padding: 2px 4px;
+}
+#vaultWorkspace .vault-window .copy pre {
+  white-space: pre-wrap;
+  padding: 12px 14px;
+}
+#vaultWorkspace .vault-window .copy pre code {
+  padding: 0;
+}
+#vaultWorkspace .vault-window .copy table {
+  display: block;
+  overflow: auto;
+  max-width: 100%;
+  border-collapse: collapse;
+  font: 14px/1.7 var(--ui);
+  margin: 12px 0;
+}
+#vaultWorkspace .vault-window .copy :is(td, th) {
+  border: 1px solid var(--line);
+  padding: 6px 10px;
+  min-width: 6em;
+}
+#vaultWorkspace .vault-window .copy th {
+  background: var(--panel);
+}
+#vaultWorkspace .vault-window .copy .jump.pinpoint {
+  background: var(--lemon);
+}
+#vaultWorkspace .vault-window .nd .label {
+  pointer-events: none;
+}
+#vaultWorkspace .vault-window .graph .floor {
+  pointer-events: none;
+}
+@container (max-width:760px) {
+  #vaultWorkspace .vault-window .topline {
+    gap: 4px;
+    padding-right: 7px;
+  }
+  #vaultWorkspace .vault-window .topline button {
+    padding-inline: 5px;
+  }
+  #vaultWorkspace .vault-window .topline nav button .ic {
+    display: none;
+  }
+  #vaultWorkspace .vault-window .shell {
+    grid-template-columns: 180px minmax(0, 1fr);
+    grid-template-rows: minmax(300px, 1fr) auto;
+  }
+  #vaultWorkspace .vault-window .shell .side {
+    grid-row: span 2;
+  }
+  #vaultWorkspace .vault-window .shell .rail {
+    max-height: 32vh;
+    border-top: 1px solid var(--line);
+    border-left: 0;
+  }
+  #vaultWorkspace .vault-window .shell .rail .mini {
+    height: 130px;
+    width: min(100%, 340px);
+  }
+  #vaultWorkspace .vault-window .tbl {
+    padding: 18px 16px;
+  }
+  #vaultWorkspace .vault-window .entries .loc {
+    display: none;
+  }
+  #vaultWorkspace .vault-window .net {
+    grid-template-columns: minmax(0, 1fr) 188px;
+  }
+  #vaultWorkspace .vault-window .floor {
+    max-width: 48%;
+  }
+}

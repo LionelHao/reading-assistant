@@ -15,7 +15,7 @@ const schemas = {
     query: query.trim().min(1),
   }),
   search: z.strictObject({
-    source: z.enum(['current', 'shelf', 'work', 'daily', 'viewpoints', 'inbox']),
+    source: z.enum(['current', 'shelf', 'work', 'daily', 'viewpoints', 'inbox', 'discussions']),
     query: query.trim().min(1),
   }),
   list: z.strictObject({ source: z.enum(['current', 'shelf', 'work']), query: query.optional() }),
@@ -81,6 +81,11 @@ function define<Name extends ToolName>(name: Name, schema: z.ZodType = schemas[n
 // 写作读取权限与阅读偏好分开。只向模型声明本次允许的来源，执行前仍需核对。
 export function writingSearchTool(sources: readonly WritingSource[]) {
   return define('writing_search', schemas.writing_search.extend({ source: z.enum([...new Set(sources)]) }));
+}
+
+type SearchSource = z.infer<typeof schemas.search>['source'];
+export function readingSearchTool(sources: SearchSource[]) {
+  return define('search', schemas.search.extend({ source: z.enum(sources) }));
 }
 
 export const agentTools = {

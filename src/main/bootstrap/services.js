@@ -4,6 +4,7 @@ import { configureModelMetrics } from '../ai/observability/metrics.ts';
 import { pilot } from '../icloud-pilot.js';
 import { createPortableRag } from '../portable-rag.js';
 import { createCloudShelf } from '../icloud-shelf.js';
+import { createVault } from './vault.js';
 import { createWriting } from './writing.js';
 import { createLibrary } from '../library.js';
 import { createFeishuInbox } from '../feishu-inbox.js';
@@ -27,12 +28,12 @@ import { createCompanionRegistry } from '../infrastructure/companion-registry.ts
 import { createCompanionSettings } from '../infrastructure/companion-settings.ts';
 
 /** All persistent roots and host callbacks enter through this composition root. */
-export function createServices({ home, cloudRoot, secureStorage, cloudChanged, inboxChanged }) {
+export function createServices({ home, desktop, cloudRoot, secureStorage, cloudChanged, inboxChanged }) {
   configureModelMetrics(join(home, 'telemetry'));
   const modelSettings = createModelSettings(join(home, 'model-settings.enc'), secureStorage);
   const companionRegistry = createCompanionRegistry(join(home, 'companions'), roster, prompt);
   const companionSettings = createCompanionSettings(join(home, 'reading-companions.json'), companionRegistry);
-  const library = createLibrary(join(home, 'library'));
+  const library = createLibrary(join(home, 'library'), { desktop });
   const shelf = createShelfSearch(join(home, 'indexes', 'shelf.sqlite3'), library, {
     reranker: localReranker,
   });
@@ -53,6 +54,7 @@ export function createServices({ home, cloudRoot, secureStorage, cloudChanged, i
     projects,
     discussionStore,
   });
+  const vault = createVault({ home, projects, sync, discussionStore });
   const reflectionReady = reflections
     .recoverDeletions(
       async (session) => sync.isDiscussionDeleted(session) || (await discussionStore.wasRemoved(session)),
@@ -67,7 +69,7 @@ export function createServices({ home, cloudRoot, secureStorage, cloudChanged, i
     library,
     shelf,
     portable,
-    projects,
+    projects: projects.forWriting,
     sync,
     publisher,
     companionRegistry,
@@ -212,6 +214,7 @@ export function createServices({ home, cloudRoot, secureStorage, cloudChanged, i
     projects.close();
   }
   return {
+    vault,
     writing,
     library,
     modelSettings,

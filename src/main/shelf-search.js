@@ -1,5 +1,6 @@
 import { validVector, documentProgress } from './infrastructure/shelf-index.ts';
 import { cosine } from './ai/rag/hybrid.ts';
+import { cachedHints } from './ai/rag/readonly-chapters.ts';
 import { chooseEvidence, queryVectors, shelfRanks, shelfReranker } from './ai/rag/shelf-ranking.ts';
 import { mkdirSync } from 'node:fs';
 import { createHash } from 'node:crypto';
@@ -133,9 +134,20 @@ async function embeddingDependency(signal) {
 
 /** 结合向量及关键词命中，保留证据所在的原始资料与页码。 */
 export function createShelfSearch(path, library, options = {}) {
-  mkdirSync(dirname(path), { recursive: true, mode: 0o700 });
-  const db = new DatabaseSync(path);
-  db.exec(`
+  const readOnly = options.readOnly === true;
+  if (!readOnly) mkdirSync(dirname(path), { recursive: true, mode: 0o700 });
+  const db = new DatabaseSync(path, { readOnly });
+  try {
+    return openShelf(db, library, options, readOnly);
+  } catch (error) {
+    // Old databases have to be migrated by the desktop writer first.
+    db.close();
+    throw error;
+  }
+}
+
+function openShelf(db, library, options, readOnly) {
+  if (!readOnly) db.exec(`
     PRAGMA journal_mode = WAL;
     CREATE TABLE IF NOT EXISTS documents(id TEXT PRIMARY KEY, active_generation INTEGER NOT NULL DEFAULT 0);
     CREATE TABLE IF NOT EXISTS snippets(
@@ -160,14 +172,15 @@ export function createShelfSearch(path, library, options = {}) {
   function transaction(work) {
     db.exec('BEGIN');
     try {
-      work();
+      const result = work();
       db.exec('COMMIT');
+      return result;
     } catch (error) {
       db.exec('ROLLBACK');
       throw error;
     }
   }
-  transaction(() => {
+  if (!readOnly) transaction(() => {
     if (!db.prepare('PRAGMA table_info(documents)').all().some(column => column.name === 'active_generation')) {
       db.exec('ALTER TABLE documents ADD COLUMN active_generation INTEGER NOT NULL DEFAULT 0');
     }
@@ -181,18 +194,19 @@ export function createShelfSearch(path, library, options = {}) {
     }
     db.exec('CREATE INDEX IF NOT EXISTS snippets_generation ON snippets(document, generation, section)');
   });
+  const write = sql => readOnly ? undefined : db.prepare(sql);
   const getDocument = db.prepare('SELECT active_generation FROM documents WHERE id=?');
-  const entry = db.prepare(`INSERT INTO snippets(document,title,page,text,generation,section,section_path,
+  const entry = write(`INSERT INTO snippets(document,title,page,text,generation,section,section_path,
     source_start,source_end,source_prefix,source_suffix,navigation)
     VALUES(?,?,?,?,?,?,?,?,?,?,?,?)`);
   // Keep the expected size separately so deletion of only some chunks can be detected on restart.
-  const expectedSize = db.prepare('SELECT value FROM metadata WHERE key=?');
-  const saveSize = db.prepare('INSERT OR REPLACE INTO metadata(key,value) VALUES(?,?)');
-  const insertKeywords = db.prepare('INSERT OR REPLACE INTO keywords(rowid,title,body) VALUES(?,?,?)');
+  const metadata = db.prepare('SELECT value FROM metadata WHERE key=?');
+  const saveSize = write('INSERT OR REPLACE INTO metadata(key,value) VALUES(?,?)');
+  const insertKeywords = write('INSERT OR REPLACE INTO keywords(rowid,title,body) VALUES(?,?,?)');
   const readSections = db.prepare(`SELECT b.id,b.parent,b.title,b.path,b.page FROM book_sections b
     JOIN documents d ON d.id=b.document AND d.active_generation=b.generation WHERE d.id=? ORDER BY b.id`);
   const job = db.prepare('SELECT version,state FROM book_index_jobs WHERE document=?');
-  const saveJob = db.prepare(`INSERT INTO book_index_jobs(document,version,state) VALUES(?,?,?)
+  const saveJob = write(`INSERT INTO book_index_jobs(document,version,state) VALUES(?,?,?)
     ON CONFLICT(document) DO UPDATE SET version=excluded.version,state=excluded.state`);
 
   let registering = Promise.resolve();
@@ -208,6 +222,30 @@ export function createShelfSearch(path, library, options = {}) {
   const workers = new Set();
   const lifetime = new AbortController();
   const buildingNotes = new Map();
+
+  // One statement observes one committed generation. Missing vectors reduce the
+  // available search modes, but do not make an otherwise complete text index stale.
+  function snapshot(ids) {
+    const rows = db.prepare(`SELECT r.value AS id,d.active_generation AS generation,
+      m.value AS expected,count(s.id) AS total,count(k.rowid) AS indexed,
+      max(s.page IS NOT NULL) AS paged,j.state,j.version,
+      EXISTS (SELECT 1 FROM book_sections b WHERE b.document=r.value
+        AND b.generation=d.active_generation) AS structured
+      FROM json_each(?) r
+      LEFT JOIN documents d ON d.id=r.value
+      LEFT JOIN metadata m ON m.key='coverage/' || d.id
+      LEFT JOIN book_index_jobs j ON j.document=d.id
+      LEFT JOIN snippets s ON s.document=d.id AND s.generation=d.active_generation
+      LEFT JOIN keywords k ON k.rowid=s.id
+      GROUP BY r.key ORDER BY r.key`).all(JSON.stringify(ids));
+    return rows.map(({ id, generation, expected, total, indexed, paged, state, version, structured }) => ({
+      id,
+      generation: generation ?? -1,
+      version: generation === null ? '' : `shelf-${bookIndexVersion}-${generation}`,
+      complete: total > 0 && String(total) === expected && indexed === total &&
+        ((!paged && !state) || (state === 'ready' && version === bookIndexVersion && structured === 1)),
+    }));
+  }
 
   function writeSnippets(item, generation, parts) {
     saveSize.run('coverage/' + item.id, String(parts.length));
@@ -232,10 +270,10 @@ export function createShelfSearch(path, library, options = {}) {
   const inspect = db.prepare(`SELECT s.id,s.vector,s.title,s.section_path,s.text,
     k.rowid IS NULL OR k.title IS NULL OR k.body IS NULL OR k.body='' AS missing
     FROM ${activeSnippets} LEFT JOIN keywords k ON k.rowid=s.id WHERE s.document=?`);
-  const invalidate = db.prepare('UPDATE snippets SET vector=NULL WHERE id=?');
-  const activate = db.prepare(`INSERT INTO documents(id,active_generation) VALUES(?,?)
+  const invalidate = write('UPDATE snippets SET vector=NULL WHERE id=?');
+  const activate = write(`INSERT INTO documents(id,active_generation) VALUES(?,?)
     ON CONFLICT(id) DO UPDATE SET active_generation=excluded.active_generation`);
-  const insertSection = db.prepare(`INSERT INTO book_sections
+  const insertSection = write(`INSERT INTO book_sections
     (document,generation,id,parent,title,path,page,page_offset,origin) VALUES(?,?,?,?,?,?,?,?,?)`);
 
   /** 先检查活动代次。只补缺失的词项或损坏的向量，不重新读取健康资料的原文。 */
@@ -298,7 +336,7 @@ export function createShelfSearch(path, library, options = {}) {
       try {
         const document = getDocument.get(item.id);
         if (document) repair(record);
-        const expected = expectedSize.get('coverage/' + item.id)?.value;
+        const expected = metadata.get('coverage/' + item.id)?.value;
         const incomplete = expected !== undefined && Number(expected) !== record.total;
         if (record.total && expected === undefined) saveSize.run('coverage/' + item.id, String(record.total));
         if (!record.total || (incomplete && item.kind !== 'pdf')) {
@@ -386,7 +424,7 @@ export function createShelfSearch(path, library, options = {}) {
 
   const pendingRows = db.prepare(`SELECT s.id,s.generation,s.title,s.section_path,s.text
     FROM ${activeSnippets} WHERE s.document=? AND s.vector IS NULL ORDER BY s.id LIMIT ?`);
-  const save = db.prepare(`UPDATE snippets SET vector=?
+  const save = write(`UPDATE snippets SET vector=?
     WHERE id=? AND document=? AND generation=? AND text=? AND vector IS NULL
       AND EXISTS (SELECT 1 FROM documents d WHERE d.id=snippets.document AND d.active_generation=snippets.generation)`);
 
@@ -449,7 +487,7 @@ export function createShelfSearch(path, library, options = {}) {
       dependency = result.state;
       digest = result.digest ?? null;
       if (!digest) return;
-      if (digest !== db.prepare("SELECT value FROM metadata WHERE key='model'").get()?.value) {
+      if (digest !== metadata.get('model')?.value) {
         transaction(() => {
           db.exec('UPDATE snippets SET vector=NULL WHERE vector IS NOT NULL; DELETE FROM book_note_vectors;');
           db.prepare("INSERT OR REPLACE INTO metadata VALUES('model', ?)").run(digest);
@@ -545,9 +583,11 @@ export function createShelfSearch(path, library, options = {}) {
     db.close();
   }
 
-  const read = db.prepare(`SELECT s.generation,s.document,s.title,s.page,s.text,s.section,s.section_path AS sectionPath,
+  const selectSource = `SELECT s.generation,s.document,s.title,s.page,s.text,s.section,s.section_path AS sectionPath,
     s.source_start AS sourceStart,s.source_end AS sourceEnd,s.source_prefix AS sourcePrefix,s.source_suffix AS sourceSuffix
-    FROM ${activeSnippets} WHERE s.id=?`);
+    FROM ${activeSnippets} WHERE s.id=?`;
+  const read = db.prepare(selectSource);
+  const readDocument = db.prepare(selectSource + ' AND s.document=?');
   const nextPage = db.prepare(`SELECT s.id FROM ${activeSnippets}
     WHERE s.document=? AND s.page=? AND s.section=? AND s.navigation=0 ORDER BY s.source_start LIMIT 1`);
   const chapterSpans = db.prepare(`SELECT s.id,s.section FROM ${activeSnippets}
@@ -555,8 +595,8 @@ export function createShelfSearch(path, library, options = {}) {
   const findAnchor = db.prepare(`SELECT s.id FROM ${activeSnippets}
     WHERE s.document=? AND s.page=? AND s.source_start=? AND s.source_end=? AND s.text=?`);
 
-  function readSource(id) {
-    const row = read.get(id);
+  function readSource(id, documentId) {
+    const row = documentId === undefined ? read.get(id) : readDocument.get(id, documentId);
     if (!row) return null;
     const { document, title, page, text, sectionPath, sourceStart, sourceEnd, sourcePrefix, sourceSuffix } = row;
     const anchor = sourceStart === null ? {} : { sectionPath, sourceStart, sourceEnd, sourcePrefix, sourceSuffix };
@@ -568,7 +608,7 @@ export function createShelfSearch(path, library, options = {}) {
     const { page, text, sourceSuffix } = first.source;
     if (sourceSuffix?.trim() || !/[\p{L}\p{N},，]$/u.test(text)) return null;
     const next = nextPage.get(document, page + 1, first.section);
-    return next ? readSource(next.id) : null;
+    return next ? readSource(next.id, document) : null;
   }
 
   function preferredSecond(document, { query, candidates, paired }) {
@@ -591,6 +631,7 @@ export function createShelfSearch(path, library, options = {}) {
     if (cached?.signature === signature && cached.vectors.byteLength === entries.length * 4096) {
       return new Float32Array(cached.vectors.buffer, cached.vectors.byteOffset, entries.length * 1024);
     }
+    if (readOnly) return null;
     if (buildingNotes.has(signature + document)) return buildingNotes.get(signature + document);
     const pending = (async () => {
       const vectors = new Float32Array(entries.length * 1024);
@@ -634,7 +675,8 @@ export function createShelfSearch(path, library, options = {}) {
     const scope = 's.document=? AND s.navigation=0';
     const anchored = hint.sources.flatMap(source => {
       const hit = findAnchor.get(document, source.page, source.sourceStart, source.sourceEnd, source.text);
-      return hit ? [readSource(hit.id)] : [];
+      const resolved = hit && readSource(hit.id, document);
+      return resolved ? [resolved] : [];
     });
     const descendants = new Set(anchored.length ? anchored.map(hit => hit.section) : [hint.chapter]);
     for (const section of sections) if (descendants.has(section.parent)) descendants.add(section.id);
@@ -692,29 +734,71 @@ export function createShelfSearch(path, library, options = {}) {
         JOIN keywords ON s.id=keywords.rowid WHERE keywords MATCH ? AND ${scope}
         ORDER BY score,s.id LIMIT 30`).all(expression, ...args);
     }
-    function dense() {
+    function* dense() {
       const rows = db.prepare(`SELECT s.id,s.vector FROM ${activeSnippets}
-        WHERE s.vector IS NOT NULL AND ${scope} ORDER BY s.id`).all(...args);
-      return rows.flatMap(row => {
+        WHERE s.vector IS NOT NULL AND ${scope} ORDER BY s.id`).iterate(...args);
+      for (const row of rows) {
         const available = validVector(row.vector);
-        return available ? [{ id: row.id, score: cosine(available, vector) }] : [];
-      });
+        if (available) yield { id: row.id, score: cosine(available, vector) };
+      }
     }
-    return shelfRanks(context, lexical, vector ? dense : undefined)
-      .map(({ id }) => readSource(id)).filter(Boolean);
+    // The desktop can commit a new generation between SQL statements even
+    // during synchronous JS. Resolve ranked rowids in the very same snapshot.
+    function rank() {
+      if (readOnly && vector && metadata.get('model')?.value !== digest) {
+        throw new Error('检索期间向量索引已切换。');
+      }
+      return shelfRanks(context, context.mode === 'semantic' ? undefined : lexical, vector ? dense : undefined)
+        .map(({ id }) => readSource(id)).filter(Boolean);
+    }
+    return readOnly ? transaction(rank) : rank();
+  }
+
+  function hasVectors(scope, args) {
+    const rows = db.prepare(`SELECT s.vector FROM ${activeSnippets}
+      WHERE s.vector IS NOT NULL AND ${scope}`).iterate(...args);
+    for (const { vector } of rows) if (validVector(vector)) return true;
+    return false;
+  }
+
+  async function matchingModel(signal) {
+    const local = await waitForLocalSearch(embeddingDependency(signal), signal);
+    signal.throwIfAborted();
+    return local.digest && local.digest === metadata.get('model')?.value ? local.digest : null;
+  }
+
+  async function vectorState(ids, signal) {
+    signal = signal ? AbortSignal.any([signal, lifetime.signal]) : lifetime.signal;
+    signal.throwIfAborted();
+    if (!Array.isArray(ids) || !ids.length || !ids.every(id => typeof id === 'string' && id)) return false;
+    const permitted = [JSON.stringify(ids)];
+    const scope = 's.document IN (SELECT value FROM json_each(?))';
+    if (!hasVectors(scope, permitted)) return false;
+    return Boolean(await matchingModel(signal)) && hasVectors(scope, permitted);
   }
 
   async function embedQueries(queries, scope, args, signal, semantic = true, timeoutMs) {
+    const populated = semantic && (readOnly || digest) && hasVectors(scope, args);
+    if (readOnly && populated) digest = await matchingModel(signal);
     const fingerprint = digest;
-    const hasVectors = db.prepare(`SELECT 1 FROM ${activeSnippets}
-      WHERE s.vector IS NOT NULL AND ${scope} LIMIT 1`);
-    const availability = !semantic ? 'disabled' : !fingerprint ? 'offline'
-      : hasVectors.get(...args) ? 'ready' : 'empty';
+    const availability = !semantic ? 'disabled' : !fingerprint ? 'offline' : populated ? 'ready' : 'empty';
     return queryVectors(queries, availability, async (input, budget) => {
-      const vectors = await waitForLocalSearch(embed(input, budget), budget);
-      if (fingerprint !== digest) throw new Error('检索期间向量模型已切换。');
-      return vectors;
-    }, signal, timeoutMs);
+      // The host supplies a short-lived per-device, per-grant cache. Never
+      // retain the raw question, reuse a different model, or cache failures.
+      const cache = readOnly && input.length === 1 ? options.vectorCache : undefined;
+      const key = cache && createHash('sha256').update(JSON.stringify([fingerprint, input[0]])).digest('hex');
+      if (cache?.has(key)) return [cache.get(key)];
+      const unique = [...new Set(input)];
+      const vectors = await waitForLocalSearch(embed(unique, budget), budget);
+      budget.throwIfAborted();
+      if (fingerprint !== digest || (readOnly && metadata.get('model')?.value !== fingerprint))
+        throw new Error('检索期间向量模型已切换。');
+      if (cache) {
+        cache.set(key, vectors[0]);
+        while (cache.size > 16) cache.delete(cache.keys().next().value);
+      }
+      return input.map(query => vectors[unique.indexOf(query)]);
+    }, signal, timeoutMs, options.onStage);
   }
 
   // 等待本机模型期间可能删除资料、切换活动代次或复用 SQLite 行号。
@@ -727,11 +811,13 @@ export function createShelfSearch(path, library, options = {}) {
   /** 按资料范围检索，书架跨文档查询保留同源片段上限。 */
   async function search(query, {
     only, exclude, allowedDocuments, limit = 5, perDocumentLimit, distinctPages = false, signal, semantic = true,
+    mode = semantic ? 'deep' : 'keyword',
   } = {}) {
     signal = signal ? AbortSignal.any([signal, lifetime.signal]) : lifetime.signal;
     signal.throwIfAborted();
     const filters = [];
     const args = [];
+    if (readOnly && !only && !allowedDocuments) return [];
     // 允许范围在任何异步工作前固定下来，向量可用性、两路召回和精排共用同一交集。
     if (allowedDocuments !== undefined) {
       if (!Array.isArray(allowedDocuments) || !allowedDocuments.length ||
@@ -755,12 +841,12 @@ export function createShelfSearch(path, library, options = {}) {
     await registering;
     signal.throwIfAborted();
     // A shelf-wide lookup may be the first request after the local model has been unloaded.
-    const [vector] = await embedQueries([query], scope, args, signal, semantic, allowedDocuments ? 12_000 : undefined);
+    const [vector] = await embedQueries([query], scope, args, signal, mode !== 'keyword', allowedDocuments ? 12_000 : undefined);
     signal?.throwIfAborted();
-    const context = { queryIndex: 0, phase: 'initial' };
+    const context = { queryIndex: 0, phase: 'initial', mode };
     const fused = rankedSnippets(query, scope, args, vector, context);
     const timeoutMs = options.rerankTimeoutMs ?? (allowedDocuments ? 40_000 : undefined);
-    const rerank = shelfReranker(semantic ? options.reranker : undefined, timeoutMs);
+    const rerank = shelfReranker(mode === 'deep' ? options.reranker : undefined, timeoutMs, options.onStage);
     const candidates = await rerank(query, fused, context, signal);
     signal?.throwIfAborted();
     return chooseEvidence(context, candidates, reject => {
@@ -794,16 +880,16 @@ export function createShelfSearch(path, library, options = {}) {
   }
 
   /** 每条子查询先取一项证据，再补一项不同位置的证据。 */
-  async function searchBook(document, queries, signal, { notes = [] } = {}) {
+  async function searchBook(document, queries, signal, { notes = [], mode = 'deep' } = {}) {
     signal = signal ? AbortSignal.any([signal, lifetime.signal]) : lifetime.signal;
     await registering;
     signal.throwIfAborted();
-    const vectors = await embedQueries(queries.map(item => item.query), 's.document=?', [document], signal);
+    const vectors = await embedQueries(queries.map(item => item.query), 's.document=?', [document], signal, mode !== 'keyword');
     signal?.throwIfAborted();
     const generation = getDocument.get(document)?.active_generation;
     const sections = readSections.all(document);
     const groups = queries.map(({ query, sectionHint }, index) => {
-      const context = { queryIndex: index, phase: 'initial' };
+      const context = { queryIndex: index, phase: 'initial', mode };
       const hit = matchBookSection(sections, sectionHint);
       const navigation = /目录|目次|版权|出版(?:年|时|日|社)|(?:首次|最初)出版|\bisbn\b|table of contents|copyright|publication date|publisher/iu.test(query);
       const scope = navigation ? 's.document=?' : 's.document=? AND s.navigation=0';
@@ -851,7 +937,7 @@ export function createShelfSearch(path, library, options = {}) {
       const candidates = rankedSnippets(query, scope, [document], vectors[index], context);
       return { query, candidates, confident: navigation || rawConfident(query, candidates), navigation };
     });
-    const rerank = shelfReranker(options.reranker, options.rerankTimeoutMs);
+    const rerank = shelfReranker(mode === 'deep' ? options.reranker : undefined, options.rerankTimeoutMs, options.onStage);
     for (const [queryIndex, group] of groups.entries()) {
       const context = { queryIndex, phase: 'initial' };
       const before = group.candidates;
@@ -861,7 +947,8 @@ export function createShelfSearch(path, library, options = {}) {
         group.confident = rawConfident(group.query, group.candidates);
       }
     }
-    if (getDocument.get(document)?.active_generation !== generation) {
+    if (getDocument.get(document)?.active_generation !== generation ||
+        (readOnly && groups.some(group => group.candidates.some(hit => !stillActive(hit))))) {
       return groups.map(({ query, candidates }, queryIndex) => ({
         query, confident: false,
         sources: chooseEvidence({ queryIndex, phase: 'initial' }, candidates, reject => {
@@ -871,13 +958,18 @@ export function createShelfSearch(path, library, options = {}) {
       }));
     }
     const weakGroups = groups.filter(group => !group.navigation && !group.confident);
-    if (weakGroups.length) {
-      const available = typeof notes === 'function' ? await waitForLocalSearch(notes(), signal) : notes;
+    if (weakGroups.length && (mode === 'deep' || mode === 'hybrid')) {
+      const available = readOnly
+        ? cachedHints(options.chapterPath, document, () => transaction(() => bookChapters(document)))
+        : typeof notes === 'function' ? await waitForLocalSearch(notes(), signal) : notes;
       signal.throwIfAborted();
       const entries = noteEntries(available);
       const noteEmbeddings = vectors.length ? await waitForLocalSearch(noteVectors(document, entries), signal) : null;
       signal?.throwIfAborted();
-      if (getDocument.get(document)?.active_generation !== generation) return searchBook(document, queries, signal);
+      if (getDocument.get(document)?.active_generation !== generation) {
+        if (readOnly) return groups.map(({ query }) => ({ query, confident: false, sources: [] }));
+        return searchBook(document, queries, signal, { mode });
+      }
       for (const [index, group] of groups.entries()) {
         if (group.navigation || group.confident || !entries.length) continue;
         const extra = supplementalSources(document, group, sections, entries, noteEmbeddings, vectors[index], index);
@@ -941,7 +1033,8 @@ export function createShelfSearch(path, library, options = {}) {
     return { state: result.state, model, ...status() };
   }
 
-  return { refresh, whenIdle, close, search, searchBook, bookChapters, bookHeadings, cancelBook, status, checkDependency };
+  if (readOnly) return { close, snapshot, search, searchBook, vectorState };
+  return { refresh, whenIdle, close, search, searchBook, bookChapters, bookHeadings, cancelBook, status, checkDependency, snapshot };
 }
 
 function noteEntries(notes = []) {

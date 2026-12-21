@@ -52,15 +52,15 @@ export function mountSpread({
   flow.classList.add('spread-flow');
   flow.before(stage);
   stage.append(previous, paper, next);
-  paper.append(viewport, folio);
-  viewport.append(flow);
+  paper.append(viewport);
+  viewport.append(flow, folio);
   if (marksLayer) paper.append(marksLayer);
 
   let metrics,
     start = 0,
     pages = 1,
     motion;
-  // 翻转要为正反面额外排版两次，避免复制超长文档。滑动直接使用原文。
+  // 只有翻转要为正反面额外排版两次，避免复制超长文档。
   const allowFold = index.length <= 500000;
   const controls = spreadControls({
     host,
@@ -130,11 +130,15 @@ export function mountSpread({
     paper.dataset.pages = pages;
     paper.dataset.columns = columns;
     controls.update({ ...metrics, start, pages, chapter });
+    showFolio(start);
+    onRender?.();
+  }
+
+  function showFolio(first) {
     folio.replaceChildren();
-    for (let n = start; n < start + columns; n++) {
+    for (let n = first; n < first + metrics.columns; n++) {
       folio.append(element('span', '', n < pages ? String(n + 1) : ''));
     }
-    onRender?.();
   }
 
   function settle() {
@@ -164,6 +168,8 @@ export function mountSpread({
       paper,
       flow,
       ...metrics,
+      viewport,
+      showFolio,
       from: start,
       to,
       effect: controls.effect,

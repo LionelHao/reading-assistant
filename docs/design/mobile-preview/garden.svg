@@ -1,0 +1,196 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="3200" viewBox="0 0 600 3200"
+  font-family="Songti SC, STSong, Noto Serif CJK SC, serif" fill="#1a4039">
+  <title>小园记 · 沈青</title>
+  <desc>四页园林建筑札记。月洞门、南墙立面、小园平面与池中倒影。每页六百乘八百。</desc>
+  <defs>
+    <pattern id="brick" width="52" height="20" patternUnits="userSpaceOnUse">
+      <path d="M0 0h52M0 10h52M26 0v10M0 10v10" stroke="#9f432f" stroke-width="1" fill="none"/>
+    </pattern>
+    <pattern id="tile" width="13" height="23" patternUnits="userSpaceOnUse">
+      <path d="M1 1h4L3 23H0Z" fill="#afae93"/>
+    </pattern>
+    <pattern id="lattice" width="18" height="18" patternUnits="userSpaceOnUse">
+      <path d="M0 0l18 18M18 0L0 18M0 9h18M9 0v18" stroke="#385a4e" stroke-width="1.3"/>
+    </pattern>
+    <pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(42)">
+      <path d="M0 0v6" stroke="#5b7361" stroke-width="1.25"/>
+    </pattern>
+    <pattern id="planWater" width="63" height="13" patternUnits="userSpaceOnUse">
+      <path d="M4 4h18m6 0h11m-20 6h38" fill="none" stroke="#456255" stroke-width=".8"/>
+    </pattern>
+    <clipPath id="arch"><circle r="226"/></clipPath>
+    <g id="pine">
+      <path d="M-69 2l9-7-1-5 11-1 2-6 13-3 6-7 14 1 8-7 12 3 5-4 9 4 4 7 12-1 6 6 10 2 2 5 9-1 7 9-11-1 4 4-24-2 2 5-14-2-22 4-11-3-18 4-8-3-15 3 3-5Z"/>
+      <path d="M-68 3q9-14 19-12m-6-7 16-1m-1-6 14-1m-1-4 18 4m-3-9 11 5m5-10 6 9m4-5 4 7m13-3-9 9m22-2-5 7m16 0-10 5m11 5 13 1m-34 9 12-9m-72 7-15-9"
+        stroke="currentColor" stroke-width="2.7" fill="none"/>
+    </g>
+    <g id="gate" clip-path="url(#arch)">
+      <circle r="226" fill="#f9e8c4"/>
+      <circle cx="83" cy="-98" r="56" fill="#d75e37"/>
+      <path d="M-229-32l89-13 22 15 26-7 40 13 23-17 19 7 58-24 35 8 61-20 31 8 64-23V71h-468Z" fill="#d9c89f"/>
+      <path d="M-229-63l70 31 23-7 31 12 15-2 109 43 48-9 38-13 43-1 86-39V83h-463Z" fill="#a5b19a"/>
+      <path d="M-225 9l58-9 42 18 28-2 35 15 50-4 40 8 36-11 26 3 47-14 84 2v64h-446Z" fill="#718f7d"/>
+      <path d="M-229 57l113-2 48-7 65 4 41-4 38 1 73-5 84 12v181h-462Z" fill="#86a291"/>
+      <path d="M-219 61h250l-92 6 141 3-183 1-9 3h-89Zm386 16-49 3 24 2-123 1 37-3H-8l47-2-11-1Zm-235 16 24-2h72l12 2Zm-86 9h188l-34 2-60-1-18 3h-63Zm15 20 34-4h106l-49 2 5 2Zm151-9h86l-57 2Zm-103 31 17-3H51l-42 2Zm39 25h154l-60 2Zm-59 32h112l-57 1Z" fill="#fae7be"/>
+      <path d="M65 88h47l-28 3h38l-45 5 24 3H45l40-5H58Zm-3 22h72l-53 3Zm-13 22h46l-30 3h31l12 2H62Zm31 22h43l-27 3Zm-37 28h56l-22 3Z" fill="#f6b36f"/>
+      <!-- 临水亭，檐下的浅色部分留给远山。 -->
+      <g fill="#234b41">
+        <path d="M147-84l2-11 4-3 3 3 1 11q7 20 35 31 28 12 58 2l-14 16-16 9H87L70-35 59-51q24 13 51-2 23-9 37-31Z"/>
+        <path d="M101-29h9v76h-9zm49 0h7v76h-7zm49 0h9v76h-9zm-106 5h124v7H93ZM79 43h156v18H79Z"/>
+        <path d="M109-20v19l19-19m22 0v19l-19-19m27 0v19l19-19m22 0v19l-19-19M16 62l24-5 12-9 35-1 24 7 47-7 43-11 49 1v35l-51-5-55 2-9-5-55-1-20-3Z"/>
+        <path d="M96 45V26h117v19M109 24v20m11-18v18m10-18v18m10-18v18m18-18v18m11-18v18m10-18v18m10-18v18m10-18v18" fill="none" stroke="#234b41" stroke-width="3"/>
+      </g>
+      <path d="M66-45q22 13 52 0h74q35 13 53-1M99-39q30-10 48-38m10 0q21 27 46 37M78 48h117" fill="none" stroke="#ded5ad" stroke-width="1.8"/>
+      <path d="M130 81h117v109l-67-2 32-5-46-4 20-5-36-6h31l-8-12 35-2-6-8h-49l32-5-52-3 91-8-38-3 11-4-87-3 48-5-9-3 68-8-90-3 15-3-21-2 55-9Z" fill="#40695c" opacity=".65"/>
+      <!-- 松枝在门洞近处，与远处的亭子相对。 -->
+      <g fill="#153e36" color="#153e36">
+        <path d="M-259 130l70-84 27-53 6-44 41-34 23-56 9 5-10 53-11 13 29-4 40-39 31 7-29-1-36 43-47 14-23 20-9 51-14 23-15 50-33 62Z"/>
+        <path d="M-181 39l49-28 29-37 42-7 18-15 20 1-18 4-17 19-40 6-28 39-56 42Zm29-64-28-71-26-19 32 12 28 53M-94-90l-51-24-21-43 27 38 46 14Z"/>
+        <use href="#pine" transform="translate(-98 -131) rotate(-5) scale(1.33)"/>
+        <use href="#pine" transform="translate(-30 -108) rotate(9) scale(.70)"/>
+        <use href="#pine" transform="translate(-172 -86) rotate(-10) scale(.92)"/>
+        <use href="#pine" transform="translate(-40 -48) rotate(-5) scale(.96)"/>
+        <use href="#pine" transform="translate(-86 -24) rotate(3) scale(.56)"/>
+        <use href="#pine" transform="translate(-190 -7) rotate(5) scale(.72)"/>
+        <path d="M-244 76l24-27 19 3 13-13 39 21 4 17 22 8 11 14 32 5 9 17-38 2 16 9-51 10-49-5-51 15Zm327 149 43-21 7-18 61-9 31-52 4 104H91Zm-278-75 46-1-13 4h-33Zm33 28h74l-42 4Zm70-37h28l-16 3Z"/>
+      </g>
+      <path d="M-178 41l21-35 8-46 27-21m-71 120 20 7 9 13m35 14 22 17m-92-7 85 10" stroke="#e9d5a1" fill="none" stroke-width="1.75"/>
+    </g>
+    <g id="window">
+      <path d="M-37 31v-60l12-12h50l12 12v60l-12 12h-50Z" fill="url(#lattice)" stroke="#315045" stroke-width="3"/>
+      <path d="M-42 33v-64l15-15h54l15 15v64l-15 15h-54ZM-49 53h98" fill="none" stroke="#315045" stroke-width="1.4"/>
+    </g>
+    <g id="tree">
+      <path d="M-23-25l6-8 11 1 9-4 13 5 5 8 9 3-1 8 8 9-5 9 1 10-7 2-2 8-12 2-6 7-14-3-5-4-12-1-1-10-8-3 1-10-4-5 8-9-2-11Z"
+        stroke="#66785c" stroke-width="1.5" fill="#dce0c7" fill-opacity=".92"/>
+      <path d="M-30-7-3 2-18-22M2 24l-3-22 19-22M17 2l-19 1-11 16M24 16 0 3" fill="none" stroke="#a2ab85"/>
+      <circle r="3.5" fill="#385749"/>
+    </g>
+    <g id="header">
+      <path d="M55 71h490" stroke="#8e9d8b" stroke-width="1"/>
+      <text x="55" y="54" font-size="17" letter-spacing="5">小园记</text>
+      <text x="545" y="54" font-size="15" text-anchor="end" letter-spacing="2">建筑手记　·　卷三</text>
+    </g>
+  </defs>
+
+  <!-- 封面 -->
+  <rect width="600" height="800" fill="#b74a33"/>
+  <path d="M0 670h600v130H0Z" fill="url(#brick)"/>
+  <path d="M0 669h600M0 675h600" stroke="#9f432f" stroke-width="2"/>
+  <g fill="#ffedc9" text-anchor="middle" font-weight="700">
+    <text x="303" y="53" letter-spacing="6" font-size="17">建筑手记　卷三</text>
+    <text x="312" y="160" font-size="99" letter-spacing="24">小园记</text>
+    <text x="306" y="222" font-size="31" letter-spacing="12">沈青</text>
+  </g>
+  <path d="M143 210h88m138 0h88" stroke="#f4cd98" stroke-width="2"/>
+  <circle cx="300" cy="510" r="248" stroke="#f2c58f" stroke-width="2" fill="#9d3927"/>
+  <circle cx="300" cy="510" r="241" stroke="#e38860" stroke-width="2" fill="#183d35"/>
+  <use href="#gate" x="300" y="510"/>
+  <path d="M0 737h600v63H0Z" fill="#193e36"/>
+  <path d="M209 717h182l113 83H96Z" fill="#edded0"/>
+  <path d="M209 717h182l18 13H191Zm-36 27h254l22 16H151Zm-44 32h342l33 24H96Z" fill="#c7af83"/>
+  <path d="M191 730h218l18 14H173Zm-40 30h298l22 16H129Z" fill="#2d5348"/>
+
+  <!-- 南墙立面 -->
+  <g transform="translate(0 800)">
+    <rect width="600" height="800" fill="#fffcf3"/>
+    <use href="#header"/>
+    <text x="55" y="142" font-size="44" letter-spacing="4" font-weight="700">门里看水</text>
+    <text x="56" y="193" font-size="25" fill="#a4452c">从门里望出去，池水便有了边框。</text>
+    <g font-size="21">
+      <text x="56" y="252">我在南墙外站了一会儿。隔着圆圆的门洞，看得</text>
+      <text x="56" y="289">见半座亭子。再往前走两步，亭子露了全貌，倒</text>
+      <text x="56" y="326">影却沉到门槛下面去了。</text>
+    </g>
+    <path d="M55 410h490v176H55Z" fill="#f3e6ce"/>
+    <path d="M55 560h490v27H55Z" fill="#c3bfaa"/>
+    <path d="M55 560h490v27H55Z" fill="url(#hatch)"/>
+    <path d="M50 381h500v22H50Z" fill="#30574c"/>
+    <path d="M50 381h500v22H50Z" fill="url(#tile)"/>
+    <path d="M48 380h504M46 403h508M50 409h500M55 415h490M55 555h490M55 560h490M50 587h500" stroke="#315045" stroke-width="2"/>
+    <path d="M46 591h508M56 597h488" stroke="#315045" stroke-width="1"/>
+    <path d="M199 586V417h202v169" fill="#f3e6ce"/>
+    <circle cx="300" cy="499" r="97" fill="#f3e6ce" stroke="#315045" stroke-width="1.6"/>
+    <circle cx="300" cy="499" r="90" fill="#20463b"/>
+    <use href="#gate" transform="translate(300 499) scale(.378)"/>
+    <use href="#window" x="126" y="481"/>
+    <use href="#window" x="474" y="481"/>
+    <path d="M246 595v-6h8v-6h7v-6h78v6h7v6h8v6Z" fill="#f7eacd" stroke="#2d4c3f" stroke-width="1.6"/>
+    <path d="M253 589h94m-87-6h80" stroke="#2d4c3f" stroke-width="1.6"/>
+    <text x="300" y="641" text-anchor="middle" font-size="17" letter-spacing="2" fill="#606956">图一　南墙立面与门内借景</text>
+    <path d="M55 727h490" stroke="#b7b8a5"/>
+    <text x="55" y="761" font-size="20">02</text>
+    <text x="545" y="760" text-anchor="end" font-size="15" letter-spacing="4">沈青</text>
+  </g>
+
+  <!-- 小园平面 -->
+  <g transform="translate(0 1600)">
+    <rect width="600" height="800" fill="#fffcf3"/>
+    <use href="#header"/>
+    <rect x="55" y="104" width="490" height="366" fill="#f4efdf"/>
+    <path d="M84 137h389v58h40v235H347m-54 0H84Z" stroke="#385347" fill="none" stroke-width="6"/>
+    <path d="M115 164h328v57h40v179H115Z" stroke="#799082" fill="none" stroke-width="1.4"/>
+    <path d="M99 149h359v59h40v206H99Z" stroke="#9c9c80" stroke-dasharray="6 5" fill="none" stroke-width="1"/>
+    <g stroke="#365447" stroke-width="1.4">
+      <g fill="#b4cdc0">
+        <path id="pond" d="M160 294q-13-38 19-46l37-6q26-5 34-32t65-16l54 41q15 15 45 12t33 27l-4 29-34 36-27 3-24 24-53-6q-6-17-42-21l-68 3-18-20Z"/>
+      </g>
+      <use href="#pond" fill="url(#planWater)"/>
+      <path d="M138 157h119v67H138Z" fill="url(#hatch)"/>
+      <path d="M142 161h111v59H142Z" fill="#e4dac0"/>
+      <path d="M142 161l28 29 28 0m55-29-28 29h-27m-56 30 28-30m83 30-28-30" stroke-width="1" fill="none"/>
+      <path d="M349 173h78v77h-78Z" fill="url(#hatch)"/>
+      <path d="M355 179h66v65h-66Z" fill="#e4dac0"/>
+      <path d="M355 179l66 65m0-65-66 65M388 179v65m-33-33h66" fill="none" stroke-width="1"/>
+      <path d="M437 276h31v24h-31Zm-196 110v27h-58v-27Z" fill="url(#hatch)"/>
+    </g>
+    <path d="M268 372h99l-23 46h-57Z" fill="#e7dfc5" stroke="#9c9c80"/>
+    <path d="M288 433h64m-40-4h16" stroke="#bb563a" stroke-width="2.2"/>
+    <path d="M320 430 226 265l155-37Z" fill="#b44930" opacity=".12"/>
+    <path d="M320 430l-94-165m94 165 61-202" stroke="#b44930" stroke-dasharray="6 4" fill="none" stroke-width="1.8"/>
+    <circle cx="320" cy="430" r="5" fill="#b44930"/>
+    <g fill="#ab442b" font-size="15">
+      <text x="320" y="456" text-anchor="middle">月洞门</text>
+      <text x="388" y="126" text-anchor="middle">水亭</text>
+    </g>
+    <path d="M388 131v38" stroke="#ab442b" stroke-width="1.5"/>
+    <g font-size="16" text-anchor="middle">
+      <text x="504" y="133">北</text>
+      <path d="M504 139v36h-10Z"/>
+      <path d="M504 139v36h10Z" fill="none" stroke="#1a4039"/>
+    </g>
+    <use href="#tree" transform="translate(134 244) scale(.82)"/>
+    <use href="#tree" transform="translate(146 328) scale(.91)"/>
+    <use href="#tree" transform="translate(167 366) scale(.72)"/>
+    <use href="#tree" transform="translate(229 362) scale(.62)"/>
+    <use href="#tree" transform="translate(273 227) scale(.6)"/>
+    <use href="#tree" transform="translate(305 174) scale(.77)"/>
+    <use href="#tree" transform="translate(406 363) scale(.86)"/>
+    <use href="#tree" transform="translate(449 347) scale(.73)"/>
+    <use href="#tree" transform="translate(458 229) scale(.64)"/>
+    <text x="300" y="506" text-anchor="middle" font-size="17" letter-spacing="2" fill="#606956">图二　从月洞门望向水亭</text>
+    <text x="55" y="579" font-size="35" font-weight="700" letter-spacing="3">错开半步</text>
+    <g font-size="21">
+      <text x="56" y="626">画平面图的时候，我才留意到，门和亭子并没有</text>
+      <text x="56" y="663">对齐。要把水里的亭子看全，还得向左让半步。</text>
+    </g>
+    <path d="M55 727h490" stroke="#b7b8a5"/>
+    <text x="55" y="760" font-size="15" letter-spacing="4">沈青</text>
+    <text x="545" y="761" text-anchor="end" font-size="20">03</text>
+  </g>
+
+  <!-- 尾页 -->
+  <g transform="translate(0 2400)">
+    <rect width="600" height="800" fill="#1a4039"/>
+    <circle cx="300" cy="332" r="133" stroke="#d6c197" stroke-width="1.5" fill="none"/>
+    <circle cx="300" cy="332" r="124" stroke="#d6c197" fill="none"/>
+    <circle cx="337" cy="297" r="38" fill="#dc6946"/>
+    <path d="M127 346h346m-293 10h103m27 0h120m-182 9h135m-78 11h50m-8 20h26m-155-4h86m-41 19h83m-22 18h8m-54-8h30" stroke="#e7d8b3" fill="none" stroke-width="2"/>
+    <path d="M327 351h24l-11 2h24l-47 6 21-4h-24Zm-16 20h64l-31 4h-48Zm-1 20h36l-12 3h-16Z" fill="#db704d"/>
+    <g text-anchor="middle" fill="#f8e8c2">
+      <text x="305" y="568" font-size="32" letter-spacing="10" font-weight="700">小园记</text>
+      <text x="304" y="615" font-size="19" letter-spacing="8">沈青</text>
+      <text x="300" y="752" font-size="18">04</text>
+    </g>
+  </g>
+</svg>

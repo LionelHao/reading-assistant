@@ -1,0 +1,38 @@
+{
+  "bundle": "/Users/leo/Applications/阅读助理.app",
+  "platform": "macOS arm64",
+  "signature": "Developer ID Application, hardened runtime, deep strict, unchanged entitlements, no timestamp or notarization",
+  "hashMethod": "071 tree SHA-256 of sorted relative POSIX paths, modes and content hashes or symlink targets",
+  "installed": {
+    "build": "20261219.36",
+    "version": "0.1.0",
+    "entries": 12118,
+    "tree": "66937669b1fe3b7afee183602cb211ec3ba56ae46bb6b28639b1d7839715ac41",
+    "sealed": "d43dec5dbe31ff06600567280bf15f66564bcb28d8aaa501b6ab7d7a48050164"
+  },
+  "replaced": [
+    {
+      "build": "20261219.35",
+      "version": "0.1.0",
+      "entries": 12118,
+      "tree": "dc61d3473f386c06894b4d6b354ecfc8a2cd0732ddfd0e32bbbb33b9b1d5d69f",
+      "sealed": "57bf0bc7fa98067709cd135226981b096ad4bb3bf591c28b5d09e13483cf5fa7"
+    }
+  ],
+  "cleanupBytes": {
+    "deleted": [
+      "/private/tmp/reading-mac-081.l47pdp/阅读助理.app",
+      "/private/tmp/reading-mac-081.l47pdp/smoke",
+      "/private/tmp/reading-mac-081.l47pdp/tmp/node-compile-cache"
+    ],
+    "before": 374138363904,
+    "after": 374628077568,
+    "delta": 489713664
+  },
+  "inventory": {
+    "roots": 297,
+    "archivesScanned": 6,
+    "otherMacBundles": 0,
+    "unread": []
+  }
+}

@@ -1,0 +1,157 @@
+{
+  "electron": "45.6.1",
+  "chrome": "156.0.8078.129",
+  "initial": 2048,
+  "final": 4736,
+  "importMs": 15066,
+  "batchDelayMs": 125,
+  "node": "v22.22.2",
+  "platform": "darwin",
+  "arch": "arm64",
+  "command": "node scripts/check-electron.js --rag-load",
+  "setup": "Synthetic TXT, sandboxed Electron, separate Node service and HTTP client, loopback only. Mock 1024-D vectors. No generation or real models.",
+  "timing": "20 two-page advances per phase. rAF timestamp intervals and click to first settled frame. Concurrent requests every 350 ms. Only HTTP responses overlapping turns enter the percentiles. Nearest rank.",
+  "journalMode": "wal",
+  "integrityCheck": "ok",
+  "firstHttpMs": {
+    "keyword": 416.87,
+    "hybrid": 384.07
+  },
+  "baseline": {
+    "pages": 299,
+    "columns": 2,
+    "effect": "slide",
+    "simulatedFocusEvents": 0,
+    "clickToSettledMs": {
+      "n": 20,
+      "p50": 583.8,
+      "p95": 584.6,
+      "max": 584.7
+    },
+    "frameIntervalMs": {
+      "n": 700,
+      "p50": 16.7,
+      "p95": 17.7,
+      "max": 17.8
+    },
+    "intervalsOver50ms": 0,
+    "pageOffsets": [
+      2,
+      4,
+      6,
+      8,
+      10,
+      12,
+      14,
+      16,
+      18,
+      20,
+      22,
+      24,
+      26,
+      28,
+      30,
+      32,
+      34,
+      36,
+      38,
+      40
+    ]
+  },
+  "underLoad": {
+    "pages": 299,
+    "columns": 2,
+    "effect": "slide",
+    "simulatedFocusEvents": 1,
+    "clickToSettledMs": {
+      "n": 20,
+      "p50": 583.8,
+      "p95": 595.9,
+      "max": 597.2
+    },
+    "frameIntervalMs": {
+      "n": 702,
+      "p50": 16.7,
+      "p95": 17.6,
+      "max": 17.8
+    },
+    "intervalsOver50ms": 0,
+    "pageOffsets": [
+      2,
+      4,
+      6,
+      8,
+      10,
+      12,
+      14,
+      16,
+      18,
+      20,
+      22,
+      24,
+      26,
+      28,
+      30,
+      32,
+      34,
+      36,
+      38,
+      40
+    ],
+    "indexedDuringTurns": [
+      24,
+      120,
+      240,
+      336,
+      456,
+      552,
+      672,
+      768,
+      888,
+      960,
+      1080,
+      1176,
+      1296,
+      1392,
+      1488,
+      1608,
+      1704,
+      1824,
+      1920,
+      2040
+    ],
+    "turnsWithUpdateAndBothRequests": 20,
+    "http": {
+      "keyword": {
+        "responseMs": {
+          "n": 32,
+          "p50": 202.89,
+          "p95": 557.47,
+          "max": 717.55
+        },
+        "serverMs": {
+          "n": 32,
+          "p50": 199,
+          "p95": 551,
+          "max": 694
+        },
+        "authorizedHits": 96
+      },
+      "hybrid": {
+        "responseMs": {
+          "n": 32,
+          "p50": 213.97,
+          "p95": 564.41,
+          "max": 809.01
+        },
+        "serverMs": {
+          "n": 32,
+          "p50": 210,
+          "p95": 559,
+          "max": 799
+        },
+        "authorizedHits": 192
+      }
+    }
+  }
+}

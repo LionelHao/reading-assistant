@@ -7,7 +7,8 @@ const snapshotScript = `(() => {
   const content = document.querySelector('#js_content');
   if (!content || !content.getClientRects().length || getComputedStyle(content).visibility === 'hidden') return null;
   if (!content.textContent.trim() && !content.querySelector('img[src],img[data-src]')) return null;
-  const html = content.outerHTML;
+  const cover = document.querySelector('meta[property="og:image"],meta[name="twitter:image"]');
+  const html = (cover?.outerHTML || '') + content.outerHTML;
   if (html.length > 8000000) return { oversized: true };
   return {
     url: location.href,

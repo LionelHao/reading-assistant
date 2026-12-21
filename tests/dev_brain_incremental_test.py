@@ -351,25 +351,83 @@ esac
         self.assertEqual(reader.evidence_for_query(self.db, "rosemary", "", False), [])
         self.assertEqual(adapter.refresh(self.db)["changedFiles"], 0)
 
-    def test_independent_permissions_and_mobile_snapshot(self):
+    def test_reading_coverage_and_independent_legacy_and_mobile_scopes(self):
         self.put("10-Projects/comet/comet.md", "Project EVIDENCE")
         self.put("Daily/day.md", "Diary EVIDENCE")
         self.put("00-Inbox/note.md", "Inbox EVIDENCE")
         (self.repo / "10-Projects/comet/link.md").symlink_to("../../Daily/day.md")
         self.commit()
-        self.assertEqual(adapter.refresh(self.db)["files"], 1)
+        state = adapter.refresh(self.db)
+        self.assertTrue(state["current"])
+        self.assertEqual(state["files"], 3)
+        self.assertEqual(state["indexedPreferences"], {"daily": True, "inbox": True})
+        self.assertFalse((self.db.parent / "dev-brain-preferences.json").exists())
+        self.assertEqual([row["path"] for row in reader.evidence_for_query(self.db, "EVIDENCE", "", False)],
+                         ["10-Projects/comet/comet.md"])
+        self.assertEqual({row["path"] for row in self.local("EVIDENCE", daily=True, inbox=True)["hits"]},
+                         {"10-Projects/comet/comet.md", "Daily/day.md", "00-Inbox/note.md"})
         for daily, inbox, expected in [(True, False, "Daily/day.md"), (False, True, "00-Inbox/note.md")]:
             self.prefs(daily, inbox)
             with self.assertRaises(adapter.SnapshotUnavailable):
                 reader.evidence_for_query(self.db, "EVIDENCE", "", False)
-            self.assertEqual(adapter.refresh(self.db)["files"], 2)
+            self.assertEqual(adapter.refresh(self.db)["files"], 3)
             hits = reader.evidence_for_query(self.db, "EVIDENCE", "", False)
             self.assertEqual({r["path"] for r in hits}, {"10-Projects/comet/comet.md", expected})
+            self.assertEqual([r["path"] for r in self.local("EVIDENCE", work=False, daily=daily, inbox=inbox)["hits"]],
+                             [expected])
             self.assertEqual({r["path"] for r in reader.export_projects(self.db)["rows"]},
                              {"10-Projects/comet/comet.md"})
         self.prefs(False, False)
         adapter.refresh(self.db)
-        self.assertEqual(adapter.metadata(self.db)["files"], "1")
+        self.assertEqual(adapter.metadata(self.db)["files"], "3")
+        self.assertEqual([row["path"] for row in reader.evidence_for_query(self.db, "EVIDENCE", "", False)],
+                         ["10-Projects/comet/comet.md"])
+
+    def test_same_revision_partial_index_upgrades_once_without_changing_legacy_settings(self):
+        project, idea = "10-Projects/comet/comet.md", "20-Areas/观点/idea.md"
+        daily, inbox = "Daily/day.md", "00-Inbox/note.md"
+        for path in (project, idea, daily, inbox):
+            self.put(path, "Orbit " + path)
+        self.commit()
+        self.db.parent.mkdir()
+        self.prefs(False, False)
+        settings = self.db.parent / "dev-brain-preferences.json"
+        original = settings.read_bytes()
+        adapter.refresh(self.db)
+        # Reproduce an old, otherwise up-to-date mirror-v3 work-only publication.
+        with closing(sqlite3.connect(self.db)) as conn:
+            for path in (daily, inbox):
+                adapter.remove_path(conn, path)
+            conn.execute("UPDATE meta SET value='work' WHERE key='profile'")
+            conn.execute("UPDATE meta SET value='2' WHERE key IN ('files', 'chunks')")
+            conn.commit()
+        before = self.db.read_bytes()
+        status = reader.main("status", str(self.db))
+        self.assertFalse(status["current"])
+        self.assertEqual(status["indexedSha"], status["mirrorSha"])
+        self.assertEqual(status["indexedPreferences"], {"daily": False, "inbox": False})
+        with self.assertRaises(adapter.SnapshotUnavailable):
+            self.local(daily=True)
+        with patch.object(adapter.source, "head", side_effect=ConnectionError), self.assertRaises(ConnectionError):
+            reader.main("poll", str(self.db))
+        self.assertEqual(self.db.read_bytes(), before)
+        self.assertFalse(adapter.status(self.db)["current"])
+        result = reader.main("poll", str(self.db))
+        self.assertTrue(result["current"])
+        self.assertEqual((result["changedFiles"], result["embeddedChunks"]), (2, 2))
+        self.assertEqual(result["indexedPreferences"], {"daily": True, "inbox": True})
+        self.assertEqual(settings.read_bytes(), original)
+        self.assertEqual(adapter.indexed_prefs(adapter.metadata(self.db)), {"daily": False, "inbox": False})
+        all_notes = dict(daily=True, inbox=True, viewpoints=True)
+        self.assertEqual({r["path"] for r in self.local(**all_notes)["hits"]}, {project, idea, daily, inbox})
+        self.assertEqual({r["path"] for r in self.local(inbox=True, viewpoints=True)["hits"]}, {project, idea, inbox})
+        self.assertEqual([r["path"] for r in reader.export_projects(self.db)["rows"]], [project])
+        self.calls.write_text("")
+        self.assertEqual(reader.main("poll", str(self.db))["changedFiles"], 0)
+        self.assertEqual(self.calls.read_text(), "")
+        (self.repo / daily).unlink()
+        self.commit()
+        self.assertEqual({r["path"] for r in self.local(**all_notes)["hits"]}, {project, idea, inbox})
 
     def test_automatic_scope_before_ranking_and_interview_matching(self):
         work = "30-Knowledge/面试问答.md"

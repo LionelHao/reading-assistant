@@ -18,17 +18,18 @@ export function bindSpreadInput({
     element.addEventListener(type, handler, { signal, ...options });
   const controls = 'input,select,textarea,summary,[contenteditable],[role="slider"],[role="menu"],[popover]';
   let drag;
+  let sweep;
   let skipClick = false;
   let blurred = false;
 
   function allowed(event) {
     return (
       !blurred &&
-      !event.defaultPrevented &&
-      !event.metaKey &&
-      !event.ctrlKey &&
-      !event.altKey &&
-      !event.shiftKey &&
+      !event?.defaultPrevented &&
+      !event?.metaKey &&
+      !event?.ctrlKey &&
+      !event?.altKey &&
+      !event?.shiftKey &&
       enabled() &&
       !host.closest('[inert],[hidden]') &&
       !doc.querySelector('dialog[open]') &&
@@ -48,7 +49,7 @@ export function bindSpreadInput({
   listen(doc, 'keydown', (event) => {
     const { target, key } = event;
     if (!['ArrowLeft', 'ArrowRight', 'PageUp', 'PageDown', 'Home', 'End'].includes(key)) return;
-    if (drag || event.isComposing || event.keyCode === 229 || !allowed(event)) return;
+    if (drag || sweep || event.isComposing || event.keyCode === 229 || !allowed(event)) return;
     if (target !== doc && target !== doc.body && target !== doc.documentElement) {
       if (!host.contains(target) && !target.closest('.reader-toolbar,.writing-toolbar')) return;
       if (target.closest(controls) || nestedScroll(target)) return;
@@ -74,7 +75,16 @@ export function bindSpreadInput({
     return paper.contains(target) && !target.closest(controls + ',a,button,mark') && !nestedScroll(target);
   }
 
+  function stopSweep(commit) {
+    if (!sweep) return;
+    win.clearTimeout(sweep.timer);
+    sweep = undefined;
+    locked = true;
+    if (commit !== undefined) finish(commit);
+  }
+
   function cancelDrag() {
+    stopSweep();
     const pointer = drag;
     drag = undefined;
     if (!pointer) return;
@@ -82,7 +92,7 @@ export function bindSpreadInput({
     if (host.hasPointerCapture?.(pointer.id)) host.releasePointerCapture(pointer.id);
   }
   function interrupt() {
-    const active = drag?.direction;
+    const active = drag?.direction || sweep;
     cancelDrag();
     if (active) finish(false);
   }
@@ -95,7 +105,7 @@ export function bindSpreadInput({
     blurred = false;
   });
   listen(host, 'pointerdown', (event) => {
-    if (drag) interrupt();
+    if (drag || sweep) interrupt();
     skipClick = false;
     if (!event.isPrimary || event.button !== 0 || !allowed(event)) return;
     if (!buttonDirection(event.target)) {
@@ -181,10 +191,27 @@ export function bindSpreadInput({
         locked = false;
       }
       lastWheel = event.timeStamp;
-      if (locked || overMovingPaper) return;
+      if (locked || (overMovingPaper && !sweep)) return;
       const scale = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? paper.clientWidth : 1;
       sum += event.deltaX * scale;
-      if (Math.abs(sum) > 42) {
+      // 像素级横扫先跟手，连续事件中的反向位移可以收回预览。
+      // 滚轮没有可靠的抬手事件，短暂停顿后按原有轻扫阈值决定去留。
+      if (sweep || (host.classList.contains('spread-slide') && event.deltaMode === 0)) {
+        if (!sweep) {
+          if (Math.abs(sum) < 7) return;
+          const direction = Math.sign(sum);
+          if (!start(direction)) {
+            locked = true;
+            return;
+          }
+          sweep = { direction, width: paper.getBoundingClientRect().width };
+        }
+        const distance = Math.max(0, sum * sweep.direction);
+        move(Math.min(1, distance / sweep.width));
+        win.clearTimeout(sweep.timer);
+        if (distance >= Math.min(146, sweep.width * 0.18)) stopSweep(true);
+        else sweep.timer = win.setTimeout(() => stopSweep(distance > 42 && allowed()), 85);
+      } else if (Math.abs(sum) > 42) {
         locked = true;
         turn(Math.sign(sum));
       }

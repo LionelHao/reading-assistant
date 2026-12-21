@@ -398,7 +398,7 @@ test('整场可先评，续聊后只主动更新范围，预览不附带划线�
   assert.match($('#quality-all').textContent, /第\s*2\s*轮/);
 });
 
-test('067 · 追问的回看授权卡晚到时保留正在编辑的标注，待授权内容不计入评价', async (t) => {
+test('067/089 · 追问回复晚到时保留正在编辑的标注，旧讨论摘录不计入评价', async (t) => {
   const item = session();
   const { open, $, all, click, input, changes, asks } = await fixture(t, item);
   const pending = Promise.withResolvers();
@@ -408,36 +408,36 @@ test('067 · 追问的回看授权卡晚到时保留正在编辑的标注，待�
   };
   await open();
   await click('#quality-mode');
-  input('#discussion-question', '待授权的追问');
+  input('#discussion-question', '这和过去的讨论有什么关系？');
   $('#discussion-form').requestSubmit();
   await click('.quality-rate');
   await click('.quality-scale button');
   input('#quality-note', '正在写给上一条回复的说明');
-  pending.resolve({
-    recallOffer: {
-      token: uuid(),
-      partners: [profiles[0].name],
-      title: '待授权的回看资料',
-      rounds: [{ round: 3, date: '2026-12-10' }],
-    },
+  const followup = turn({
+    question: asks[0].question,
+    reply: '上次的疑问也涉及这一点。[1]',
+    sources: [{ number: 1, kind: 'project', title: '过往讨论的来源', memory: { session: uuid(), round: 3 } }],
   });
+  item.turns.push(followup);
+  pending.resolve(structuredClone(item));
   await settle();
-  assert.ok($('.discussion-recall'));
-  assert.equal($('.discussion-recall .quality-rate'), null);
+  assert.equal($('.discussion-recall'), null);
+  assert.match($('#discussion-messages').textContent, /上次的疑问/);
   assert.equal($('#quality-mode').getAttribute('aria-checked'), 'true');
   assert.ok($('#quality-dialog').open);
   assert.equal($('#quality-note').value, '正在写给上一条回复的说明');
   await click('#quality-save');
   assert.equal(changes[0].command.target, item.turns[0].id);
-  assert.equal(all('.quality-rate').length, 1);
+  assert.equal(all('.quality-rate').length, 2);
   await click('#quality-all');
   await click('.quality-scale button');
   await click('#quality-save');
-  assert.deepEqual(changes[1].command.range, [item.turns[0].id]);
-  assert.doesNotMatch(JSON.stringify(changes), /待授权/);
+  assert.deepEqual(changes[1].command.range, [item.turns[0].id, followup.id]);
+  assert.doesNotMatch(JSON.stringify(changes), /过往讨论的来源/);
+  assert.ok(!JSON.stringify(changes).includes(followup.sources[0].memory.session));
   assert.equal(asks.length, 1);
   assert.equal(asks[0].options.recall, undefined);
-  assert.ok($('.discussion-recall'));
+  assert.equal($('.discussion-recall'), null);
 });
 
 test('067 · 历史载入失败恢复原菜单和标注入口，迟到失败不能重置后来打开的讨论', async (t) => {

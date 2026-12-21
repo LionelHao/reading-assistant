@@ -14,6 +14,7 @@ const temporary = tmpdir();
 const captureWriting = process.argv.includes('--writing-screens');
 const captureEditor = process.argv.includes('--companion-screens');
 const fullTrace = process.argv.includes('--full-trace');
+const ragLoad = process.argv.includes('--rag-load');
 async function freeBytes() {
   const { bavail, bsize } = await statfs(temporary, { bigint: true });
   return Number(bavail * bsize);
@@ -39,6 +40,9 @@ try {
     'scripts/fixtures/writing-window.js',
     'scripts/fixtures/reader-spreads.js',
     'scripts/fixtures/companion-window.js',
+    ...(ragLoad
+      ? ['scripts/fixtures/rag-electron-window.js', 'scripts/fixtures/rag-electron-service.js']
+      : []),
   ]) {
     await cp(join(project, name), join(app, name), { recursive: true });
   }
@@ -68,9 +72,11 @@ try {
     ...Array.from({ length: 40 }, (_, i) => `第 ${i + 1} 棵，树干上有一道细细的刻痕。`),
   ];
   await writeEpub(join(root, 'fixture.epub'), {
+    'OPS/cover.jpg': await readFile(join(project, 'src/renderer/assets/reading-hero.jpg')),
     'OPS/b.xhtml': `<html><body><p>${trail.join('</p><p>')}</p><h2>黄昏</h2><p>云雀归巢。</p></body></html>`,
   });
-  await prepareReaderSpreads(root, project);
+  if (!ragLoad) await prepareReaderSpreads(root, project);
+  const client = ragLoad && (await import('./fixtures/rag-electron-client.js'));
   const child = spawn(
     electron,
     [
@@ -86,7 +92,7 @@ try {
     {
       cwd: app,
       stdio: ['ignore', 'pipe', 'inherit'],
-      timeout: 45000,
+      timeout: ragLoad ? 90000 : 45000,
       killSignal: 'SIGKILL',
       env: {
         HOME: home,
@@ -101,6 +107,7 @@ try {
           WAYLAND_DISPLAY: process.env.WAYLAND_DISPLAY,
         }),
         READING_CHECK_ROOT: root,
+        ...(ragLoad && { READING_CHECK_RAG_LOAD: '1' }),
         ...(captureWriting && { READING_CHECK_WRITING: '1' }),
         ...(captureEditor && { READING_CHECK_COMPANIONS: '1' }),
         READING_ENTRY: pkg.main,
@@ -118,12 +125,21 @@ try {
     output += data;
     process.stdout.write(data);
   });
-  const code = await new Promise((resolve, reject) => {
+  const completion = new Promise((resolve, reject) => {
     child.once('error', reject);
     child.once('close', (code, signal) => (signal ? reject(new Error('Electron ' + signal)) : resolve(code)));
   });
-  assert.equal(code, 0);
-  assert.match(output, /ELECTRON_SMOKE_OK/);
+  if (ragLoad) {
+    const [electronRun, load] = await Promise.allSettled([completion, client.runRagLoad(root, child)]);
+    if (load.status === 'rejected') throw load.reason;
+    if (electronRun.status === 'rejected') throw electronRun.reason;
+    assert.equal(electronRun.value, 0);
+    assert.match(output, /ELECTRON_RAG_OK/);
+    console.log('RAG_ELECTRON_RESULT', JSON.stringify(load.value));
+  } else {
+    assert.equal(await completion, 0);
+    assert.match(output, /ELECTRON_SMOKE_OK/);
+  }
   if (captureWriting) {
     const out = await mkdtemp(join(temporary, 'writing-screens-'));
     for (const name of [

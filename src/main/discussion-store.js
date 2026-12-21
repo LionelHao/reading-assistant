@@ -9,7 +9,9 @@ function sourceDependencies(inputs) {
   const unique = new Map();
   for (const input of inputs) {
     if (['work', 'daily', 'viewpoints', 'inbox'].includes(input)) unique.set(input, input);
-    else if (typeof input?.document === 'string' && input.document) {
+    else if (typeof input?.memory === 'string' && input.memory) {
+      unique.set('memory:' + input.memory, { memory: input.memory });
+    } else if (typeof input?.document === 'string' && input.document) {
       unique.set('doc:' + input.document, { document: input.document });
     } else throw new Error('无法识别讨论的来源权限。');
   }
@@ -106,7 +108,7 @@ export function createDiscussionStore(root, { removeQuality } = {}) {
             !Array.isArray(sources) || !Array.isArray(dependencies)) {
           throw new Error('无法绑定本场讨论的资料。');
         }
-        // 跨场原话只授权本次使用。网页仍只保存已显示的公开引用卡片。
+        // 旧版一次性回看不进入记忆。新查到的跨场原话只留在本机快照。
         const local = sources.filter(source => source.kind === 'library' || source.kind === 'project');
         if (turn.action !== 'recall' && local.length) next = { ...localHistory, [turnId]: local };
         if (turn.action !== 'recall' && dependencies.length) {

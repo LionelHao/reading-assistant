@@ -6,7 +6,9 @@ import { basename, extname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { recognizePage } from './pdf-ocr.js';
 import { importArticle, isWeChatVerificationUrl } from './web-import.js';
-import { readEpub } from './infrastructure/epub.ts';
+import { readWebCover, saveWebCover } from './infrastructure/web-cover.ts';
+import { saveDesktopOriginal } from './infrastructure/desktop-originals.ts';
+import { readEpub, readEpubCover } from './infrastructure/epub.ts';
 
 const fileLimitMiB = { pdf: 512, txt: 64, epub: 128 };
 const documentId = /^[a-f0-9]{64}$/;
@@ -30,16 +32,50 @@ function decodeText(bytes) {
   throw new Error('无法识别 TXT 编码或文件为空。请使用 UTF-8 或 GB18030 文本。');
 }
 
-/** 验证 PDF 并按页保存文字层，原始文件仍用于重现页面版式。 */
-async function readPdfText(path, onProgress, previous) {
+async function openPdf(path, maxImageSize = -1) {
   const { getDocument } = await import('pdfjs-dist/legacy/build/pdf.mjs');
   const assets = fileURLToPath(new URL('../../node_modules/pdfjs-dist/', import.meta.url));
-  const task = getDocument({
+  return getDocument({
     url: pathToFileURL(path).href, disableStream: true, disableAutoFetch: true, rangeChunkSize: 1024 * 1024,
-    verbosity: 0, isEvalSupported: false,
+    verbosity: 0, isEvalSupported: false, maxImageSize,
     wasmUrl: assets + 'wasm/', cMapUrl: assets + 'cmaps/', cMapPacked: true,
     standardFontDataUrl: assets + 'standard_fonts/', iccUrl: assets + 'iccs/',
   });
+}
+
+/** 只渲染首页，不调用正文读取和扫描页补识别。 */
+async function readPdfCover(path) {
+  const task = await openPdf(path, 32 * 1024 * 1024);
+  try {
+    const pdf = await task.promise;
+    const page = await pdf.getPage(1);
+    const size = page.getViewport({ scale: 1 });
+    const viewport = page.getViewport({ scale: 640 / Math.max(size.width, size.height) });
+    const factory = pdf.canvasFactory;
+    const surface = factory.create(Math.ceil(viewport.width), Math.ceil(viewport.height));
+    try {
+      const { canvas, context } = surface;
+      await page.render({ canvas, viewport }).promise;
+      // Leave a blank opener on the built-in cover, including off-white scanned paper.
+      const { data } = context.getImageData(0, 0, canvas.width, canvas.height);
+      let ink = 0;
+      for (let i = 0; i < data.length; i += 4) {
+        if (Math.min(data[i], data[i + 1], data[i + 2]) < 225) ink++;
+      }
+      if (ink < canvas.width * canvas.height * 0.001) return null;
+      const bytes = await canvas.encode('jpeg', 88);
+      return 'data:image/jpeg;base64,' + bytes.toString('base64');
+    } finally {
+      factory.destroy(surface);
+    }
+  } finally {
+    await task.destroy();
+  }
+}
+
+/** 验证 PDF 并按页保存文字层，原始文件仍用于重现页面版式。 */
+async function readPdfText(path, onProgress, previous) {
+  const task = await openPdf(path);
   try {
     const pdf = await task.promise;
     const pages = previous?.pages.slice() || [];
@@ -79,7 +115,7 @@ async function readPdfText(path, onProgress, previous) {
 }
 
 /** 管理本机书架。资料以内容版本去重，资料目录和阅读进度均原子发布。 */
-export function createLibrary(root) {
+export function createLibrary(root, { desktop } = {}) {
   const documents = join(root, 'documents');
   const preferencesPath = join(root, 'reading-state.json');
   let pendingSave = Promise.resolve();
@@ -148,10 +184,29 @@ export function createLibrary(root) {
   }
 
   /** 按最终来源和正文版本保存已经提取的全文。 */
-  function addArticle(article) {
-    const { title, source, finalUrl, byline, importMethod, ...body } = article;
+  async function addArticle(article) {
+    const { title, source, finalUrl, byline, importMethod, webCover, ...body } = article;
     const id = contentId('web', JSON.stringify([finalUrl, body.text || body.html]));
-    return withDraft(draft => publish(draft, id, 'web', { title, source, finalUrl, byline, importMethod }, body));
+    const result = await withDraft(draft => publish(draft, id, 'web', { title, source, finalUrl, byline, importMethod }, body));
+    if (webCover) {
+      try {
+        await addWebCover(id, webCover);
+      } catch {
+        // An optional local thumbnail must never turn a saved article into a failed import.
+        console.warn('网页已保存，封面未能写入。');
+      }
+    }
+    return result;
+  }
+
+  // Host-only. Never expose arbitrary image writes to the reader window.
+  function addWebCover(id, bytes) {
+    return serialize(async () => {
+      const base = directory(id);
+      const item = await readJson(join(base, 'info.json'));
+      if (item.id !== id || item.kind !== 'web' || isLocalOnly(id)) throw new Error('网页版本不匹配。');
+      return saveWebCover(base, bytes);
+    });
   }
 
   /** 调用网页导入，再保存提取结果。 */
@@ -169,7 +224,7 @@ export function createLibrary(root) {
     function checkSize(bytes) {
       if (bytes > limit * 1024 * 1024) throw new Error(`${kind.toUpperCase()} 文件超过 ${limit} MiB，无法导入。`);
     }
-    return withDraft(async draft => {
+    const result = await withDraft(async draft => {
       const originalPath = join(draft, 'original');
       const hash = createHash('sha256').update(kind).update('\0');
       const handle = await open(path, 'r');
@@ -205,6 +260,15 @@ export function createLibrary(root) {
       return publish(draft, id, kind, { title: filename.slice(0, -extension.length), filename,
         encoding: body.encoding, pageCount: body.pages?.length }, body);
     });
+    if (desktop) {
+      try {
+        await saveDesktopOriginal(desktop, join(directory(result.item.id), 'original'), result.item);
+      } catch {
+        // An inaccessible Desktop must not turn a completed shelf import into a failure.
+        return { ...result, desktopCopyFailed: true };
+      }
+    }
+    return result;
   }
 
   const upgrading = new Map();
@@ -356,7 +420,17 @@ export function createLibrary(root) {
   }
 
   const info = id => readJson(join(directory(id), 'info.json'));
-  return { list, info, isLocalOnly, addWeb, addArticle, addFile, get, text, original, originalPath: id => join(directory(id), 'original'),
+  async function cover(id) {
+    const base = directory(id);
+    const item = await readJson(join(base, 'info.json'));
+    if (item.id !== id) throw new Error('资料版本不匹配。');
+    const path = join(base, 'original');
+    if (item.kind === 'web' && base !== epubDirectory(id)) return readWebCover(base);
+    if (item.kind === 'epub' && base === epubDirectory(id)) return readEpubCover(path);
+    if (item.kind === 'pdf' && base !== epubDirectory(id)) return readPdfCover(path);
+    return null;
+  }
+  return { list, info, cover, isLocalOnly, addWeb, addArticle, addWebCover, addFile, get, text, original, originalPath: id => join(directory(id), 'original'),
     bodyPath: id => join(directory(id), 'body.json'),
     saveLocation, setStarred, remove };
 }

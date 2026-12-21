@@ -13,13 +13,22 @@ export function cosine(left: ArrayLike<number>, right: ArrayLike<number>): numbe
   return score;
 }
 
-export function rankVectors<T extends Id>(hits: readonly Scored<T>[], threshold: number, depth: number) {
+export function rankVectors<T extends Id>(hits: Iterable<Scored<T>>, threshold: number, depth: number) {
   if (!Number.isFinite(threshold) || !Number.isSafeInteger(depth) || depth < 0)
     throw new RangeError('向量检索阈值或深度无效。');
-  return hits
-    .filter(({ score }) => Number.isFinite(score) && score >= threshold)
-    .sort((a, b) => b.score - a.score)
-    .slice(0, depth);
+  // Candidates can stream from SQLite. Retain only this lane's small window,
+  // inserting equal scores after existing ties to preserve the input order.
+  const ranked: Scored<T>[] = [];
+  if (!depth) return ranked;
+  for (const hit of hits) {
+    if (!Number.isFinite(hit.score) || hit.score < threshold) continue;
+    if (ranked.length === depth && hit.score <= ranked[depth - 1].score) continue;
+    let pos = ranked.length;
+    while (pos && ranked[pos - 1].score < hit.score) pos--;
+    ranked.splice(pos, 0, hit);
+    if (ranked.length > depth) ranked.pop();
+  }
+  return ranked;
 }
 
 /** Each lane casts at most one vote per ID. Map and stable sort preserve first sight on ties. */

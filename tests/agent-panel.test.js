@@ -175,54 +175,91 @@ test('060 AC-8 点击网页编号先读当时摘录，打开网页再核对一�
   assert.equal($('#discussion-status').textContent, '未找到对应的引用来源');
 });
 
-test('060 AC-13 整类授权只绑定本次提问，重复点击、拒绝、关闭重开和停止无残留', async (t) => {
+test('089 AC-4 工作笔记查阅不弹确认，旧事件不能阻碍进度、停止或重开', async (t) => {
   const { $, open, panel, ask, decisions, stopped } = await fixture(t);
   const initial = ask();
   initial.progress('正在理解问题……');
   initial.confirm('token-1');
-  assert.match($('.work-permission').textContent, /本次提问.*全部工作笔记.*摘录会提供给所选模型.*敏感项目/u);
-  assert.doesNotMatch($('.work-permission').outerHTML, /token-1/u);
-  assert.equal($('#discussion-status').textContent, '');
-  const approve = $('.work-permission button');
-  approve.click();
-  approve.click();
   assert.equal($('.work-permission'), null);
+  assert.doesNotMatch($('#discussion-panel').innerHTML, /token-1|仅本次允许/u);
+  assert.equal($('#discussion-form').hidden, false);
+  initial.progress('正在查阅个人知识库……');
+  assert.equal($('#discussion-status').textContent, '正在查阅个人知识库……');
   initial.publish('建议先改注册。', 'complete');
   await settle();
-  const denied = ask();
-  denied.confirm('token-2');
-  $('.work-permission button:last-child').click();
-  denied.publish('这次没有查工作笔记。', 'complete');
-  await settle();
-  const closed = ask();
-  closed.confirm('token-3');
-  const stale = $('.work-permission button');
+  assert.equal($('#ask-discussion').disabled, false);
   panel.close();
-  stale.click();
-  closed.publish('已结束。', 'complete');
-  await settle();
   await open();
+  assert.match($('#discussion-messages').textContent, /建议先改注册/);
   assert.equal($('.work-permission'), null);
   const stoppedRun = ask();
-  stoppedRun.confirm('token-4');
-  const beforeStop = $('.work-permission button');
+  stoppedRun.confirm('token-2');
   $('#stop-discussion').click();
-  beforeStop.click();
   stoppedRun.publish('', 'cancelled');
   await settle();
   assert.equal($('.work-permission'), null);
-  const expired = ask();
-  expired.confirm('token-5');
-  const beforeExpiry = $('.work-permission button');
-  expired.publish('请求已到期。', 'complete');
-  await settle();
-  beforeExpiry.click();
   assert.deepEqual(stopped, ['session']);
-  assert.deepEqual(decisions, [
-    ['session', 'token-1', true],
-    ['session', 'token-2', false],
-    ['session', 'token-3', false],
-  ]);
+  assert.deepEqual(decisions, []);
+});
+
+test('089 AC-3/4 本机旧讨论原话仅在点击引文并核验后展示，收起和失效后不留副本', async (t) => {
+  const source = {
+    kind: 'project',
+    number: 1,
+    title: '过往讨论 · 《道德经》 · 2024-03-01 · 第 2 轮',
+    memory: { session: 'older', round: 2 },
+    text: '用户：我给作者写了一封信。\n明辨：<img src="fake"> [1]',
+    url: 'https://example.org/',
+  };
+  const turn = {
+    agentVersion: 1,
+    id: 'turn',
+    question: '如果没人看我的文章呢？',
+    state: 'complete',
+    sources: [{ ...source, text: '脱敏占位' }],
+    speeches: [speech('问川', '那封信也有一位读者。[1]', [1])],
+  };
+  const { $, opened, resolutions, discussion } = await fixture(t, [turn]);
+  const click = async () => {
+    $('.discussion-citation').click();
+    await settle();
+  };
+  let valid = true;
+  discussion.resolveCitation = async (...args) => {
+    resolutions.push(args);
+    return valid ? source : null;
+  };
+  assert.deepEqual(resolutions, []);
+  assert.equal($('.discussion-memory'), null);
+  assert.doesNotMatch($('#discussion-messages').textContent, /脱敏占位|我给作者|道德经/);
+  await click();
+  assert.equal($('.discussion-memory strong').textContent, '[1] ' + source.title);
+  assert.equal($('.discussion-memory blockquote').textContent, source.text);
+  assert.equal(
+    $('.discussion-memory img, .discussion-memory a, .discussion-memory .discussion-citation'),
+    null,
+  );
+  $('.discussion-memory button').click();
+  assert.equal($('.discussion-memory'), null);
+  await click();
+  valid = false;
+  await click();
+  assert.deepEqual(
+    resolutions,
+    Array.from({ length: 3 }, () => ['session', 'turn', '问川', 1]),
+  );
+  assert.equal($('.discussion-memory'), null);
+  assert.equal($('#discussion-status').textContent, '未找到对应的引用来源');
+  const delay = Promise.withResolvers();
+  discussion.resolveCitation = () => delay.promise;
+  await click();
+  discussion.resolveCitation = async () => null;
+  await click();
+  delay.resolve(source);
+  await settle();
+  assert.equal($('.discussion-memory'), null);
+  assert.equal($('#discussion-status').textContent, '未找到对应的引用来源');
+  assert.deepEqual(opened, []);
 });
 
 test('068 · 阅读生成中切换布局保留草稿、选文与伙伴，关闭重开后恢复侧栏', async (t) => {

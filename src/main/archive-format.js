@@ -103,6 +103,10 @@ function renderTurn(turn, index, path, document, documentId) {
     const location = [origin, source.locator].filter(Boolean).join(' · ');
     return `${label}${location ? `（${location}）` : ''}\n\n> ${source.text.replace(/\n/g, '\n> ')}`;
   });
+  // 旧版镜像与本机解析器都把带引用区的记录视为非独立记录。即使正文未标号，
+  // 依赖本机材料的答复也只能在本机核验后回读，不能从镜像恢复其依据。
+  if (turn.requiresLocalReview || turn.sources.some(source => source?.memory || source?.localOnly))
+    sources.push('<!-- requires-local-review -->');
   return [`## 第 ${index + 1} 轮`, '### 提问', turn.question,
     `### 回复（${turn.state}）`, turn.reply || '（没有可见回复）',
     ...(sources.length ? ['### 引用', sources.join('\n')] : [])].join('\n\n');

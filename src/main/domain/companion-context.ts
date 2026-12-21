@@ -11,6 +11,7 @@ export function hasNotes(sources: CompanionSources) {
 export function allowedNote(source: Source, sources: CompanionSources) {
   const path = source.path;
   if (
+    source.memory ||
     source.kind !== 'project' ||
     !path ||
     !path.includes('/') ||
@@ -43,6 +44,7 @@ export function canReadTurn(
   origin: string,
   anchor: Anchor,
   visible: (id: string) => boolean,
+  validMemory?: (source: Source) => boolean,
 ) {
   if (turn.action === 'recall') return false;
   if (turn.focusDocuments?.some((id) => (id === origin ? !sources.current : !sources.shelf || !visible(id))))
@@ -53,6 +55,7 @@ export function canReadTurn(
   // Omit the whole turn if one of its inputs is no longer permitted. An answer can
   // paraphrase a retrieved passage even when the citation itself has been removed.
   return evidence.every((source) => {
+    if (source.memory) return validMemory?.(source) === true;
     if (source.kind === 'web') return true;
     if (source.kind === 'project') return allowedNote(source, sources);
     if (source.kind !== 'library' || !source.document) return false;

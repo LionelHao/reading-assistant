@@ -22,6 +22,13 @@ const bundledAssets = new Set([
   'spread-input.js',
   'spread-motion.js',
   'spread.css',
+  'vault/workspace.js',
+  'vault/workspace.css',
+  'vault/ui.js',
+  'vault/graph.js',
+  'vault/reading.js',
+  'vault/editor.js',
+  'vault/catalog.js',
   'writing/workspace.js',
   'writing/home.js',
   'writing/conversation.js',
@@ -224,6 +231,7 @@ app.whenReady().then(async () => {
   registerAssets();
   const services = createServices({
     home: app.getPath('userData'),
+    desktop: process.platform === 'darwin' ? app.getPath('desktop') : undefined,
     secureStorage: safeStorage,
     cloudRoot: join(app.getPath('home'), 'Library/Mobile Documents/com~apple~CloudDocs', '阅读助理同步试点'),
     cloudChanged() {

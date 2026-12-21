@@ -10,6 +10,7 @@ const inbox = window.readingAssistant.inbox;
 const $ = selector => document.querySelector(selector);
 const shelf = $('#shelf-drawer');
 const workspace = $('#reader-view');
+const vaultRoot = $('#vaultWorkspace');
 const shelfShade = $('#shelf-shade');
 const openShelf = $('#open-shelf');
 const importDialog = $('#import-dialog');
@@ -452,7 +453,7 @@ async function showEpub({ text, blocks, images }) {
 
 /** 加载选中的文档，恢复它的页码和滚动位置。 */
 async function openDocument(id, { keepDiscussion = false } = {}) {
-  if (!id || !$('#writing-view').hidden) return;
+  if (!id || !$('#writing-view').hidden || !vaultRoot.hidden) return;
   setDrawer(false);
   if (current?.id === id && !transitioning) return;
   const request = ++documentRequest;
@@ -594,6 +595,7 @@ async function runImports(entries, importer, progress = '正在导入…') {
   const errors = [];
   let imported = 0;
   let duplicates = 0;
+  const unsaved = [];
   try {
     for (const entry of entries) {
       report(progress);
@@ -606,6 +608,7 @@ async function runImports(entries, importer, progress = '正在导入…') {
           if (code === 'WECHAT_VERIFICATION_REQUIRED') pendingWeChatUrl = entry;
           continue;
         }
+        if (data.desktopCopyFailed) unsaved.push(data.item.filename);
         if (data.duplicate) duplicates += 1;
         else imported += 1;
       } catch (error) {
@@ -615,6 +618,9 @@ async function runImports(entries, importer, progress = '正在导入…') {
     if (imported || duplicates) {
       showLibrary(await library.list());
       if (!$('#shelf-home').hidden) home.clearFilters();
+    }
+    if (unsaved.length) {
+      errors.push(`书架已保留以下文件，但未能保存到「桌面/阅读助理原件」：${unsaved.join('、')}。请检查桌面访问权限和剩余空间，再重新导入补存。`);
     }
     const outcome = [imported && `已导入 ${imported} 份资料`, duplicates && `${duplicates} 份资料已在书架`,
       errors.length && errors.join(' ')].filter(Boolean);
@@ -736,7 +742,7 @@ chooseFiles.addEventListener('click', async () => {
 window.addEventListener('dragover', event => {
   if (!event.dataTransfer.types.includes('Files')) return;
   event.preventDefault();
-  if (!$('#writing-view').hidden) return;
+  if (!$('#writing-view').hidden || !vaultRoot.hidden) return;
   document.body.classList.add('dropping');
 });
 window.addEventListener('dragleave', event => {
@@ -746,7 +752,7 @@ window.addEventListener('drop', event => {
   if (!event.dataTransfer.files.length) return;
   event.preventDefault();
   document.body.classList.remove('dropping');
-  if (!$('#writing-view').hidden) return;
+  if (!$('#writing-view').hidden || !vaultRoot.hidden) return;
   const paths = [...event.dataTransfer.files].map(library.filePath).filter(Boolean);
   if (!paths.length || importing) return;
   openImport('file');
@@ -803,6 +809,47 @@ try {
   feedback(error.message, true);
 } finally {
   home.show(false);
+}
+
+if (window.readingAssistant.vaultOpen) {
+  const entry = $('#open-vault');
+  entry.hidden = false;
+  entry.addEventListener('click', async () => {
+    if (transitioning || importing || entry.disabled || $('#shelf-home').hidden) return;
+    const scroll = $('#home-scroll');
+    const top = scroll.scrollTop;
+    entry.disabled = true;
+    let controller;
+    async function leave() {
+      try {
+        await controller?.flush();
+      } catch (error) {
+        feedback(error.message, true);
+        return;
+      }
+      controller?.destroy();
+      vaultRoot.replaceChildren();
+      vaultRoot.hidden = true;
+      home.show(false);
+      scroll.scrollTop = top;
+      entry.disabled = false;
+      entry.focus({ preventScroll: true });
+    }
+    try {
+      const { mountVault } = await import('./vault/workspace.js');
+      if ($('#shelf-home').hidden) {
+        entry.disabled = false;
+        return;
+      }
+      ++documentRequest;
+      home.hide();
+      vaultRoot.hidden = false;
+      controller = mountVault(vaultRoot, window.readingAssistant, leave);
+    } catch (error) {
+      await leave();
+      feedback('个人知识库暂不可用。' + error.message, true);
+    }
+  });
 }
 
 if (window.readingAssistant.writing) {

@@ -159,6 +159,7 @@ export function spreadControls({
   const hint = element('small');
   function updateEffect() {
     const active = reduced.matches ? 'none' : !allowFold && prefs.effect === 'turn' ? 'slide' : prefs.effect;
+    host.classList.toggle('spread-slide', active === 'slide');
     effect.dataset.effect = active;
     effect.textContent = effects[active];
     for (const item of menu.querySelectorAll('button')) {
@@ -194,6 +195,7 @@ export function spreadControls({
   footer.append(directory, progress, effect);
   host.append(footer);
   signal.addEventListener('abort', () => {
+    host.classList.remove('spread-slide');
     tools.remove();
     menu.remove();
     typography?.settings.remove();

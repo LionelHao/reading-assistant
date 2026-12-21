@@ -1,0 +1,287 @@
+{
+  "date": "2026-12-20",
+  "device": "iPhone 12 Pro Max",
+  "os": "iOS 27.0.1",
+  "mode": "keyword",
+  "source": "synthetic TXT",
+  "model": "in-memory SSE fixture",
+  "ranking": "nearest rank, warm excludes first search",
+  "lan": {
+    "server": {
+      "status": 1,
+      "search": 10,
+      "other": 0,
+      "nonloopback": 11
+    },
+    "generations": 10,
+    "ms": [
+      {
+        "service": 15,
+        "roundTrip": 42.593,
+        "transportAndProcessing": 27.593,
+        "preparation": 9.084,
+        "simulatedGeneration": 1.071,
+        "total": 52.749
+      },
+      {
+        "service": 5,
+        "roundTrip": 36.615,
+        "transportAndProcessing": 31.615,
+        "preparation": 6.28,
+        "simulatedGeneration": 0.59,
+        "total": 43.485
+      },
+      {
+        "service": 4,
+        "roundTrip": 39.831,
+        "transportAndProcessing": 35.831,
+        "preparation": 5.269,
+        "simulatedGeneration": 0.627,
+        "total": 45.727
+      },
+      {
+        "service": 8,
+        "roundTrip": 36.223,
+        "transportAndProcessing": 28.223,
+        "preparation": 5.744,
+        "simulatedGeneration": 0.677,
+        "total": 42.644
+      },
+      {
+        "service": 4,
+        "roundTrip": 36.662,
+        "transportAndProcessing": 32.662,
+        "preparation": 5.525,
+        "simulatedGeneration": 0.736,
+        "total": 42.923
+      },
+      {
+        "service": 12,
+        "roundTrip": 50.023,
+        "transportAndProcessing": 38.023,
+        "preparation": 6.001,
+        "simulatedGeneration": 0.757,
+        "total": 56.781
+      },
+      {
+        "service": 3,
+        "roundTrip": 123.921,
+        "transportAndProcessing": 120.921,
+        "preparation": 11.637,
+        "simulatedGeneration": 1.797,
+        "total": 137.354
+      },
+      {
+        "service": 3,
+        "roundTrip": 45.624,
+        "transportAndProcessing": 42.624,
+        "preparation": 13.71,
+        "simulatedGeneration": 1.429,
+        "total": 60.764
+      },
+      {
+        "service": 6,
+        "roundTrip": 40.19,
+        "transportAndProcessing": 34.19,
+        "preparation": 12.296,
+        "simulatedGeneration": 1.288,
+        "total": 53.775
+      },
+      {
+        "service": 6,
+        "roundTrip": 35.042,
+        "transportAndProcessing": 29.042,
+        "preparation": 9.479,
+        "simulatedGeneration": 1.048,
+        "total": 45.57
+      }
+    ],
+    "warmP50": {
+      "service": 5,
+      "roundTrip": 39.831,
+      "transportAndProcessing": 34.19,
+      "preparation": 6.28,
+      "simulatedGeneration": 0.757,
+      "total": 45.727
+    },
+    "warmP95": {
+      "service": 12,
+      "roundTrip": 123.921,
+      "transportAndProcessing": 120.921,
+      "preparation": 13.71,
+      "simulatedGeneration": 1.797,
+      "total": 137.354
+    },
+    "allP50": {
+      "service": 5,
+      "roundTrip": 39.831,
+      "transportAndProcessing": 32.662,
+      "preparation": 6.28,
+      "simulatedGeneration": 0.757,
+      "total": 45.727
+    },
+    "allP95": {
+      "service": 15,
+      "roundTrip": 123.921,
+      "transportAndProcessing": 120.921,
+      "preparation": 13.71,
+      "simulatedGeneration": 1.797,
+      "total": 137.354
+    },
+    "testOnlyATSException": false
+  },
+  "cellular": {
+    "privateNode": true,
+    "server": {
+      "status": 1,
+      "search": 10,
+      "other": 0,
+      "nonloopback": 0
+    },
+    "generations": 10,
+    "ms": [
+      {
+        "service": 24,
+        "roundTrip": 1389.38,
+        "transportAndProcessing": 1365.38,
+        "preparation": 62.214,
+        "simulatedGeneration": 2.924,
+        "total": 1454.519
+      },
+      {
+        "service": 25,
+        "roundTrip": 1465.3,
+        "transportAndProcessing": 1440.3,
+        "preparation": 19.774,
+        "simulatedGeneration": 2.023,
+        "total": 1487.096
+      },
+      {
+        "service": 10,
+        "roundTrip": 1463.879,
+        "transportAndProcessing": 1453.879,
+        "preparation": 20.418,
+        "simulatedGeneration": 1.791,
+        "total": 1486.088
+      },
+      {
+        "service": 37,
+        "roundTrip": 1617.923,
+        "transportAndProcessing": 1580.923,
+        "preparation": 20.756,
+        "simulatedGeneration": 2.062,
+        "total": 1640.741
+      },
+      {
+        "service": 11,
+        "roundTrip": 1411.174,
+        "transportAndProcessing": 1400.174,
+        "preparation": 19.489,
+        "simulatedGeneration": 2.014,
+        "total": 1432.676
+      },
+      {
+        "service": 25,
+        "roundTrip": 2209.94,
+        "transportAndProcessing": 2184.94,
+        "preparation": 20.834,
+        "simulatedGeneration": 2.17,
+        "total": 2232.944
+      },
+      {
+        "service": 11,
+        "roundTrip": 1939.546,
+        "transportAndProcessing": 1928.546,
+        "preparation": 21.459,
+        "simulatedGeneration": 2.139,
+        "total": 1963.144
+      },
+      {
+        "service": 10,
+        "roundTrip": 1735.708,
+        "transportAndProcessing": 1725.708,
+        "preparation": 21.434,
+        "simulatedGeneration": 2.028,
+        "total": 1759.17
+      },
+      {
+        "service": 13,
+        "roundTrip": 2345.576,
+        "transportAndProcessing": 2332.576,
+        "preparation": 20.589,
+        "simulatedGeneration": 2.054,
+        "total": 2368.22
+      },
+      {
+        "service": 30,
+        "roundTrip": 2410.126,
+        "transportAndProcessing": 2380.126,
+        "preparation": 21.743,
+        "simulatedGeneration": 2.062,
+        "total": 2433.931
+      }
+    ],
+    "warmP50": {
+      "service": 13,
+      "roundTrip": 1735.708,
+      "transportAndProcessing": 1725.708,
+      "preparation": 20.756,
+      "simulatedGeneration": 2.054,
+      "total": 1759.17
+    },
+    "warmP95": {
+      "service": 37,
+      "roundTrip": 2410.126,
+      "transportAndProcessing": 2380.126,
+      "preparation": 21.743,
+      "simulatedGeneration": 2.17,
+      "total": 2433.931
+    },
+    "allP50": {
+      "service": 13,
+      "roundTrip": 1617.923,
+      "transportAndProcessing": 1580.923,
+      "preparation": 20.756,
+      "simulatedGeneration": 2.054,
+      "total": 1640.741
+    },
+    "allP95": {
+      "service": 37,
+      "roundTrip": 2410.126,
+      "transportAndProcessing": 2380.126,
+      "preparation": 62.214,
+      "simulatedGeneration": 2.924,
+      "total": 2433.931
+    },
+    "wifi": false,
+    "cellular": true,
+    "testOnlyATSException": "one approved private IPv4",
+    "tlsValidationCode": 0,
+    "tcpConnections": 12,
+    "directPeerObserved": false,
+    "excludedBeforeTiming": [
+      "10 second TCP path preflight",
+      "status request"
+    ],
+    "afterRevocation": {
+      "phase": "pending",
+      "tcp": 0,
+      "http": 0,
+      "generation": null,
+      "networkReady": false,
+      "cellular": true,
+      "wifi": false,
+      "tlsCallbackObserved": false,
+      "urlErrorObserved": false,
+      "relayRemoved": true,
+      "originalShieldsUp": true,
+      "serveEmpty": true
+    },
+    "priorNodeAfterRevocation": {
+      "tcp": 0,
+      "http": 0,
+      "generation": 0,
+      "phase": "status-unreachable"
+    }
+  }
+}

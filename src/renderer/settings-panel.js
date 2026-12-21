@@ -23,14 +23,11 @@ const searchStatus = $('#settings-web-search-status');
 const removeKey = $('#settings-web-remove-key');
 const resetSearch = $('#settings-web-reset');
 const resetRow = $('#settings-web-reset-row');
-const vaultDaily = $('#settings-vault-daily');
-const vaultInbox = $('#settings-vault-inbox');
-const vaultSave = $('#settings-save-vault');
+const vaultCheck = $('#settings-check-vault');
 const vaultStatus = $('#settings-vault-status');
 const companionFields = $('#settings-companion-fields');
 const defaultCompanion = $('#settings-default-companion');
 const companionStatus = $('#settings-companions-status');
-const companionSources = [...companionFields.querySelectorAll('input[name]')];
 const manageCompanions = $('#settings-manage-companions');
 const editor = createCompanionEditor(settings, () => loadCompanions(true));
 let companionRevision = 0;
@@ -94,38 +91,19 @@ function showVaultStatus(state) {
 }
 
 async function loadVault() {
-  vaultDaily.disabled = vaultInbox.disabled = vaultSave.disabled = true;
-  try {
-    const state = await settings.vault();
-    vaultDaily.checked = state.preferences.daily;
-    vaultInbox.checked = state.preferences.inbox;
-    showVaultStatus(state);
-    vaultDaily.disabled = vaultInbox.disabled = vaultSave.disabled = false;
-  } catch (error) {
-    report(vaultStatus, error.message, true);
-  }
-}
-
-$('#settings-check-vault').addEventListener('click', async () => {
+  if (vaultCheck.disabled) return;
+  vaultCheck.disabled = true;
+  report(vaultStatus, '正在检查索引…');
   try {
     showVaultStatus(await settings.vault());
   } catch (error) {
     report(vaultStatus, error.message, true);
-  }
-});
-
-$('#settings-vault-form').addEventListener('submit', async event => {
-  event.preventDefault();
-  if (vaultSave.disabled) return;
-  vaultDaily.disabled = vaultInbox.disabled = vaultSave.disabled = true;
-  try {
-    showVaultStatus(await settings.saveVault({ daily: vaultDaily.checked, inbox: vaultInbox.checked }));
-  } catch (error) {
-    report(vaultStatus, error.message, true);
   } finally {
-    vaultDaily.disabled = vaultInbox.disabled = vaultSave.disabled = false;
+    vaultCheck.disabled = false;
   }
-});
+}
+
+vaultCheck.addEventListener('click', loadVault);
 
 function describeCompanion() {
   $('#settings-companion-description').textContent = defaultCompanion.selectedOptions[0]?.dataset.description || '';
@@ -140,7 +118,6 @@ function showCompanions({ profiles, preferences, warnings }, preserve = false) {
   }));
   defaultCompanion.value = selected || preferences.defaultId;
   describeCompanion();
-  if (!preserve) for (const input of companionSources) input.checked = preferences.sources[input.name] === true;
   editor.update(profiles);
   manageCompanions.disabled = !profiles.length || !settings.getCompanion;
   $('#settings-companion-warnings').textContent = (warnings || []).join(' ');
@@ -157,7 +134,7 @@ async function loadCompanions(preserve = false) {
     const state = await settings.companions();
     if (revision !== companionRevision) return;
     showCompanions(state, preserve);
-    if (state.error) report(companionStatus, state.error + ' 主动查阅暂时全部关闭。', true);
+    if (state.error) report(companionStatus, state.error, true);
     companionFields.disabled = false;
   } catch (error) {
     if (revision !== companionRevision) return;
@@ -176,9 +153,8 @@ $('#settings-companions-form').addEventListener('submit', async event => {
   companionRevision++;
   savingCompanions = companionFields.disabled = manageCompanions.disabled = true;
   try {
-    const sources = Object.fromEntries(companionSources.map(input => [input.name, input.checked]));
-    showCompanions(await settings.saveCompanions({ defaultId: defaultCompanion.value, sources }));
-    report(companionStatus, '阅读伙伴设置已保存。');
+    showCompanions(await settings.saveCompanions({ defaultId: defaultCompanion.value }));
+    report(companionStatus, '默认伙伴已保存。');
   } catch (error) {
     report(companionStatus, error.message, true);
   } finally {

@@ -27,12 +27,20 @@ export function createPortableRag(library, projects) {
     return data;
   }
   async function projectData() {
-    const key = await projects.snapshotVersion();
-    if (key === null) return null;
-    if (cachedProjects?.key === key) return cachedProjects.data;
-    const data = pack(await projects.exportSnapshot());
-    cachedProjects = { key, data };
-    return data;
+    try {
+      const key = await projects.snapshotVersion();
+      if (key === null) {
+        cachedProjects = undefined;
+        return null;
+      }
+      if (cachedProjects?.key === key) return cachedProjects.data;
+      const data = pack(await projects.exportSnapshot(key));
+      cachedProjects = { key, data };
+      return data;
+    } catch (error) {
+      cachedProjects = undefined;
+      throw error;
+    }
   }
   // The shared catalogue bounds cross-document access before either ranker sees a passage.
   function allowsDocument(origin, document) {

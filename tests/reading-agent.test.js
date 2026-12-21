@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { sourcesForTransfer } from '../src/main/web-citation.js';
+import { agentAccess } from '../src/main/ai/graphs/agent-access.ts';
 import { createDiscussions } from '../src/main/discussion.js';
 import { prompt } from '../src/main/ai/prompts/index.ts';
 
@@ -41,7 +43,13 @@ function fixture(t, answers, options = {}) {
     async update(id, mutate, memory) {
       const draft = structuredClone(conversation);
       await mutate(draft);
-      if (memory) privateData[memory.turnId] = structuredClone(memory.sources);
+      if (memory) {
+        privateData[memory.turnId] = structuredClone(memory.sources);
+        if (memory.dependencies.length) {
+          privateData.dependencies ??= {};
+          privateData.dependencies[memory.turnId] = structuredClone(memory.dependencies);
+        }
+      }
       conversation = structuredClone(draft);
       return store.read();
     },
@@ -119,6 +127,19 @@ function fixture(t, answers, options = {}) {
       },
     },
   };
+  if (options.past) {
+    const { past } = options;
+    const read = store.read;
+    store.all = async () => {
+      actions.push(['past']);
+      return [structuredClone(past), await read()];
+    };
+    store.read = async (id) => (id === past.id ? structuredClone(past) : read());
+    store.wasRemoved = async (id) => id === past.id && Boolean(past.removed);
+    store.memory = async (id) => (id === past.id ? {} : structuredClone(privateData));
+    const info = deps.library.info;
+    deps.library.info = async (id) => (id === 'other' ? { id, title: '行家', kind: 'pdf' } : info());
+  }
   const host = createDiscussions(deps);
   const ask = async (text, speakers, send = () => {}) => {
     const session = await host.ask(
@@ -246,34 +267,22 @@ test('060 书架观点、无引文线索与不能定位的编号都不阻断交�
   assert.equal(f.actions.length, 2);
 });
 
-test('060 授权只在同一问题内生效，三轮共享，拒绝后可沿用已经得到的本场资料', async (t) => {
-  const read = ['read', { ref: 'r1', query: '注册' }];
+test('089 旧偏好关闭也能直接查工作笔记，多轮补查及追问均不弹窗', async (t) => {
   const f = fixture(
     t,
     [
       [list],
-      [read],
+      [['read', { ref: 'r1', query: '注册' }]],
       [['read', { ref: 'r2', query: '激活' }]],
       '优先改注册。',
       [list],
-      '根据上次的项目资料继续。',
+      '根据上次的资料继续。',
     ],
     { workOn: false },
   );
-  let offered = 0;
-  const choose = (event) => {
-    if (event.type !== 'permission') return;
-    offered++;
-    assert.equal(f.actions.length, offered === 1 ? 0 : 3);
-    assert.equal(f.host.respondPermission('wrong', event.token, true), false);
-    assert.equal(f.host.respondPermission('session', event.token, offered === 1), true);
-    assert.equal(f.host.respondPermission('session', event.token, true), false);
-  };
-  const answer = await f.ask('看看我手头的项目该怎么改', undefined, choose);
+  const answer = await f.ask('看看我手头的项目该怎么改');
   assert.equal(answer.state, 'complete', answer.error);
   assert.equal(f.requests.length, 4);
-  assert.equal(f.actions.length, 3);
-  assert.equal(offered, 1);
   assert.deepEqual(
     f.actions.map((a) => a[2]),
     [undefined, '项目1', '项目2'],
@@ -281,29 +290,171 @@ test('060 授权只在同一问题内生效，三轮共享，拒绝后可沿用�
   assert.equal(f.requests[3].tools.length, 0);
   assert.equal(f.requests[3].messages.filter((m) => m.role === 'tool').length, 3);
   assert.equal(f.sources.work, false);
-  const next = await f.ask('再查一下项目', undefined, choose);
-  assert.equal(next.state, 'complete', next.error);
-  assert.equal(offered, 2);
-  assert.equal(f.actions.length, 3);
+  assert.equal((await f.ask('再查一下项目')).state, 'complete');
+  assert.equal(f.actions.length, 4);
   assert.match(JSON.stringify(f.requests[4].messages), /设计摘要9/);
-  assert.match(f.requests[5].messages.at(-1).content, /denied/);
+  assert.ok(!f.events.some((e) => e.type === 'permission'));
+  assert.doesNotMatch(f.requests[0].messages[0].content, /标为 confirm|先请求读者授权/);
+  assert.equal(f.host.respondPermission, undefined);
 });
 
-test('060 读者在确认前停止，不能查本地副本、不追加请求、不能用过期授权', async (t) => {
+test('089 停止查阅后不追加模型请求、保留取消终态且不入队两次', async (t) => {
   const f = fixture(t, [[list]], { workOn: false });
-  let token;
-  const turn = await f.ask('看看知识库的全部项目', undefined, (event) => {
-    if (event.type === 'permission') {
-      token = event.token;
-      f.host.cancel('session');
-    }
-  });
-  assert.ok(token);
+  f.deps.projects.search = async (q, p, o, signal) => {
+    f.host.cancel('session');
+    signal.throwIfAborted();
+    throw new Error('取消未传给查阅工具');
+  };
+  const turn = await f.ask('看看知识库的全部项目');
   assert.equal(turn.state, 'cancelled', turn.error);
   assert.equal(f.requests.length, 1);
   assert.equal(f.actions.length, 0);
-  assert.equal(f.host.respondPermission('session', token, true), false);
   assert.equal(f.queued.length, 1);
+});
+
+test('089 默认允许四类笔记，显式拒绝的来源不能被伪造调用恢复', async (t) => {
+  const kinds = ['work', 'viewpoints', 'daily', 'inbox'];
+  const hit = ['10-Projects/某项目', '20-Areas/观点', 'Daily', '00-Inbox'].map((prefix, i) => ({
+    ...work(i),
+    path: prefix + '/笔记.md',
+    text: '原话-' + kinds[i],
+  }));
+  const calls = kinds.map((source) => ['search', { source, query: '笔记' }]);
+  const f = fixture(t, [calls, '比较四份笔记。[2][3][4][5]', calls, '比较其余笔记。'], {
+    workOn: false,
+    hit,
+  });
+  Object.keys(f.sources).forEach((key) => {
+    f.sources[key] = false;
+  });
+  const first = await f.ask('你认同吗？');
+  assert.equal(first.state, 'complete', first.error);
+  assert.equal(first.sources.length, 4);
+  assert.deepEqual(sourcesForTransfer(first), []);
+  assert.deepEqual(JSON.parse(f.requests[0].messages[1].content).sources, {
+    current: true,
+    shelf: true,
+    work: true,
+    viewpoints: true,
+    daily: true,
+    inbox: true,
+  });
+  assert.deepEqual(
+    f.requests[1].messages
+      .filter((m) => m.role === 'tool')
+      .map((m) => JSON.parse(m.content).evidence.map((e) => e.text)),
+    kinds.map((k) => ['原话-' + k]),
+  );
+  await f.ask('这次别查日记');
+  assert.equal(f.actions.length, 7);
+  const tools = f.requests[2].tools.find((t) => t.function.name === 'search');
+  assert.ok(!tools.function.parameters.properties.source.enum.includes('daily'));
+  assert.equal(
+    JSON.parse(f.requests[3].messages.filter((m) => m.role === 'tool')[2].content).status,
+    'denied',
+  );
+  assert.equal(
+    f.events.some((e) => e.type === 'permission'),
+    false,
+  );
+});
+
+const pastSession = () => ({
+  id: 'different-session',
+  document: 'other',
+  createdAt: '2024-04-03T10:00:00.000Z',
+  anchor: { text: '读书', page: 1 },
+  turns: [
+    {
+      id: 'past-round',
+      question: '为什么关掉读书榜？',
+      reply: '我给作家寄了一封蓝色的信。',
+      state: 'complete',
+      sources: [],
+    },
+  ],
+});
+const findPast = ['search', { source: 'discussions', query: '读书榜' }];
+test('089 模型自主跨书回看，旧话只在本机保存，同场可用，删除后阻断派生回答和引用', async (t) => {
+  const past = pastSession();
+  const f = fixture(
+    t,
+    [[findPast], '关榜后的经历很特别。[2]', '我还记得你提过那段经历。', '没有可以核对的原话。'],
+    { past },
+  );
+  const first = await f.ask('我会不会太在意读者数量？', { ids: ['wenchuan'], mode: 'independent' });
+  assert.equal(first.state, 'complete', first.error);
+  assert.deepEqual(f.actions, [['past']]);
+  assert.doesNotMatch(JSON.stringify(f.requests[0]), /蓝色的信/);
+  assert.match(f.requests[0].messages[0].content, /discussions/);
+  const material = f.requests[1].messages.at(-1).content;
+  assert.match(material, /蓝色的信/);
+  assert.match(material, /行家.*2024-04-03.*第 1 轮/);
+  assert.doesNotMatch(material, /different-session|local-discussion|past-round/);
+  assert.doesNotMatch(JSON.stringify([f.queued, f.events]), /蓝色的信/);
+  assert.deepEqual(sourcesForTransfer(first), []);
+  assert.equal(first.requiresLocalReview, true);
+  const open = () => f.host.resolveCitation('session', first.id, first.speeches[0].id, 2);
+  assert.match((await open()).text, /蓝色的信/);
+  const derived = await f.ask('只看划线，刚才怎么说的？');
+  assert.equal(derived.requiresLocalReview, true);
+  assert.match(JSON.stringify(f.requests[2].messages), /蓝色的信/);
+  assert.equal(f.actions.length, 1);
+  past.removed = true;
+  await f.ask('后来呢？');
+  assert.doesNotMatch(JSON.stringify(f.requests[3].messages), /蓝色的信|关榜后的经历|那段经历/);
+  assert.equal(await open(), null);
+});
+
+test('089 明确排除的书也不能从旧讨论转述，只查讨论时仍可跨书接续', async (t) => {
+  const past = pastSession();
+  past.turns[0].sources = [{ kind: 'library', document: 'doc', number: 1, text: past.anchor.text }];
+  const f = fixture(t, [[findPast], '没有旧话。', [findPast], '没有记录。', [findPast], '我记得。'], {
+    past,
+  });
+  await f.ask('别查其他书');
+  await f.ask('不要查这本书');
+  assert.doesNotMatch(JSON.stringify(f.requests), /蓝色的信/);
+  await f.ask('只查过往讨论');
+  assert.match(f.requests.at(-1).messages.at(-1).content, /蓝色的信/);
+  assert.equal(agentAccess('再说说', [{ question: '后面都别查其他书' }]).pastBook('shelf'), false);
+});
+
+test('089 普通讨论由模型选择，明确限制前置生效，指令中的引文不授权也不缩小范围', async (t) => {
+  const f = fixture(t, ['直接回答。', [findPast, book, list], '只查书。', [findPast, list], '只查项目。'], {
+    past: pastSession(),
+  });
+  await f.ask('你记得以前的讨论吗？');
+  assert.equal(f.actions.length, 0);
+  await f.ask('别查知识库');
+  assert.deepEqual(
+    f.actions.map((a) => a[0]),
+    ['shelf'],
+  );
+  await f.ask('别翻以前的讨论，看看项目。');
+  assert.deepEqual(
+    f.actions.map((a) => a[0]),
+    ['shelf', 'projects'],
+  );
+  for (const phrase of [
+    '别翻以前的讨论',
+    '只看划线',
+    '只看这本书',
+    '这次别查了',
+    '不要回看旧讨论',
+    '只查日记',
+  ]) {
+    assert.equal(agentAccess(phrase, []).local('discussions'), false, phrase);
+  }
+  for (const phrase of ['别查日记和收件箱', '不要读取日记、收件箱', '不要查我的日记或者我的收件箱']) {
+    const access = agentAccess(phrase, []);
+    assert.equal(access.local('daily'), false, phrase);
+    assert.equal(access.local('inbox'), false, phrase);
+    assert.equal(access.local('work'), true, phrase);
+  }
+  assert.equal(agentAccess('他写了“别翻以前的讨论”', []).local('discussions'), true);
+  assert.equal(agentAccess('后来呢？', [{ question: '接下来都别翻以前的讨论' }]).local('discussions'), false);
+  assert.equal(agentAccess('后来呢？', [{ question: '这次别翻以前的讨论' }]).local('discussions'), true);
 });
 
 test('060 模型独立追查、共享检索预算并隔离首答，后取来源不能补上早先错号', async (t) => {

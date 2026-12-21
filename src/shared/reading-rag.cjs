@@ -10,9 +10,11 @@ var ReadingRAG = (() => {
     /哪些书|哪几本|还有哪|其[他它]|别的|另[一外]|哪些文章|哪些网页|other articles|other books/iu;
   // Explicit boundaries precede keyword-based routing. Do not let the model expand them.
   function explicitScope(question) {
-    const text = fold(question);
+    const text = fold(question)
+      .replace(/“[^”]*”|「[^」]*」|"[^"]*"/gu, ' ')
+      .replace(/(?:不要|不用|无需|别|请勿|不必|不)\s*(?:只|仅)/gu, ' ');
     if (
-      /(?:只|仅|严格限[于定])[^，。！？,;；\n]{0,6}(?:选区|选段|摘录|所选(?:的)?(?:段落|文字|内容|原文)|选中(?:的)?(?:文字|文本|内容|原文))|(?:only|solely)\s+(?:use\s+)?(?:the\s+)?(?:selection|selected (?:text|passage))/u.test(
+      /(?:只|仅|严格限[于定])[^，。！？,;；\n]{0,10}(?:选区|选段|摘录|划线|画线|这[一]?(?:段|句)|(?:所选|选中)(?:的)?(?:段落?|句子|文字|文本|内容|原文))|(?:only|solely)\s+(?:(?:use|explain)\s+)?(?:the\s+)?(?:selection|highlight|selected (?:text|passage|paragraph))/u.test(
         text,
       )
     )
@@ -23,11 +25,14 @@ var ReadingRAG = (() => {
       )
     )
       return 'current';
-    const excludeProjects =
-      /(?:不要|不用|无需)(?:查阅|查询?|搜索|参考|检索)?(?:我的)?(?:项目笔记|项目资料|项目知识库|知识库)/u.test(
-        text,
-      );
-    const excludeShelf = /(?:不要|不用|无需)(?:查阅|查询?|搜索|参考|检索)?(?:我的)?书架/u.test(text);
+    let excludeProjects = false;
+    let excludeShelf = false;
+    for (const match of text.matchAll(
+      /(?:不要|不用|无需|不必|不许|禁止|别|请勿|不)(?:再|去|从|在|查阅|查询|查找|搜索|参考|检索|使用|查看|看|用|查|搜|一下|\s)*((?:我的|个人的?)?(?:项目笔记|项目资料|项目知识库|知识库|dev[- ]?brain|书架)(?:\s*(?:和|或|与|以及|及|、)\s*(?:我的)?(?:项目笔记|项目资料|项目知识库|知识库|dev[- ]?brain|书架))*)/gu,
+    )) {
+      if (projectWords.test(match[1])) excludeProjects = true;
+      if (match[1].includes('书架')) excludeShelf = true;
+    }
     const directive =
       /(?:只|仅)(?:限于?|在|从|根据|依据|使用|用|看|查阅|查询?|搜索|检索|参考|核查){0,2}(?:我的|本机|个人|自己的)?(书架|已导入|导入资料|项目笔记|项目资料|项目知识库|知识库|dev[- ]?brain)/u.exec(
         text,
@@ -57,6 +62,32 @@ var ReadingRAG = (() => {
   }
   function scope(question) {
     const boundary = explicitScope(question);
+    const command = fold(question.trim()).replace(/“[^”]*”|「[^」]*」|"[^"]*"/gu, ' ');
+    if (
+      /(?:不要|不用|无需|不必|不许|禁止|别|请勿|不)(?:再|去)?(?:查阅|搜索|检索|查询|查|翻|搜)(?:任何|新的|额外的|一切)?(?:资料|材料|数据库)|\bno (?:lookup|search)\b/u.test(
+        command,
+      )
+    )
+      return 'selection';
+    if (
+      !boundary &&
+      /^(?:(?:当前|这次)?(?:所选|选中)(?:的)?(?:段落?|句子|文字|文本|内容|原文)|选段|选区|划线|这[一]?[段句](?:话|文字|内容)?)(?:是?什么意思|如何理解|怎么理解|在说什么|讲了什么)[呢吗?。!\s]*$/u.test(
+        command,
+      )
+    )
+      return 'selection';
+    if (
+      !boundary &&
+      /^(?:请|帮我|请帮我)?(?:解释|解读|说明|翻译)(?:一下)?(?:当前|这次|这段|这句)?(?:(?:所选|选中)(?:的)?(?:段落?|句子|文字|文本|内容|原文)|选区|选段|划线|这[一]?[段句](?:话|文字|内容)?)[。！？?\s]*$/u.test(
+        question.trim(),
+      )
+    )
+      return 'selection';
+    if (
+      !boundary &&
+      /(?:只|仅)(?:查|看|搜索|检索|查阅)项目(?!笔记|知识库|资料|文档|记录)\s*[:：]?\s*\S+/iu.test(question)
+    )
+      return 'projects';
     if (boundary === 'shelf' && otherBooks.test(question)) return 'other';
     if (boundary) return boundary;
     if (projectWords.test(question)) return bookWords.test(question) ? 'all' : 'projects';
@@ -203,26 +234,101 @@ var ReadingRAG = (() => {
       sourceSuffix: body.slice(to, to + 42),
     };
   }
-  function authorizedRows(request, books, projects, mode) {
+  function filterBooks(question, books, mode) {
     const key = (title) => compact(title).replace(/[《》]/gu, '');
-    const quoted = [...request.question.matchAll(/《([^》]+)》/gu)].map((match) => key(match[1]));
-    const named = books.filter((book) => {
+    const excluded = new Set();
+    const rest = question.replace(
+      /(?:排除|除了?|别|不要|不用|不)(?:查阅|查|搜索|参考|检索|使用|读|看)?\s*《([^》]+)》/gu,
+      (_, name) => {
+        excluded.add(key(name));
+        return '';
+      },
+    );
+    const quoted = [...rest.matchAll(/《([^》]+)》/gu)].map((match) => key(match[1]));
+    const wantsArticles = /文章|网页|articles?/iu.test(rest);
+    const wantsBooks = /书籍|哪些书|其[他它]书|[几一]本书|other books/iu.test(rest);
+    const eligible = books.filter((book) => {
       const title = key(book.title);
-      return key(request.question).includes(title) || quoted.includes(title.split(/[:：]/u)[0]);
+      if (excluded.has(title) || excluded.has(title.split(':')[0])) return false;
+      if (mode === 'other' || mode === 'shelf' || mode === 'all') {
+        if (wantsBooks && !wantsArticles && book.kind === 'web') return false;
+        if (wantsArticles && !wantsBooks && book.kind !== 'web') return false;
+      }
+      return true;
     });
-    const wantsArticles = /文章|网页|articles?/iu.test(request.question);
-    const wantsBooks = /书籍|哪些书|其[他它]书|[几一]本书|other books/iu.test(request.question);
+    const named = eligible.filter((book) => {
+      const title = key(book.title);
+      // A short title can be an ordinary topic (e.g. 回声). Require title
+      // punctuation for short names unless the reader explicitly names a book.
+      return (
+        (title.length > 2 && key(rest).includes(title)) ||
+        quoted.includes(title) ||
+        quoted.includes(title.split(':')[0]) ||
+        ['这本书', '一书', '这篇文章'].some((suffix) => key(rest).includes(title + suffix))
+      );
+    });
+    return named.length || quoted.length ? named : eligible;
+  }
+  function filterProjects(question, projects) {
+    const raw = fold(question);
+    const denied = new Set();
+    const positive = raw.replace(
+      /(?:排除|除了?|不要查|不查|别查|不看|不要看|不检索|不搜索)\s*(?:项目)?\s*[^,。;!？?\n]+/gu,
+      (clause) => {
+        for (const name of projects) if (clause.includes(fold(name))) denied.add(name);
+        return ' ';
+      },
+    );
+    const available = projects.filter((name) => !denied.has(name));
+    const namedProject =
+      /(?:只|仅)(?:查阅|查|看|搜索|检索)(?:项目|知识库中的项目)(?!笔记|知识库|资料|文档|记录)\s*:?\s*([^,。;!？?\n]+)/u.exec(
+        positive,
+      );
+    const inVault =
+      /(?:只|仅)(?:查阅|查|看|搜索|检索)(?:项目)?知识库(?:中|里)的?\s*([^,。;!？?\n]+?)\s*项目/u.exec(
+        positive,
+      );
+    const explicit = namedProject ?? inVault;
+    if (explicit) {
+      const target = explicit[1].trim();
+      const direct = available.filter((name) => target === fold(name));
+      if (direct.length) return direct;
+      // A space can be part of a project name. Never resolve an unknown
+      // longer name to a shorter grant just because it shares a prefix.
+      const matches = available.filter((name) => {
+        const key = fold(name);
+        return target.startsWith(key) && /^\s*(?:的|里|中)/u.test(target.slice(key.length));
+      });
+      return matches.length === 1 ? matches : [];
+    }
+    const words = new Set(positive.match(/[a-z0-9]+(?:[-_][a-z0-9]+)*/gu) || []);
+    const named = available.filter((name) =>
+      /^[a-z0-9_-]+$/iu.test(name) ? words.has(fold(name)) : positive.includes(fold(name)),
+    );
+    return named.length ? named : available;
+  }
+  function projectFile(path) {
+    if (typeof path !== 'string' || path.includes('\\')) return false;
+    const parts = path.split('/');
+    return (
+      parts.length >= 3 &&
+      parts[0] === '10-Projects' &&
+      parts.every(
+        (part) =>
+          part &&
+          !part.startsWith('.') &&
+          !/^(?:讨论|观点|个人观点|日记|收件箱|Daily|00-Inbox|个人作品|写作草稿|草稿|思想回顾|长期问题)$/iu.test(
+            part,
+          ),
+      ) &&
+      (path.endsWith('.md') || (parts.length === 3 && parts[2] === parts[1] + '-蓝图.html'))
+    );
+  }
+  function authorizedRows(request, books, projects, mode) {
     const candidates = [];
     if (!['selection', 'projects'].includes(mode)) {
-      for (const book of books) {
+      for (const book of filterBooks(request.question, books, mode)) {
         if (
-          mode === 'other' &&
-          ((wantsBooks && !wantsArticles && book.kind === 'web') ||
-            (wantsArticles && !wantsBooks && book.kind !== 'web'))
-        )
-          continue;
-        if (
-          ((named.length || quoted.length) && !named.includes(book)) ||
           (mode === 'current' && book.id !== request.document) ||
           (mode === 'other' && book.id === request.document)
         )
@@ -231,18 +337,29 @@ var ReadingRAG = (() => {
       }
     }
     if (mode === 'all' || mode === 'projects') {
-      const projectNames = new Set(projects.map((source) => source.path?.split('/')[1]).filter(Boolean));
-      const words = new Set(fold(request.question).match(/[a-z0-9]+(?:[-_][a-z0-9]+)*/gu) || []);
-      const namedProjects = new Set([...projectNames].filter((name) => words.has(fold(name))));
-      for (const source of projects) {
-        if (!namedProjects.size || namedProjects.has(source.path?.split('/')[1])) candidates.push(source);
+      // Older iCloud snapshots predate the exclusion of conversations and opinions.
+      const work = projects.filter((source) => source?.kind === 'project' && projectFile(source.path));
+      const names = new Set(work.map((source) => source.path.split('/')[1]));
+      const allowed = new Set(filterProjects(request.question, [...names]));
+      for (const source of work) {
+        if (allowed.has(source.path.split('/')[1])) candidates.push(source);
       }
     }
     return candidates;
   }
+  function anchorAllowed(request, books, mode) {
+    if (mode === 'selection') return true;
+    if (!['current', 'all'].includes(mode)) return false;
+    const origin = books.find((book) => book.id === request.document) ?? {
+      title: request.title,
+      id: request.document,
+      kind: request.format,
+    };
+    return filterBooks(request.question, [origin], mode).length === 1;
+  }
   function anchorSources(request, books, mode) {
     const sources = [];
-    if (request.anchor?.text && ['selection', 'current', 'all'].includes(mode)) {
+    if (request.anchor?.text && anchorAllowed(request, books, mode)) {
       // Swift omits nil optionals while Node supplies null for non-PDF anchors.
       sources.push({
         ...request.anchor,
@@ -327,10 +444,13 @@ var ReadingRAG = (() => {
     }
     return sources.map((source, i) => ({ ...source, number: i + 1 }));
   }
-  function prepare(request, books, projectRows, template) {
+  function validateTemplate(template) {
     if (template?.id !== 'portable.answer' || !template.text || !template.version || !template.sha256) {
       throw new Error('缺少跨端阅读提示词或版本信息。');
     }
+  }
+  function prepare(request, books, projectRows, template) {
+    validateTemplate(template);
     const sorted = [...books].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
     // Desktop supplies an already authorized scope. Search terms only rank passages within it.
     const mode = request.retrieval?.scope ?? scope(request.question);
@@ -369,6 +489,51 @@ var ReadingRAG = (() => {
     } else {
       sources = retrieve(request.question, request.anchor, mode, candidates, fixed, sorted);
     }
+    return assemble(request, mode, sources, template, aspectEvidence);
+  }
+  // The phone validates the wire contract. Keep server ranking, but only the
+  // local template, citation numbering and model-facing fields are trusted.
+  function prepareRemote(request, rows, template, formats = {}) {
+    validateTemplate(template);
+    const mode = scope(request.question);
+    const local = { ...request, format: formats[request.document] };
+    const selected = anchorSources(local, [], mode);
+    const books = rows
+      .filter((r) => r.kind === 'library')
+      .map((r) => ({ id: r.document, title: r.title, kind: formats[r.document] }));
+    const allowedBooks = new Set(filterBooks(request.question, books, mode).map((book) => book.id));
+    const projects = new Set(rows.filter((r) => r.kind === 'project').map((r) => r.path?.split('/')[1]));
+    const allowedProjects = new Set(filterProjects(request.question, [...projects].filter(Boolean)));
+    for (const row of rows) {
+      if (
+        mode === 'selection' ||
+        (row.kind === 'project'
+          ? !['all', 'projects'].includes(mode) ||
+            !projectFile(row.path) ||
+            !allowedProjects.has(row.path.split('/')[1])
+          : row.kind !== 'library' ||
+            !allowedBooks.has(row.document) ||
+            mode === 'projects' ||
+            (mode === 'current' && row.document !== request.document) ||
+            (mode === 'other' && row.document === request.document))
+      ) {
+        throw new Error('检索返回了范围外的资料。');
+      }
+      if (
+        !selected.some(
+          (source) =>
+            source.document === row.document &&
+            source.path === row.path &&
+            source.text === row.text &&
+            (source.page ?? null) === (row.page ?? null),
+        )
+      )
+        selected.push(row);
+    }
+    const sources = selected.map((source, i) => ({ ...source, number: i + 1 }));
+    return assemble(local, mode, sources, template);
+  }
+  function assemble(request, mode, sources, template, aspectEvidence) {
     const evidence = sources.map(({ number, title, page, text, path, locator }) => ({
       number,
       title,
@@ -379,17 +544,20 @@ var ReadingRAG = (() => {
     }));
     const messages = [
       { role: 'system', content: template.text },
-      ...(explicitScope(request.question) !== null ? [] : request.history || []).slice(-8).flatMap((turn) => [
-        { role: 'user', content: turn.question.slice(0, 1600) },
-        { role: 'assistant', content: turn.reply.slice(0, 2000) },
-      ]),
+      ...(mode === 'selection' || explicitScope(request.question) !== null ? [] : request.history || [])
+        .slice(-8)
+        .flatMap((turn) => [
+          { role: 'user', content: turn.question.slice(0, 1600) },
+          { role: 'assistant', content: turn.reply.slice(0, 2000) },
+        ]),
       {
         role: 'user',
         content: JSON.stringify({
           question: request.question,
-          ...((!planned || ['current', 'all', 'selection'].includes(mode)) && {
-            currentDocument: request.title,
-          }),
+          ...((!aspectEvidence || ['current', 'all', 'selection'].includes(mode)) &&
+            (mode !== 'all' || anchorAllowed(request, [], mode)) && {
+              currentDocument: request.title,
+            }),
           ...(aspectEvidence && { scope: mode, aspectEvidence }),
           evidence,
         }),
@@ -398,6 +566,6 @@ var ReadingRAG = (() => {
     const prompt = { id: template.id, version: template.version, sha256: template.sha256 };
     return { version, scope: mode, sources, messages, prompt, ...(aspectEvidence && { aspectEvidence }) };
   }
-  return { version, explicitScope, scope, prepare };
+  return { version, explicitScope, scope, filterBooks, filterProjects, projectFile, prepare, prepareRemote };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = ReadingRAG;

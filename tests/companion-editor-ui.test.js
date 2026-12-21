@@ -101,7 +101,7 @@ test('049 AC-1 新建时仅模板无法保存，预览不提供可加载资源�
   await open();
   assert.match($('#settings-companion-warnings').textContent, /损坏/);
   $('#settings-default-companion').value = 'p2';
-  $('[name=work]').click();
+  assert.equal($('#settings-companions-form input[type=checkbox]'), null);
   $('#companion-new').click();
   assert.equal($('#companion-invite').checked, false);
   input('#companion-name', '问川');
@@ -125,7 +125,7 @@ test('049 AC-1 新建时仅模板无法保存，预览不提供可加载资源�
   assert.equal(all('#companion-list button').length, 7);
   assert.equal($('#settings-default-companion option[value=p6]').textContent, '望舒');
   assert.equal($('#settings-default-companion').value, 'p2');
-  assert.equal($('[name=work]').checked, true);
+  assert.equal($('#settings-companions-form input[type=checkbox]'), null);
   assert.equal($('#companion-restore').hidden, true);
 });
 

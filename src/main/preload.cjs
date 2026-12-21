@@ -12,6 +12,10 @@ async function libraryCall(channel, ...args) {
 }
 
 contextBridge.exposeInMainWorld('readingAssistant', {
+  vaultOpen: () => libraryCall('vault:open'),
+  vaultDraft: draft => libraryCall('vault:draft', draft),
+  vaultPreview: draft => libraryCall('vault:preview', draft),
+  vaultPublish: token => libraryCall('vault:publish', token),
   writing: {
     list: () => libraryCall('writing:list'),
     get: id => libraryCall('writing:get', id),
@@ -66,7 +70,6 @@ contextBridge.exposeInMainWorld('readingAssistant', {
       return () => ipcRenderer.removeListener('companions:changed', refresh);
     },
     vault: () => libraryCall('settings:vault'),
-    saveVault: input => libraryCall('settings:save-vault', input),
     model: () => libraryCall('settings:model'),
     saveModel: input => libraryCall('settings:save-model', input),
     webSearch: () => libraryCall('settings:web-search'),
@@ -96,7 +99,6 @@ contextBridge.exposeInMainWorld('readingAssistant', {
     get: id => libraryCall('discussion:get', id),
     remove: (id, choice) => libraryCall('discussion:remove', id, choice),
     cancel: id => libraryCall('discussion:cancel', id),
-    respondPermission: (id, token, allowed) => libraryCall('discussion:respond-permission', id, token, allowed),
     resolveCitation: (id, turnId, speechId, number) =>
       libraryCall('discussion:resolve-citation', id, turnId, speechId, number),
     indexStatus: () => libraryCall('discussion:index-status'),
@@ -135,6 +137,7 @@ contextBridge.exposeInMainWorld('readingAssistant', {
   },
   library: {
     list: () => libraryCall('library:list'),
+    cover: id => libraryCall('library:cover', id),
     get: async (id, onProgress) => {
       if (!onProgress) return libraryCall('library:get', id);
       const listener = (_event, documentId, page, total) => {

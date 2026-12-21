@@ -2,12 +2,19 @@ import { createHash } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { booksFolder, discussionArchive, discussionRecord, documentArchive, viewpointsFolder } from './archive-format.js';
+import { booksFolder, discussionArchive, discussionFilesToRemove, discussionRecord, documentArchive, viewpointsFolder } from './archive-format.js';
 import { distillViewpoint } from './archive-agent.js';
 
 const key = values => createHash('sha256').update(JSON.stringify(values)).digest('hex');
 const bookJobId = id => key(['document', 'areas', id]);
 const deletionJobId = id => key(['discussion-delete', id]);
+
+// 逐轮发布与获准提炼都只冻结可传输的引用。保留正文里的原编号，不能给其余来源重新编号。
+function publicationTurn(turn) {
+  if (!Array.isArray(turn.sources)) return turn;
+  const sources = turn.sources.filter(source => !source?.memory && !source?.localOnly);
+  return sources.length === turn.sources.length ? turn : { ...turn, sources, requiresLocalReview: true };
+}
 
 /** 配置与队列保存在本机，写入只能由配置好的工作器执行。 */
 export function createArchiveSync({ database, library, publisher, projects, discussionStore, excludedDocument, distill = distillViewpoint }) {
@@ -128,7 +135,7 @@ export function createArchiveSync({ database, library, publisher, projects, disc
     if (!turn.question || turn.state === 'streaming' || removing.has(session.document) || deletion.get(deletionJobId(session.id))) return;
     const id = key(['discussion', session.id, turn.id]);
     const payload = { layout: 'areas', sessionId: session.id, document: session.document, anchor: session.anchor,
-      createdAt: session.createdAt, turn, index };
+      createdAt: session.createdAt, turn: publicationTurn(turn), index };
     db.prepare("INSERT OR IGNORE INTO jobs VALUES(?,'discussion','',?,?,'queued',NULL,NULL,?)")
       .run(id, session.document, JSON.stringify(payload), new Date().toISOString());
   }
@@ -228,8 +235,9 @@ export function createArchiveSync({ database, library, publisher, projects, disc
     if (deletion.get(deletionJobId(snapshot.sessionId))) throw new Error('这段讨论已删除。');
     if (!settings().enabled) throw new Error('请先连接并启用知识库同步。');
     const id = key(['archive', 'areas', snapshot.sessionId, snapshot.through]);
+    const payload = { ...snapshot, turns: snapshot.turns.map(publicationTurn), layout: 'areas' };
     db.prepare("INSERT OR IGNORE INTO jobs VALUES(?,'archive',?,?,?,'queued',NULL,NULL,?)")
-      .run(id, '', snapshot.document, JSON.stringify({ ...snapshot, layout: 'areas' }), new Date().toISOString());
+      .run(id, '', snapshot.document, JSON.stringify(payload), new Date().toISOString());
     run();
     return id;
   }
@@ -259,6 +267,14 @@ export function createArchiveSync({ database, library, publisher, projects, disc
         db.prepare("UPDATE jobs SET status='working',error=NULL WHERE id=?").run(job.id);
         try {
           const payload = JSON.parse(job.payload);
+          // 旧任务可能在过滤前已入队。重试前先移除本机引用，沿用冻结范围、任务 ID 和已生成的观点。
+          if (job.kind === 'discussion' || job.kind === 'archive') {
+            if (job.kind === 'discussion') payload.turn = publicationTurn(payload.turn);
+            else payload.turns = payload.turns.map(publicationTurn);
+            const projected = JSON.stringify(payload);
+            if (projected !== job.payload)
+              db.prepare('UPDATE jobs SET payload=? WHERE id=?').run(projected, job.id);
+          }
           if (job.kind === 'discussion-delete') {
             await discussionStore.remove(payload.sessionId);
             const result = payload.remote ? await publisher.removeDiscussion({
@@ -309,7 +325,15 @@ export function createArchiveSync({ database, library, publisher, projects, disc
     return worker;
   }
 
+  // A remote deletion may still be queued, or the single-direction mirror may lag main.
+  function withdrawnPaths(paths) {
+    const jobs = db.prepare("SELECT document,payload FROM jobs WHERE kind='discussion-delete'").all();
+    return jobs.flatMap(({ document, payload }) => discussionFilesToRemove(paths, {
+      ...JSON.parse(payload), document,
+    }));
+  }
+
   return { status, configure, refreshProjects, enqueueDocument, documentStatus, enqueueDiscussion, viewpoints, approve, retry, run, start,
-    researchTurns, isDiscussionDeleted: sessionId => Boolean(deletion.get(deletionJobId(sessionId))),
+    withdrawnPaths, researchTurns, isDiscussionDeleted: sessionId => Boolean(deletion.get(deletionJobId(sessionId))),
     removeDocument, removeDiscussion };
 }

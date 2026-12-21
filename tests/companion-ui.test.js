@@ -275,8 +275,10 @@ test('邀请仅可接受一次，联网词可改，拒绝或重开后旧按钮�
   assert.equal($('.companion-suggestion'), null);
 });
 
-test('配置扩展的第七位可用，保存六项主动查阅偏好，不更改知识库索引授权', async (t) => {
+test('089 AC-4 旧设置只保存默认伙伴，知识库显示查阅说明和可刷新的索引状态', async (t) => {
   const { $, open, send, preferencesSaved, api } = await fixture(t);
+  const status = { mirrorSha: 'a'.repeat(40), indexedSha: 'a'.repeat(40), files: 8, current: false };
+  api.settings.vault = async () => ({ ...status });
   const dialog = $('#settings-dialog');
   dialog.showModal = () => {
     dialog.open = true;
@@ -289,25 +291,34 @@ test('配置扩展的第七位可用，保存六项主动查阅偏好，不更�
   await settle();
   const select = $('#settings-default-companion');
   assert.equal(select.options.length, 7);
+  assert.equal($('#settings-companions-form input, #settings-vault-section input'), null);
+  assert.equal($('#settings-save-vault'), null);
+  assert.doesNotMatch(dialog.textContent, /保存检索范围|关闭工作笔记|本次提问的授权/);
+  const vault = $('#settings-vault-section');
+  assert.equal($('[data-section="settings-vault-section"]').textContent, '个人知识库');
+  assert.match(vault.textContent, /书架和个人知识库.*日记、收件箱和过往讨论原话.*相关摘录.*所选模型/s);
+  assert.match(vault.textContent, /只看这本书.*别查知识库.*别翻以前的讨论/);
+  const message = $('#settings-vault-status');
+  assert.match(message.textContent, /等待索引更新/);
+  assert.doesNotMatch(message.textContent, /已就绪/);
+  const check = $('#settings-check-vault');
+  status.current = true;
+  check.click();
+  assert.equal(check.disabled, true);
+  await settle();
+  assert.match(message.textContent, /镜像 aaaaaaaa.*索引 aaaaaaaa.*已就绪，共 8 个文件/);
+  api.settings.vault = async () => {
+    throw Error('索引暂不可用');
+  };
+  check.click();
+  await settle();
+  assert.equal(message.textContent, '索引暂不可用');
+  assert.equal(check.disabled, false);
   select.value = 'p6';
-  $('[name="daily"]').click();
-  $('[name="current"]').click();
   $('#settings-save-companions').click();
   await settle();
-  assert.deepEqual(preferencesSaved, [
-    {
-      defaultId: 'p6',
-      sources: {
-        current: false,
-        shelf: true,
-        work: false,
-        viewpoints: false,
-        daily: true,
-        inbox: false,
-      },
-    },
-  ]);
-  assert.equal($('#settings-vault-daily').checked, false);
+  assert.deepEqual(preferencesSaved, [{ defaultId: 'p6' }]);
+  assert.equal($('#settings-companions-status').textContent, '默认伙伴已保存。');
   $('#close-settings').click();
   await open();
   assert.match($('#companion-switch').textContent, /第七位/);
@@ -337,7 +348,7 @@ test('配置扩展的第七位可用，保存六项主动查阅偏好，不更�
   assert.match($('#discussion-status').textContent, /读取失败/);
 });
 
-test('伙伴配置损坏时可以核对全部关闭的来源并主动保存，失效建议有反馈', async (t) => {
+test('伙伴配置损坏时可重新保存默认伙伴，失效建议有反馈', async (t) => {
   const { $, open, api, preferencesSaved, send } = await fixture(t);
   const dialog = $('#settings-dialog');
   dialog.showModal = () => {
@@ -363,11 +374,11 @@ test('伙伴配置损坏时可以核对全部关闭的来源并主动保存，�
   await import('../src/renderer/settings-panel.js?' + crypto.randomUUID());
   $('#open-settings').click();
   await settle();
-  assert.match($('#settings-companions-status').textContent, /暂时全部关闭/);
-  assert.equal($('.companion-sources input:checked'), null);
+  assert.equal($('#settings-companions-status').textContent, '无法读取伙伴设置，请重新选择并保存。');
+  assert.equal($('.companion-sources'), null);
   $('#settings-save-companions').click();
   await settle();
-  assert.deepEqual(preferencesSaved, [{ defaultId: 'p0', sources }]);
+  assert.deepEqual(preferencesSaved, [{ defaultId: 'p0' }]);
   $('#close-settings').click();
   api.settings.companions = normal;
   await open();
@@ -397,7 +408,10 @@ for (const webRequested of [false, true]) {
     await settle();
     const buttons = () => [...document.querySelectorAll('.discussion-turn:first-child button')];
     const consent = webRequested ? '同意重新联网并' : '';
-    assert.deepEqual(buttons().map((b) => b.textContent), [consent + '重试博远的发言', consent + '重试问川的发言']);
+    assert.deepEqual(
+      buttons().map((b) => b.textContent),
+      [consent + '重试博远的发言', consent + '重试问川的发言'],
+    );
     const second = buttons()[1];
     second.click();
     second.click();
@@ -408,7 +422,10 @@ for (const webRequested of [false, true]) {
     await settle();
     second.click();
     assert.equal(calls.length, 2);
-    assert.deepEqual(buttons().map((b) => b.textContent), [consent + '重试博远的发言']);
+    assert.deepEqual(
+      buttons().map((b) => b.textContent),
+      [consent + '重试博远的发言'],
+    );
     buttons()[0].click();
     assert.deepEqual(calls[2].options, { retrySpeech: 'speech0', ...(webRequested && { retryWeb: true }) });
     calls[2].finish({ retryOf: 't1', retrySpeech: 'speech0', speeches: [speech(0)] });

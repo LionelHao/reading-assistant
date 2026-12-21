@@ -17,7 +17,6 @@ interface AgentRun extends DiscussionRun {
   memory: HistoryMemory;
   dependencies: HistoryDependency[];
   permissions: CompanionSources;
-  confirmWork(): Promise<boolean>;
   validate(): Promise<void>;
 }
 const textOf = (msg: AssistantMessage) =>
@@ -57,7 +56,7 @@ async function prepare(run: AgentRun) {
     }
   });
   run.dependencies.push(...history.dependencies);
-  const access = readingTools(run, history, run.permissions, run.confirmWork, validate, run.dependencies);
+  const access = readingTools(run, history, run.permissions, validate, run.dependencies);
   const selection = anchor.text ? addSources(turn, [selectionSource(item, anchor)]) : [];
   const candidates = companions.suggest
     ? companions.roster

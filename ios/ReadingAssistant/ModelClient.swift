@@ -23,37 +23,46 @@ struct ModelSettings: Codable {
 }
 
 enum Credentials {
-    private static var query: [String: Any] {
+    private static func query(_ account: String) -> [String: Any] {
         [kSecClass as String: kSecClassGenericPassword,
          kSecAttrService as String: Bundle.main.bundleIdentifier ?? "ReadingAssistant",
-         kSecAttrAccount as String: "model-settings"]
+         kSecAttrAccount as String: account]
     }
 
     static func load() throws -> ModelSettings {
-        var lookup = query
+        try loadItem("model-settings") ?? ModelSettings()
+    }
+
+    static func loadItem<T: Decodable>(_ account: String) throws -> T? {
+        var lookup = query(account)
         lookup[kSecReturnData as String] = true
         var item: CFTypeRef?
         let status = SecItemCopyMatching(lookup as CFDictionary, &item)
-        if status == errSecItemNotFound { return ModelSettings() }
+        if status == errSecItemNotFound { return nil }
         guard status == errSecSuccess, let data = item as? Data else {
-            throw ReadingError.message("无法读取 iPhone 钥匙串，请解锁后重试。")
+            throw ReadingError.message("无法读取本机钥匙串，请解锁后重试。")
         }
-        return try JSONDecoder().decode(ModelSettings.self, from: data)
+        return try JSONDecoder().decode(T.self, from: data)
     }
 
     static func save(_ settings: ModelSettings) throws {
-        let data = try JSONEncoder().encode(settings.validated())
+        try saveItem("model-settings", settings.validated())
+    }
+
+    static func saveItem<T: Encodable>(_ account: String, _ item: T) throws {
+        let query = query(account)
+        let data = try JSONEncoder().encode(item)
         let attributes: [String: Any] = [kSecValueData as String: data,
             kSecAttrAccessible as String: kSecAttrAccessibleWhenUnlockedThisDeviceOnly]
         var status = SecItemUpdate(query as CFDictionary, attributes as CFDictionary)
         if status == errSecItemNotFound {
             status = SecItemAdd(query.merging(attributes) { _, new in new } as CFDictionary, nil)
         }
-        guard status == errSecSuccess else { throw ReadingError.message("无法保存到 iPhone 钥匙串。") }
+        guard status == errSecSuccess else { throw ReadingError.message("无法保存到本机钥匙串。") }
     }
 }
 
-private final class NoRedirect: NSObject, URLSessionTaskDelegate {
+final class NoRedirect: NSObject, URLSessionTaskDelegate {
     func urlSession(_ session: URLSession, task: URLSessionTask,
                     willPerformHTTPRedirection response: HTTPURLResponse,
                     newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void) {
@@ -93,6 +102,7 @@ enum ModelClient {
     }
 
     static func stream(settings: ModelSettings, question: String, passage: Passage?, messages supplied: [[String:String]]? = nil,
+                       configuration: URLSessionConfiguration = .ephemeral,
                        onText: @MainActor (String) throws -> Void) async throws {
         let config = try settings.validated()
         guard let url = URL(string: config.baseURL)?.appendingPathComponent("chat/completions")
@@ -106,8 +116,9 @@ enum ModelClient {
         request.httpBody = try JSONSerialization.data(withJSONObject: [
             "model": config.model, "messages": messages, "stream": true
         ])
-        let session = URLSession(configuration: .ephemeral, delegate: NoRedirect(), delegateQueue: nil)
+        let session = URLSession(configuration: configuration, delegate: NoRedirect(), delegateQueue: nil)
         defer { session.invalidateAndCancel() }
+        try Task.checkCancellation()
         let (bytes, response) = try await session.bytes(for: request)
         guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
             let status = (response as? HTTPURLResponse)?.statusCode ?? 0

@@ -24,6 +24,7 @@ const rowSchema = z.strictObject({
   original: z.string().max(16_000).optional(),
 });
 type Row = z.infer<typeof rowSchema>;
+export { rowSchema as recallRowSchema, pathPattern as recallPathPattern };
 type Session = {
   id: string;
   document: string;

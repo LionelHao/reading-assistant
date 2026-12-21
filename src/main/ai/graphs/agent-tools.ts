@@ -6,7 +6,7 @@ import type { CompanionSources } from '../../domain/companions.ts';
 import type { Source } from '../../domain/reading.ts';
 import { isSafePublicQuery } from '../../domain/web-intent.ts';
 import type { ToolCall, ToolResultMessage } from '../../types.ts';
-import { agentTools, parseToolArguments, type ToolSpec } from '../tools/registry.ts';
+import { agentTools, parseToolArguments, readingSearchTool, type ToolSpec } from '../tools/registry.ts';
 import type { DiscussionRun } from './ports.ts';
 import { agentAccess } from './agent-access.ts';
 
@@ -25,7 +25,6 @@ export function readingTools(
   run: DiscussionRun,
   history: History,
   permissions: CompanionSources,
-  confirmWork: () => Promise<boolean>,
   validate: () => Promise<void>,
   dependencies: HistoryDependency[],
 ) {
@@ -36,17 +35,19 @@ export function readingTools(
   const queries = new Set<string>();
   const privateContext: string[] = [];
   let deadline: AbortSignal | undefined;
-  let workGrant = companions?.preferences.sources.work ? true : undefined;
-  const available = (source: Local) =>
-    permissions[source] && limits.local(source) && !approved && (source !== 'work' || workGrant !== false);
+  const available = (source: Local) => permissions[source] && limits.local(source) && !approved;
+  const canReadDiscussions = Boolean(run.pastDiscussions && limits.local('discussions') && !approved);
+  function allowedSources(): (Local | 'discussions')[] {
+    const sources = scopes.filter(available);
+    return canReadDiscussions ? [...sources, 'discussions'] : sources;
+  }
   function describe() {
-    return Object.fromEntries(
-      scopes.filter(available).map((key) => [key, key === 'work' && !workGrant ? 'confirm' : true]),
-    );
+    return Object.fromEntries(allowedSources().map((key) => [key, true]));
   }
   function tools(): ToolSpec[] {
     const result: ToolSpec[] = [];
-    if (scopes.some(available)) result.push(agentTools.search);
+    const sources = allowedSources();
+    if (sources.length) result.push(readingSearchTool(sources));
     if (available('work') || available('current') || available('shelf')) result.push(agentTools.list);
     if ([...refs.values()].some((entry) => available(entry.source))) result.push(agentTools.read);
     if (history.context !== '[]' && !approved) result.push(agentTools.recall);
@@ -116,12 +117,6 @@ export function readingTools(
 
   async function local(source: Local, query: string, list = false, target?: string) {
     if (!available(source)) return denied;
-    if (source === 'work' && workGrant === undefined) {
-      workGrant = await confirmWork();
-      signal.throwIfAborted();
-      if (!workGrant) return denied;
-      await validate();
-    }
     signal.throwIfAborted();
     if (source === 'shelf' || source === 'current') {
       const current = source === 'current';
@@ -251,7 +246,19 @@ export function readingTools(
     switch (call.name) {
       case 'search': {
         const args = parseToolArguments(call, agentTools.search);
-        return args ? local(args.source, args.query) : invalid;
+        if (!args) return invalid;
+        if (args.source !== 'discussions') return local(args.source, args.query);
+        if (!canReadDiscussions || !run.pastDiscussions) return denied;
+        run.progress('正在回看过往讨论…');
+        const sourcePolicy = {
+          current: permissions.current && limits.pastBook('current'),
+          shelf: permissions.shelf && limits.pastBook('shelf'),
+          work: available('work'),
+          viewpoints: available('viewpoints'),
+          daily: available('daily'),
+          inbox: available('inbox'),
+        };
+        return material(await run.pastDiscussions(args.query, sourcePolicy));
       }
       case 'list': {
         const args = parseToolArguments(call, agentTools.list);

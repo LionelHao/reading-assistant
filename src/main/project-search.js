@@ -2,8 +2,7 @@ import { childEnvironment } from './infrastructure/child-environment.ts';
 import { preferencesSchema } from './application/companion-input.ts';
 import { hasNotes } from './domain/companion-context.ts';
 import { execFile } from 'node:child_process';
-import { mkdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
-import { randomUUID } from 'node:crypto';
+import { readFile, stat } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { delimiter, dirname, join } from 'node:path';
@@ -13,6 +12,11 @@ import { z } from 'zod';
 
 const run = promisify(execFile);
 const script = fileURLToPath(new URL('./dev-brain-search.py', import.meta.url));
+
+function readingIndexReady(status) {
+  return status?.current === true && !status.error &&
+    status.indexedPreferences?.daily === true && status.indexedPreferences?.inbox === true;
+}
 
 // Python slices excerpts by Unicode characters, not JavaScript UTF-16 units.
 const excerpt = (limit) => z.string().min(1).refine((text) => Array.from(text).length <= limit);
@@ -92,7 +96,11 @@ export function createProjectSearch(database, { queryEmbedding = true } = {}) {
     }
     state = 'checking';
     refreshTask = execute(operation, [], { timeout: 900_000 })
-      .then(result => { state = 'ready'; refreshError = ''; return result; })
+      .then(result => {
+        state = readingIndexReady(result) ? 'ready' : 'unavailable';
+        refreshError = '';
+        return result;
+      })
       .catch(() => {
         state = 'unavailable';
         refreshError = '知识库更新未完成，请检查镜像、GitHub 连接与本机检索环境。';
@@ -114,48 +122,51 @@ export function createProjectSearch(database, { queryEmbedding = true } = {}) {
     if (!input || typeof input !== 'object' || Array.isArray(input) ||
         typeof input.daily !== 'boolean' || typeof input.inbox !== 'boolean' ||
         Object.keys(input).length !== 2)
-      throw new Error('日记和收件箱范围必须分别选择。');
+      throw new Error('知识库目录设置无效。');
     return { daily: input.daily, inbox: input.inbox };
   }
 
+  // 写作与专门回顾仍使用旧授权。阅读索引升级不能改写它。
   async function readPreferences() {
     try {
       return validatePreferences(JSON.parse(await readFile(preferencesFile, 'utf8')));
     } catch (error) {
       if (error.code === 'ENOENT') return { ...emptyPreferences };
-      throw new Error('无法读取知识库范围。请重新选择范围并保存。');
+      throw new Error('无法读取原有知识库范围。');
     }
   }
 
   async function vaultStatus() {
-    let preferences;
-    try {
-      preferences = await readPreferences();
-    } catch (error) {
-      return { preferences: { ...emptyPreferences }, error: error.message };
-    }
     if (!available())
-      return { preferences, error: '本机知识库检索环境未连接。' };
+      return { current: false, error: '本机知识库检索环境未连接。' };
     try {
       const details = await execute('status', [], { timeout: 10_000 });
-      return { ...details, preferences, error: details.error || refreshError || null };
+      const error = details.error || refreshError || null;
+      return { ...details, current: !error && readingIndexReady(details), error };
     } catch {
-      return { preferences, error: '无法读取知识库索引状态。' };
+      return { current: false, error: '无法读取知识库索引状态。' };
     }
   }
 
-  async function savePreferences(input) {
-    const preferences = validatePreferences(input);
-    await mkdir(dirname(preferencesFile), { recursive: true, mode: 0o700 });
-    const draft = preferencesFile + '.' + randomUUID();
+  async function writingVaultStatus() {
     try {
-      await writeFile(draft, JSON.stringify(preferences), { mode: 0o600, flag: 'wx' });
-      await rename(draft, preferencesFile);
-    } finally {
-      await rm(draft, { force: true });
+      const preferences = await readPreferences();
+      return { ...(await vaultStatus()), preferences };
+    } catch (error) {
+      return { current: false, error: error.message };
     }
-    void refresh(true);
-    return vaultStatus();
+  }
+
+  // 写作只查询本地，并在执行前重新核对原有范围。
+  async function writingSearch(query, project, overview, signal, hint, sources) {
+    signal?.throwIfAborted();
+    const scope = preferencesSchema.shape.sources.parse(sources);
+    if (scope.daily || scope.inbox) {
+      const enabled = await readPreferences();
+      scope.daily &&= enabled.daily;
+      scope.inbox &&= enabled.inbox;
+    }
+    return search(query, project, overview, signal, hint, scope, false, { allowStale: true });
   }
 
   /** 发现时只返回本机定位信息，二次核验仅允许指定的原件。 */
@@ -241,19 +252,43 @@ export function createProjectSearch(database, { queryEmbedding = true } = {}) {
     return { state: 'ready', index: state };
   }
 
+  async function publishedIndex() {
+    const info = await stat(database, { bigint: true });
+    return [info.dev, info.ino, info.mtimeNs, info.size].join('/');
+  }
+
   async function snapshotVersion() {
-    if (!available()) return null;
+    if (!connected()) return null;
     try {
-      const info = await stat(database);
-      return [info.ino, info.mtimeMs, info.size].join('/');
+      // A removed note or a failed refresh can leave the SQLite file unchanged.
+      // The status command checks only the local mirror, prefs and publication.
+      const key = await publishedIndex();
+      const state = await execute('status', [], { timeout: 10_000 });
+      if (connected() && state.current === true && /^[0-9a-f]{40}$/.test(state.indexedSha) &&
+          state.indexedSha === state.mirrorSha && key === await publishedIndex())
+        return state.indexedSha + '/' + key;
     } catch (error) {
       if (error.code === 'ENOENT') return null;
-      throw error;
+      throw new Error('项目知识库快照暂时无法核实。');
     }
+    throw new Error('项目知识库范围或版本已变化，正在等待索引更新。');
   }
-  const exportSnapshot = () => execute('export-projects', [], {timeout:30000, maxBuffer:64 * 1024 * 1024});
+
+  async function exportSnapshot(key) {
+    key ??= await snapshotVersion();
+    if (!key || !connected()) throw new Error('项目知识库快照尚未就绪。');
+    try {
+      const snapshot = await execute('export-projects', [], { timeout: 30000, maxBuffer: 64 * 1024 * 1024 });
+      if (Array.isArray(snapshot.rows) && key.startsWith(snapshot.revision + '/') && key === await snapshotVersion())
+        return snapshot;
+    } catch {
+      throw new Error('项目知识库快照暂时无法导出。');
+    }
+    throw new Error('项目知识库快照已更新，稍后重试。');
+  }
   return {
-    start, refresh, search, connected, recall, verifyReview, snapshotVersion, exportSnapshot, vaultStatus, readPreferences, savePreferences, status: () => state,
+    start, refresh, search, connected, recall, verifyReview, snapshotVersion, exportSnapshot, vaultStatus, readPreferences, status: () => state,
+    forWriting: { search: writingSearch, vaultStatus: writingVaultStatus },
     checkDependency, close() { clearInterval(timer); shutdown.abort(); },
   };
 }

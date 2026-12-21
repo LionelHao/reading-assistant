@@ -70,7 +70,10 @@
     0 1px 3px #423e3021,
     0 4px 12px #413d301a;
 }
-.pdf-window .pdf-page:not(:only-child)::after {
+.pdf-window :is(.slide-sheet, .slide-below) {
+  background: var(--desk);
+}
+.pdf-host:not(.spread-slide) .pdf-window .pdf-page:not(:only-child)::after {
   content: '';
   pointer-events: none;
   position: absolute;
