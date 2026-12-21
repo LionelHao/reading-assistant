@@ -35,6 +35,7 @@ struct ShelfView: View {
     @State private var choosing = false
     @State private var settings = false
     @State private var knowledgeSearch = false
+    @State private var workspace: WorkspaceScreen?
     @State private var connection = false
     @State private var importing = false
     @State private var error: String?
@@ -96,7 +97,7 @@ struct ShelfView: View {
         return NavigationStack(path: $path) {
             ShelfBrowser(items: items, importing: importing, connected: pilot.connected,
                          chooseFile: { choosing = true }, settings: { settings = true },
-                         knowledgeSearch: { knowledgeSearch = true },
+                         knowledgeSearch: { knowledgeSearch = true }, workspace: { workspace = $0 },
                          cloud: { connection = true }, detail: { detailID = $0 }, star: toggleStar,
                          remove: { id in removal = available.first { $0.id == id } })
                 .navigationTitle("书架").toolbar(.hidden, for: .navigationBar)
@@ -128,6 +129,7 @@ struct ShelfView: View {
                     }
                 }
                 .sheet(isPresented: $settings) { SettingsView(pilot: pilot) }
+                .fullScreenCover(item: $workspace) { WorkspaceView(screen: $0) }
                 .sheet(isPresented: $knowledgeSearch) { KnowledgeSearchView() }
                 .sheet(isPresented: $connection) {
                     if pilot.connected {

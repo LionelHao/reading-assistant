@@ -97,3 +97,24 @@ func TestPrivateFile(t *testing.T) {
 		t.Fatal("public file")
 	}
 }
+
+func TestPersonalTablet(t *testing.T) {
+	raw := strings.TrimSuffix(samplePolicy, "}") + `,"tablet":{"node":"testTablet","ip":"100.64.1.3"}}`
+	p, err := parsePolicy([]byte(raw))
+	if err != nil {
+		t.Fatal(err)
+	}
+	peer := &tailcfg.Node{StableID: p.Tablet.Node, User: p.User, Addresses: []netip.Prefix{netip.PrefixFrom(p.Tablet.IP, 32), netip.PrefixFrom(p.IP, 32)}}
+	if !p.match(peer) || p.matchesAddress(peer, p.IP) {
+		t.Fatal("unbound tablet")
+	}
+	peer.User++
+	if p.match(peer) {
+		t.Fatal("other account")
+	}
+	for _, invalid := range []string{strings.Replace(raw, "testTablet", "testPhone", 1), strings.Replace(raw, "100.64.1.3", "100.64.1.2", 1), strings.Replace(raw, "100.64.1.3", "192.168.1.1", 1)} {
+		if _, e := parsePolicy([]byte(invalid)); e == nil {
+			t.Fatal("invalid tablet")
+		}
+	}
+}

@@ -47,6 +47,7 @@ export async function mountWriting({ api, feedback, enter, leave }) {
     if (layout.collapse()) event.preventDefault();
   });
   const back = get('back');
+  const destination = back.textContent.trim();
   const modal = get('modal');
   const dialogs = createDialogs(modal);
   const home = createWritingHome({
@@ -115,7 +116,7 @@ export async function mountWriting({ api, feedback, enter, leave }) {
         form = { text: '', action: 'discuss' };
       }
       render();
-      if (op === 'finalize') notice('已在本机定稿。');
+      if (op === 'finalize') notice('已在 Mac 上定稿。');
       if (op === 'protect') notice('已保护这段文字。可在「版本」中解除保护。');
       if (op === 'apply' || op === 'undo') notice(op === 'undo' ? '已撤销上一次修改。' : '已采纳修改。');
     });
@@ -231,8 +232,8 @@ export async function mountWriting({ api, feedback, enter, leave }) {
       discard() {
         dialogs.show(
           '放弃未保存的修改？',
-          [element('p', '', '本次尚未保存的标题和正文将丢失。已保存的版本会保留在本机。')],
-          '放弃修改并返回书架',
+          [element('p', '', '本次尚未保存的标题和正文将丢失。已保存的版本会保留在 Mac 上。')],
+          '放弃修改并返回' + destination,
           async () => {
             editor.dispose();
             editor = undefined;
@@ -304,7 +305,7 @@ export async function mountWriting({ api, feedback, enter, leave }) {
           work.title + '　·　第 ' + edition + ' 次发布　·　' + work.body.replace(/\s/g, '').length + ' 字',
         ),
         targets,
-        element('small', '', '仅将下方标题和正文发布到私人知识库。讨论、素材和草稿保留在本机。'),
+        element('small', '', '仅将下方标题和正文发布到私人知识库。讨论、素材和草稿保留在 Mac 上。'),
         element('pre', 'writing-preview', content),
       ],
       edition === 1 ? '确认发布' : '确认更新',
@@ -483,7 +484,7 @@ export async function mountWriting({ api, feedback, enter, leave }) {
       if (form.text.trim() && form.text !== seed.text) {
         dialogs.show(
           '还有未发送的内容',
-          [element('p', '', '返回书架将放弃输入框中的文字。已经保存的正文和讨论会保留。')],
+          [element('p', '', '返回' + destination + '将放弃输入框中的文字。已经保存的正文和讨论会保留。')],
           '放弃输入并返回',
           goHome,
           { cancelLabel: '继续写' },

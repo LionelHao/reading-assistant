@@ -33,7 +33,13 @@ import (
 
 var errDenied = errors.New("gateway identity or configuration invalid")
 
+type tablet struct {
+	Node tailcfg.StableNodeID `json:"node"`
+	IP   netip.Addr           `json:"ip"`
+}
+
 type policy struct {
+	Tablet       *tablet              `json:"tablet,omitempty"`
 	Host         string               `json:"host"`
 	Self         tailcfg.StableNodeID `json:"self"`
 	Address      netip.Addr           `json:"address"`
@@ -51,6 +57,9 @@ func parsePolicy(raw []byte) (policy, error) {
 	d := json.NewDecoder(bytes.NewReader(raw))
 	d.DisallowUnknownFields()
 	if d.Decode(&p) != nil || d.Decode(new(any)) != io.EOF || !dns.MatchString(p.Host) || p.Self == "" || p.Phone == "" || p.Phone == p.Self || p.User == 0 || !privateRange.Contains(p.Address) || !privateRange.Contains(p.IP) || p.IP == p.Address {
+		return policy{}, errDenied
+	}
+	if t := p.Tablet; t != nil && (t.Node == "" || t.Node == p.Self || t.Node == p.Phone || !privateRange.Contains(t.IP) || t.IP == p.Address || t.IP == p.IP) {
 		return policy{}, errDenied
 	}
 	if p.ControlProxy != "" {
@@ -94,7 +103,16 @@ func (p policy) validNode(st *ipnstate.Status) bool {
 }
 
 func (p policy) match(peer *tailcfg.Node) bool {
-	return peer != nil && peer.StableID == p.Phone && peer.User == p.User && slices.Contains(peer.Addresses, netip.PrefixFrom(p.IP, 32))
+	if peer == nil {
+		return false
+	}
+	return p.matchesAddress(peer, p.IP) || (p.Tablet != nil && p.matchesAddress(peer, p.Tablet.IP))
+}
+func (p policy) matchesAddress(peer *tailcfg.Node, ip netip.Addr) bool {
+	if peer == nil || peer.User != p.User || !slices.Contains(peer.Addresses, netip.PrefixFrom(ip, 32)) {
+		return false
+	}
+	return (ip == p.IP && peer.StableID == p.Phone) || (p.Tablet != nil && ip == p.Tablet.IP && peer.StableID == p.Tablet.Node)
 }
 
 // Restrict the raw TCP connection before TLS or HTTP can receive any data.
@@ -117,13 +135,13 @@ func (l restricted) Accept() (net.Conn, error) {
 }
 func (p policy) allows(parent context.Context, c *local.Client, remote string) bool {
 	addr, err := netip.ParseAddrPort(remote)
-	if err != nil || addr.Addr() != p.IP {
+	if err != nil || (addr.Addr() != p.IP && (p.Tablet == nil || addr.Addr() != p.Tablet.IP)) {
 		return false
 	}
 	ctx, cancel := context.WithTimeout(parent, 2*time.Second)
 	defer cancel()
 	peer, err := c.WhoIs(ctx, remote)
-	return err == nil && peer != nil && p.match(peer.Node)
+	return err == nil && peer != nil && p.matchesAddress(peer.Node, addr.Addr())
 }
 
 func pinnedTransport(pub []byte) (*http.Transport, error) {
@@ -143,7 +161,7 @@ func listen(ctx context.Context, c *local.Client, p policy, raw net.Listener, t 
 			return
 		}
 		handler.ServeHTTP(w, r)
-	}), DisableGeneralOptionsHandler: true, ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 8 * time.Second, WriteTimeout: 65 * time.Second, IdleTimeout: 25 * time.Second, MaxHeaderBytes: 16384, ErrorLog: logger}
+	}), DisableGeneralOptionsHandler: true, ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 8 * time.Second, WriteTimeout: 275 * time.Second, IdleTimeout: 25 * time.Second, MaxHeaderBytes: 16384, ErrorLog: logger}
 	secure := tls.NewListener(restricted{raw, func(addr string) bool { return p.allows(ctx, c, addr) }}, &tls.Config{
 		MinVersion:     tls.VersionTLS12,
 		GetCertificate: cache.handshake,

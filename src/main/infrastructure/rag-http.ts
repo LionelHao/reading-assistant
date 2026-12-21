@@ -8,7 +8,9 @@ import ipaddr from 'ipaddr.js';
 import { z } from 'zod';
 import { RagError, errors, device, search, reading, cancellation } from '../application/personal-rag.ts';
 import type { createRetrieval } from '../application/rag-service.ts';
-import { fileBytes, hash } from './rag-catalog.ts';
+import { checkWorkspaceRequest } from '../application/workspace.ts';
+import { callWorkspace, workspaceBody } from './workspace-socket.ts';
+import { fileBytes, hash, personalCollections } from './rag-catalog.ts';
 
 const path = z.string().refine(isAbsolute);
 const privateIP = (address: string) =>
@@ -27,6 +29,7 @@ export const configuration = z
   .refine(
     (c) =>
       (c.bind === '127.0.0.1' || (c.remote && c.tls)) &&
+      c.devices.every((d) => !d.personal || (!d.documents.length && !d.projects.length)) &&
       new Set(c.devices.map((d) => d.id)).size === c.devices.length &&
       new Set(c.devices.map((d) => d.tokenHash)).size === c.devices.length,
   );
@@ -51,9 +54,9 @@ function parseRequest<T>(schema: z.ZodType<T>, data: unknown) {
   return result.data;
 }
 
-async function input(req: IncomingMessage): Promise<unknown> {
+async function input(req: IncomingMessage, limit = 16384): Promise<unknown> {
   const length = Number(req.headers['content-length'] ?? 0);
-  if (length > 16384) throw new RagError('too_large');
+  if (length > limit) throw new RagError('too_large');
   if (
     !/^application\/json(?:;\s*charset=utf-8)?$/iu.test(req.headers['content-type'] ?? '') ||
     req.headers['content-encoding']
@@ -63,7 +66,7 @@ async function input(req: IncomingMessage): Promise<unknown> {
   const chunks: Buffer[] = [];
   for await (const chunk of req.iterator({ destroyOnReturn: false })) {
     size += chunk.length;
-    if (size > 16384) throw new RagError('too_large');
+    if (size > limit) throw new RagError('too_large');
     chunks.push(chunk);
   }
   try {
@@ -81,6 +84,7 @@ export async function serve(
   const settings = { ...initial, devices: [] };
   const limits = new Map<string, { start: number; count: number }>();
   const active = new Map<string, AbortController>();
+  const submitted = new Map<string, number>();
   const stopping = new AbortController();
   function budget(key: string, max: number) {
     const now = Date.now();
@@ -110,11 +114,14 @@ export async function serve(
     const start = performance.now();
     const address = req.socket.remoteAddress;
     if (!address || !privateIP(address) || req.headers.origin !== undefined) throw new RagError('forbidden');
-    budget('ip/' + address, 120);
     const route = req.method + ' ' + req.url;
+    const personal = route === 'POST /v1/workspace';
+    budget((personal ? 'personal-ip/' : 'ip/') + address, personal ? 360 : 120);
     const grant = await authorize(req);
-    budget('device/' + grant.id, 60);
-    const data = req.method === 'POST' ? await input(req) : null;
+    budget((personal ? 'personal/' : 'device/') + grant.id, personal ? 180 : 60);
+    if (personal && !grant.personal) throw new RagError('forbidden');
+    const data = req.method === 'POST' ? await input(req, personal ? workspaceBody : 16384) : null;
+    const call = personal ? checkWorkspaceRequest(data) : undefined;
     if (
       req.method === 'GET' &&
       (req.headers['transfer-encoding'] || Number(req.headers['content-length'] ?? 0) > 0)
@@ -131,14 +138,23 @@ export async function serve(
     }
     const query = route === 'POST /v1/search' ? parseRequest(search, data) : undefined;
     const read = route === 'POST /v1/evidence/read' ? parseRequest(reading, data) : undefined;
-    if (!query && !read && route !== 'GET /v1/status' && route !== 'GET /v1/collections')
+    if (!call && !query && !read && route !== 'GET /v1/status' && route !== 'GET /v1/collections')
       throw new RagError('not_found');
-    const requestId = query?.requestId ?? read?.requestId;
+    const requestId = call?.requestId ?? query?.requestId ?? read?.requestId;
     const key = keyFor(requestId ?? 'status');
     if (active.has(key)) throw new RagError('conflict');
-    if (active.size >= 2) throw new RagError('busy');
+    if (active.size >= (call ? 4 : 2)) throw new RagError('busy');
+    if (call) {
+      // Do not replay a paid or mutating request after a lost HTTP response.
+      const now = Date.now();
+      for (const [id, expires] of submitted) if (expires <= now) submitted.delete(id);
+      if (submitted.has(key)) throw new RagError('conflict');
+      if (submitted.size >= 2048) throw new RagError('busy');
+      submitted.set(key, now + 600000);
+      req.socket.setTimeout(265000);
+    }
     const ctrl = new AbortController();
-    const timeoutMs = query?.mode === 'deep' ? 48_000 : 15_000;
+    const timeoutMs = call ? 255000 : query?.mode === 'deep' ? 48_000 : 15_000;
     const timer = setTimeout(() => ctrl.abort(new RagError('timeout')), timeoutMs);
     const signal = AbortSignal.any([ctrl.signal, stopping.signal]);
     const disconnect = () => ctrl.abort(new RagError('cancelled'));
@@ -148,11 +164,19 @@ export async function serve(
       if (res.destroyed) disconnect();
       signal.throwIfAborted();
       let body;
-      if (query) body = await service.lookup(grant, query, signal);
-      else if (read) body = { evidence: await service.read(grant, read.id, read.version, signal) };
+      if (call) body = await callWorkspace(file, grant, call, signal);
       else {
-        const { books, projects, ...status } = await service.describe(grant, signal);
-        body = route === 'GET /v1/status' ? status : { books, projects, indexedAt: status.indexedAt };
+        const scope = await personalCollections(
+          settings.cloudRoot,
+          grant,
+          !query || ['projects', 'all'].includes(query.scope),
+        );
+        if (query) body = await service.lookup(scope, query, signal);
+        else if (read) body = { evidence: await service.read(scope, read.id, read.version, signal) };
+        else {
+          const { books, projects, ...status } = await service.describe(scope, signal);
+          body = route === 'GET /v1/status' ? status : { books, projects, indexedAt: status.indexedAt };
+        }
       }
       // A device or a single source can disappear while local inference runs.
       if (JSON.stringify(grant) !== JSON.stringify(await authorize(req))) throw new RagError('forbidden');

@@ -1,7 +1,7 @@
 import Foundation
 
 struct PersonalRAG: Codable, Equatable {
-    enum Mode: String, Codable { case local, automatic, remote }
+    enum Mode: String, Codable { case local, automatic, remote, workspace }
     enum Ranking: String, Codable { case keyword, semantic, hybrid, deep }
 
     var mode: Mode = .local

@@ -37,6 +37,7 @@ const distinct = (a: string[]) => new Set(a).size === a.length;
 export const device = z.strictObject({
   id: z.string().regex(/^[a-zA-Z0-9_-]{1,48}$/),
   tokenHash: digest,
+  personal: z.literal(true).optional(),
   documents: z.array(digest).max(2048).refine(distinct),
   projects: z.array(projectName).max(256).refine(distinct),
 });

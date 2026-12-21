@@ -36,7 +36,7 @@ struct KnowledgeSearch {
         }
         let config = try settings()
         guard config.mode != .local else {
-            throw ReadingError.message("请先在个人检索服务中启用自动或仅远程。")
+            throw ReadingError.message("请先在个人检索服务中选择共用工作区、自动或仅远程。")
         }
         let started = ProcessInfo.processInfo.systemUptime
         var scope = requested

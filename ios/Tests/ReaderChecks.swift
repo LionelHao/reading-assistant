@@ -6,8 +6,8 @@ import PDFKit
 import JavaScriptCore
 
 @main struct ReaderChecks {
-    // The phone currently starts a fresh discussion, so exercise the optional history
-    // contract directly in JavaScriptCore with a synthetic previous turn.
+    // The independent phone mode starts fresh. Check that its offline contract
+    // also handles callers that supply a previous turn.
     static func checkScopedHistory() throws {
         guard let runtime = JSContext() else { throw ReadingError.message("无法启动检索范围检查。") }
         let script = URL(fileURLWithPath: "../src/shared/reading-rag.cjs")
@@ -35,6 +35,7 @@ import JavaScriptCore
     @MainActor static func main() async throws {
         try checkScopedHistory()
         try UniversalReaderChecks.run()
+        try await SharedDiscussionChecks.run()
         let testPrompt = try PromptCatalog.render("portable.test")
         let sample = Passage(kind: .text, spans: [.init(page: 0, range: NSRange(location: 0, length: 1))],
                              quote: "🌲{{question}}", preceding: "前文", following: "后文")

@@ -1,0 +1,225 @@
+#mobile-root #vaultWorkspace {
+  position: relative;
+  height: 100%;
+  --toolbar: 48px;
+  --ui: -apple-system, 'PingFang SC', sans-serif;
+}
+#vaultWorkspace .vault-window {
+  font-size: 16px;
+  --body-size: 18px;
+  -webkit-text-size-adjust: 100%;
+}
+/* Earlier iOS 17 WebViews do not understand light-dark(). */
+@supports not (color: light-dark(black, white)) {
+  #vaultWorkspace .vault-window {
+    color-scheme: light;
+    --ink: #262f2a;
+    --dim: #667369;
+    --green: #1c614b;
+    --paper: #fffefa;
+    --panel: #f6f6ef;
+    --soft: #e2eee4;
+    --line: #e3e5da;
+    --warm: #986126;
+    --sky: #557790;
+    --wine: #9d5c60;
+    --lemon: #fff0c1;
+    --areas: #b9883d;
+    --project: #7767a0;
+    --atlas: #347f83;
+  }
+  #vaultWorkspace .vault-window button.main {
+    color: white;
+    background: var(--green);
+  }
+}
+#vaultWorkspace .vault-window :is(.topline, .bar, .status, .saved) {
+  flex-shrink: 0;
+}
+#vaultWorkspace .vault-window button:not(.jump, .nd, [hidden]),
+#vaultWorkspace .vault-window .book-row summary {
+  min-height: 44px;
+  touch-action: manipulation;
+}
+#vaultWorkspace .vault-window :is(button[aria-label], .pane-switch button, .zoom button) {
+  min-width: 44px;
+}
+#vaultWorkspace .vault-window :is(.graph, .mini) .nd {
+  width: 26px;
+  height: 26px;
+}
+#vaultWorkspace .vault-window .graph {
+  min-height: 100px;
+}
+#vaultWorkspace .vault-window .shell.diary {
+  grid-template-columns: clamp(236px, 25%, 330px) minmax(0, 1fr) clamp(200px, 25%, 320px);
+}
+#vaultWorkspace .vault-window .legend {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  flex-shrink: 0;
+}
+#vaultWorkspace .vault-window .net .legend {
+  gap: 6px;
+  padding: 3px 10px;
+}
+#vaultWorkspace .vault-window .net .legend button {
+  font-size: 14px;
+}
+#vaultWorkspace .vault-window .dialog {
+  max-height: calc(100% - 24px);
+  padding: 14px;
+}
+#vaultWorkspace .vault-window .dialog :is(input, textarea) {
+  font-size: 16px;
+}
+#vaultWorkspace .vault-window .dialog .editor {
+  min-height: 120px;
+  height: min(43dvh, 620px);
+}
+#vaultWorkspace .vault-window .dialog.quick .editor {
+  height: 24dvh;
+}
+#vaultWorkspace .vault-window .dialog .final-raw {
+  overflow-wrap: anywhere;
+}
+#vaultWorkspace .vault-window :is(.pane-switch, .topline > [data-a='search'], kbd, [hidden]) {
+  display: none;
+}
+#vaultWorkspace .vault-window .topline,
+#vaultWorkspace .vault-window .bar {
+  padding: 4px 8px;
+}
+#vaultWorkspace .vault-window .status {
+  padding: 2px 8px;
+}
+#vaultWorkspace .vault-window .status [role='status'] {
+  max-width: 48%;
+}
+#vaultWorkspace .vault-window .status [data-a='revision'] {
+  padding-inline: 2px;
+  text-decoration: underline dotted;
+  text-underline-offset: 4px;
+}
+@container (max-width: 500px) {
+  #vaultWorkspace .vault-window .current-path {
+    display: none;
+  }
+  #vaultWorkspace .vault-window .status [role='status'] {
+    max-width: none;
+  }
+}
+@container (max-width: 760px) {
+  /* Keep every pane laid out, so resize, backlink positioning and graph geometry
+     work when a pane is revealed. Hidden panes cannot receive taps or focus. */
+  #vaultWorkspace .vault-window :is(.shell, .journal, .net),
+  #vaultWorkspace .vault-window .shell.diary {
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+    overflow: hidden;
+  }
+  #vaultWorkspace .vault-window :is(.shell, .journal, .net) > :is(.side, .work, .rail) {
+    grid-area: 1 / 1;
+    max-height: none;
+    border: 0;
+    visibility: hidden;
+  }
+  #vaultWorkspace .vault-window[data-pane='side'] :is(.shell, .journal) > .side,
+  #vaultWorkspace .vault-window[data-pane='work'] :is(.shell, .journal, .net) > .work,
+  #vaultWorkspace .vault-window[data-pane='rail'] :is(.shell, .net) > .rail {
+    visibility: visible;
+  }
+  #vaultWorkspace .vault-window :is(.rail, .side, .bar, .tbl .ref b) {
+    font-size: 16px;
+  }
+  #vaultWorkspace .vault-window :is(.ref span, small, .muted, .ref b, .line-tabs button) {
+    font-size: 14px;
+  }
+  #vaultWorkspace .vault-window .topline {
+    gap: 2px;
+    padding: 3px 5px;
+    justify-content: space-between;
+    font-size: 14px;
+  }
+  #vaultWorkspace .vault-window .topline > .push {
+    display: none;
+  }
+  #vaultWorkspace .vault-window .topline :is(.pane-switch, [data-a='search']) {
+    display: flex;
+  }
+  #vaultWorkspace .vault-window .topline :is(.exit, [data-a='resume']) {
+    min-width: 44px;
+    gap: 2px;
+  }
+  #vaultWorkspace .vault-window .topline [data-a='resume'] .ic {
+    display: none;
+  }
+  #vaultWorkspace .vault-window .topline > button .ic {
+    width: 21px;
+    height: 21px;
+  }
+  #vaultWorkspace .vault-window .pane-switch {
+    margin-inline: auto;
+  }
+  #vaultWorkspace .vault-window .pane-switch button {
+    width: clamp(44px, 15cqw, 72px);
+  }
+  #vaultWorkspace .vault-window .topline nav {
+    width: 100%;
+    gap: 0;
+    flex-wrap: nowrap;
+  }
+  #vaultWorkspace .vault-window .topline nav button {
+    flex: 1 0 auto;
+    padding-inline: 4px;
+  }
+  #vaultWorkspace .vault-window .bar {
+    padding: 2px 5px;
+    flex-wrap: nowrap;
+    font-size: 14px;
+  }
+  #vaultWorkspace .vault-window .bar .crumb {
+    margin: 0;
+    flex: 1;
+  }
+  #vaultWorkspace .vault-window .bar [data-a='search'] {
+    display: none;
+  }
+  #vaultWorkspace .vault-window .net .bar {
+    gap: 1px;
+  }
+  #vaultWorkspace .vault-window .net .bar :is(.ic, .crumb, .push) {
+    display: none;
+  }
+  #vaultWorkspace .vault-window .net .bar button {
+    padding-inline: 6px;
+    min-width: 44px;
+  }
+  #vaultWorkspace .vault-window .net .bar :is([data-a='back'], [data-a='forward']) .ic {
+    display: block;
+  }
+  #vaultWorkspace .vault-window .net .bar [data-a='files'] {
+    margin-left: auto;
+  }
+  #vaultWorkspace .vault-window .status .ic {
+    display: none;
+  }
+  #vaultWorkspace .vault-window .dialog :is(.row, .editbar) {
+    gap: 5px;
+    font-size: 14px;
+  }
+  #vaultWorkspace .vault-window .dialog button {
+    padding-inline: 6px;
+  }
+  #vaultWorkspace .vault-window .dialog .draft-state {
+    flex: 1;
+  }
+}
+@container (min-width: 600px) and (max-width: 760px) {
+  #vaultWorkspace .vault-window .pane-switch button {
+    width: 48px;
+  }
+  #vaultWorkspace .vault-window .topline nav {
+    width: auto;
+    margin-left: auto;
+  }
+}

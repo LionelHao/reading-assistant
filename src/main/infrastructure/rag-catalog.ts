@@ -3,7 +3,7 @@ import { constants } from 'node:fs';
 import { lstat, open, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { z } from 'zod';
-import { digest, RagError, type Device, type Book } from '../application/personal-rag.ts';
+import { digest, device, RagError, type Device, type Book } from '../application/personal-rag.ts';
 import type { Source } from '../domain/reading.ts';
 
 export const hash = (data: string | Buffer) => createHash('sha256').update(data).digest('hex');
@@ -181,4 +181,21 @@ export function createCatalog(home: string, cloudRoot: string, pilot: string) {
     }
   }
   return { load, locate, verifyProjects };
+}
+
+// A personal device follows the current shared catalogue. Legacy bounded
+// grants and the per-query scope filter always keep their original meaning.
+export async function personalCollections(cloudRoot: string, grant: Device, includeProjects: boolean) {
+  if (!grant.personal) return grant;
+  const root = join(cloudRoot, 'books-v1');
+  await directory(root);
+  const data = manifest.parse(JSON.parse((await fileBytes(join(root, 'catalog.json'), 16 << 20)).toString()));
+  let projects: string[] = [];
+  if (includeProjects && data.projects) {
+    const bytes = await fileBytes(join(root, 'rag-v1.json'), 128 << 20);
+    check(hash(bytes) === data.projects);
+    const snapshot = projectData.parse(JSON.parse(bytes.toString()));
+    projects = [...new Set(snapshot.rows.map((row) => row.path.split('/')[1]))];
+  }
+  return device.parse({ ...grant, documents: data.books.map((book) => book.id), projects });
 }

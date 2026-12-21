@@ -32,6 +32,9 @@ export function createEditor(paper, { title, body, caret, save, finish, discard 
   let timer;
   let ending = false;
   let composing = false;
+  // The mobile editor sends a complete Markdown snapshot over the private
+  // connection. Coalesce typing pauses, but never delay an explicit finish.
+  const delay = paper.closest('#mobile-root') ? 1000 : 450;
   function measure() {
     count.textContent = 'Markdown　' + source.value.replace(/\s/g, '').length + ' 字';
   }
@@ -43,7 +46,7 @@ export function createEditor(paper, { title, body, caret, save, finish, discard 
   }
   function schedule() {
     clearTimeout(timer);
-    timer = setTimeout(() => void flush(false), 450);
+    timer = setTimeout(() => void flush(false), delay);
   }
   async function flush(checkpoint) {
     if (saving) return;
@@ -55,7 +58,7 @@ export function createEditor(paper, { title, body, caret, save, finish, discard 
     saving = save({ title: heading.value.trim() || '未命名作品', body: source.value, checkpoint });
     try {
       await saving;
-      status.textContent = dirty ? '等待保存…' : '已保存到本机';
+      status.textContent = dirty ? '等待保存…' : '已保存到 Mac';
       if (dirty && !ending) schedule();
     } catch (error) {
       dirty = true;

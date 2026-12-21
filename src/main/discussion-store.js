@@ -162,8 +162,15 @@ export function createDiscussionStore(root, { removeQuality } = {}) {
         if (existing.question !== turn.question || existing.reply !== turn.reply) throw new Error('同步讨论内容与本地记录冲突。');
         return false;
       }
+      // A late cloud turn can sort into the range already shown for approval.
+      const through = session.proposal?.state === 'offered' && session.proposal.through;
+      const ending = through ? session.turns.findIndex(item => item.id === through) : -1;
+      const reviewed = session.turns.slice(0, ending + 1);
       session.turns.push(turn);
       session.turns.sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id));
+      if (through && (ending < 0 || reviewed.some((item, index) => item !== session.turns[index]))) {
+        delete session.proposal;
+      }
       session.updatedAt = session.turns.at(-1).createdAt;
       await write(session, localHistory);
       return true;

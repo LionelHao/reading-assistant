@@ -269,9 +269,12 @@ export function createDiscussions({
   }
 
   /** 把上次进程未完成的回复标记为中断，保留已保存的回复片段。 */
-  async function get(id) {
-    recall?.dismiss(id);
-    offers.delete(id);
+  async function get(id, { preserveOffers = false } = {}) {
+    // A read from another device must not dismiss the desktop's active offer.
+    if (!preserveOffers) {
+      recall?.dismiss(id);
+      offers.delete(id);
+    }
     const session = await store.read(id);
     if (active.has(id) || !session.turns.some((turn) => turn.state === 'streaming')) return session;
     return store.update(id, (current) => {

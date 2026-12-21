@@ -218,7 +218,12 @@ async function checkSpread(_api, scene) {
   async function until(condition) {
     const deadline = Date.now() + 3000;
     while (!condition()) {
-      if (Date.now() >= deadline) throw Error(scene + ' 等待翻页超时 ' + condition);
+      if (Date.now() >= deadline) {
+        const { columns, pages } = state() ?? {};
+        throw Error(
+          scene + ' 等待翻页超时 ' + condition + JSON.stringify({ focus: doc.hasFocus(), columns, pages }),
+        );
+      }
       await frame();
     }
     await frame();
@@ -310,7 +315,12 @@ async function checkSpread(_api, scene) {
       find('.spread-effect').click();
       await until(() => find('.spread-menu:popover-open'));
       find('.spread-menu:popover-open [data-effect="' + effect + '"]').click();
-      await until(() => !find('.spread-menu:popover-open'));
+      await until(
+        () =>
+          doc.hasFocus() &&
+          !find('.spread-menu:popover-open') &&
+          find('.spread-effect').dataset.effect === effect,
+      );
     };
     await choose('turn');
     drag('pointerdown', 0);
@@ -350,7 +360,7 @@ async function checkSpread(_api, scene) {
   find('.spread-menu [aria-label="缩小字号"]').click();
   find('.spread-menu:popover-open').hidePopover();
   globalThis.getSelection().removeAllRanges();
-  await until(() => state().start === '2' && Number(state().pages) === pages);
+  await until(() => doc.hasFocus() && state().start === '2' && Number(state().pages) === pages);
   find('.spread-prev').click();
   if (!reduced)
     await until(() =>
@@ -430,6 +440,7 @@ async function check(contents) {
   const invoke = (fn, arg) => {
     if (fn === checkSpread) {
       // The real page turn handler ignores clicks while the reader is unfocused.
+      if (process.platform === 'darwin') app.focus();
       window.focus();
       contents.focus();
     }

@@ -5,7 +5,7 @@ extension ReaderChecks {
     @MainActor private static func loopback(_ first: ShelfFiles.Changes, _ origin: OfflineRAG.LocalBook,
                                  _ books: [OfflineRAG.LocalBook], _ passage: Passage, _ projects: URL,
                                  defaults: UserDefaults, script: URL) async throws {
-        struct Endpoint: Decodable { let port: UInt16; let token: String }
+        struct Endpoint: Decodable { let port: UInt16; let token, personal: String }
         let endpoint = try JSONDecoder().decode(Endpoint.self, from: FileHandle.standardInput.readDataToEndOfFile())
         precondition(endpoint.port > 0)
         let model = "https://model.invalid"
@@ -20,6 +20,41 @@ extension ReaderChecks {
             redirected.url = url
             return try await PersonalRAGClient.fetch(redirected)
         }
+        let personal = PersonalRAG(mode: .workspace, address: "https://fixture.local", token: endpoint.personal)
+        let page = UUID()
+        let send: @MainActor (String, [Any]) async throws -> Data = { method, args in
+            try await WorkspaceClient.send(method, args, session: page, settings: { personal }) { request in
+                guard request.url?.absoluteString == "https://fixture.local/v1/workspace",
+                      let target = URL(string: "http://127.0.0.1:\(endpoint.port)/v1/workspace") else {
+                    throw PersonalRAGError.invalid
+                }
+                var redirected = request
+                redirected.url = target
+                return try await WorkspaceTransfer().fetch(redirected)
+            }
+        }
+        let shared = SharedDiscussion(document: ShelfFiles.cachedID(origin.id)!, current: { true }, call: send)
+        let roster = try await shared.companions()
+        precondition(roster.profiles.first?.name == "问川")
+        let session = try await shared.create(["scope": "document"])
+        let records = try await shared.history()
+        precondition(records.first?.id == session.id)
+        let reopened = try await shared.open(session.id)
+        precondition(reopened.id == session.id && reopened.turns.isEmpty)
+        let answered = try await shared.ask(session.id, question: "说一句问候。", partners: ["wenchuan"], exchange: false)
+        guard let target = answered.rateable.first, answered.turns.count == 1,
+              target.excerpt == "共用回复。" else { throw PersonalRAGError.invalid }
+        let feedback = try await shared.quality(answered)
+        let command = try feedback.command(target, rows: answered.rateable, rating: "有帮助",
+                                           reasons: [], note: "合成标注", remove: false)
+        let rated = try await shared.quality(answered, command: command)
+        precondition(rated.revision == 1 && rated.entry(target.id)?.note == "合成标注")
+        print("PASS Swift → Mac discussion with one simulated generation and a versioned quality rating")
+        let work = try await send("writing:list", [])
+        let vault = try await send("vault:open", [])
+        precondition(String(decoding: work, as: UTF8.self).contains("items"))
+        precondition(String(decoding: vault, as: UTF8.self).contains("合成个人库"))
+        print("PASS Swift URLSession → personal service → desktop session, writing and vault")
         let status = try await PersonalRAGClient(settings, transport: local).status()
         precondition(status.state == .ready && status.capabilities.contains("keyword") && status.indexedAt != nil)
         let route = MobileRetrieval(settings: settings, modelURL: model, transport: local,

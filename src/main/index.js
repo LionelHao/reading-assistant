@@ -3,6 +3,7 @@ import { loadEnvFile } from 'node:process';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { app, BrowserWindow, nativeImage, net, protocol, safeStorage } from 'electron';
+import { connectWorkspace } from './bootstrap/workspace.js';
 import { createServices } from './bootstrap/services.js';
 import { flushMetrics } from './ai/observability/metrics.ts';
 import { traceStatus } from './ai/observability/transport.ts';
@@ -245,8 +246,20 @@ app.whenReady().then(async () => {
   });
   await services.reflectionReady;
   registerReaderIpc(services, rendererUrl);
+  let stopWorkspace;
+  if (process.platform === 'darwin') {
+    try {
+      stopWorkspace = await connectWorkspace(
+        join(app.getPath('home'), 'Library/Application Support/ReadingRAG/config.json'),
+        app.getPath('userData'), services,
+      );
+    } catch (error) {
+      if (error.code !== 'ENOENT') console.warn('个人工作区未接通，请检查检索服务配置。');
+    }
+  }
   app.once('will-quit', (event) => {
     event.preventDefault();
+    stopWorkspace?.();
     services.close();
     // Let Electron finish cancelling this quit event before requesting the final quit.
     void flushMetrics().finally(() => setImmediate(() => app.quit()));

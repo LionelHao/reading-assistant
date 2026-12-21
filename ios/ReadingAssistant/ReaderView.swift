@@ -40,11 +40,16 @@ struct ReaderView: View {
     @State private var recognizing = false
     @State private var tool: Tool?
     @State private var pane: Pane?
+    @State private var sharedMarks: [String: Passage] = [:]
     @State private var expanded = false
     @State private var error: String?
     @State private var loaded = false
 
-    enum Pane { case question(Passage), history, discussion(Discussion) }
+    enum Pane {
+        case question(Passage), history, discussion(Discussion)
+        case sharedHistory(SharedDiscussion)
+        case sharedChat(SharedDiscussion, String?, Passage?)
+    }
     enum Tool: String, Identifiable {
         case settings = "阅读设置", index = "目录", grid = "多页浏览"
         var id: String { rawValue }
@@ -55,6 +60,7 @@ struct ReaderView: View {
     private var hasSelection: Bool { selected != nil || extending != nil }
     private var availableMarks: [Passage] {
         var marks = discussions.compactMap(\.passage)
+        marks.append(contentsOf: sharedMarks.values)
         if document != nil, let extending { marks.append(selected ?? extending) }
         return marks
     }
@@ -147,13 +153,13 @@ struct ReaderView: View {
                     }.frame(width: 44, height: 44)
                 }.accessibilityLabel(book.isPDF ? "缩放与版式" : "阅读设置")
                     .disabled(recognized != nil || extending != nil)
-                Button { pane = .history } label: {
+                Button { openHistory() } label: {
                     ReadingStyle.icon("discussion").frame(width: 44, height: 44)
                 }.accessibilityLabel("本书讨论").disabled(pane != nil || extending != nil)
                 Menu {
                     Button("多页浏览", systemImage: "square.grid.3x3") { tool = .grid }
                         .disabled(count == 0 || extending != nil)
-                    Button("本书讨论", systemImage: "text.bubble") { pane = .history }
+                    Button("本书讨论", systemImage: "text.bubble", action: openHistory)
                         .disabled(pane != nil || extending != nil)
                     if let originalURL { Link("打开来源网页", destination: originalURL) }
                     if book.isPDF {
@@ -278,6 +284,23 @@ struct ReaderView: View {
                     QuestionView(book: book, passage: passage, goBack: show)
                 case .history:
                     HistoryView(book: book, goBack: show, didRemove: clearRemovedSelection)
+                case .sharedHistory(let client):
+                    SharedHistoryView(client: client, book: book, goBack: show, didRemove: clearRemovedSelection,
+                                      onLoad: { rows in
+                        let flow = FlowText(sections: sections)
+                        sharedMarks = Dictionary(uniqueKeysWithValues: rows.compactMap { row in
+                            row.anchor.locate(flow: flow, pdf: document).map { (row.id, $0) }
+                        })
+                    }, open: { id in
+                        pane = .sharedChat(client, id, id.flatMap { sharedMarks[$0] })
+                    })
+                case .sharedChat(let client, let id, let passage):
+                    SharedDiscussionView(client: client, initialID: id, passage: passage, goBack: show,
+                                         makeAnchor: {
+                        try SharedDiscussion.selection(passage, flow: FlowText(sections: sections), pdf: document)
+                    }, created: { session in
+                        if let passage { sharedMarks[session] = passage }
+                    })
                 case .discussion(let item):
                     if let passage = item.passage, !item.isDeleted {
                         QuestionView(book: book, passage: passage, prior: item, goBack: show)
@@ -291,7 +314,19 @@ struct ReaderView: View {
 
     private var panelTitle: String {
         if case .history = pane { return book.isWeb ? "本文讨论" : "本书讨论" }
+        if case .sharedHistory = pane { return book.isWeb ? "本文讨论" : "本书讨论" }
+        if case .sharedChat = pane { return "阅读伙伴" }
         return "选段讨论"
+    }
+    private func openHistory() {
+        do {
+            if let client = try SharedDiscussion.connected(to: book) { pane = .sharedHistory(client) }
+            else { pane = .history }
+        } catch {
+            sharedMarks.removeAll()
+            pane = .history
+            self.error = error.localizedDescription
+        }
     }
     private func closePane() {
         pane = nil
@@ -299,14 +334,26 @@ struct ReaderView: View {
     }
 
     private func openMark(_ hit: Passage) {
-        guard pane == nil, extending == nil, let item = discussions.first(where: { $0.passage == hit }) else { return }
+        guard pane == nil, extending == nil else { return }
+        let item = discussions.first(where: { $0.passage == hit })
+        let saved = item.flatMap { try? JSONDecoder().decode(SavedTurn.self, from: $0.passageData) }
+        let session = sharedMarks.first { $0.value == hit }?.key ?? (saved?.received == true ? saved?.session : nil)
+        do {
+            if let client = try SharedDiscussion.connected(to: book) {
+                pane = .sharedChat(client, session, hit)
+            } else if let item { pane = .discussion(item) }
+            else { return }
+        } catch { self.error = error.localizedDescription; return }
         selected = nil
         jump = SourceJump(passage: hit)
         if book.isPDF { page = hit.page }
-        pane = .discussion(item)
     }
 
     private func ask(_ passage: Passage) {
+        do {
+            if let client = try SharedDiscussion.connected(to: book) { pane = .sharedChat(client, nil, passage) }
+            else { pane = .question(passage) }
+        } catch { self.error = error.localizedDescription; return }
         selected = nil
         extending = nil
         canExtend = false
@@ -314,7 +361,6 @@ struct ReaderView: View {
         resetSelection += 1
         if book.isPDF { page = passage.page }
         jump = SourceJump(passage: passage)
-        pane = .question(passage)
     }
 
     private func cancelSelection() {

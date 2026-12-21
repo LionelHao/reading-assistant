@@ -76,7 +76,8 @@ export function createRetrieval(ports: Ports) {
   // Keep only disclosed evidence, never a session, complete query or model input.
   const issued = new Map<string, { expires: number; digest: string; hit: Evidence }>();
   const caches = new Map<string, { expires: number; values: Map<string, Float32Array> }>();
-  const owner = (grant: Device) => ports.hash(JSON.stringify(grant));
+  const owner = (grant: Device) =>
+    ports.hash(JSON.stringify(grant.personal ? { personal: grant.tokenHash } : grant));
   function purge() {
     const now = Date.now();
     for (const [key, item] of issued) if (item.expires <= now) issued.delete(key);

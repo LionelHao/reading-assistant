@@ -36,6 +36,7 @@ export function createEditor(el, api, data, recent, onPublished) {
     preview;
   const $ = (selector) => dialog?.querySelector(selector);
   const host = el.ownerDocument.defaultView;
+  const remote = el.parentElement?.dataset.touch === 'true';
   function guard(event) {
     if (write || saved !== draft || busy) {
       event.preventDefault();
@@ -53,11 +54,28 @@ export function createEditor(el, api, data, recent, onPublished) {
   }
   function failure(e) {
     const alert = $('[role="alert"]');
-    if (alert) alert.textContent = e.message;
-    indicator(saved === draft ? '草稿已保存在这台 Mac' : '草稿尚未保存，请检查后重试');
+    if (alert) {
+      alert.textContent = e.message;
+      if (saved !== draft && $('textarea')) {
+        // A disconnected or superseded editor cannot flush or discard the Mac's draft.
+        // Keep the text selectable and make leaving this device an explicit choice.
+        alert.insertAdjacentHTML('beforeend', btn('leave-unsaved', '放弃未保存的改动…', '', 'outline'));
+      }
+    }
+    indicator(saved === draft ? '草稿已保存在 Mac' : '草稿尚未保存，请检查后重试');
   }
-  async function flush() {
+  function clearSave() {
     clearTimeout(timer);
+    timer = undefined;
+  }
+  // Keep mobile autosaves below the device request budget even while typing.
+  // Explicit preview and close still drain the latest revision immediately.
+  function scheduleSave() {
+    if (!remote) clearSave();
+    timer ??= setTimeout(() => flush(remote).catch(failure), remote ? 1500 : 260);
+  }
+  async function flush(once = false) {
+    clearSave();
     while (write || saved !== draft) {
       if (!write) {
         const next = draft;
@@ -71,8 +89,12 @@ export function createEditor(el, api, data, recent, onPublished) {
           });
       }
       await write;
+      if (once && saved !== draft) {
+        if (!busy) scheduleSave();
+        return;
+      }
     }
-    if (saved) indicator('草稿已保存在这台 Mac');
+    if (saved) indicator('草稿已保存在 Mac');
     badge();
   }
   function changed() {
@@ -81,10 +103,9 @@ export function createEditor(el, api, data, recent, onPublished) {
     const title = $('.note-title')?.value ?? current.title;
     current = { ...current, title, text: input.value };
     draft = current;
-    indicator('正在保存本机草稿…');
+    indicator('正在保存草稿到 Mac…');
     $('[role="alert"]').textContent = '';
-    clearTimeout(timer);
-    timer = setTimeout(() => flush().catch(failure), 260);
+    scheduleSave();
     badge();
   }
   function suggest() {
@@ -176,7 +197,7 @@ export function createEditor(el, api, data, recent, onPublished) {
         '<div class="row editbar">' +
         btn('link', '插入链接', 'link', 'outline') +
         '<small class="draft-state" role="status">' +
-        (draft ? '草稿保存在这台 Mac' : '编辑时自动保存本机草稿') +
+        (draft !== saved ? '当前改动尚未保存' : draft ? '草稿保存在 Mac' : '编辑时自动保存草稿到 Mac') +
         '</small></div>' +
         '<textarea class="editor" maxlength="2097152" aria-label="编辑正文" placeholder="写下想法，输入 [[ 查找笔记"></textarea><div class="suggest"></div>' +
         '<div class="row">' +
@@ -210,7 +231,7 @@ export function createEditor(el, api, data, recent, onPublished) {
           '有一份未完成的草稿',
           '<p class="meta">' +
             esc(draft.title || draft.path || '未命名笔记') +
-            ' · 请先处理这份本机草稿，再开始新的编辑。</p><div class="row">' +
+            ' · 请先处理 Mac 上的草稿，再开始新的编辑。</p><div class="row">' +
             btn('close', '返回', '', 'push') +
             btn('resume', '继续草稿', 'edit', 'main') +
             '</div>',
@@ -249,6 +270,10 @@ export function createEditor(el, api, data, recent, onPublished) {
         insert(Number(i));
         break;
       case 'close':
+        if ($('[data-a="leave-confirm"]')) {
+          compose();
+          break;
+        }
         await perform(async () => {
           await flush();
           close();
@@ -260,6 +285,22 @@ export function createEditor(el, api, data, recent, onPublished) {
       case 'edit-again':
         compose();
         break;
+      case 'leave-unsaved':
+        if (write || saved === draft) return;
+        clearSave();
+        show(
+          '放弃未保存的改动？',
+          '<p class="meta">请先复制需要保留的文字。离开会丢失此设备尚未保存的修改，Mac 上的草稿和私人库原文保持不变。</p><div class="row">' +
+            btn('edit-again', '继续编辑', '', 'push') +
+            btn('leave-confirm', '放弃并离开', '', 'outline discard') +
+            '</div>',
+        );
+        break;
+      case 'leave-confirm':
+        clearSave();
+        draft = saved;
+        close();
+        break;
       case 'discard':
         if (!draft) {
           close();
@@ -267,7 +308,7 @@ export function createEditor(el, api, data, recent, onPublished) {
         }
         show(
           '放弃这份草稿？',
-          '<p class="meta">这会清除本机尚未写入的内容。私人库中的原文保持不变。</p><div class="row">' +
+          '<p class="meta">这会清除 Mac 上尚未写入的内容。私人库中的原文保持不变。</p><div class="row">' +
             btn('edit-again', '继续编辑', '', 'push') +
             btn('discard-confirm', '确认放弃', '', 'outline discard') +
             '</div>',
@@ -275,7 +316,7 @@ export function createEditor(el, api, data, recent, onPublished) {
         break;
       case 'discard-confirm':
         await perform(async () => {
-          clearTimeout(timer);
+          clearSave();
           if (write) await write;
           await api.vaultDraft(null);
           saved = draft = null;
@@ -332,7 +373,7 @@ export function createEditor(el, api, data, recent, onPublished) {
     flush,
     hasDraft: () => !!draft,
     destroy: () => {
-      clearTimeout(timer);
+      clearSave();
       host.removeEventListener('beforeunload', guard);
     },
   };

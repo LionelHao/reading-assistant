@@ -384,6 +384,7 @@ struct ShelfBrowser: View {
     let chooseFile: () -> Void
     let settings: () -> Void
     let knowledgeSearch: () -> Void
+    let workspace: (WorkspaceScreen) -> Void
     let cloud: () -> Void
     let detail: (UUID) -> Void
     let star: (UUID) -> Void
@@ -406,6 +407,7 @@ struct ShelfBrowser: View {
                 if layout.sidebar { sidebar }
                 VStack(spacing: 0) {
                     titleBar(layout)
+                    if !layout.sidebar { shortcuts(layout) }
                     library(layout)
                 }
             }
@@ -416,6 +418,26 @@ struct ShelfBrowser: View {
         .onChange(of: items.isEmpty) { _, empty in
             if empty { scope = .all; query = ""; searching = false }
         }
+    }
+
+    private func shortcut(_ screen: WorkspaceScreen, _ text: String, _ symbol: String) -> some View {
+        Button { workspace(screen) } label: {
+            Label(text, systemImage: symbol)
+                .font(.subheadline.weight(.medium)).foregroundStyle(ReadingStyle.accent)
+                .padding(.horizontal, 11).frame(minHeight: 44)
+                .background(ReadingStyle.wash, in: RoundedRectangle(cornerRadius: 10))
+                .contentShape(Rectangle())
+        }
+    }
+
+    private func shortcuts(_ layout: ShelfLayout) -> some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                shortcut(.start, "开始写作", "square.and.pencil")
+                shortcut(.writing, "我的创作", "doc.text")
+                shortcut(.vault, "个人知识库", "folder")
+            }.padding(.horizontal, layout.margin)
+        }.fixedSize(horizontal: false, vertical: true).padding(.bottom, 9)
     }
 
     private var sidebar: some View {
@@ -435,6 +457,9 @@ struct ShelfBrowser: View {
                         }.padding(.horizontal, 14).frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                             .contentShape(Rectangle())
                     }
+                    shortcut(.vault, "个人知识库", "folder")
+                    shortcut(.writing, "我的创作", "doc.text")
+                    shortcut(.start, "开始写作", "square.and.pencil")
                     Text("分类").font(.footnote).foregroundStyle(ReadingStyle.muted)
                         .padding(.top, 20).padding(.leading, 14).padding(.bottom, 4)
                     tab(.books, sidebar: true)

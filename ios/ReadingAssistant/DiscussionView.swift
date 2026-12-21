@@ -92,7 +92,7 @@ struct AnswerView: View {
                     Image("ShelfLogo").resizable().scaledToFit().frame(width: 23, height: 23)
                     Text("阅读助理").font(.subheadline.weight(.semibold)).foregroundStyle(ReadingStyle.accent)
                 }
-                Text(linkedAnswer).lineSpacing(5).foregroundStyle(ReadingStyle.ink)
+                Text(Self.linkedAnswer(item.answer)).lineSpacing(5).foregroundStyle(ReadingStyle.ink)
                     .environment(\.openURL, OpenURLAction { url in
                         guard url.scheme == "reading-source", let number = Int(url.lastPathComponent) else { return .discarded }
                         open(number); return .handled
@@ -114,24 +114,24 @@ struct AnswerView: View {
         .readingAlert($missing)
     }
 
-    private var linkedAnswer: AttributedString {
-        let raw = item.answer as NSString
-        let matches = Self.citation.matches(in:item.answer,range:NSRange(location:0,length:raw.length))
+    static func linkedAnswer(_ answer: String) -> AttributedString {
+        let raw = answer as NSString
+        let matches = Self.citation.matches(in:answer,range:NSRange(location:0,length:raw.length))
         var result = AttributedString(), cursor = 0
         for match in matches {
             result.append(AttributedString(raw.substring(with:NSRange(location:cursor,length:match.range.location-cursor))))
             var token = AttributedString(raw.substring(with:match.range))
-            token.link = URL(string:"reading-source://selection/" + raw.substring(with:match.range(at:1)))
+            token.link = URL(string:"reading-source://selection/" + raw.substring(with:match.range(at:1)).precomposedStringWithCompatibilityMapping)
             result.append(token); cursor = NSMaxRange(match.range)
         }
         result.append(AttributedString(raw.substring(from:cursor)))
         return result
     }
-    private static let citation = try! NSRegularExpression(pattern:#"\[([1-9][0-9]*)\]"#)
+    private static let citation = try! NSRegularExpression(pattern:#"[\[［【]([1-9１-９][0-9０-９]*)[\]］】]"#)
 }
 
 
-private struct ExcerptCard: View {
+struct ExcerptCard: View {
     let passage: Passage
     let goBack: (Passage) -> Void
     @State private var enlarged = false
@@ -259,13 +259,22 @@ struct QuestionView: View {
         timing = ""
         do {
             let start = ProcessInfo.processInfo.systemUptime
-            let settings = try Credentials.load().validated()
             let config = try PersonalRAG.load()
+            var routing = config
+            if config.mode == .workspace {
+                // A catalog refresh can make an independent book shared while this
+                // composer is open. Never silently switch its model or send it twice.
+                guard try SharedDiscussion.connected(to: book) == nil else {
+                    throw ReadingError.message("本书已接入共用讨论，请重新打开选段。")
+                }
+                routing.mode = .local
+            }
+            let settings = try Credentials.load().validated()
             let key = UUID().uuidString.lowercased()
             let origin = OfflineRAG.LocalBook(id:book.id,title:book.title,pdf:book.isPDF)
             let books = try db.fetch(NSFetchRequest<Book>(entityName:"Book")).map { OfflineRAG.LocalBook(id:$0.id,title:$0.title,pdf:$0.isPDF) }
             let prompt = question.trimmingCharacters(in:.whitespacesAndNewlines)
-            let retrieval = MobileRetrieval(settings: config, modelURL: settings.baseURL)
+            let retrieval = MobileRetrieval(settings: routing, modelURL: settings.baseURL)
             let outcome = try await retrieval.prepare(question: prompt, origin: origin, passage: passage, books: books)
             try Task.checkCancellation()
             guard !book.isDeleted, book.managedObjectContext != nil, try PersonalRAG.load() == config,

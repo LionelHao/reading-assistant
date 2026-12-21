@@ -164,7 +164,7 @@ export function network(data, view, state) {
     notes[i].incoming.length +
     ' 条反链 · ' +
     notes[i].links.length +
-    ' 条出链</p><p class="empty" style="padding:8px 0">点节点打开笔记，点下方条目聚焦。拖动画布或滚轮缩放。</p>' +
+    ' 条出链</p><p class="empty" style="padding:8px 0">点节点打开笔记，点下方条目聚焦。拖动画布，双指或滚轮缩放。</p>' +
     near(notes[i])
       .map((j) => ref(notes, j, 'focus'))
       .join('') +
@@ -172,6 +172,51 @@ export function network(data, view, state) {
   );
 }
 export const graphState = () => ({ showFiles: true, scale: 1, pan: [0, 0], lastKey: '' });
+
+function bindPan(canvas, state, redraw) {
+  const pointers = new Map();
+  let frame;
+  canvas.onpointerdown = (e) => {
+    if (e.target.closest('button') || pointers.size >= 2) return;
+    canvas.setPointerCapture(e.pointerId);
+    pointers.set(e.pointerId, e);
+  };
+  canvas.onpointerup =
+    canvas.onpointercancel =
+    canvas.onlostpointercapture =
+      (e) => {
+        pointers.delete(e.pointerId);
+      };
+  canvas.onpointermove = (e) => {
+    const previous = pointers.get(e.pointerId);
+    if (!previous) return;
+    pointers.set(e.pointerId, e);
+    const [x, y] = state.pan;
+    if (pointers.size === 1) {
+      state.pan = [x + e.clientX - previous.clientX, y + e.clientY - previous.clientY];
+    } else {
+      const other = [...pointers.values()].find((p) => p !== e);
+      const distance = (p) => Math.max(1, Math.hypot(p.clientX - other.clientX, p.clientY - other.clientY));
+      const scale = Math.max(0.7, Math.min(4.5, (state.scale * distance(e)) / distance(previous)));
+      const ratio = scale / state.scale;
+      // Keep the point under the fingers stationary even for an off-centre pinch.
+      const rect = canvas.getBoundingClientRect();
+      const midX = (previous.clientX + other.clientX - rect.left - rect.right) / 2;
+      const midY = (previous.clientY + other.clientY - rect.top - rect.bottom) / 2;
+      state.pan = [
+        x + (e.clientX - previous.clientX) / 2 + (midX - x) * (1 - ratio),
+        y + (e.clientY - previous.clientY) / 2 + (midY - y) * (1 - ratio),
+      ];
+      state.scale = scale;
+    }
+    if (!frame)
+      frame = canvas.ownerDocument.defaultView.requestAnimationFrame(() => {
+        frame = null;
+        if (canvas.isConnected) redraw();
+      });
+  };
+}
+
 export function draw(el, data, view, state) {
   const $ = (q) => el.querySelector(q);
   const notes = data.rows;
@@ -348,17 +393,6 @@ export function draw(el, data, view, state) {
       state.scale = Math.max(0.7, Math.min(4.5, state.scale * (e.deltaY > 0 ? 0.89 : 1.12)));
       redraw();
     };
-    canvas.onpointerdown = (e) => {
-      if (e.target.closest('button')) return;
-      canvas.setPointerCapture(e.pointerId);
-      const [x, y] = state.pan;
-      canvas.onpointermove = (f) => {
-        state.pan = [x + f.clientX - e.clientX, y + f.clientY - e.clientY];
-        redraw();
-      };
-      canvas.onpointerup = canvas.onpointercancel = () => {
-        canvas.onpointermove = null;
-      };
-    };
+    bindPan(canvas, state, redraw);
   }
 }

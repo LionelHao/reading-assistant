@@ -148,13 +148,19 @@ def configure(args, home, path):
         return
     if found is not None:
         raise AdminError("设备已存在。更换令牌或范围前请先撤销旧授权。")
-    if not args.document and not args.project:
+    if args.personal and (args.document or args.project):
+        raise AdminError("个人工作区使用本人的完整范围，不能与限定资料混用。")
+    if not args.personal and not args.document and not args.project:
         raise AdminError("请明确指定至少一份书架资料或一个项目。")
     token = secrets.token_urlsafe(32)
     devices.append(dict(id=args.device, documents=args.document, projects=args.project,
                         tokenHash=hashlib.sha256(token.encode()).hexdigest()))
+    if args.personal:
+        devices[-1]["personal"] = True
     publish(path, validate(config), token=token)
-    print("已授权。令牌已复制到剪贴板，请粘贴到手机设置，随后清空剪贴板。")
+    print("已授权。令牌已复制到剪贴板，请粘贴到对应设备设置，随后清空剪贴板。")
+    if args.personal and sum(1 for d in devices if d.get("personal")) == 1:
+        print("首次接入个人工作区，请完全退出并重新打开 Mac 阅读助理。")
 
 
 def job():
@@ -224,6 +230,7 @@ def main(argv=None):
     commands.add_parser("install").add_argument("--dry-run", action="store_true", help="仅预览登录任务")
     grant = commands.add_parser("grant")
     grant.add_argument("--device", required=True)
+    grant.add_argument("--personal", action="store_true", help="本人设备，共用 Mac 讨论、创作及个人知识库读写")
     grant.add_argument("--document", action="append", default=[])
     grant.add_argument("--project", action="append", default=[])
     commands.add_parser("revoke").add_argument("--device", required=True)

@@ -342,3 +342,23 @@ func TestProxyConcurrentCancellation(t *testing.T) {
 		t.Fatal("query capacity was not restored")
 	}
 }
+
+func TestWorkspaceOnlyLargerBody(t *testing.T) {
+	calls := 0
+	h := newProxy(proxyRoundTrip(func(r *http.Request) (*http.Response, error) {
+		calls++
+		if r.URL.Path != "/v1/workspace" {
+			t.Fatal("route")
+		}
+		return proxyReply(200, `{"version":1,"value":"`+strings.Repeat("x", responseLimit)+`"}`), nil
+	}), proxyTestHost)
+	payload := `{"requestId":"` + proxyTestID + `","session":"` + proxyTestID + `","method":"vault:draft","args":["` + strings.Repeat("x", requestLimit) + `"]}`
+	if w := runProxy(h, proxyRequest("POST", "/v1/workspace", payload)); w.Code != 200 || w.Body.Len() < responseLimit {
+		t.Fatal("large workspace")
+	}
+	checkProxyError(t, runProxy(h, proxyRequest("POST", "/v1/search", payload)), 413, "too_large")
+	checkProxyError(t, runProxy(h, proxyRequest("POST", "/v1/workspace", proxyTestBody)), 400, "invalid_request")
+	if calls != 1 {
+		t.Fatal("scope")
+	}
+}

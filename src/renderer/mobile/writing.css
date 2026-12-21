@@ -1,0 +1,298 @@
+#writing-library {
+  height: 100%;
+  display: grid;
+  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
+}
+#writing-library > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 3px 12px;
+  border-bottom: 1px solid var(--line);
+}
+#writing-library > header button {
+  color: var(--pine);
+  padding: 6px;
+  border: 0;
+  background: none;
+}
+#writing-library .home-inner {
+  max-width: 970px;
+  padding-top: 16px;
+}
+#writing-connection {
+  font-size: 13px;
+  color: var(--muted);
+}
+#writing-library #start-writing {
+  width: 100%;
+  min-height: 145px;
+  background-position: right 5% center;
+  background-size: 34% 92%;
+}
+#writing-library #writing-home {
+  margin-top: 24px;
+  padding-top: 0;
+  border: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.writing-viewpoints {
+  display: grid;
+  gap: 8px;
+}
+.writing-viewpoints button {
+  display: grid;
+  gap: 4px;
+  text-align: left;
+}
+.writing-viewpoints button[aria-pressed='true'] {
+  color: var(--pine);
+  background: var(--wash);
+  border-color: var(--pine);
+}
+#mobile-root :is(#writing-view, #writing-library, #writing-modal) button:not(.spread-edge),
+#mobile-root #writing-partner,
+#mobile-root .writing-option {
+  min-height: 44px;
+}
+#mobile-root :is(#writing-question, #writing-partner, #writing-modal input, #writing-modal textarea),
+#quality-dialog #quality-note {
+  font-size: 16px;
+}
+#mobile-root #writing-view {
+  grid-template-columns: minmax(0, 1fr);
+}
+/* With column-count alone WebKit lays out a single vertical strip, leaving
+   everything after the first screen outside the reading viewport. */
+#mobile-root #writing-paper .spread-flow {
+  column-width: var(--spread-measure);
+}
+#mobile-root #writing-back {
+  color: var(--pine);
+}
+#mobile-root #writing-back::before {
+  display: inline-block;
+}
+#mobile-root .writing-editor {
+  min-height: 265px;
+}
+#mobile-root .writing-editor .writing-line {
+  flex-wrap: wrap;
+}
+#mobile-root #writing-selection {
+  max-width: calc(100% - 16px);
+  justify-content: center;
+}
+#mobile-root #writing-selection button {
+  padding-inline: 7px;
+}
+#mobile-root :is(.writing-prose, .writing-turn, .writing-preview) {
+  -webkit-user-select: text;
+  user-select: text;
+}
+#mobile-root .writing-chat-header .discussion-size + button {
+  width: 44px;
+}
+#mobile-root #writing-actions {
+  min-width: 0;
+  max-width: 100%;
+  overflow: auto;
+  flex-wrap: nowrap;
+  white-space: nowrap;
+}
+#mobile-root #writing-actions .spread-tools {
+  flex-shrink: 0;
+}
+#mobile-root .writing-toolbar {
+  grid-template-columns: auto minmax(72px, 1fr) minmax(0, max-content);
+}
+#mobile-root .writing-toolbar button {
+  font-size: 14px;
+}
+#mobile-root .writing-commands {
+  flex-wrap: nowrap;
+}
+#mobile-root .writing-commands button {
+  padding-inline: 8px;
+}
+#mobile-root .writing-input {
+  margin-bottom: 9px;
+}
+#mobile-root .writing-excerpt > .writing-row {
+  gap: 0;
+}
+@media (max-width: 900px) {
+  #mobile-root .writing-toolbar {
+    position: relative;
+    grid-template-columns: auto minmax(0, 1fr);
+    row-gap: 0;
+    padding: 0 12px;
+  }
+  #mobile-root #writing-context strong {
+    max-width: 100%;
+  }
+  #mobile-root #writing-actions {
+    grid-column: 1 / -1;
+    gap: 3px;
+  }
+  #mobile-root #writing-actions button {
+    min-width: 44px;
+    padding-inline: 7px;
+  }
+  #mobile-root #writing-actions > .primary {
+    margin-left: auto;
+  }
+  #mobile-root #writing-actions .spread-layout:disabled {
+    display: none;
+  }
+  #mobile-root .writing-toolbar:has(#writing-save),
+  #mobile-root #writing-view:has(#writing-paper[hidden]) .writing-toolbar {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+  #mobile-root .writing-toolbar #writing-actions:has(#writing-save),
+  #mobile-root #writing-view:has(#writing-paper[hidden]) #writing-actions {
+    grid-column: 3;
+  }
+}
+@media (max-width: 680px) {
+  #writing-library #jump-writing,
+  #writing-library #writing-home .writing-line > small {
+    display: none;
+  }
+  #writing-library #writing-home .shelf-filters {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    white-space: nowrap;
+  }
+  #writing-library .writing-item {
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    gap: 6px 10px;
+    padding-inline: 2px;
+  }
+  #writing-library .writing-item > small:first-of-type {
+    grid-row: 2;
+    grid-column: 2;
+  }
+  #writing-library .writing-item > small:last-of-type {
+    grid-row: 2;
+    grid-column: 3 / -1;
+    justify-self: end;
+  }
+  #writing-library #writing-home h2 {
+    font-size: 23px;
+  }
+  #writing-library #writing-home h2 small {
+    display: block;
+    margin: 2px 0 0;
+  }
+  #mobile-root #writing-context .writing-phase {
+    display: none;
+  }
+  #mobile-root #writing-actions:has(.spread-tools) {
+    gap: 0;
+  }
+  #mobile-root .writing-toolbar:has(.spread-tools) {
+    padding-top: 4px;
+  }
+  #mobile-root #writing-actions:has(.spread-tools) > .primary {
+    position: absolute;
+    top: 4px;
+    right: 10px;
+  }
+  #mobile-root .writing-toolbar:has(#writing-finalize) #writing-context {
+    margin-right: 56px;
+  }
+  #mobile-root .writing-toolbar:has(#writing-publish) #writing-context {
+    margin-right: 116px;
+  }
+  #mobile-root
+    #writing-panes:has(#writing-paper:not([hidden]) + #writing-chat:not([hidden], .discussion-expanded)) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 40%) minmax(0, 1fr);
+  }
+  #mobile-root #writing-panes:has(#writing-paper + #writing-chat.discussion-expanded) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #mobile-root #writing-paper:not([hidden]) + #writing-chat:not(.discussion-expanded) {
+    border-left: 0;
+    border-top: 1px solid var(--line);
+  }
+  #mobile-root #writing-chat .discussion-size span,
+  #mobile-root .writing-excerpt .ui-icon-close::before {
+    display: none;
+  }
+  #mobile-root #writing-chat .discussion-size {
+    width: 44px;
+    padding: 4px;
+  }
+  /* WebKit displays its own callout near the selection. Keep actions by the
+     lower edge so selection handles remain usable on a touch screen. */
+  #mobile-root #writing-selection {
+    top: auto !important;
+    bottom: 8px;
+    left: 8px !important;
+    right: 8px;
+  }
+  #mobile-root .writing-input {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding: 4px 9px;
+    align-items: center;
+  }
+  #mobile-root .writing-picker {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  #mobile-root #writing-question {
+    grid-row: 1;
+    grid-column: 1 / -1;
+    height: 60px;
+  }
+  #mobile-root .writing-commands {
+    grid-column: 2;
+    grid-row: 2;
+  }
+  #mobile-root .writing-input .writing-error {
+    grid-column: 1 / -1;
+  }
+  #mobile-root .writing-editor {
+    padding-block: 10px;
+  }
+  #mobile-root #writing-title {
+    font-size: 24px;
+    margin-bottom: 12px;
+    padding-block: 4px 8px;
+  }
+  #mobile-root .writing-excerpt .writing-row button {
+    padding: 4px;
+  }
+}
+@media (max-width: 375px) {
+  #mobile-root #writing-chat {
+    --inset: 8px;
+  }
+  #mobile-root #writing-chat .writing-commands button::before {
+    display: none;
+  }
+  #mobile-root #writing-chat .writing-chat-header {
+    gap: 0;
+  }
+  #mobile-root #writing-actions:has(.spread-tools) button {
+    padding-inline: 3px;
+  }
+}
+@media (max-height: 490px) {
+  #mobile-root .writing-chat-header,
+  #mobile-root .writing-excerpt {
+    padding-block: 0;
+  }
+  #mobile-root #writing-chat #writing-quality-status {
+    margin-top: 0;
+  }
+  #mobile-root .writing-input {
+    margin-block: 0 3px;
+  }
+  #mobile-root #writing-question {
+    height: 44px;
+  }
+}

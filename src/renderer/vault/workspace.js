@@ -4,10 +4,10 @@ import { createEditor } from './editor.js';
 import { draw, graphState, network } from './graph.js';
 import { related, sheet } from './reading.js';
 
-const back = btn('exit', '返回书架', 'back', 'exit');
-const waitHeader = '<header class="topline">' + back + '<b>个人知识库</b></header>';
-
 export function mountVault(root, api, onExit) {
+  const touch = root.dataset.touch === 'true';
+  const back = btn('exit', touch ? '书架' : '返回书架', 'back', 'exit', 'aria-label="返回书架"');
+  const waitHeader = '<header class="topline">' + back + '<b>个人知识库</b></header>';
   const el = root.ownerDocument.createElement('div');
   el.className = 'vault-window';
   el.tabIndex = -1;
@@ -36,12 +36,34 @@ export function mountVault(root, api, onExit) {
         });
   observer?.observe(el);
 
+  function paneSwitch() {
+    const labels = {
+      overview: ['目录', '概览', '最近'],
+      list: ['目录', '列表'],
+      note: ['目录', '正文', '关联'],
+      journal: ['日历', '日记', '关联'],
+      graph: notes.length ? [null, '图谱', '详情'] : [],
+    }[view.page];
+    const buttons = labels.map((label, index) => {
+      if (!label) return '';
+      const pane = ['side', 'work', 'rail'][index];
+      const selected = pane === (view.pane || 'work');
+      return btn('pane:' + pane, label, '', selected ? 'on' : '', 'aria-pressed="' + selected + '"');
+    });
+    return (
+      '<div class="pane-switch" role="group" aria-label="切换面板">' +
+      buttons.join('') +
+      '</div>' +
+      tool('search', 'search', '快速查找')
+    );
+  }
   function header() {
     return (
       '<header class="topline">' +
       back +
+      (touch ? paneSwitch() : '') +
       '<span class="push"></span>' +
-      btn('resume', '继续草稿', 'edit', 'outline', editor.hasDraft() ? '' : 'hidden') +
+      btn('resume', touch ? '草稿' : '继续草稿', 'edit', 'outline', editor.hasDraft() ? '' : 'hidden') +
       '<nav aria-label="知识库工具">' +
       btn('home', '个人知识库', 'vault', ['overview', 'note', 'list'].includes(view.page) ? 'on' : '') +
       btn('today', '今日日记', 'calendar', view.page === 'journal' ? 'on' : '') +
@@ -51,15 +73,16 @@ export function mountVault(root, api, onExit) {
     );
   }
 
+  function locationLabel() {
+    return ['note', 'journal'].includes(view.page) ? notes[view.id]?.path : notes.length + ' 篇 Markdown';
+  }
   function status() {
-    const text = ['note', 'journal'].includes(view.page)
-      ? notes[view.id]?.path
-      : notes.length + ' 篇 Markdown';
+    const text = locationLabel();
+    const revision = (touch ? '版本 ' : 'dev-brain · ') + esc(data.sha.slice(0, 8));
     return (
       '<footer class="status row">' +
       icon('vault') +
-      'dev-brain · ' +
-      esc(data.sha.slice(0, 8)) +
+      (touch ? btn('revision', revision, '', '', 'aria-label="查看版本与位置"') : revision) +
       '<span class="current-path" title="' +
       esc(text) +
       '">' +
@@ -92,6 +115,7 @@ export function mountVault(root, api, onExit) {
 
   function render() {
     if (disposed) return;
+    if (touch) el.dataset.pane = view.pane || 'work';
     el.innerHTML =
       header() +
       (notification
@@ -203,6 +227,10 @@ export function mountVault(root, api, onExit) {
     try {
       await editor?.flush();
       if (disposed) return;
+      // A failed refresh (including revocation) must not leave the old catalog
+      // reachable through the keyboard shortcut or a retained draft editor.
+      editor?.destroy();
+      editor = data = notes = view = recent = graph = null;
       el.innerHTML =
         waitHeader +
         '<div class="loading"><p role="status">' +
@@ -210,7 +238,6 @@ export function mountVault(root, api, onExit) {
         '正在读取个人知识库…</p></div>';
       const next = await api.vaultOpen();
       if (disposed) return;
-      editor?.destroy();
       data = next;
       notes = data.rows;
       index = notes.findIndex((n) => n.path === indexPath);
@@ -237,7 +264,7 @@ export function mountVault(root, api, onExit) {
         month: data.today.slice(0, 7),
       };
       notification = data.locked
-        ? '本机草稿异常，已暂停编辑。仍可阅读笔记和查看关系图。'
+        ? 'Mac 草稿异常，已暂停编辑。仍可阅读笔记和查看关系图。'
         : result?.message || '';
       const i = target ? notes.findIndex((n) => n.path === target) : -1;
       if (i >= 0) open(i);
@@ -309,6 +336,29 @@ export function mountVault(root, api, onExit) {
       data.today = day;
     }
     switch (a) {
+      case 'revision':
+        modal(
+          el,
+          '版本与位置',
+          '<p class="meta">' +
+            esc(locationLabel()) +
+            '</p><p>dev-brain · ' +
+            esc(data.sha) +
+            '</p><p class="meta">' +
+            esc(data.status) +
+            '</p>',
+        );
+        break;
+      case 'pane':
+        // Keep both the reading position and the selected calendar month when switching panes.
+        view.pane = v;
+        el.dataset.pane = v;
+        for (const b of el.querySelectorAll('.pane-switch button')) {
+          const selected = b === button;
+          b.setAttribute('aria-pressed', String(selected));
+          b.classList.toggle('on', selected);
+        }
+        break;
       case 'refresh':
         load();
         break;

@@ -79,6 +79,10 @@ func proxyFields(path string, data []byte) (deep, ok bool) {
 	for name := range fields {
 		switch name {
 		case "requestId":
+		case "method", "session", "args":
+			if path != "/v1/workspace" {
+				return false, false
+			}
 		case "id", "version":
 			if path != "/v1/evidence/read" {
 				return false, false
@@ -100,6 +104,7 @@ func proxyFields(path string, data []byte) (deep, ok bool) {
 
 func newProxy(transport http.RoundTripper, hostname string) http.Handler {
 	active := make(chan struct{}, 2)
+	workspace := make(chan struct{}, 4)
 	// A caller can still cancel a query when both retrieval slots are busy.
 	cancelling := make(chan struct{}, 1)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -116,9 +121,13 @@ func newProxy(transport http.RoundTripper, hostname string) http.Handler {
 			return
 		}
 		slots := active
+		inputLimit, outputLimit := requestLimit, responseLimit
 		switch r.Method + " " + r.URL.Path {
 		case "GET /v1/health", "GET /v1/status", "GET /v1/collections",
 			"POST /v1/search", "POST /v1/evidence/read":
+		case "POST /v1/workspace":
+			slots = workspace
+			inputLimit, outputLimit = 8<<20, 128<<20
 		case "POST /v1/cancel":
 			slots = cancelling
 		default:
@@ -132,7 +141,7 @@ func newProxy(transport http.RoundTripper, hostname string) http.Handler {
 			proxyError(w, 429, "busy")
 			return
 		}
-		if r.ContentLength > requestLimit {
+		if r.ContentLength > int64(inputLimit) {
 			proxyError(w, 413, "too_large")
 			return
 		}
@@ -142,8 +151,8 @@ func newProxy(transport http.RoundTripper, hostname string) http.Handler {
 			proxyError(w, 400, "invalid_request")
 			return
 		}
-		data, err := io.ReadAll(io.LimitReader(r.Body, requestLimit+1))
-		if len(data) > requestLimit {
+		data, err := io.ReadAll(io.LimitReader(r.Body, int64(inputLimit+1)))
+		if len(data) > inputLimit {
 			proxyError(w, 413, "too_large")
 			return
 		}
@@ -159,7 +168,9 @@ func newProxy(transport http.RoundTripper, hostname string) http.Handler {
 				proxyError(w, 400, "invalid_request")
 				return
 			}
-			if deep {
+			if r.URL.Path == "/v1/workspace" {
+				timeout = 260 * time.Second
+			} else if deep {
 				timeout = 49 * time.Second
 			}
 		}
@@ -194,11 +205,11 @@ func newProxy(transport http.RoundTripper, hostname string) http.Handler {
 			}
 			return
 		}
-		proxyResponse(w, ctx, resp)
+		proxyResponse(w, ctx, resp, outputLimit)
 	})
 }
 
-func proxyResponse(w http.ResponseWriter, ctx context.Context, resp *http.Response) {
+func proxyResponse(w http.ResponseWriter, ctx context.Context, resp *http.Response, limit int) {
 	// An already received denial must never become a timeout that enables
 	// offline fallback, even if the upstream disconnects during its error body.
 	status := resp.StatusCode
@@ -218,9 +229,9 @@ func proxyResponse(w http.ResponseWriter, ctx context.Context, resp *http.Respon
 		Version int
 		Error   *struct{ Code string }
 	}
-	if resp.Body != nil && resp.ContentLength <= responseLimit && !resp.Uncompressed && jsonHeaders(resp.Header) {
-		body, err := io.ReadAll(io.LimitReader(resp.Body, responseLimit+1))
-		if err == nil && len(body) <= responseLimit && (resp.ContentLength < 0 || int64(len(body)) == resp.ContentLength) &&
+	if resp.Body != nil && resp.ContentLength <= int64(limit) && !resp.Uncompressed && jsonHeaders(resp.Header) {
+		body, err := io.ReadAll(io.LimitReader(resp.Body, int64(limit+1)))
+		if err == nil && len(body) <= limit && (resp.ContentLength < 0 || int64(len(body)) == resp.ContentLength) &&
 			utf8.Valid(body) && json.Unmarshal(body, &reply) == nil && reply.Version == 1 {
 			data = body
 		}

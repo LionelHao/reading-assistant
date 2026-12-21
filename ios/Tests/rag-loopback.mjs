@@ -8,6 +8,11 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { startPersonalRag } from '../../src/main/bootstrap/personal-rag.js';
 import { hash } from '../../src/main/infrastructure/rag-catalog.ts';
+import { connectWorkspace } from '../../src/main/bootstrap/workspace.js';
+import { createDiscussionStore } from '../../src/main/discussion-store.js';
+import { createDiscussionQuality } from '../../src/main/application/discussion-quality.ts';
+import { createQualityFiles } from '../../src/main/infrastructure/discussion-quality.ts';
+import { createDiscussions } from '../../src/main/discussion.js';
 import { createLibrary } from '../../src/main/library.js';
 import { createShelfSearch } from '../../src/main/shelf-search.js';
 
@@ -17,8 +22,10 @@ const manifest = JSON.parse(await readFile(join(cloudRoot, 'books-v1/catalog.jso
 const documents = manifest.books.map(({ id }) => id);
 assert.equal(documents.length, 3);
 const token = randomBytes(32).toString('base64url');
+const personal = randomBytes(32).toString('base64url');
 const file = join(home, 'server.json');
 const devices = [{ id: 'fixture-phone', tokenHash: hash(token), documents, projects: [] }];
+devices.push({ id: 'personal', tokenHash: hash(personal), documents: [], projects: [], personal: true });
 await writeFile(file, JSON.stringify({ home, cloudRoot, projectRoot: home, port: 0, devices }), {
   mode: 0o600,
   flag: 'wx',
@@ -27,7 +34,16 @@ await writeFile(file, JSON.stringify({ home, cloudRoot, projectRoot: home, port:
 // Prohibit fetch even during index creation. Only the Swift child uses the
 // network, restricted in code to the ephemeral port on 127.0.0.1 below.
 const calls = [];
+const synthetic = [];
 globalThis.fetch = async (url) => {
+  if (String(url) === 'https://reading.invalid/chat/completions') {
+    synthetic.push('reply');
+    const delta = { content: '共用回复。' };
+    const packet = { choices: [{ delta, finish_reason: 'stop' }] };
+    return new Response('data: ' + JSON.stringify(packet) + '\n\ndata: [DONE]\n\n', {
+      headers: { 'content-type': 'text/event-stream' },
+    });
+  }
   calls.push(String(url));
   return new Response('', { status: 503 });
 };
@@ -40,6 +56,25 @@ try {
 }
 assert.ok(calls.every((url) => url === 'http://127.0.0.1:11434/api/tags'));
 calls.length = 0;
+const store = createDiscussionStore(join(home, 'shared-test'));
+process.env.DEEPSEEK_BASE_URL = 'https://reading.invalid';
+process.env.DEEPSEEK_API_KEY = 'offline-fixture';
+const companionSettings = {
+  read: async () => ({ defaultId: 'wenchuan', sources: {} }),
+  status: () => ({
+    profiles: [{ id: 'wenchuan', name: '问川', description: '合成伙伴' }],
+    preferences: { defaultId: 'wenchuan' },
+  }),
+};
+const discussions = createDiscussions({ store, companionSettings, library: createLibrary(join(home, 'library')) });
+const closeWorkspace = await connectWorkspace(file, home, {
+  discussions,
+  quality: createDiscussionQuality(store, createQualityFiles(join(home, 'quality-test'))),
+  companionSettings,
+  writing: { list: () => ({ items: [] }) },
+  vault: { open: () => ({ title: '合成个人库' }) },
+});
+assert.ok(closeWorkspace);
 const server = await startPersonalRag(file, {
   reranker: async () => {
     calls.push('reranker');
@@ -54,10 +89,13 @@ try {
     stdio: ['pipe', 'inherit', 'inherit'],
   });
   // Keep the temporary device secret out of command arguments and logs.
-  child.stdin.end(JSON.stringify({ port: Number(port), token }));
+  child.stdin.end(JSON.stringify({ port: Number(port), token, personal }));
   const [code] = await once(child, 'exit');
   assert.equal(code, 0);
   assert.deepEqual(calls, []);
+  assert.deepEqual(synthetic, ['reply']);
+  assert.equal((await store.all()).length, 1);
 } finally {
+  closeWorkspace();
   await server.close();
 }

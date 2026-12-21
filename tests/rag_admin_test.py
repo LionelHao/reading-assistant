@@ -112,6 +112,29 @@ class AdminTest(unittest.TestCase):
         self.assertEqual(stat.S_IMODE(self.file.stat().st_mode), 0o600)
         self.assertFalse(self.launches)
 
+    def test_personal_devices_are_explicit_and_revocable_individually(self):
+        self.cli("init")
+        self.cli("grant", "--device", "limited", "--project", "Orbit")
+        before = self.file.read_bytes()
+        for params in [("limited",), ("phone", "--document", "a"*64), ("tablet", "--project", "Orbit")]:
+            with self.assertRaises(admin.AdminError):
+                self.cli("grant", "--personal", "--device", *params)
+        self.assertTrue(before == self.file.read_bytes())
+        self.assertEqual(len(self.clipboard), 1)
+        for name in ("phone", "tablet"):
+            output = self.cli("grant", "--device", name, "--personal")
+            self.assertEqual("首次接入" in output, name == "phone")
+            self.assertFalse(self.clipboard[-1] in self.file.read_text() + output)
+        limited, phone, tablet = json.loads(self.file.read_bytes())["devices"]
+        self.assertNotIn("personal", limited)
+        for peer in (phone, tablet):
+            self.assertTrue(peer["personal"])
+            self.assertEqual(peer["projects"] + peer["documents"], [])
+        self.assertTrue(phone["tokenHash"] != tablet["tokenHash"])
+        self.cli("revoke", "--device", "phone")
+        self.assertTrue(json.loads(self.file.read_bytes())["devices"] == [limited, tablet])
+        self.assertFalse(self.launches)
+
     def test_failed_handoff_and_invalid_grants_do_not_change_config(self):
         self.cli("init")
         before = self.file.read_bytes()

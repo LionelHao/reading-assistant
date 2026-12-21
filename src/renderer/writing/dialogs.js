@@ -88,7 +88,7 @@ export function chooseMaterials({ work, sources, includeSources, dialogs, save, 
       element(
         'small',
         '',
-        '以下选择适用于本机所有写作讨论。查到的相关片段会交给配置的模型。日记和收件箱仅限已索引内容。',
+        '以下选择适用于 Mac 和相连设备的所有写作讨论。查到的相关片段会交给配置的模型。日记和收件箱仅限已索引内容。',
       ),
     );
     const grid = element('div', 'writing-grid');
