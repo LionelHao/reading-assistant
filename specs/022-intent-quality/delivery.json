@@ -1,0 +1,55 @@
+{
+  "platform": "macOS arm64",
+  "bundle": "/Users/leo/Applications/阅读助理.app",
+  "build": "20261211.22",
+  "sha256": "d6118feaa6fd15754cf3c87abcce329850e14ab3f85c33addd9824310ccafbfe",
+  "hashMethod": "SHA-256 over sorted relative paths, octal lstat modes and file digest or symlink target; NUL-separated; directory payload empty.",
+  "sealedResourcesSha256": "afac0d5315e999e9a284f2475d13830eaa1c92e5989af0141ca260402deb0f06",
+  "cdhash": "7de010955d63520b49ef2df2151f66f85cddac24",
+  "previous": {
+    "build": "20261211.20",
+    "sha256": "760bfbe6032e9570430748bc5a6a8f4578f1e121004c516c35f89ffd43cace5f"
+  },
+  "alsoRetained": {
+    "purpose": "iPhone device",
+    "path": "/Users/leo/code/reading-assistant/ios/build/iphoneos/ReadingAssistant.app",
+    "sha256": "6d9c00b7e8584afe0aa5b371f5edbd1c935ee269ca37fd4ab7304766972ee7ba"
+  },
+  "checks": {
+    "npmCi": "isolated lockfile install",
+    "nodeTests": 373,
+    "offlineScenarios": 36,
+    "pythonTests": 7,
+    "iosChecks": 14,
+    "electron": "off and full, synthetic transport",
+    "signature": "Developer ID verified deep strict before and after replacement and cleanup",
+    "officialSmoke": "reader://app/index.html, shelf IPC and lookup labels, isolated profile",
+    "restoredDeveloperWindow": {
+      "previousPid": 87792,
+      "newPid": 45843,
+      "sameBook": true,
+      "samePage": true,
+      "page": 28,
+      "sameDiscussion": true
+    },
+    "mac": "mac-evidence.json",
+    "logs": "checks.txt.gz",
+    "localEvidence": "/Users/leo/Library/Logs/阅读助理/validation/022-intent-quality.tgz"
+  },
+  "cleanup": {
+    "beforeAvailableBytes": 458100281344,
+    "afterAvailableBytes": 458518294528,
+    "measuredChangeBytes": 418013184,
+    "removed": [
+      "/private/var/folders/mz/s9p7cckx751ff_lpj9ppps440000gn/T/reading-022.6Me8rtk2/阅读助理.app",
+      "/private/var/folders/mz/s9p7cckx751ff_lpj9ppps440000gn/T/reading-022.6Me8rtk2/ci",
+      "/private/var/folders/mz/s9p7cckx751ff_lpj9ppps440000gn/T/reading-022.6Me8rtk2/candidate-smoke",
+      "/private/var/folders/mz/s9p7cckx751ff_lpj9ppps440000gn/T/reading-022.6Me8rtk2/final-smoke",
+      "/private/var/folders/mz/s9p7cckx751ff_lpj9ppps440000gn/T/reading-022.6Me8rtk2/official-smoke"
+    ],
+    "stageRemoved": true,
+    "additionalSelectionTestClonesRemoved": 3,
+    "scanned": "Workspace, hidden directories, verification logs and nested archives, Xcode directories, Applications, outputs, backups, worktrees, Desktop, Documents, Downloads, TMPDIR, /private/tmp, /private/var/tmp",
+    "limitations": "48 inaccessible temp directories and two unrelated unreadable archives. No project identification. Active Electron dependency and local indexes retained."
+  }
+}

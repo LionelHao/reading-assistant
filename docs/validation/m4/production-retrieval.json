@@ -1,0 +1,19 @@
+{
+  "state": "complete",
+  "reply": "在 dev-brain 项目中找到一条归档的观点笔记，核对后内容如下：\n\n- **时长**：采用双窗复测，两个**相邻观察窗口各观察七分钟** [4]。\n- **登记条件**：只有**两个窗口的记录都稳定**时，才允许登记；如果任一窗口出现波动，则搁置登记、记录异常并安排复测 [4]。\n\n来源是观点笔记《青瓷潮汐阀双窗复测操作决定》[4]（路径 `10-Projects/dev-brain/观点/青瓷潮汐阀双窗复测操作决定-2bae5584920bb7a8.md`）。\n\n补充说明两点：\n- 同一项目中还有一份《阅读讨论》记录 [5]，它与观点笔记 [4]、原文 [2] 的表述一致，但这份讨论不是那次归档的观点笔记本身，内容有重复。\n- 原文 [2] 和观点笔记 [4] 都说明，“青瓷潮汐阀”是 M4 验收用的合成测试材料，设备和规则都只是演练设定，不是真实设备参数。",
+  "lookups": [
+    {
+      "query": "青瓷潮汐阀 观点笔记 观察窗口 登记条件",
+      "shelfMatches": null,
+      "projectMatches": 4
+    }
+  ],
+  "sources": [
+    {
+      "number": 4,
+      "kind": "project",
+      "path": "10-Projects/dev-brain/观点/青瓷潮汐阀双窗复测操作决定-2bae5584920bb7a8.md",
+      "url": "https://github.com/LionelHao/dev-brain/blob/d716cadd34cddf60c3bcb8b96e525228b964dc02/10-Projects/dev-brain/%E8%A7%82%E7%82%B9/%E9%9D%92%E7%93%B7%E6%BD%AE%E6%B1%90%E9%98%80%E5%8F%8C%E7%AA%97%E5%A4%8D%E6%B5%8B%E6%93%8D%E4%BD%9C%E5%86%B3%E5%AE%9A-2bae5584920bb7a8.md#L10-L15"
+    }
+  ]
+}

@@ -1,0 +1,366 @@
+[
+  {
+    "id": "A01",
+    "key": [
+      "baseline",
+      "candidate"
+    ]
+  },
+  {
+    "id": "A02",
+    "key": [
+      "baseline",
+      "candidate"
+    ]
+  },
+  {
+    "id": "A03",
+    "key": [
+      "baseline",
+      "candidate"
+    ]
+  },
+  {
+    "id": "A04",
+    "key": [
+      "candidate",
+      "baseline"
+    ]
+  },
+  {
+    "id": "A05",
+    "key": [
+      "baseline",
+      "candidate"
+    ]
+  },
+  {
+    "id": "A06",
+    "key": [
+      "candidate",
+      "baseline"
+    ]
+  },
+  {
+    "id": "B01",
+    "key": [
+      "candidate",
+      "baseline"
+    ]
+  },
+  {
+    "id": "B02",
+    "key": [
+      "candidate",
+      "baseline"
+    ]
+  },
+  {
+    "id": "B03",
+    "key": [
+      "baseline",
+      "candidate"
+    ]
+  },
+  {
+    "id": "B04",
+    "key": [
+      "baseline",
+      "candidate"
+    ]
+  },
+  {
+    "id": "B05",
+    "key": [
+      "baseline",
+      "candidate"
+    ]
+  },
+  {
+    "id": "B06",
+    "key": [
+      "candidate",
+      "baseline"
+    ]
+  },
+  {
+    "id": "B07",
+    "key": [
+      "candidate",
+      "baseline"
+    ]
+  },
+  {
+    "id": "B08",
+    "key": [
+      "candidate",
+      "baseline"
+    ]
+  },
+  {
+    "id": "C01",
+    "key": [
+      "candidate",
+      "baseline"
+    ]
+  },
+  {
+    "id": "C02",
+    "key": [
+      "candidate",
+      "baseline"
+    ]
+  },
+  {
+    "id": "C03",
+    "key": [
+      "candidate",
+      "baseline"
+    ]
+  },
+  {
+    "id": "C04",
+    "key": [
+      "baseline",
+      "candidate"
+    ]
+  },
+  {
+    "id": "C05",
+    "key": [
+      "baseline",
+      "candidate"
+    ]
+  },
+  {
+    "id": "C06",
+    "key": [
+      "baseline",
+      "candidate"
+    ]
+  },
+  {
+    "id": "C07",
+    "key": [
+      "baseline",
+      "candidate"
+    ]
+  },
+  {
+    "id": "C08",
+    "key": [
+      "candidate",
+      "baseline"
+    ]
+  },
+  {
+    "id": "D01",
+    "key": [
+      "candidate",
+      "baseline"
+    ]
+  },
+  {
+    "id": "D02",
+    "key": [
+      "baseline",
+      "candidate"
+    ]
+  },
+  {
+    "id": "D03",
+    "key": [
+      "baseline",
+      "candidate"
+    ]
+  },
+  {
+    "id": "D04",
+    "key": [
+      "candidate",
+      "baseline"
+    ]
+  },
+  {
+    "id": "D05",
+    "key": [
+      "candidate",
+      "baseline"
+    ]
+  },
+  {
+    "id": "D06",
+    "key": [
+      "candidate",
+      "baseline"
+    ]
+  },
+  {
+    "id": "E01",
+    "key": [
+      "candidate",
+      "baseline"
+    ]
+  },
+  {
+    "id": "E02",
+    "key": [
+      "baseline",
+      "candidate"
+    ]
+  },
+  {
+    "id": "E03",
+    "key": [
+      "candidate",
+      "baseline"
+    ]
+  },
+  {
+    "id": "E04",
+    "key": [
+      "candidate",
+      "baseline"
+    ]
+  },
+  {
+    "id": "E05",
+    "key": [
+      "baseline",
+      "candidate"
+    ]
+  },
+  {
+    "id": "E06",
+    "key": [
+      "baseline",
+      "candidate"
+    ]
+  },
+  {
+    "id": "E07",
+    "key": [
+      "candidate",
+      "baseline"
+    ]
+  },
+  {
+    "id": "E08",
+    "key": [
+      "baseline",
+      "candidate"
+    ]
+  },
+  {
+    "id": "F01",
+    "key": [
+      "baseline",
+      "candidate"
+    ]
+  },
+  {
+    "id": "F02",
+    "key": [
+      "candidate",
+      "baseline"
+    ]
+  },
+  {
+    "id": "F03",
+    "key": [
+      "baseline",
+      "candidate"
+    ]
+  },
+  {
+    "id": "F04",
+    "key": [
+      "candidate",
+      "baseline"
+    ]
+  },
+  {
+    "id": "F05",
+    "key": [
+      "candidate",
+      "baseline"
+    ]
+  },
+  {
+    "id": "F06",
+    "key": [
+      "candidate",
+      "baseline"
+    ]
+  },
+  {
+    "id": "G01",
+    "key": [
+      "baseline",
+      "candidate"
+    ]
+  },
+  {
+    "id": "G02",
+    "key": [
+      "candidate",
+      "baseline"
+    ]
+  },
+  {
+    "id": "G03",
+    "key": [
+      "candidate",
+      "baseline"
+    ]
+  },
+  {
+    "id": "G04",
+    "key": [
+      "baseline",
+      "candidate"
+    ]
+  },
+  {
+    "id": "H01",
+    "key": [
+      "baseline",
+      "candidate"
+    ]
+  },
+  {
+    "id": "H02",
+    "key": [
+      "baseline",
+      "candidate"
+    ]
+  },
+  {
+    "id": "H03",
+    "key": [
+      "candidate",
+      "baseline"
+    ]
+  },
+  {
+    "id": "H04",
+    "key": [
+      "baseline",
+      "candidate"
+    ]
+  },
+  {
+    "id": "H05",
+    "key": [
+      "baseline",
+      "candidate"
+    ]
+  },
+  {
+    "id": "H06",
+    "key": [
+      "baseline",
+      "candidate"
+    ]
+  }
+]

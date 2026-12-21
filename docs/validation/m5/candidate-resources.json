@@ -1,0 +1,33 @@
+{
+  "regularFilesScanned": 3739,
+  "unexpectedCredentialOrDataPaths": [],
+  "knownDevelopmentSecretMatches": [],
+  "pdfResourceCounts": {
+    "cmaps": 169,
+    "standard_fonts": 16,
+    "wasm": 15,
+    "iccs": 2
+  },
+  "requiredResources": [
+    "package.json",
+    "package-lock.json",
+    "src/main/index.js",
+    "src/main/web-import.js",
+    "src/main/model-settings.ts",
+    "src/main/dev-brain-search.py",
+    "src/renderer/index.html",
+    "src/renderer/pdf-reader.js",
+    "src/renderer/settings-panel.js",
+    "node_modules/@mozilla/readability/package.json",
+    "node_modules/dompurify/package.json",
+    "node_modules/jsdom/package.json",
+    "node_modules/pdfjs-dist/legacy/build/pdf.mjs",
+    "node_modules/pdfjs-dist/legacy/build/pdf.worker.mjs"
+  ],
+  "stagedRootEntries": [
+    "node_modules",
+    "package-lock.json",
+    "package.json",
+    "src"
+  ]
+}

@@ -1,0 +1,97 @@
+{
+  "fixtures": [
+    {
+      "filename": "reading-sample-utf8.txt",
+      "kind": "txt",
+      "originalBytes": 478,
+      "expectedSha256": "895b077871edb16318706a9f71518ee77620bdb6a4eceb3b384ed47577aa05b6",
+      "originalReadbackSha256": "895b077871edb16318706a9f71518ee77620bdb6a4eceb3b384ed47577aa05b6",
+      "documentId": "db987999e870745c5a998df1f3a29ea2a23c15976a716d03ccd0a0d37214c67e",
+      "duplicateSameId": true,
+      "elapsedMs": 1.6,
+      "encoding": "utf-8",
+      "decodedSha256": "895b077871edb16318706a9f71518ee77620bdb6a4eceb3b384ed47577aa05b6",
+      "lineBreaks": 13,
+      "containsInventoryChapter": true,
+      "fullTextEqual": true
+    },
+    {
+      "filename": "reading-sample-gb18030.txt",
+      "kind": "txt",
+      "originalBytes": 324,
+      "expectedSha256": "219ca20700f4d347ac0744cd25318647280134433f94e858021538ff00c1ee76",
+      "originalReadbackSha256": "219ca20700f4d347ac0744cd25318647280134433f94e858021538ff00c1ee76",
+      "documentId": "550a2ce6beaf857a40a8ad0508b69b60d17c8637aacc11b7bd1de98eb98bf4d8",
+      "duplicateSameId": true,
+      "elapsedMs": 2.2,
+      "encoding": "gb18030",
+      "decodedSha256": "895b077871edb16318706a9f71518ee77620bdb6a4eceb3b384ed47577aa05b6",
+      "lineBreaks": 13,
+      "containsInventoryChapter": true,
+      "fullTextEqual": true
+    },
+    {
+      "filename": "reading-sample.pdf",
+      "kind": "pdf",
+      "originalBytes": 142175,
+      "expectedSha256": "21159698f1efb9fed67f551a9fae2601fd878cdbc45a9001936e8479648e5727",
+      "originalReadbackSha256": "21159698f1efb9fed67f551a9fae2601fd878cdbc45a9001936e8479648e5727",
+      "documentId": "6a137280c942ed34f93ccc350c9dbc8e44d46b3b93cb342d5d09388538c5cbdd",
+      "duplicateSameId": true,
+      "elapsedMs": 82.3,
+      "pages": 2,
+      "allPageTextEqual": true,
+      "temperatureTextPage": 2,
+      "rendererReadbackSha256": "21159698f1efb9fed67f551a9fae2601fd878cdbc45a9001936e8479648e5727",
+      "pageTextHashes": [
+        "109744c8eef240caeba30436288ae2edfdf50aa386c18f11f1a33864664ec3c3",
+        "1372d540694b389e9cc7a04e04694a32dd12162758ccab1c4fdef74e60f619ef"
+      ]
+    }
+  ],
+  "decodedTxtIdentical": true,
+  "versions": [
+    {
+      "filename": "reading-sample-utf8.txt",
+      "oldId": "db987999e870745c5a998df1f3a29ea2a23c15976a716d03ccd0a0d37214c67e",
+      "newId": "16d1595574d45a4ed829457ad4f32e621e2e7cfab4f6b495ee0462f8c1ba137d",
+      "oldSha256": "895b077871edb16318706a9f71518ee77620bdb6a4eceb3b384ed47577aa05b6",
+      "newSha256": "59dfb68a13c7cab49ff29961a03f8ab1f6b920d89fb0d4594c2f15c44b385432",
+      "oldAndNewReadable": true,
+      "newDuplicateSameId": true
+    },
+    {
+      "filename": "reading-sample.pdf",
+      "oldId": "6a137280c942ed34f93ccc350c9dbc8e44d46b3b93cb342d5d09388538c5cbdd",
+      "newId": "acc8a15522e3f1dd1aec7e805e2357fa26624193913fe318fd255ba2c160c114",
+      "oldSha256": "21159698f1efb9fed67f551a9fae2601fd878cdbc45a9001936e8479648e5727",
+      "newSha256": "4774d90f27ed9b0187d9d43a984ff75cb0aa2b43ece93f8db0353a9a2e4a1cd2",
+      "oldAndNewReadable": true,
+      "newDuplicateSameId": true
+    }
+  ],
+  "negativeCases": [
+    {
+      "filename": "bad-encoding.txt",
+      "bytes": 1,
+      "sha256": "591b7cc95037822dec5a4d593a2e2e8b19c07ddd2570e5699003d17f14c440a6",
+      "message": "无法识别 TXT 编码或文件为空。请使用 UTF-8 或 GB18030 文本。"
+    },
+    {
+      "filename": "broken.pdf",
+      "bytes": 22,
+      "sha256": "66c5ba0de0cab6fe5d990131abad24328840d4f3798234160e16b252c59a4bf1",
+      "message": "PDF 无法读取，文件可能已损坏。"
+    },
+    {
+      "filename": "image-only.pdf",
+      "bytes": 684,
+      "sha256": "fab79588fbc27b2eea92eb3ff3096d9f7a6036d0364cf17e05cba622110e68b6",
+      "message": "该 PDF 没有可用的文字层。当前可导入可选中文字的 PDF。",
+      "readablePdfPageCount": 1,
+      "textItems": 0
+    }
+  ],
+  "entriesBeforeAndAfterFailures": 5,
+  "validImportAfterErrors": true
+}

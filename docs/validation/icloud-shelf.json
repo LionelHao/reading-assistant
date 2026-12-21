@@ -1,0 +1,109 @@
+{
+  "verified_originals_and_discussions": [
+    {
+      "title": "金字塔原理",
+      "mac_icloud_iphone_original_sha256": "7b1b64604018c4aa17c4c4e4622e8f877d2c04acebb5b205ba1389c08abe6982",
+      "bytes": 11887471,
+      "matching_turns": 3
+    },
+    {
+      "title": "《人类简史  从动物到上帝》",
+      "mac_icloud_iphone_original_sha256": "0494a1f48ca67c4ab8b5d486fe9a3252db7a182b0f82938b216b4a7c359a0369",
+      "bytes": 79652718,
+      "matching_turns": 0
+    },
+    {
+      "title": "动手做AI+Agent",
+      "mac_icloud_iphone_original_sha256": "0c0f200de52a4339dfd68f238f603691ab1e07bd8618e7a7127420f2032abb26",
+      "bytes": 26586120,
+      "matching_turns": 4
+    },
+    {
+      "title": "GPT图解：大模型是怎样构建的",
+      "mac_icloud_iphone_original_sha256": "876e38662cd89ed02915b234bb5247dbf82aec7e654daf5ff2f85d8aae78d350",
+      "bytes": 68472781,
+      "matching_turns": 0
+    }
+  ],
+  "excluded_ids": [
+    "0073f6d961ffa8778cbb23bc3209115171720e5308acc8d53c61662c2d3de04e",
+    "cf4e40826b34c8af8ab7c67300bf7bbedab3c4e139a9270964329d56fb932be7"
+  ],
+  "mac_pilot_turns_preserved": 2,
+  "removed_phone_originals_and_discussions": 2,
+  "full_book_count": 4,
+  "phone_citations_clicked": [
+    {
+      "discussion_book": "动手做AI+Agent",
+      "source_book": "GPT图解：大模型是怎样构建的",
+      "citation": 4,
+      "visible_pdf_page": 4,
+      "total_pages": 268
+    },
+    {
+      "discussion_book": "动手做AI+Agent",
+      "source_book": "GPT图解：大模型是怎样构建的",
+      "citation": 3,
+      "visible_pdf_page": 10,
+      "total_pages": 268
+    }
+  ],
+  "checks": {
+    "desktop_tests": 37,
+    "typecheck": true,
+    "native": [
+      "PASS UTF-8 / GB18030 import, Unicode pagination and duplicate TXT selection",
+      "PASS PDF import, exact PDF citation and scanned-page OCR",
+      "PASS durable discussion, interrupted answer and historical citation"
+    ],
+    "roundtrip": [
+      "PASS last book removal, local original removal, history removal, exclusion and stable SwiftUI row identity",
+      "PASS native downloads PDF/TXT and resolves the desktop citation; only catalogued turns leave the phone",
+      "PASS desktop catalog, exclusions, phone-only isolation, bidirectional discussions, replay and local removal"
+    ],
+    "mac_reported_all_four_originals_uploaded": true,
+    "book_discussion_rows_on_device": 7,
+    "completed_replies": 5,
+    "historical_incomplete_replies": 2
+  },
+  "verified_builds": [
+    {
+      "path": "/Users/leo/Applications/阅读助理.app",
+      "version": "0.1.0",
+      "build": "20261207.5",
+      "sha256": "022e2ef4b4a48dd622ec8733678c88e1ad7b7c96d5a90a8b178cd5276632de04"
+    },
+    {
+      "path": "/Users/leo/code/reading-assistant/ios/build/iphoneos/ReadingAssistant.app",
+      "version": "0.2.0",
+      "build": "6",
+      "sha256": "054de1a729d1a89b59a5a0d1946159d7267bcfafa42e349a3f816d48110c56a0"
+    }
+  ],
+  "hash_method": "Sorted relative UTF-8 paths; for each path append NUL, F or L, and the 32-byte SHA-256 of file contents or symlink target. SHA-256 of the resulting stream.",
+  "cleanup": {
+    "deleted_superseded_bundles": [
+      {
+        "bundle": "阅读助理.app",
+        "build": "20261207.4",
+        "path": "阅读助理.app"
+      },
+      {
+        "bundle": "replaced-build3.app",
+        "build": "3",
+        "path": "replaced-build3.app"
+      },
+      {
+        "bundle": "ReadingAssistant.app",
+        "build": "5",
+        "path": "build/Build/Products/Debug-iphoneos/ReadingAssistant.app"
+      }
+    ],
+    "temporary_release_and_validation_directory_removed": "/private/var/folders/mz/s9p7cckx751ff_lpj9ppps440000gn/T/reading-shelf-release.VJqwfiOHch",
+    "retained_runnable_copies_in_other_directories": [],
+    "empty_active_xcode_index_stub": "Index.noindex/Build/Products/Debug-iphoneos/ReadingAssistant.app (empty)",
+    "before_free_kib": 470859724,
+    "after_free_kib": 470995472,
+    "observed_gain_kib": 135748
+  }
+}

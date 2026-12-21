@@ -1,0 +1,79 @@
+{
+  "question": "还有哪些书籍也提到了 Agent？",
+  "source_book": "动手做AI+Agent",
+  "source_pdf_page": 20,
+  "session_id": "8f84f0fd-7c9b-4216-9cfe-4de11025ba9c",
+  "desktop_app_exited_during_device_generation": true,
+  "iphone_answer_received_by_mac": true,
+  "answer_identical": true,
+  "sources_identical_to_fresh_desktop_retrieval": true,
+  "citations": [
+    {
+      "number": 1,
+      "title": "GPT图解：大模型是怎样构建的",
+      "pdf_page": 247,
+      "clicked_iphone": true,
+      "clicked_macos": true
+    },
+    {
+      "number": 2,
+      "title": "GPT图解：大模型是怎样构建的",
+      "pdf_page": 248,
+      "clicked_iphone": true,
+      "clicked_macos": true
+    }
+  ],
+  "project_snapshot": {
+    "revision": "c470d85609ee55c92b4bc8e7c225033c25cac46d",
+    "sha256": "a8d60cd871fb10510332440e105e326dddd43b54a859b6b7ed91a7c44315d945",
+    "files": 46,
+    "passages": 647,
+    "mac_and_iphone_snapshot_identical": true,
+    "offline_project_test_hits": 7
+  },
+  "offline_books": 4,
+  "runtime_checks": {
+    "desktop_tests": 37,
+    "typescript": true,
+    "both_runtimes_disconnected": [
+      "PASS identical Node / JavaScriptCore evidence and model messages with cloud disconnected, including project file and lines",
+      "PASS last book removal, local original removal, history removal, exclusion and stable SwiftUI row identity",
+      "PASS native downloads PDF/TXT and resolves the desktop citation; only catalogued turns leave the phone",
+      "PASS desktop catalog, exclusions, phone-only isolation, bidirectional discussions, replay and local removal"
+    ],
+    "native_reader": [
+      "PASS UTF-8 / GB18030 import, Unicode pagination and duplicate TXT selection",
+      "PASS PDF import, exact PDF citation and scanned-page OCR",
+      "PASS durable discussion, interrupted answer and historical citation"
+    ],
+    "native_offline_real_device_snapshot": "已用 JavaScriptCore 离线查询真机回读的项目快照，命中 7 处，全部带有版本链接和位置。"
+  },
+  "shared_retrieval_sha256": "d1793a5b2039b6dd327ccc59d05567f86793616ab292e3d3e21829df7221669b",
+  "verified_builds": [
+    {
+      "path": "/Users/leo/Applications/阅读助理.app",
+      "version": "0.1.0",
+      "build": "20261207.6",
+      "sha256": "6045d603b4957270fdd8e59571b4fccceb406438b72be6fc67480cfd2fe7b5e1"
+    },
+    {
+      "path": "/Users/leo/code/reading-assistant/ios/build/iphoneos/ReadingAssistant.app",
+      "version": "0.3.0",
+      "build": "7",
+      "sha256": "ec56acc42cd065461ecd88ad6e8cab355a94904fc5529d5399965debbb701a28"
+    }
+  ],
+  "cleanup": {
+    "old_bundles_removed": [
+      "Mac 20261207.5",
+      "iOS 0.2.0 (6)"
+    ],
+    "release_directory_and_completed_caches_removed": "/private/var/folders/mz/s9p7cckx751ff_lpj9ppps440000gn/T/reading-rag-release.X1EF81gJEs",
+    "replaced_bundle_hashes_matched_previous_release": true,
+    "retained_in_use_exceptions": [],
+    "temporary_directory_allocated_kib": 486504,
+    "before_free_kib": 470772872,
+    "after_free_kib": 470903444,
+    "observed_gain_kib": 130572
+  }
+}

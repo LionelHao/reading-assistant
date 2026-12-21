@@ -1,0 +1,64 @@
+{
+  "version": "v22.22.2",
+  "measurement": "fresh local import, reread stored text and locate tail anchor",
+  "repetitions": 20,
+  "processMaxRssKiB": 273664,
+  "measurements": [
+    {
+      "format": "TXT",
+      "bytes": 5243479,
+      "observationsMs": [
+        61.4,
+        60.7,
+        57.2,
+        57.3,
+        59,
+        57.8,
+        56.2,
+        57.8,
+        56.9,
+        57.6,
+        60.3,
+        62.3,
+        58.4,
+        56,
+        56,
+        58,
+        58.3,
+        58.4,
+        57,
+        63.7
+      ],
+      "locationOffset": 1787543,
+      "p95Ms": 62.3
+    },
+    {
+      "format": "PDF",
+      "bytes": 44355,
+      "observationsMs": [
+        328.3,
+        17.1,
+        16.1,
+        14.1,
+        14.2,
+        14.2,
+        14.3,
+        13.8,
+        16.3,
+        14,
+        18.9,
+        15,
+        16.4,
+        12.7,
+        13.5,
+        13.1,
+        15,
+        12.8,
+        13.2,
+        15.6
+      ],
+      "locationOffset": 455,
+      "p95Ms": 18.9
+    }
+  ]
+}

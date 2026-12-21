@@ -1,0 +1,72 @@
+{
+  "question": "介绍下他",
+  "page": 5,
+  "title": "《人类简史  从动物到上帝》",
+  "model": "deepseek-flash",
+  "iphone_installed": "0.3.3 (10)",
+  "device": "iPhone 12 Pro Max",
+  "iphone_launch_check": "设备锁屏，已核实安装版本并回读数据库。",
+  "mac_launched": true,
+  "existing_phone_discussions_verified": 3,
+  "context_check": {
+    "Mac_and_iPhone_sources_after_selection_identical": true,
+    "evidence_pages": [
+      5,
+      5,
+      7,
+      6,
+      3
+    ],
+    "page_5_context_characters": 875,
+    "strict_selection_only": [
+      "赫 拉 利"
+    ],
+    "replay": "依据真机原始选区与书籍快照运行新版 Swift/JavaScriptCore，Mac 使用新版桌面讨论入口。模型请求在 Mac 发出。"
+  },
+  "model_responses": {
+    "Mac": "根据《人类简史 从动物到上帝》中的资料，赫拉利的介绍如下：\n\n- **身份与教育背景**：他是以色列人，1976年出生，2002年在牛津大学耶稣学院获得博士学位 [2]。《人类简史 从动物到上帝》的版权页也标明作者为“[以色列]尤瓦尔·赫拉利” [5]。\n- **学术经历**：曾专攻中世纪史和军事史，发表过《骑士时代的特殊战役（1100~1550）》（2007）、《最后经历：战场启示和现代战争文化的创生（1450~2000）》（2008）等专著，以及若干战争史论文 [2]。此后转向极宏观的世界历史研究，热衷于从物理学、化学、生物学、人类学、生态学、政治学、文化学和心理学等多学科角度，考察智人乃至整个人类社会的来龙去脉 [2]。\n- **《人类简史》的写作**：该书英文版是作者特地为中文读者“量身定做”的，他也给各国版本下过同样的功夫 [2]。他用不到500页的篇幅，写出从石器时代智人演化直到21世纪政治和技术革命的一整部“人类史” [2]。推荐序评价他怀揣“野心”写作，书中洋溢对天下众生的“无边大爱”，并痛恨“人类中心主义” [4]。\n- **思想立场**：他对人类社会向“全球帝国”演进持相当肯定的态度，认为非此不能消弭战争、实现环保和保障人权，并强调这是一种“不受任何特定国家或族群管辖的”世界政治秩序 [3]。他尖刻抨击以“治病救人、延长生命”为旗号改造人类基因的科学活动，将其比作“吉尔伽美什计划”与“弗兰肯斯坦博士”传说的结合，认为这极其危险，可能导致社会不公加剧乃至智人历史的终幕 [3]。他对智人的批评是“恨铁不成钢”的埋怨，深处是对人类命运的忧虑和期待 [3]。\n\n以上信息均来自《人类简史 从动物到上帝》的推荐序、版权页等前置内容（PDF 第3、5、6、7页），未涉及他的其他著作或生平细节；如需更完整的个人经历，现有证据不足。",
+    "iPhone": "根据《人类简史 从动物到上帝》中的版权页和推荐序，可介绍如下：\n\n- 他是**尤瓦尔·赫拉利（Yuval Noah Harari）**，本书著者；版权页标为“[以色列]尤瓦尔·赫拉利”，译者为林俊宏，2014年中信出版社简体中文版[5]（《人类简史 从动物到上帝》，PDF第3页）。\n- 他1976年出生，2002年在牛津大学耶稣学院获得博士学位，曾专攻中世纪史和军事史[2]（《人类简史 从动物到上帝》，PDF第5页）。\n- 他发表过《骑士时代的特殊战役（1100~1550）》（2007）、《最后经历：战场启示和现代战争文化的创生（1450~2000）》（2008）等专著，以及若干战争史论文[2]（《人类简史 从动物到上帝》，PDF第5页）。\n- 在经历中世纪史、军事史等专门训练后，他转向极宏观的世界历史研究，热衷从物理学、化学、生物学、人类学、生态学、政治学、文化学和心理学等跨学科角度，考察智人及人类社会的来龙去脉[2]（《人类简史 从动物到上帝》，PDF第5页）。\n- 《人类简史》是他这一工作的初步成果；推荐序称他单枪匹马完成这项跨学科写作并取得巨大成功，还称他是能从容游走于多学科之间的“旷世罕见”的历史学家[2]（《人类简史 从动物到上帝》，PDF第5页）。\n- 推荐序评价他写历史带有走向“哲学”的野心，作品有非同寻常的想象力，并洋溢对天下众生的“无边大爱”；他痛恨“人类中心主义”，也激烈批评人类无视家禽家畜感受的养殖方式[4]（《人类简史 从动物到上帝》，PDF第6页）。\n- 书中还写到他肯定人类社会向“全球帝国”演进，认为非此不能消弭战争、实现环保和保障人权；他内心“爱人”，对智人的批评是“恨铁不成钢”，并深忧人类命运、期待智人悔改[3]（《人类简史 从动物到上帝》，PDF第7页）。\n- 他尖刻抨击以“治病救人、延长生命”为旗号改造人类基因，将其比作“吉尔伽美什计划”和“弗兰肯斯坦博士”传说的结合，认为这会加剧社会不公，并可能导致人的本质改变乃至智人历史终幕[3]（《人类简史 从动物到上帝》，PDF第7页）。\n\n以上仅为本书证据能支持的介绍；书中未提供其家庭、个人生活等更多生平细节。",
+    "iPhone_strict": "目前选区能确认的只有：该书 PDF 第 5 页出现了“赫 拉 利”这一姓名 [1]（《人类简史 从动物到上帝》，PDF 第 5 页）。\n\n仅凭这条选区，无法介绍“他”的身份、经历或观点；证据不足。若需要介绍，请补充包含相关内容的选区或页码。也没有其他书命中。"
+  },
+  "regressions": {
+    "desktop_tests": 43,
+    "typecheck": true,
+    "ios_native": [
+      "PASS UTF-8 / GB18030 import, Unicode pagination and duplicate TXT selection",
+      "PASS saved PDF highlights without an active selection, multi-page ranges, citation and removal",
+      "PASS PDF import, exact PDF citation, scanned-page OCR and persisted highlight geometry",
+      "PASS durable discussion, interrupted answer and historical citation"
+    ],
+    "shelf_roundtrip": [
+      "PASS identical Node / JavaScriptCore evidence and model messages with cloud disconnected, including project file and lines",
+      "PASS offline article HTML, image, byline, original link, RAG, two-way discussion and quote offsets",
+      "PASS last book removal, local original removal, history removal, exclusion and stable SwiftUI row identity",
+      "PASS native downloads PDF/TXT and resolves the desktop citation; only catalogued turns leave the phone",
+      "PASS desktop catalog, exclusions, phone-only isolation, bidirectional discussions, replay and local removal"
+    ]
+  },
+  "packages": [
+    {
+      "formal": "/Users/leo/Applications/阅读助理.app",
+      "old": "20261207.7",
+      "new": "20261207.8",
+      "oldHash": "abd590bbaf60e35b6f6dc00023f3412532a4ec66b5c8ceea492a211b55cfea99",
+      "newHash": "01ac84ebf9caa1af342d4cc64cc58ddc57ab8fbc85a68468cc27010900a73186"
+    },
+    {
+      "formal": "/Users/leo/code/reading-assistant/ios/build/iphoneos/ReadingAssistant.app",
+      "old": "9",
+      "new": "10",
+      "oldHash": "dec4ff8823159c27372305a22fb040236740f112d1d60345bf09f898b012f0a8",
+      "newHash": "8ea6763b460a125a3a138ca21b2bdf6349e9f2f5a64bf158b87e440ff783fc45"
+    }
+  ],
+  "tree_hash_method": "SHA-256 of sorted relative paths (UTF-8 + NUL) followed by each raw file SHA-256 digest.",
+  "cleanup": {
+    "retired_bundles_removed": 2,
+    "removed_working_directory": "/private/var/folders/mz/s9p7cckx751ff_lpj9ppps440000gn/T/reading-context-release.f5keZQb1gT",
+    "before_free_KiB": 470533132,
+    "after_free_KiB": 470641856,
+    "difference_KiB": 108724
+  }
+}

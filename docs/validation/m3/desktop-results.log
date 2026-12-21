@@ -1,0 +1,7 @@
+本篇问答：真实选区进入模型，并且未执行跨库检索。
+跨书架：向量可用，来源点击跳到 PDF 第 2 页，讨论仍展开。
+私有项目检索：可打开固定版本中的 L-Deck 项目主页处的引文。
+取消和重试：部分回复已保存，重试创建新一轮并保留原记录。
+进程退出恢复：完整历史、部分回复、引用和中断状态全部可回读。
+网页和 PDF 均从实际正文选区启动了独立讨论，选区进入请求。
+{"index":{"shelf":{"total":3,"indexed":1,"mode":"hybrid"},"projects":"checking"},"verifiedProjectLink":"https://github.com/LionelHao/dev-brain/blob/53cb0d8d60b835b6c22435bc0ebbef70e90d8fbc/10-Projects/l-deck/l-deck.md#L27-L35","requests":10,"restoredTurns":6}

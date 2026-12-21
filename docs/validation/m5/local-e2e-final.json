@@ -1,0 +1,464 @@
+{
+  "restarted": {
+    "shelfCount": 5,
+    "pageAfterRestart": {
+      "page": 2,
+      "spans": 20,
+      "width": 746,
+      "height": 1056
+    },
+    "settings": {
+      "before": "app",
+      "after": "app",
+      "model": "deepseek-flash",
+      "response": "已收到 deepseek-flash 的回复。",
+      "keychainStorage": {
+        "encrypted": true,
+        "mode": "0600"
+      },
+      "dependencies": [
+        {
+          "state": "ready",
+          "name": "GitHub 连接",
+          "message": "已连接私有 dev-brain，读取到 1 个项目。"
+        },
+        {
+          "state": "ready",
+          "name": "书架向量检索",
+          "message": "bge-m3:latest 已就绪。书架向量检索可用。"
+        },
+        {
+          "state": "ready",
+          "name": "项目笔记检索",
+          "message": "检索依赖可用，正在检查或刷新项目索引。"
+        }
+      ]
+    },
+    "opening": {
+      "pdf": {
+        "id": "13e192d4-4309-4b99-a66b-68f442d7698e",
+        "version": "6a137280c942ed34f93ccc350c9dbc8e44d46b3b93cb342d5d09388538c5cbdd",
+        "anchor": {
+          "text": "纸质档案应保持⼲燥",
+          "page": 2,
+          "scroll": 12
+        },
+        "position": {
+          "page": 2,
+          "scroll": 0,
+          "selection": "纸质档案应保持⼲燥"
+        },
+        "turns": 1
+      },
+      "web": {
+        "id": "ab6ebab7-e0a5-4760-b824-e70ffc8565ab",
+        "version": "76868ed92d33911e697ba4d1187d0c471ee49583c6ce6fc19474e15d3c4aac16",
+        "anchor": {
+          "text": "There is a crazy notion that",
+          "page": null,
+          "scroll": 1025
+        },
+        "position": {
+          "page": 1,
+          "scroll": 2015,
+          "selection": "There is a crazy notion that"
+        },
+        "turns": 1
+      },
+      "txt": {
+        "id": "2a3306d3-7dd1-4c12-9b8d-f299dbc38727",
+        "version": "db987999e870745c5a998df1f3a29ea2a23c15976a716d03ccd0a0d37214c67e",
+        "anchor": {
+          "text": "经用户批准后，系统才提炼观点并归入项目。",
+          "page": null,
+          "scroll": 0
+        },
+        "position": {
+          "page": 1,
+          "scroll": 11,
+          "selection": "经用户批准后，系统才提炼观点并归入项目。"
+        },
+        "turns": 4
+      }
+    },
+    "resumed": {
+      "id": "2a3306d3-7dd1-4c12-9b8d-f299dbc38727",
+      "anchor": {
+        "text": "经用户批准后，系统才提炼观点并归入项目。",
+        "page": null,
+        "scroll": 0
+      },
+      "turn": {
+        "id": "31e2c6d6-2459-4dd7-8826-ab50b5c35d92",
+        "question": "继续此前的讨论。只根据本文，哪个动作发生后才可提炼观点？请附原文编号。",
+        "reply": "经用户批准后，系统才可提炼观点并归入项目。[1]",
+        "state": "complete",
+        "sources": [
+          {
+            "kind": "library",
+            "document": "db987999e870745c5a998df1f3a29ea2a23c15976a716d03ccd0a0d37214c67e",
+            "title": "reading-sample-utf8",
+            "page": null,
+            "text": "经用户批准后，系统才提炼观点并归入项目。",
+            "number": 1
+          },
+          {
+            "kind": "library",
+            "document": "db987999e870745c5a998df1f3a29ea2a23c15976a716d03ccd0a0d37214c67e",
+            "title": "reading-sample-utf8",
+            "page": null,
+            "text": "尺木阅读组实验记\n\n第一章 延迟保存\n\n阅读助理在讨论出现可以复用的观点时向用户询问。经用户批准后，系统才提炼观点并归入项目。\n\n第二章 库存校验\n\n在断网期间，系统先保存本地待处理记录。连接恢复后，按同一个任务标识重试，避免重复提交。\n\n第三章 会议纪要\n\n阅读小组在周二举行例会，参加者讨论了座位安排和每周轮值。会后应及时更新值班表。",
+            "number": 2
+          }
+        ],
+        "createdAt": "2026-12-07T06:59:37.786Z"
+      },
+      "ms": 1106,
+      "checked": [
+        {
+          "number": 1,
+          "kind": "library",
+          "version": "db987999e870745c5a998df1f3a29ea2a23c15976a716d03ccd0a0d37214c67e",
+          "page": null,
+          "excerptMatched": true
+        }
+      ]
+    }
+  },
+  "documents": [
+    {
+      "item": {
+        "id": "6a137280c942ed34f93ccc350c9dbc8e44d46b3b93cb342d5d09388538c5cbdd",
+        "kind": "pdf",
+        "title": "reading-sample",
+        "filename": "reading-sample.pdf",
+        "pageCount": 2,
+        "importedAt": "2026-12-07T06:57:07.924Z"
+      },
+      "commit": "214312ac70f807f9778c0ad776d87d3afafa0c60",
+      "readable": {
+        "path": "10-Projects/m5-local-fixture/参考/reading-sample-6a137280c942/全文.txt",
+        "blob": "38c0cdd9941f57390a2f700d8aecf17f9ccafc69",
+        "bytes": 448,
+        "sha256": "741b383deae411c3f4d7ff15ec6fe6646637869ce08c80e27a8a3382ed989507"
+      },
+      "note": {
+        "path": "10-Projects/m5-local-fixture/参考/reading-sample-6a137280c942/资料.md",
+        "blob": "16e2e3539bef96af7195f22ba320788997a918a7",
+        "bytes": 235,
+        "sha256": "d6dd4518545ee3ad37ad7a050bd362c0fb3626996742634ed1e7e9569014b706"
+      },
+      "bodyByteIdentical": true,
+      "pages": [
+        {
+          "page": 1,
+          "sha256": "109744c8eef240caeba30436288ae2edfdf50aa386c18f11f1a33864664ec3c3"
+        },
+        {
+          "page": 2,
+          "sha256": "1372d540694b389e9cc7a04e04694a32dd12162758ccab1c4fdef74e60f619ef"
+        }
+      ]
+    },
+    {
+      "item": {
+        "id": "dd4042825a8c0517052162f4edb8b4b4c08124b15da333258392410aa2d6d377",
+        "kind": "txt",
+        "title": "松阶点检",
+        "filename": "松阶点检.txt",
+        "encoding": "utf-8",
+        "importedAt": "2026-12-07T06:57:06.402Z"
+      },
+      "commit": "7a903ee460331aa4735226cd1e05c727e135fa90",
+      "readable": {
+        "path": "10-Projects/m5-local-fixture/参考/松阶点检-dd4042825a8c/全文.txt",
+        "blob": "8dfd725304b7adae3792a0d7a6c6d3e57b918a90",
+        "bytes": 255,
+        "sha256": "1eee8f03c57991cf7e50ab9d825c530601e7a6b4de011b5fef8a5590f5d3d51e"
+      },
+      "note": {
+        "path": "10-Projects/m5-local-fixture/参考/松阶点检-dd4042825a8c/资料.md",
+        "blob": "0e9cc227a9f0b1ee9ad9725451242666205e760b",
+        "bytes": 279,
+        "sha256": "5da1db1a0c46793bae9347afdc07eee9d172db286fc7455c16aa6e0ff5ba57e5"
+      },
+      "bodyByteIdentical": true,
+      "original": {
+        "path": "10-Projects/m5-local-fixture/参考/松阶点检-dd4042825a8c/原始.txt",
+        "blob": "8dfd725304b7adae3792a0d7a6c6d3e57b918a90",
+        "bytes": 255,
+        "sha256": "1eee8f03c57991cf7e50ab9d825c530601e7a6b4de011b5fef8a5590f5d3d51e"
+      }
+    },
+    {
+      "item": {
+        "id": "550a2ce6beaf857a40a8ad0508b69b60d17c8637aacc11b7bd1de98eb98bf4d8",
+        "kind": "txt",
+        "title": "reading-sample-gb18030",
+        "filename": "reading-sample-gb18030.txt",
+        "encoding": "gb18030",
+        "importedAt": "2026-12-07T06:57:06.266Z"
+      },
+      "commit": "280bea04c10584b8dc54333256b5b24274af5a7c",
+      "readable": {
+        "path": "10-Projects/m5-local-fixture/参考/reading-sample-gb18030-550a2ce6beaf/全文.txt",
+        "blob": "3e1a70cde248b548ec40be95105409e9aa430fda",
+        "bytes": 478,
+        "sha256": "895b077871edb16318706a9f71518ee77620bdb6a4eceb3b384ed47577aa05b6"
+      },
+      "note": {
+        "path": "10-Projects/m5-local-fixture/参考/reading-sample-gb18030-550a2ce6beaf/资料.md",
+        "blob": "eeda8e46574e114d831e8d61ca65515493cec040",
+        "bytes": 289,
+        "sha256": "810acc762af4ec167b6746f95dadda22bc07650e942b0f060d38d795c290253d"
+      },
+      "bodyByteIdentical": true,
+      "original": {
+        "path": "10-Projects/m5-local-fixture/参考/reading-sample-gb18030-550a2ce6beaf/原始.txt",
+        "blob": "e37af24d8049bdb2e01dc346ea1382a37fe6524b",
+        "bytes": 324,
+        "sha256": "219ca20700f4d347ac0744cd25318647280134433f94e858021538ff00c1ee76"
+      }
+    },
+    {
+      "item": {
+        "id": "db987999e870745c5a998df1f3a29ea2a23c15976a716d03ccd0a0d37214c67e",
+        "kind": "txt",
+        "title": "reading-sample-utf8",
+        "filename": "reading-sample-utf8.txt",
+        "encoding": "utf-8",
+        "importedAt": "2026-12-07T06:57:06.246Z"
+      },
+      "commit": "30065b6851cc029550c80643a2fbd84c819e3d7c",
+      "readable": {
+        "path": "10-Projects/m5-local-fixture/参考/reading-sample-utf8-db987999e870/全文.txt",
+        "blob": "3e1a70cde248b548ec40be95105409e9aa430fda",
+        "bytes": 478,
+        "sha256": "895b077871edb16318706a9f71518ee77620bdb6a4eceb3b384ed47577aa05b6"
+      },
+      "note": {
+        "path": "10-Projects/m5-local-fixture/参考/reading-sample-utf8-db987999e870/资料.md",
+        "blob": "a3f45da443a007a0cfcae4d1cdfb425396550bc6",
+        "bytes": 286,
+        "sha256": "525353bcb6a2b0c50f8b1f3632673437d44af5629975153d26278368618e9772"
+      },
+      "bodyByteIdentical": true,
+      "original": {
+        "path": "10-Projects/m5-local-fixture/参考/reading-sample-utf8-db987999e870/原始.txt",
+        "blob": "3e1a70cde248b548ec40be95105409e9aa430fda",
+        "bytes": 478,
+        "sha256": "895b077871edb16318706a9f71518ee77620bdb6a4eceb3b384ed47577aa05b6"
+      }
+    },
+    {
+      "item": {
+        "id": "76868ed92d33911e697ba4d1187d0c471ee49583c6ce6fc19474e15d3c4aac16",
+        "kind": "web",
+        "title": "Hypertext Style: Cool URIs don't change.",
+        "source": "https://www.w3.org/Provider/Style/URI",
+        "finalUrl": "https://www.w3.org/Provider/Style/URI",
+        "byline": "",
+        "importMethod": "agent",
+        "importedAt": "2026-12-07T06:57:01.969Z"
+      },
+      "commit": "81283409dfaa222a028c09067ba6bb1f63e41d57",
+      "readable": {
+        "path": "10-Projects/m5-local-fixture/参考/Hypertext Style Cool URIs dont change-76868ed92d33/全文.txt",
+        "blob": "d7a5e96dbde9a550df5c758a469a9584f73c4331",
+        "bytes": 17022,
+        "sha256": "21b953ed23986a722d8c11e5dec23748575d9d9be646c511d01550d9622d9aa4"
+      },
+      "note": {
+        "path": "10-Projects/m5-local-fixture/参考/Hypertext Style Cool URIs dont change-76868ed92d33/资料.md",
+        "blob": "aa0cece5b9a0ae2a7d3f966138ac944692d76f54",
+        "bytes": 306,
+        "sha256": "047e542d3aeb72703a736a2ce8d464af1f69570b7c281ca5f3bd57357cdca49e"
+      },
+      "bodyByteIdentical": true
+    }
+  ],
+  "beforeArchiveIndex": {
+    "sha": "81283409dfaa222a028c09067ba6bb1f63e41d57",
+    "files": "9",
+    "chunks": 19,
+    "format": "1",
+    "profile": "work",
+    "model_digest": "7907646426070047a77226ac3e684fbbe8410524f7b4a74d02837e43f2146bab",
+    "vectors": 19
+  },
+  "decline": {
+    "proposal": {
+      "id": "cd66bb7e-88e7-4018-8509-a374d0843894",
+      "through": "957208d6-dcf9-449d-bebe-6761871f3707",
+      "projectHint": "",
+      "state": "offered",
+      "automated": false
+    },
+    "savedTurns": 1,
+    "declined": true,
+    "branchHead": "81283409dfaa222a028c09067ba6bb1f63e41d57",
+    "archiveJobs": 0
+  },
+  "archive": {
+    "approve": {
+      "id": "0567116f-e131-471c-8c6a-5c49b726321d",
+      "through": "5402b7a0-dec8-46b7-81f0-d54ec8d35550",
+      "projectHint": "m5-local-fixture",
+      "state": "approved",
+      "project": "m5-local-fixture",
+      "jobId": "3c208472b736b55e46f16eaeaca4c1a2269d21e6bfdec6d73f31971afc95ab78"
+    },
+    "approveCaption": "将第 1 至第 2 轮讨论提炼为观点，和完整讨论一起归档。",
+    "frozenTurns": 2,
+    "liveTurns": 3,
+    "repeatedSameJob": true,
+    "receipt": {
+      "status": "published",
+      "sha": "a47e5117e857467caf4c5ff3043550383972a9d4",
+      "head": "a47e5117e857467caf4c5ff3043550383972a9d4",
+      "rules": "d189065f23de3ae41742633dd6f8d5d74e46998e",
+      "url": "https://github.com/LionelHao/reading-assistant/commit/a47e5117e857467caf4c5ff3043550383972a9d4",
+      "files": [
+        {
+          "path": "10-Projects/m5-local-fixture/讨论/阅读讨论-3c208472b736b55e.md",
+          "url": "https://github.com/LionelHao/reading-assistant/blob/a47e5117e857467caf4c5ff3043550383972a9d4/10-Projects/m5-local-fixture/%E8%AE%A8%E8%AE%BA/%E9%98%85%E8%AF%BB%E8%AE%A8%E8%AE%BA-3c208472b736b55e.md"
+        },
+        {
+          "path": "10-Projects/m5-local-fixture/观点/松阶点检规则要点-3c208472b736b55e.md",
+          "url": "https://github.com/LionelHao/reading-assistant/blob/a47e5117e857467caf4c5ff3043550383972a9d4/10-Projects/m5-local-fixture/%E8%A7%82%E7%82%B9/%E6%9D%BE%E9%98%B6%E7%82%B9%E6%A3%80%E8%A7%84%E5%88%99%E8%A6%81%E7%82%B9-3c208472b736b55e.md"
+        }
+      ]
+    },
+    "jobCount": 1,
+    "discussion": {
+      "path": "10-Projects/m5-local-fixture/讨论/阅读讨论-3c208472b736b55e.md",
+      "blob": "7b524032b1d82a0a7247cb61b29723199a685acb",
+      "bytes": 2298,
+      "sha256": "a1403995723318ce3220891abf288b7e3f790f904a86d48b7573ba552a10314c",
+      "exactApprovedQuestionsAndReplies": true,
+      "exactOriginalAnchor": true,
+      "excludesThirdTurn": true
+    },
+    "viewpoint": {
+      "path": "10-Projects/m5-local-fixture/观点/松阶点检规则要点-3c208472b736b55e.md",
+      "blob": "c255c887cf3e35c4c651263be9156126d6619087",
+      "bytes": 606,
+      "sha256": "e68b00bc65d4ae797bab1f3ffa795c9c3d666e6e3883671496817a8957f88c8c",
+      "linkedDiscussionAndSource": true,
+      "text": "---\ntype: \"note\"\nproject: \"m5-local-fixture\"\ncreated: \"2026-12-07\"\nupdated: \"2026-12-07\"\n---\n\n# 松阶点检规则要点\n\n- **单次观察窗口**：七分钟。[1][2]\n- **登记条件**：甲乙两个窗口都出现双环青票，才允许登记。[1]\n- **未达标处理**：任一窗口不符合条件时，记录异常并预约复测。[1]\n- **适用范围**：该流程只用于合成验收。[1]\n\n[获批讨论](../%E8%AE%A8%E8%AE%BA/%E9%98%85%E8%AF%BB%E8%AE%A8%E8%AE%BA-3c208472b736b55e.md) · [原文](../%E5%8F%82%E8%80%83/%E6%9D%BE%E9%98%B6%E7%82%B9%E6%A3%80-dd4042825a8c/%E5%85%A8%E6%96%87.txt)\n"
+    }
+  },
+  "afterArchiveIndex": {
+    "sha": "a47e5117e857467caf4c5ff3043550383972a9d4",
+    "files": "11",
+    "chunks": 31,
+    "format": "1",
+    "profile": "work",
+    "model_digest": "7907646426070047a77226ac3e684fbbe8410524f7b4a74d02837e43f2146bab",
+    "vectors": 31
+  },
+  "retrieval": {
+    "id": "39ee6f89-ada5-4580-ae92-8d089d954618",
+    "anchor": {
+      "text": "连接恢复后",
+      "page": null,
+      "scroll": 132
+    },
+    "turn": {
+      "id": "63206d93-f30a-4f51-b2b2-150068a0165e",
+      "question": "只查我的项目笔记中的 m5-local-fixture 项目，找刚归档、位于“观点”目录的独立观点。松阶点检的单次窗口多长，满足什么条件才登记？请引用观点原文。",
+      "reply": "在 m5-local-fixture 项目的“观点”目录下，刚归档的独立观点《松阶点检规则要点》原文如下 [4]：\n\n- **单次观察窗口**：七分钟。[4]\n- **登记条件**：甲乙两个窗口都出现双环青票，才允许登记。[4]\n\n另外两条相关说明：如果一个窗口不符合条件，就记录异常并预约复测；该流程只用于合成验收 [4]。\n\n该文件位于 `10-Projects/m5-local-fixture/观点/松阶点检规则要点-3c208472b736b55e.md`（L8–L15）[4]。",
+      "state": "complete",
+      "sources": [
+        {
+          "kind": "library",
+          "document": "db987999e870745c5a998df1f3a29ea2a23c15976a716d03ccd0a0d37214c67e",
+          "title": "reading-sample-utf8",
+          "page": null,
+          "text": "连接恢复后",
+          "number": 1
+        },
+        {
+          "kind": "library",
+          "document": "db987999e870745c5a998df1f3a29ea2a23c15976a716d03ccd0a0d37214c67e",
+          "title": "reading-sample-utf8",
+          "page": null,
+          "text": "尺木阅读组实验记\n\n第一章 延迟保存\n\n阅读助理在讨论出现可以复用的观点时向用户询问。经用户批准后，系统才提炼观点并归入项目。\n\n第二章 库存校验\n\n在断网期间，系统先保存本地待处理记录。连接恢复后，按同一个任务标识重试，避免重复提交。\n\n第三章 会议纪要\n\n阅读小组在周二举行例会，参加者讨论了座位安排和每周轮值。会后应及时更新值班表。",
+          "number": 2
+        },
+        {
+          "kind": "project",
+          "title": "阅读讨论 / 第 1 轮 / 提问",
+          "path": "10-Projects/m5-local-fixture/讨论/阅读讨论-3c208472b736b55e.md",
+          "locator": "L16-L19",
+          "url": "https://github.com/LionelHao/reading-assistant/blob/a47e5117e857467caf4c5ff3043550383972a9d4/10-Projects/m5-local-fixture/%E8%AE%A8%E8%AE%BA/%E9%98%85%E8%AF%BB%E8%AE%A8%E8%AE%BA-3c208472b736b55e.md#L16-L19",
+          "text": "### 提问\n\n只根据本文，请说明松阶点检的单次观察窗口时长。给出证据。\n",
+          "number": 3
+        },
+        {
+          "kind": "project",
+          "title": "松阶点检规则要点",
+          "path": "10-Projects/m5-local-fixture/观点/松阶点检规则要点-3c208472b736b55e.md",
+          "locator": "L8-L15",
+          "url": "https://github.com/LionelHao/reading-assistant/blob/a47e5117e857467caf4c5ff3043550383972a9d4/10-Projects/m5-local-fixture/%E8%A7%82%E7%82%B9/%E6%9D%BE%E9%98%B6%E7%82%B9%E6%A3%80%E8%A7%84%E5%88%99%E8%A6%81%E7%82%B9-3c208472b736b55e.md#L8-L15",
+          "text": "# 松阶点检规则要点\n\n- **单次观察窗口**：七分钟。[1][2]\n- **登记条件**：甲乙两个窗口都出现双环青票，才允许登记。[1]\n- **未达标处理**：任一窗口不符合条件时，记录异常并预约复测。[1]\n- **适用范围**：该流程只用于合成验收。[1]\n\n[获批讨论](../%E8%AE%A8%E8%AE%BA/%E9%98%85%E8%AF%BB%E8%AE%A8%E8%AE%BA-3c208472b736b55e.md) · [原文](../%E5%8F%82%E8%80%83/%E6%9D%BE%E9%98%B6%E7%82%B9%E6%A3%80-dd4042825a8c/%E5%85%A8%E6%96%87.txt)",
+          "number": 4
+        },
+        {
+          "kind": "project",
+          "title": "松订台账项目",
+          "path": "10-Projects/m5-local-fixture/m5-local-fixture.md",
+          "locator": "L8-L10",
+          "url": "https://github.com/LionelHao/reading-assistant/blob/a47e5117e857467caf4c5ff3043550383972a9d4/10-Projects/m5-local-fixture/m5-local-fixture.md#L8-L10",
+          "text": "# 松订台账项目\n\n此项目用于测试读后归档和索引。蓝橡复核环节在周六执行，两张青色核对卡必须由不同的记录员签名。测试流程全部是虚构的。",
+          "number": 5
+        },
+        {
+          "kind": "project",
+          "title": "阅读讨论 / 第 1 轮",
+          "path": "10-Projects/m5-local-fixture/讨论/阅读讨论-3c208472b736b55e.md",
+          "locator": "L14-L15",
+          "url": "https://github.com/LionelHao/reading-assistant/blob/a47e5117e857467caf4c5ff3043550383972a9d4/10-Projects/m5-local-fixture/%E8%AE%A8%E8%AE%BA/%E9%98%85%E8%AF%BB%E8%AE%A8%E8%AE%BA-3c208472b736b55e.md#L14-L15",
+          "text": "## 第 1 轮\n",
+          "number": 6
+        }
+      ],
+      "createdAt": "2026-12-07T07:01:32.758Z",
+      "lookups": [
+        {
+          "query": "m5-local-fixture 松阶点检 单次窗口时长 登记条件 观点",
+          "shelfMatches": null,
+          "projectMatches": 2
+        },
+        {
+          "query": "m5-local-fixture 项目概览",
+          "shelfMatches": null,
+          "projectMatches": 2
+        }
+      ]
+    },
+    "ms": 11985,
+    "checked": [
+      {
+        "number": 4,
+        "kind": "project",
+        "url": "https://github.com/LionelHao/reading-assistant/blob/a47e5117e857467caf4c5ff3043550383972a9d4/10-Projects/m5-local-fixture/%E8%A7%82%E7%82%B9/%E6%9D%BE%E9%98%B6%E7%82%B9%E6%A3%80%E8%A7%84%E5%88%99%E8%A6%81%E7%82%B9-3c208472b736b55e.md#L8-L15",
+        "commit": "a47e5117e857467caf4c5ff3043550383972a9d4",
+        "locator": "L8-L15",
+        "excerpt": "# 松阶点检规则要点\n\n- **单次观察窗口**：七分钟。[1][2]\n- **登记条件**：甲乙两个窗口都出现双环青票，才允许登记。[1]\n- **未达标处理**：任一窗口不符合条件时，记录异常并预约复测。[1]\n- **适用范围**：该流程只用于合成验收。[1]\n\n[获批讨论](../%E8%AE%A8%E8%AE%BA/%E9%98%85%E8%AF%BB%E8%AE%A8%E8%AE%BA-3c208472b736b55e.md) · [原文](../%E5%8F%82%E8%80%83/%E6%9D%BE%E9%98%B6%E7%82%B9%E6%A3%80-dd4042825a8c/%E5%85%A8%E6%96%87.txt)",
+        "path": "10-Projects/m5-local-fixture/观点/松阶点检规则要点-3c208472b736b55e.md",
+        "blob": "c255c887cf3e35c4c651263be9156126d6619087",
+        "bytes": 606,
+        "sha256": "e68b00bc65d4ae797bab1f3ffa795c9c3d666e6e3883671496817a8957f88c8c"
+      }
+    ]
+  },
+  "remoteWritesAfterSeed": 6,
+  "receiptVerifiedByIndependentGitHubApi": true,
+  "desktopUrl": "reader://app/index.html",
+  "runnerPid": 27169,
+  "exit": {
+    "code": 0,
+    "signal": null
+  }
+}

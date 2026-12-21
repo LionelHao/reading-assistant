@@ -1,0 +1,163 @@
+{
+  "date": "2026-12-13",
+  "baseline": "5d5e5fbaceee91c21f1fc56cc4935808d2933dae",
+  "mode": "offline",
+  "realCalls": 0,
+  "inputComparison": {
+    "cases": 346,
+    "requests": 812,
+    "changed": 0,
+    "normalized": [
+      "web evidence retrievedAt"
+    ],
+    "sha256": "e1c517452a3c35ce8a1185dce5ddcf618de07cb11a973863c97580467ade1887",
+    "script": "scripts/check-companion-inputs.js"
+  },
+  "renderedMessages": {
+    "count": 42,
+    "changed": 0,
+    "modes": [
+      "independent",
+      "exchange first",
+      "exchange response",
+      "invite",
+      "recall",
+      "selection",
+      "web"
+    ],
+    "bundledBefore": "8f85e1bc58d118bfbae60dbdad6d90ad7187ce9449d856b2d85cd095ac1aeecd",
+    "registryAfter": "8f85e1bc58d118bfbae60dbdad6d90ad7187ce9449d856b2d85cd095ac1aeecd",
+    "metadata": "99caafb3376a254a54b7841424da0e170070ffa8b1e259c218a5ed3b571c4053",
+    "chapter": {
+      "id": "chapter.study",
+      "version": 1,
+      "sha256": "d06c5cf5f046c0b451d8c737455386b6913e606c1cb63c070af26c3ff344f79d"
+    }
+  },
+  "suites": [
+    {
+      "size": 96,
+      "node": "v22.22.2",
+      "rules": "032.1",
+      "dataset": "7ee821ff97fa71bb8e2540c55910d17cfe57be5a70d06d04d41e35ea8ae0d449",
+      "lock": "9e487136a301d711382bcd85d39cc2d5bb8cd1b3f0c2af34a09b432aa7669fb2",
+      "runner": "4892df80dc4b1a14ea9340d7eadb2fdd93402a4f85a6b765f2b692e2aaa80962",
+      "before": {
+        "source": "5977720b83dd68a4cc511dbd7f32ee409f66ffff6ccc09827ad99033d5413beb",
+        "prompts": "8656c967f7ccc52ab7f6507e382154fff6a8c7fb6a560fff8a1f7e841217506d",
+        "passed": 96,
+        "simulated": 284,
+        "controlsDetected": 6,
+        "report": "dcf69e6e258c91039eb36955c9e83be0943d6fd527a2e433def1145577642327"
+      },
+      "after": {
+        "source": "cba069169db866178ba53413398404e6693c21e901806da81b6339c1fb9a487c",
+        "prompts": "650510b6f716263397d79cb38c2aa5bab40571b9890064b9aa5cb0a276758c91",
+        "passed": 96,
+        "simulated": 284,
+        "controlsDetected": 6,
+        "report": "9d6f6137787878f963126ca59577f9c16239cd440eca1e10ddb9669e835bb022"
+      },
+      "automatedChecks": 2866,
+      "changedChecks": 0,
+      "regressions": 0,
+      "incomparable": 0,
+      "missing": 0,
+      "unreached": 0,
+      "requests": {
+        "planner": 101,
+        "speaker": 107
+      },
+      "manualDue": 276
+    },
+    {
+      "size": 250,
+      "node": "v22.22.2",
+      "rules": "041.1",
+      "dataset": "585a5525a2823167d8207e42cf2e9a0604b1cbfc98a7921657b7c4dc200693b9",
+      "lock": "9e487136a301d711382bcd85d39cc2d5bb8cd1b3f0c2af34a09b432aa7669fb2",
+      "runner": "4892df80dc4b1a14ea9340d7eadb2fdd93402a4f85a6b765f2b692e2aaa80962",
+      "before": {
+        "source": "5977720b83dd68a4cc511dbd7f32ee409f66ffff6ccc09827ad99033d5413beb",
+        "prompts": "8656c967f7ccc52ab7f6507e382154fff6a8c7fb6a560fff8a1f7e841217506d",
+        "passed": 250,
+        "simulated": 614,
+        "controlsDetected": 5,
+        "report": "34ab468453c0f574fbab7d0a466b99d1b980fb8ce4d4a3f8f694f7d9aa735191"
+      },
+      "after": {
+        "source": "cba069169db866178ba53413398404e6693c21e901806da81b6339c1fb9a487c",
+        "prompts": "650510b6f716263397d79cb38c2aa5bab40571b9890064b9aa5cb0a276758c91",
+        "passed": 250,
+        "simulated": 614,
+        "controlsDetected": 5,
+        "report": "e742ca82b083ca8d09c8ec8f1a90be327ed48b549353d8e2a47f250fe22b49e5"
+      },
+      "volume": {
+        "development": {
+          "size": 200,
+          "pass": 200
+        },
+        "reserved": {
+          "size": 50,
+          "pass": 50
+        }
+      },
+      "automatedChecks": 6527,
+      "changedChecks": 0,
+      "regressions": 0,
+      "incomparable": 0,
+      "missing": 0,
+      "unreached": 0,
+      "requests": {
+        "planner": 265,
+        "speaker": 339
+      },
+      "manualDue": 746,
+      "unchangedCoverage": [
+        {
+          "kind": "discussion",
+          "branch": "standard",
+          "size": 6,
+          "complete": 6
+        },
+        {
+          "kind": "discussion",
+          "branch": "pressure",
+          "size": 6,
+          "complete": 6
+        },
+        {
+          "kind": "discussion",
+          "branch": "fixed",
+          "size": 6,
+          "complete": 6
+        },
+        {
+          "kind": "open",
+          "branch": "standard",
+          "size": 18,
+          "complete": 11
+        },
+        {
+          "kind": "open",
+          "branch": "pressure",
+          "size": 18,
+          "complete": 11
+        },
+        {
+          "kind": "open",
+          "branch": "fixed",
+          "size": 18,
+          "complete": 18
+        },
+        {
+          "kind": "linked",
+          "branch": "standard",
+          "size": 1,
+          "complete": 1
+        }
+      ]
+    }
+  ]
+}

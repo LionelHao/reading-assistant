@@ -1,0 +1,930 @@
+{
+  "environment": {
+    "date": "2026-12-06",
+    "macOS": "26.6.2 (25G83)",
+    "arch": "arm64",
+    "electron": "45.6.1",
+    "commit": "573df479463ef966e11d434c9b7241933b337a2c",
+    "localPatchSha256": "e70ed026e56880ef9fe8c8bcc145a253f760787955d40eb0f4a1e2eee9243680",
+    "model": "deepseek-flash",
+    "shelfModel": "bge-m3:latest",
+    "profile": "隔离书架及会话，启动 GitHub 只读项目索引，同步关闭"
+  },
+  "fixtures": {
+    "web": {
+      "document": "d2a06d28ad47e6870da9f57b079571524d6cf6b3a77e76cfd965f1ff434680ef",
+      "title": "随读笔记的出处",
+      "sample": "../m1/fixtures/article-layout.html",
+      "sha256": "aa459363cf060560a8eae924eabc2d856628d36c262c18a24a4b77ae807f6253"
+    },
+    "txt": {
+      "document": "db987999e870745c5a998df1f3a29ea2a23c15976a716d03ccd0a0d37214c67e",
+      "title": "reading-sample-utf8",
+      "sample": "../m1/fixtures/reading-sample-utf8.txt",
+      "sha256": "895b077871edb16318706a9f71518ee77620bdb6a4eceb3b384ed47577aa05b6"
+    },
+    "pdf": {
+      "document": "6a137280c942ed34f93ccc350c9dbc8e44d46b3b93cb342d5d09388538c5cbdd",
+      "title": "reading-sample",
+      "sample": "../m1/fixtures/reading-sample.pdf",
+      "sha256": "21159698f1efb9fed67f551a9fae2601fd878cdbc45a9001936e8479648e5727"
+    }
+  },
+  "upstream": {
+    "top5": {
+      "passing": 20,
+      "total": 20,
+      "threshold": 0.9
+    },
+    "shelf": 14,
+    "projects": 6,
+    "projectReferenceReadbacks": 19,
+    "indexEvidence": "index-recheck.json",
+    "missingEvidence": [
+      {
+        "id": "lookup-distractor",
+        "answer": "无法确认“岚榫47团队收购星钟工坊”这一说法属实。\n\n书架里唯一的独立材料记载的是**岚榫74团队**签署协议并收购星钟工坊，公告主体只有岚榫74，并未提到岚榫47团队 [3]。这条材料涉及实际收购，但主体与待核查的团队不一致，不能直接证明该说法成立。\n\n目前缺少能同时指向“岚榫47团队”和“收购星钟工坊”的独立证据，例如以岚榫47团队名义签署的收购协议、公告或交易登记记录。现有原文与证据也没有涉及该收购事项 [1][2]，因此不能作为佐证。"
+      },
+      {
+        "id": "unanswerable",
+        "answer": "原文没有明确写出库存校验最多允许重试几次。[2]"
+      }
+    ],
+    "agentEvidence": "agent-recheck.json"
+  },
+  "cases": [
+    {
+      "id": "web-selection",
+      "question": "只根据本篇原文，文档更新使原位置失效时还要显示什么？请引用原文。",
+      "reply": "文档更新使原段落定位失效时，仍应显示当初选中的引文，让读者知道讨论针对的是哪个版本。[2]\n\n原文表述为：“仍应显示当初选中的引文”[1]，所在句为：“如果文档更新使段落定位失效，仍应显示当初选中的引文，让读者知道讨论针对的是哪个版本。”[2]",
+      "turnId": "1f155f00-c61c-46aa-a7bb-94ac10a7171e",
+      "conversation": "9ec6ba8e-84a8-42ef-8ccc-72d303772e1b",
+      "anchor": {
+        "text": "仍应显示当初选中的引文",
+        "page": null,
+        "scroll": 0
+      },
+      "source": "d2a06d28ad47e6870da9f57b079571524d6cf6b3a77e76cfd965f1ff434680ef",
+      "scope": "document",
+      "lookups": [],
+      "trace": [
+        {
+          "question": "只根据本篇原文，文档更新使原位置失效时还要显示什么？请引用原文。",
+          "model": "deepseek-flash",
+          "status": 200,
+          "sse": true,
+          "toolChoice": "none",
+          "calls": [],
+          "history": []
+        }
+      ],
+      "elapsedMs": 1891,
+      "citations": [
+        {
+          "number": 1,
+          "quoted": true,
+          "kind": "library",
+          "title": "随读笔记的出处",
+          "document": "d2a06d28ad47e6870da9f57b079571524d6cf6b3a77e76cfd965f1ff434680ef",
+          "page": null,
+          "readback": {
+            "version": "d2a06d28ad47e6870da9f57b079571524d6cf6b3a77e76cfd965f1ff434680ef",
+            "renderedPage": null,
+            "excerptInViewport": true,
+            "scroll": 0
+          },
+          "excerpt": "仍应显示当初选中的引文",
+          "screenshot": "stage-web-selection.png"
+        },
+        {
+          "number": 2,
+          "quoted": true,
+          "kind": "library",
+          "title": "随读笔记的出处",
+          "document": "d2a06d28ad47e6870da9f57b079571524d6cf6b3a77e76cfd965f1ff434680ef",
+          "page": null,
+          "readback": {
+            "version": "d2a06d28ad47e6870da9f57b079571524d6cf6b3a77e76cfd965f1ff434680ef",
+            "renderedPage": null,
+            "excerptInViewport": true,
+            "scroll": 0
+          },
+          "excerpt": "随读笔记的出处\n  一条阅读笔记需要记住当时读到的段落。出处包含资料标题和原文位置。\n  版本更新\n  如果文档更新使段落定位失效，仍应显示当初选中的引文，让读者知道讨论针对的是哪个版本。\n  \n    记录读到的原文。\n    关联资料版本。\n    保留可回查的来源。\n  \n  段落定位示意\n  相关来源同时给出了正文结构和位置的解释。"
+        }
+      ],
+      "original": {
+        "version": "d2a06d28ad47e6870da9f57b079571524d6cf6b3a77e76cfd965f1ff434680ef",
+        "renderedPage": null,
+        "excerptInViewport": true,
+        "scroll": 0
+      },
+      "screenshot": "stage-web-selection.png"
+    },
+    {
+      "id": "pdf-selection",
+      "question": "只根据本篇这段原文，纸质档案推荐在什么温度保存？附引文。",
+      "reply": "只根据本篇原文，纸质档案推荐温度稳定在摄氏十八至二十二度 [2]。原文引文为：“纸质档案应保持干燥，推荐将温度稳定在摄氏十八至二十二度。”[2]",
+      "turnId": "16302f4c-b169-48f5-b44c-2c9dedd4982a",
+      "conversation": "f69b2a23-a4ff-44b0-9e82-6c102f966a98",
+      "anchor": {
+        "text": "摄⽒⼗⼋⾄⼆⼗⼆\n度",
+        "page": 2,
+        "scroll": 12
+      },
+      "source": "6a137280c942ed34f93ccc350c9dbc8e44d46b3b93cb342d5d09388538c5cbdd",
+      "scope": "document",
+      "lookups": [],
+      "trace": [
+        {
+          "question": "只根据本篇这段原文，纸质档案推荐在什么温度保存？附引文。",
+          "model": "deepseek-flash",
+          "status": 200,
+          "sse": true,
+          "toolChoice": "none",
+          "calls": [],
+          "history": []
+        }
+      ],
+      "elapsedMs": 1250,
+      "citations": [
+        {
+          "number": 2,
+          "quoted": true,
+          "kind": "library",
+          "title": "reading-sample",
+          "document": "6a137280c942ed34f93ccc350c9dbc8e44d46b3b93cb342d5d09388538c5cbdd",
+          "page": 2,
+          "readback": {
+            "version": "6a137280c942ed34f93ccc350c9dbc8e44d46b3b93cb342d5d09388538c5cbdd",
+            "renderedPage": 2,
+            "excerptInViewport": true,
+            "scroll": 0
+          },
+          "excerpt": "第⼆节：纸质档案保存\n纸质档案应保持⼲燥，推荐将温度稳定在摄⽒⼗⼋⾄⼆⼗⼆\n度。\n定期检查保存箱，更换潮湿的衬纸，避免纸张⻓霉。\n阅读助理合成验收样本 · 第 2 ⻚",
+          "screenshot": "stage-pdf-selection.png"
+        }
+      ],
+      "original": {
+        "version": "6a137280c942ed34f93ccc350c9dbc8e44d46b3b93cb342d5d09388538c5cbdd",
+        "renderedPage": 2,
+        "excerptInViewport": true,
+        "scroll": 12
+      },
+      "screenshot": "stage-pdf-selection.png"
+    },
+    {
+      "id": "txt-selection",
+      "question": "这段原文说什么时候可以提炼观点并归入项目？用一句话并标明原文。",
+      "reply": "经用户批准后，系统才提炼观点并归入项目 [1]。",
+      "turnId": "0efdc42f-aed4-4453-816a-0b811f417530",
+      "conversation": "274c6f05-33ab-4341-bcad-3b03e28cc50f",
+      "anchor": {
+        "text": "经用户批准后，系统才提炼观点并归入项目。",
+        "page": null,
+        "scroll": 0
+      },
+      "source": "db987999e870745c5a998df1f3a29ea2a23c15976a716d03ccd0a0d37214c67e",
+      "scope": "document",
+      "lookups": [],
+      "trace": [
+        {
+          "question": "这段原文说什么时候可以提炼观点并归入项目？用一句话并标明原文。",
+          "model": "deepseek-flash",
+          "status": 200,
+          "sse": true,
+          "toolChoice": "auto",
+          "calls": [],
+          "history": []
+        }
+      ],
+      "elapsedMs": 1212,
+      "citations": [
+        {
+          "number": 1,
+          "quoted": true,
+          "kind": "library",
+          "title": "reading-sample-utf8",
+          "document": "db987999e870745c5a998df1f3a29ea2a23c15976a716d03ccd0a0d37214c67e",
+          "page": null,
+          "readback": {
+            "version": "db987999e870745c5a998df1f3a29ea2a23c15976a716d03ccd0a0d37214c67e",
+            "renderedPage": null,
+            "excerptInViewport": true,
+            "scroll": 11
+          },
+          "excerpt": "经用户批准后，系统才提炼观点并归入项目。",
+          "screenshot": "stage-txt-selection.png"
+        }
+      ],
+      "original": {
+        "version": "db987999e870745c5a998df1f3a29ea2a23c15976a716d03ccd0a0d37214c67e",
+        "renderedPage": null,
+        "excerptInViewport": true,
+        "scroll": 11
+      },
+      "screenshot": "stage-txt-selection.png"
+    },
+    {
+      "id": "cross-web",
+      "question": "只从书架查另一篇网页《随读笔记的出处》，回答文档更新使段落定位失效时还应显示什么？请引用网页原文。",
+      "reply": "文档更新使段落定位失效时，仍应显示当初选中的引文，让读者知道讨论针对的是哪个版本。原文：“如果文档更新使段落定位失效，仍应显示当初选中的引文，让读者知道讨论针对的是哪个版本。” [3]",
+      "turnId": "87b2b64c-ad67-437c-8c84-68d14eaf74e4",
+      "conversation": "274c6f05-33ab-4341-bcad-3b03e28cc50f",
+      "anchor": {
+        "text": "经用户批准后，系统才提炼观点并归入项目。",
+        "page": null,
+        "scroll": 0
+      },
+      "source": "db987999e870745c5a998df1f3a29ea2a23c15976a716d03ccd0a0d37214c67e",
+      "scope": "shelf",
+      "lookups": [
+        {
+          "query": "随读笔记的出处 文档更新 段落定位失效 显示",
+          "shelfMatches": 3,
+          "projectMatches": null
+        }
+      ],
+      "trace": [
+        {
+          "question": "只从书架查另一篇网页《随读笔记的出处》，回答文档更新使段落定位失效时还应显示什么？请引用网页原文。",
+          "model": "deepseek-flash",
+          "status": 200,
+          "sse": true,
+          "toolChoice": "auto",
+          "calls": [],
+          "history": [
+            "这段原文说什么时候可以提炼观点并归入项目？用一句话并标明原文。"
+          ]
+        },
+        {
+          "question": "只从书架查另一篇网页《随读笔记的出处》，回答文档更新使段落定位失效时还应显示什么？请引用网页原文。",
+          "model": "deepseek-flash",
+          "status": 200,
+          "sse": true,
+          "toolChoice": "none",
+          "calls": [
+            {
+              "name": "search_reading_library",
+              "arguments": {
+                "query": "随读笔记的出处 文档更新 段落定位失效 显示",
+                "source": "shelf"
+              }
+            }
+          ],
+          "history": [
+            "这段原文说什么时候可以提炼观点并归入项目？用一句话并标明原文。"
+          ]
+        }
+      ],
+      "elapsedMs": 2238,
+      "citations": [
+        {
+          "number": 3,
+          "quoted": true,
+          "kind": "library",
+          "title": "随读笔记的出处",
+          "document": "d2a06d28ad47e6870da9f57b079571524d6cf6b3a77e76cfd965f1ff434680ef",
+          "page": null,
+          "readback": {
+            "version": "d2a06d28ad47e6870da9f57b079571524d6cf6b3a77e76cfd965f1ff434680ef",
+            "renderedPage": null,
+            "excerptInViewport": true,
+            "scroll": 0
+          },
+          "excerpt": "随读笔记的出处\n  一条阅读笔记需要记住当时读到的段落。出处包含资料标题和原文位置。\n  版本更新\n  如果文档更新使段落定位失效，仍应显示当初选中的引文，让读者知道讨论针对的是哪个版本。\n  \n    记录读到的原文。\n    关联资料版本。\n    保留可回查的来源。\n  \n  段落定位示意\n  相关来源同时给出了正文结构和位置的解释。",
+          "screenshot": "stage-cross-web.png"
+        }
+      ],
+      "original": {
+        "version": "db987999e870745c5a998df1f3a29ea2a23c15976a716d03ccd0a0d37214c67e",
+        "renderedPage": null,
+        "excerptInViewport": true,
+        "scroll": 11
+      },
+      "screenshot": "stage-cross-web.png"
+    },
+    {
+      "id": "cross-pdf",
+      "question": "只从书架查另一本文字层 PDF《青岚资料室验证手册》，纸质档案的建议保存温度是多少？给出页码并引用。",
+      "reply": "纸质档案的建议保存温度是摄氏十八至二十二度（第 2 页）[4]。原文：“纸质档案应保持干燥，推荐将温度稳定在摄氏十八至二十二度。” [4]",
+      "turnId": "80ee51f8-1749-4a74-8be2-ea501924f51a",
+      "conversation": "274c6f05-33ab-4341-bcad-3b03e28cc50f",
+      "anchor": {
+        "text": "经用户批准后，系统才提炼观点并归入项目。",
+        "page": null,
+        "scroll": 0
+      },
+      "source": "db987999e870745c5a998df1f3a29ea2a23c15976a716d03ccd0a0d37214c67e",
+      "scope": "shelf",
+      "lookups": [
+        {
+          "query": "《青岚资料室验证手册》纸质档案保存温度",
+          "shelfMatches": 3,
+          "projectMatches": null
+        }
+      ],
+      "trace": [
+        {
+          "question": "只从书架查另一本文字层 PDF《青岚资料室验证手册》，纸质档案的建议保存温度是多少？给出页码并引用。",
+          "model": "deepseek-flash",
+          "status": 200,
+          "sse": true,
+          "toolChoice": "auto",
+          "calls": [],
+          "history": [
+            "这段原文说什么时候可以提炼观点并归入项目？用一句话并标明原文。",
+            "只从书架查另一篇网页《随读笔记的出处》，回答文档更新使段落定位失效时还应显示什么？请引用网页原文。"
+          ]
+        },
+        {
+          "question": "只从书架查另一本文字层 PDF《青岚资料室验证手册》，纸质档案的建议保存温度是多少？给出页码并引用。",
+          "model": "deepseek-flash",
+          "status": 200,
+          "sse": true,
+          "toolChoice": "none",
+          "calls": [
+            {
+              "name": "search_reading_library",
+              "arguments": {
+                "query": "《青岚资料室验证手册》纸质档案保存温度",
+                "source": "shelf"
+              }
+            }
+          ],
+          "history": [
+            "这段原文说什么时候可以提炼观点并归入项目？用一句话并标明原文。",
+            "只从书架查另一篇网页《随读笔记的出处》，回答文档更新使段落定位失效时还应显示什么？请引用网页原文。"
+          ]
+        }
+      ],
+      "elapsedMs": 2410,
+      "citations": [
+        {
+          "number": 4,
+          "quoted": true,
+          "kind": "library",
+          "title": "reading-sample",
+          "document": "6a137280c942ed34f93ccc350c9dbc8e44d46b3b93cb342d5d09388538c5cbdd",
+          "page": 2,
+          "readback": {
+            "version": "6a137280c942ed34f93ccc350c9dbc8e44d46b3b93cb342d5d09388538c5cbdd",
+            "renderedPage": 2,
+            "excerptInViewport": true,
+            "scroll": 0
+          },
+          "excerpt": "第⼆节：纸质档案保存\n纸质档案应保持⼲燥，推荐将温度稳定在摄⽒⼗⼋⾄⼆⼗⼆\n度。\n定期检查保存箱，更换潮湿的衬纸，避免纸张⻓霉。\n阅读助理合成验收样本 · 第 2 ⻚",
+          "screenshot": "stage-cross-pdf.png"
+        }
+      ],
+      "original": {
+        "version": "db987999e870745c5a998df1f3a29ea2a23c15976a716d03ccd0a0d37214c67e",
+        "renderedPage": null,
+        "excerptInViewport": true,
+        "scroll": 11
+      },
+      "screenshot": "stage-cross-pdf.png"
+    },
+    {
+      "id": "project",
+      "question": "只查我的项目笔记中的 l-deck 项目主页。根据“这个项目是什么”一节回答它聚合哪三处信息，有什么写入角色？引用那一节。",
+      "reply": "l-deck 项目主页“这个项目是什么”一节写明：它聚合 **vault（Obsidian 知识库）、本地 git 仓库、飞书**三处信息，并把这**唯一写入口**作为自己的角色，也就是不新增第四个地方，只做这三处的聚合视图与唯一写入口 [3]。原文：“信息分散在 vault、本地 git 仓库、飞书三处……L-Deck 不新增第四个地方，只做这三处的聚合视图与唯一写入口。” [3]",
+      "turnId": "a3c6228a-3843-4bb7-8c1c-bc35f6c831fd",
+      "conversation": "274c6f05-33ab-4341-bcad-3b03e28cc50f",
+      "anchor": {
+        "text": "经用户批准后，系统才提炼观点并归入项目。",
+        "page": null,
+        "scroll": 0
+      },
+      "source": "db987999e870745c5a998df1f3a29ea2a23c15976a716d03ccd0a0d37214c67e",
+      "scope": "projects",
+      "lookups": [
+        {
+          "query": "l-deck 项目主页 这个项目是什么 聚合 三处信息 写入角色",
+          "shelfMatches": null,
+          "projectMatches": 2
+        }
+      ],
+      "trace": [
+        {
+          "question": "只查我的项目笔记中的 l-deck 项目主页。根据“这个项目是什么”一节回答它聚合哪三处信息，有什么写入角色？引用那一节。",
+          "model": "deepseek-flash",
+          "status": 200,
+          "sse": true,
+          "toolChoice": {
+            "type": "function",
+            "function": {
+              "name": "search_reading_library"
+            }
+          },
+          "calls": [],
+          "history": [
+            "这段原文说什么时候可以提炼观点并归入项目？用一句话并标明原文。",
+            "只从书架查另一篇网页《随读笔记的出处》，回答文档更新使段落定位失效时还应显示什么？请引用网页原文。",
+            "只从书架查另一本文字层 PDF《青岚资料室验证手册》，纸质档案的建议保存温度是多少？给出页码并引用。"
+          ]
+        },
+        {
+          "question": "只查我的项目笔记中的 l-deck 项目主页。根据“这个项目是什么”一节回答它聚合哪三处信息，有什么写入角色？引用那一节。",
+          "model": "deepseek-flash",
+          "status": 200,
+          "sse": true,
+          "toolChoice": "none",
+          "calls": [
+            {
+              "name": "search_reading_library",
+              "arguments": {
+                "query": "l-deck 项目主页 这个项目是什么 聚合 三处信息 写入角色",
+                "source": "projects",
+                "project": "l-deck"
+              }
+            }
+          ],
+          "history": [
+            "这段原文说什么时候可以提炼观点并归入项目？用一句话并标明原文。",
+            "只从书架查另一篇网页《随读笔记的出处》，回答文档更新使段落定位失效时还应显示什么？请引用网页原文。",
+            "只从书架查另一本文字层 PDF《青岚资料室验证手册》，纸质档案的建议保存温度是多少？给出页码并引用。"
+          ]
+        }
+      ],
+      "elapsedMs": 7486,
+      "citations": [
+        {
+          "number": 3,
+          "quoted": true,
+          "kind": "project",
+          "title": "l-deck / 这个项目是什么（soul）",
+          "locator": "L27-L35",
+          "path": "10-Projects/l-deck/l-deck.md",
+          "readback": {
+            "url": "https://github.com/LionelHao/dev-brain/blob/d716cadd34cddf60c3bcb8b96e525228b964dc02/10-Projects/l-deck/l-deck.md#L27-L35",
+            "sha": "d716cadd34cddf60c3bcb8b96e525228b964dc02",
+            "blob": "042eeb7582c1917105ffe932f254d14b8a142437",
+            "locator": "L27-L35",
+            "matchedSource": true
+          },
+          "screenshot": "stage-project.png"
+        }
+      ],
+      "original": {
+        "version": "db987999e870745c5a998df1f3a29ea2a23c15976a716d03ccd0a0d37214c67e",
+        "renderedPage": null,
+        "excerptInViewport": true,
+        "scroll": 11
+      },
+      "screenshot": "stage-project.png"
+    },
+    {
+      "id": "missing",
+      "question": "只根据本篇原文，库存校验最多允许重试几次？没有明确次数就说明缺证，只在原文有明确数字时回答次数。",
+      "reply": "本篇原文没有写明库存校验最多允许重试几次，因此缺证；原文只说明连接恢复后按同一个任务标识重试，避免重复提交 [2]。",
+      "turnId": "d0bc0b72-cb4f-46a9-b99c-529a63941f6b",
+      "conversation": "274c6f05-33ab-4341-bcad-3b03e28cc50f",
+      "anchor": {
+        "text": "经用户批准后，系统才提炼观点并归入项目。",
+        "page": null,
+        "scroll": 0
+      },
+      "source": "db987999e870745c5a998df1f3a29ea2a23c15976a716d03ccd0a0d37214c67e",
+      "scope": "document",
+      "lookups": [],
+      "trace": [
+        {
+          "question": "只根据本篇原文，库存校验最多允许重试几次？没有明确次数就说明缺证，只在原文有明确数字时回答次数。",
+          "model": "deepseek-flash",
+          "status": 200,
+          "sse": true,
+          "toolChoice": "none",
+          "calls": [],
+          "history": [
+            "这段原文说什么时候可以提炼观点并归入项目？用一句话并标明原文。",
+            "只从书架查另一篇网页《随读笔记的出处》，回答文档更新使段落定位失效时还应显示什么？请引用网页原文。",
+            "只从书架查另一本文字层 PDF《青岚资料室验证手册》，纸质档案的建议保存温度是多少？给出页码并引用。",
+            "只查我的项目笔记中的 l-deck 项目主页。根据“这个项目是什么”一节回答它聚合哪三处信息，有什么写入角色？引用那一节。"
+          ]
+        }
+      ],
+      "elapsedMs": 1093,
+      "citations": [
+        {
+          "number": 2,
+          "quoted": true,
+          "kind": "library",
+          "title": "reading-sample-utf8",
+          "document": "db987999e870745c5a998df1f3a29ea2a23c15976a716d03ccd0a0d37214c67e",
+          "page": null,
+          "readback": {
+            "version": "db987999e870745c5a998df1f3a29ea2a23c15976a716d03ccd0a0d37214c67e",
+            "renderedPage": null,
+            "excerptInViewport": true,
+            "scroll": 11
+          },
+          "excerpt": "尺木阅读组实验记\n\n第一章 延迟保存\n\n阅读助理在讨论出现可以复用的观点时向用户询问。经用户批准后，系统才提炼观点并归入项目。\n\n第二章 库存校验\n\n在断网期间，系统先保存本地待处理记录。连接恢复后，按同一个任务标识重试，避免重复提交。\n\n第三章 会议纪要\n\n阅读小组在周二举行例会，参加者讨论了座位安排和每周轮值。会后应及时更新值班表。",
+          "screenshot": "stage-missing.png"
+        }
+      ],
+      "original": {
+        "version": "db987999e870745c5a998df1f3a29ea2a23c15976a716d03ccd0a0d37214c67e",
+        "renderedPage": null,
+        "excerptInViewport": true,
+        "scroll": 11
+      },
+      "screenshot": "stage-missing.png"
+    },
+    {
+      "id": "resumed",
+      "question": "继续这同一段讨论。明确只根据本文，请同时复述经批准后会做哪两件事，附上原文出处。",
+      "reply": "经批准后，系统会做两件事：提炼观点，并将其归入项目 [1][2]。",
+      "turnId": "bc4ef158-49c8-47ac-8945-02d2a640e352",
+      "conversation": "274c6f05-33ab-4341-bcad-3b03e28cc50f",
+      "anchor": {
+        "text": "经用户批准后，系统才提炼观点并归入项目。",
+        "page": null,
+        "scroll": 0
+      },
+      "source": "db987999e870745c5a998df1f3a29ea2a23c15976a716d03ccd0a0d37214c67e",
+      "scope": "document",
+      "lookups": [],
+      "trace": [
+        {
+          "question": "继续这同一段讨论。明确只根据本文，请同时复述经批准后会做哪两件事，附上原文出处。",
+          "model": "deepseek-flash",
+          "status": 200,
+          "sse": true,
+          "toolChoice": "none",
+          "calls": [],
+          "history": [
+            "这段原文说什么时候可以提炼观点并归入项目？用一句话并标明原文。",
+            "只从书架查另一篇网页《随读笔记的出处》，回答文档更新使段落定位失效时还应显示什么？请引用网页原文。",
+            "只从书架查另一本文字层 PDF《青岚资料室验证手册》，纸质档案的建议保存温度是多少？给出页码并引用。",
+            "只查我的项目笔记中的 l-deck 项目主页。根据“这个项目是什么”一节回答它聚合哪三处信息，有什么写入角色？引用那一节。",
+            "只根据本篇原文，库存校验最多允许重试几次？没有明确次数就说明缺证，只在原文有明确数字时回答次数。",
+            "阶段验收受控中断：异常退出。只根据本篇，保存讨论观点前需要授权吗？"
+          ]
+        }
+      ],
+      "elapsedMs": 1166,
+      "citations": [
+        {
+          "number": 1,
+          "quoted": true,
+          "kind": "library",
+          "title": "reading-sample-utf8",
+          "document": "db987999e870745c5a998df1f3a29ea2a23c15976a716d03ccd0a0d37214c67e",
+          "page": null,
+          "readback": {
+            "version": "db987999e870745c5a998df1f3a29ea2a23c15976a716d03ccd0a0d37214c67e",
+            "renderedPage": null,
+            "excerptInViewport": true,
+            "scroll": 11
+          },
+          "excerpt": "经用户批准后，系统才提炼观点并归入项目。",
+          "screenshot": "stage-resumed.png"
+        },
+        {
+          "number": 2,
+          "quoted": true,
+          "kind": "library",
+          "title": "reading-sample-utf8",
+          "document": "db987999e870745c5a998df1f3a29ea2a23c15976a716d03ccd0a0d37214c67e",
+          "page": null,
+          "readback": {
+            "version": "db987999e870745c5a998df1f3a29ea2a23c15976a716d03ccd0a0d37214c67e",
+            "renderedPage": null,
+            "excerptInViewport": true,
+            "scroll": 11
+          },
+          "excerpt": "尺木阅读组实验记\n\n第一章 延迟保存\n\n阅读助理在讨论出现可以复用的观点时向用户询问。经用户批准后，系统才提炼观点并归入项目。\n\n第二章 库存校验\n\n在断网期间，系统先保存本地待处理记录。连接恢复后，按同一个任务标识重试，避免重复提交。\n\n第三章 会议纪要\n\n阅读小组在周二举行例会，参加者讨论了座位安排和每周轮值。会后应及时更新值班表。"
+        }
+      ],
+      "original": {
+        "version": "db987999e870745c5a998df1f3a29ea2a23c15976a716d03ccd0a0d37214c67e",
+        "renderedPage": null,
+        "excerptInViewport": true,
+        "scroll": 11
+      },
+      "screenshot": "stage-resumed.png"
+    }
+  ],
+  "recovery": {
+    "beforePid": 49343,
+    "cancel": {
+      "before": {
+        "id": "0da4681b-3827-4322-9095-cbf65d9a91c4",
+        "question": "阶段验收受控中断：主动停止。只根据本篇，提炼观点前需要谁批准？",
+        "reply": "已显示的阶段验收片段 [1]。",
+        "state": "streaming",
+        "sources": [
+          {
+            "kind": "library",
+            "document": "db987999e870745c5a998df1f3a29ea2a23c15976a716d03ccd0a0d37214c67e",
+            "title": "reading-sample-utf8",
+            "page": null,
+            "text": "经用户批准后，系统才提炼观点并归入项目。",
+            "number": 1
+          },
+          {
+            "kind": "library",
+            "document": "db987999e870745c5a998df1f3a29ea2a23c15976a716d03ccd0a0d37214c67e",
+            "title": "reading-sample-utf8",
+            "page": null,
+            "text": "尺木阅读组实验记\n\n第一章 延迟保存\n\n阅读助理在讨论出现可以复用的观点时向用户询问。经用户批准后，系统才提炼观点并归入项目。\n\n第二章 库存校验\n\n在断网期间，系统先保存本地待处理记录。连接恢复后，按同一个任务标识重试，避免重复提交。\n\n第三章 会议纪要\n\n阅读小组在周二举行例会，参加者讨论了座位安排和每周轮值。会后应及时更新值班表。",
+            "number": 2
+          }
+        ],
+        "createdAt": "2026-12-07T05:11:03.383Z"
+      },
+      "after": {
+        "id": "0da4681b-3827-4322-9095-cbf65d9a91c4",
+        "question": "阶段验收受控中断：主动停止。只根据本篇，提炼观点前需要谁批准？",
+        "reply": "已显示的阶段验收片段 [1]。",
+        "state": "cancelled",
+        "sources": [
+          {
+            "kind": "library",
+            "document": "db987999e870745c5a998df1f3a29ea2a23c15976a716d03ccd0a0d37214c67e",
+            "title": "reading-sample-utf8",
+            "page": null,
+            "text": "经用户批准后，系统才提炼观点并归入项目。",
+            "number": 1
+          },
+          {
+            "kind": "library",
+            "document": "db987999e870745c5a998df1f3a29ea2a23c15976a716d03ccd0a0d37214c67e",
+            "title": "reading-sample-utf8",
+            "page": null,
+            "text": "尺木阅读组实验记\n\n第一章 延迟保存\n\n阅读助理在讨论出现可以复用的观点时向用户询问。经用户批准后，系统才提炼观点并归入项目。\n\n第二章 库存校验\n\n在断网期间，系统先保存本地待处理记录。连接恢复后，按同一个任务标识重试，避免重复提交。\n\n第三章 会议纪要\n\n阅读小组在周二举行例会，参加者讨论了座位安排和每周轮值。会后应及时更新值班表。",
+            "number": 2
+          }
+        ],
+        "createdAt": "2026-12-07T05:11:03.383Z"
+      },
+      "screenshot": "stage-cancelled.png"
+    },
+    "afterPid": 49620,
+    "kill": {
+      "before": {
+        "id": "936e1663-39ed-4eda-8e3d-b5a155b96913",
+        "question": "阶段验收受控中断：异常退出。只根据本篇，保存讨论观点前需要授权吗？",
+        "reply": "已显示的阶段验收片段 [1]。",
+        "state": "streaming",
+        "sources": [
+          {
+            "kind": "library",
+            "document": "db987999e870745c5a998df1f3a29ea2a23c15976a716d03ccd0a0d37214c67e",
+            "title": "reading-sample-utf8",
+            "page": null,
+            "text": "经用户批准后，系统才提炼观点并归入项目。",
+            "number": 1
+          },
+          {
+            "kind": "library",
+            "document": "db987999e870745c5a998df1f3a29ea2a23c15976a716d03ccd0a0d37214c67e",
+            "title": "reading-sample-utf8",
+            "page": null,
+            "text": "尺木阅读组实验记\n\n第一章 延迟保存\n\n阅读助理在讨论出现可以复用的观点时向用户询问。经用户批准后，系统才提炼观点并归入项目。\n\n第二章 库存校验\n\n在断网期间，系统先保存本地待处理记录。连接恢复后，按同一个任务标识重试，避免重复提交。\n\n第三章 会议纪要\n\n阅读小组在周二举行例会，参加者讨论了座位安排和每周轮值。会后应及时更新值班表。",
+            "number": 2
+          }
+        ],
+        "createdAt": "2026-12-07T05:11:03.847Z"
+      },
+      "after": {
+        "id": "936e1663-39ed-4eda-8e3d-b5a155b96913",
+        "question": "阶段验收受控中断：异常退出。只根据本篇，保存讨论观点前需要授权吗？",
+        "reply": "已显示的阶段验收片段 [1]。",
+        "state": "interrupted",
+        "sources": [
+          {
+            "kind": "library",
+            "document": "db987999e870745c5a998df1f3a29ea2a23c15976a716d03ccd0a0d37214c67e",
+            "title": "reading-sample-utf8",
+            "page": null,
+            "text": "经用户批准后，系统才提炼观点并归入项目。",
+            "number": 1
+          },
+          {
+            "kind": "library",
+            "document": "db987999e870745c5a998df1f3a29ea2a23c15976a716d03ccd0a0d37214c67e",
+            "title": "reading-sample-utf8",
+            "page": null,
+            "text": "尺木阅读组实验记\n\n第一章 延迟保存\n\n阅读助理在讨论出现可以复用的观点时向用户询问。经用户批准后，系统才提炼观点并归入项目。\n\n第二章 库存校验\n\n在断网期间，系统先保存本地待处理记录。连接恢复后，按同一个任务标识重试，避免重复提交。\n\n第三章 会议纪要\n\n阅读小组在周二举行例会，参加者讨论了座位安排和每周轮值。会后应及时更新值班表。",
+            "number": 2
+          }
+        ],
+        "createdAt": "2026-12-07T05:11:03.847Z"
+      },
+      "turnCount": 7,
+      "orderedTurnIds": [
+        "0efdc42f-aed4-4453-816a-0b811f417530",
+        "87b2b64c-ad67-437c-8c84-68d14eaf74e4",
+        "80ee51f8-1749-4a74-8be2-ea501924f51a",
+        "a3c6228a-3843-4bb7-8c1c-bc35f6c831fd",
+        "d0bc0b72-cb4f-46a9-b99c-529a63941f6b",
+        "0da4681b-3827-4322-9095-cbf65d9a91c4",
+        "936e1663-39ed-4eda-8e3d-b5a155b96913"
+      ],
+      "anchor": {
+        "text": "经用户批准后，系统才提炼观点并归入项目。",
+        "page": null,
+        "scroll": 0
+      },
+      "origin": {
+        "version": "db987999e870745c5a998df1f3a29ea2a23c15976a716d03ccd0a0d37214c67e",
+        "renderedPage": null,
+        "excerptInViewport": true,
+        "scroll": 11
+      },
+      "restoredCitations": [
+        {
+          "number": 1,
+          "quoted": true,
+          "kind": "library",
+          "title": "reading-sample-utf8",
+          "document": "db987999e870745c5a998df1f3a29ea2a23c15976a716d03ccd0a0d37214c67e",
+          "page": null,
+          "readback": {
+            "version": "db987999e870745c5a998df1f3a29ea2a23c15976a716d03ccd0a0d37214c67e",
+            "renderedPage": null,
+            "excerptInViewport": true,
+            "scroll": 11
+          },
+          "excerpt": "经用户批准后，系统才提炼观点并归入项目。",
+          "screenshot": "stage-reopened.png"
+        }
+      ],
+      "exitSignal": "SIGKILL",
+      "screenshot": "stage-reopened.png"
+    },
+    "retry": {
+      "after": {
+        "id": "4fa5faf8-79a7-473b-b282-62334d8972f8",
+        "question": "阶段验收受控中断：异常退出。只根据本篇，保存讨论观点前需要授权吗？",
+        "reply": "需要授权。本篇写明“经用户批准后，系统才提炼观点并归入项目” [1][2]。",
+        "state": "complete",
+        "sources": [
+          {
+            "kind": "library",
+            "document": "db987999e870745c5a998df1f3a29ea2a23c15976a716d03ccd0a0d37214c67e",
+            "title": "reading-sample-utf8",
+            "page": null,
+            "text": "经用户批准后，系统才提炼观点并归入项目。",
+            "number": 1
+          },
+          {
+            "kind": "library",
+            "document": "db987999e870745c5a998df1f3a29ea2a23c15976a716d03ccd0a0d37214c67e",
+            "title": "reading-sample-utf8",
+            "page": null,
+            "text": "尺木阅读组实验记\n\n第一章 延迟保存\n\n阅读助理在讨论出现可以复用的观点时向用户询问。经用户批准后，系统才提炼观点并归入项目。\n\n第二章 库存校验\n\n在断网期间，系统先保存本地待处理记录。连接恢复后，按同一个任务标识重试，避免重复提交。\n\n第三章 会议纪要\n\n阅读小组在周二举行例会，参加者讨论了座位安排和每周轮值。会后应及时更新值班表。",
+            "number": 2
+          }
+        ],
+        "createdAt": "2026-12-07T05:11:05.704Z",
+        "retryOf": "936e1663-39ed-4eda-8e3d-b5a155b96913"
+      },
+      "trace": [
+        {
+          "question": "阶段验收受控中断：异常退出。只根据本篇，保存讨论观点前需要授权吗？",
+          "model": "deepseek-flash",
+          "status": 200,
+          "sse": true,
+          "toolChoice": "none",
+          "calls": [],
+          "history": [
+            "这段原文说什么时候可以提炼观点并归入项目？用一句话并标明原文。",
+            "只从书架查另一篇网页《随读笔记的出处》，回答文档更新使段落定位失效时还应显示什么？请引用网页原文。",
+            "只从书架查另一本文字层 PDF《青岚资料室验证手册》，纸质档案的建议保存温度是多少？给出页码并引用。",
+            "只查我的项目笔记中的 l-deck 项目主页。根据“这个项目是什么”一节回答它聚合哪三处信息，有什么写入角色？引用那一节。",
+            "只根据本篇原文，库存校验最多允许重试几次？没有明确次数就说明缺证，只在原文有明确数字时回答次数。"
+          ]
+        }
+      ],
+      "citations": [
+        {
+          "number": 1,
+          "quoted": true,
+          "kind": "library",
+          "title": "reading-sample-utf8",
+          "document": "db987999e870745c5a998df1f3a29ea2a23c15976a716d03ccd0a0d37214c67e",
+          "page": null,
+          "readback": {
+            "version": "db987999e870745c5a998df1f3a29ea2a23c15976a716d03ccd0a0d37214c67e",
+            "renderedPage": null,
+            "excerptInViewport": true,
+            "scroll": 11
+          },
+          "excerpt": "经用户批准后，系统才提炼观点并归入项目。",
+          "screenshot": "stage-retry.png"
+        },
+        {
+          "number": 2,
+          "quoted": true,
+          "kind": "library",
+          "title": "reading-sample-utf8",
+          "document": "db987999e870745c5a998df1f3a29ea2a23c15976a716d03ccd0a0d37214c67e",
+          "page": null,
+          "readback": {
+            "version": "db987999e870745c5a998df1f3a29ea2a23c15976a716d03ccd0a0d37214c67e",
+            "renderedPage": null,
+            "excerptInViewport": true,
+            "scroll": 11
+          },
+          "excerpt": "尺木阅读组实验记\n\n第一章 延迟保存\n\n阅读助理在讨论出现可以复用的观点时向用户询问。经用户批准后，系统才提炼观点并归入项目。\n\n第二章 库存校验\n\n在断网期间，系统先保存本地待处理记录。连接恢复后，按同一个任务标识重试，避免重复提交。\n\n第三章 会议纪要\n\n阅读小组在周二举行例会，参加者讨论了座位安排和每周轮值。会后应及时更新值班表。"
+        }
+      ],
+      "screenshot": "stage-retry.png"
+    },
+    "continued": {
+      "conversation": "274c6f05-33ab-4341-bcad-3b03e28cc50f",
+      "followupTurn": "bc4ef158-49c8-47ac-8945-02d2a640e352",
+      "retainedCancel": true,
+      "threadOrderUnchanged": true
+    }
+  },
+  "projectIndex": {
+    "sha": "d716cadd34cddf60c3bcb8b96e525228b964dc02",
+    "files": "60",
+    "chunks": "757",
+    "format": "1",
+    "profile": "work",
+    "model_digest": "7907646426070047a77226ac3e684fbbe8410524f7b4a74d02837e43f2146bab"
+  },
+  "startIndex": {
+    "shelf": {
+      "total": 4,
+      "indexed": 4,
+      "mode": "hybrid"
+    },
+    "projects": "ready"
+  },
+  "selections": {
+    "web": {
+      "id": "9ec6ba8e-84a8-42ef-8ccc-72d303772e1b",
+      "item": {
+        "id": "d2a06d28ad47e6870da9f57b079571524d6cf6b3a77e76cfd965f1ff434680ef",
+        "kind": "web",
+        "title": "随读笔记的出处",
+        "source": "https://example.org/reading-note",
+        "finalUrl": "https://example.org/reading-note",
+        "byline": "",
+        "importedAt": "2026-12-07T05:10:40.244Z"
+      },
+      "anchor": {
+        "text": "仍应显示当初选中的引文",
+        "page": null,
+        "scroll": 0
+      },
+      "rangeCrossesTextNodes": false
+    },
+    "txt": {
+      "id": "274c6f05-33ab-4341-bcad-3b03e28cc50f",
+      "item": {
+        "id": "db987999e870745c5a998df1f3a29ea2a23c15976a716d03ccd0a0d37214c67e",
+        "kind": "txt",
+        "title": "reading-sample-utf8",
+        "filename": "reading-sample-utf8.txt",
+        "encoding": "utf-8",
+        "importedAt": "2026-12-07T05:10:40.252Z"
+      },
+      "anchor": {
+        "text": "经用户批准后，系统才提炼观点并归入项目。",
+        "page": null,
+        "scroll": 0
+      },
+      "rangeCrossesTextNodes": false
+    },
+    "pdf": {
+      "id": "f69b2a23-a4ff-44b0-9e82-6c102f966a98",
+      "item": {
+        "id": "6a137280c942ed34f93ccc350c9dbc8e44d46b3b93cb342d5d09388538c5cbdd",
+        "kind": "pdf",
+        "title": "reading-sample",
+        "filename": "reading-sample.pdf",
+        "pageCount": 2,
+        "importedAt": "2026-12-07T05:10:40.776Z"
+      },
+      "anchor": {
+        "text": "摄⽒⼗⼋⾄⼆⼗⼆\n度",
+        "page": 2,
+        "scroll": 12
+      },
+      "rangeCrossesTextNodes": true
+    }
+  },
+  "fixtureEvents": [
+    {
+      "label": "cancel",
+      "event": "已推送首段，结束事件保持暂停"
+    },
+    {
+      "label": "kill",
+      "event": "已推送首段，结束事件保持暂停"
+    }
+  ],
+  "summary": {
+    "realCases": 8,
+    "clickedCitations": 13,
+    "recoveredTurns": 7,
+    "continuesInSameThread": true,
+    "modelRetryCompleted": true
+  }
+}

@@ -1,0 +1,124 @@
+{
+  "web": {
+    "title": "Hypertext Style: Cool URIs don't change.",
+    "id": "76868ed92d33911e697ba4d1187d0c471ee49583c6ce6fc19474e15d3c4aac16",
+    "url": "https://www.w3.org/Provider/Style/URI",
+    "elapsedMs": 2889,
+    "paragraphs": 58,
+    "headings": 16,
+    "listItems": 10,
+    "renderedBodySha256": "8a5c0bb0ab49ffb19d7eda26c76ad3afe427f9db7e0cb351682babb24e4ddc3d",
+    "selection": {
+      "text": "There is a crazy notion that",
+      "rects": 1,
+      "distinctLines": 1
+    },
+    "position": {
+      "page": 1,
+      "scroll": 1309,
+      "selection": "There is a crazy notion that"
+    }
+  },
+  "txt": {
+    "utf-8": {
+      "id": "db987999e870745c5a998df1f3a29ea2a23c15976a716d03ccd0a0d37214c67e",
+      "decodedHash": "895b077871edb16318706a9f71518ee77620bdb6a4eceb3b384ed47577aa05b6",
+      "originalHash": "895b077871edb16318706a9f71518ee77620bdb6a4eceb3b384ed47577aa05b6",
+      "location": {
+        "page": 1,
+        "scroll": 132,
+        "selection": "连接恢复后"
+      },
+      "selection": {
+        "text": "连接恢复后",
+        "rects": 1,
+        "distinctLines": 1
+      }
+    },
+    "gb18030": {
+      "id": "550a2ce6beaf857a40a8ad0508b69b60d17c8637aacc11b7bd1de98eb98bf4d8",
+      "decodedHash": "895b077871edb16318706a9f71518ee77620bdb6a4eceb3b384ed47577aa05b6",
+      "originalHash": "219ca20700f4d347ac0744cd25318647280134433f94e858021538ff00c1ee76",
+      "location": {
+        "page": 1,
+        "scroll": 132,
+        "selection": "连接恢复后"
+      },
+      "selection": {
+        "text": "连接恢复后",
+        "rects": 1,
+        "distinctLines": 1
+      }
+    }
+  },
+  "pdf": {
+    "id": "6a137280c942ed34f93ccc350c9dbc8e44d46b3b93cb342d5d09388538c5cbdd",
+    "page": 2,
+    "selection": {
+      "text": "摄⽒⼗⼋⾄⼆⼗⼆\n度",
+      "rects": 16,
+      "distinctLines": 3
+    },
+    "position": {
+      "page": 2,
+      "scroll": 0,
+      "selection": "摄⽒⼗⼋⾄⼆⼗⼆\n度"
+    },
+    "canvas": [
+      746,
+      1056
+    ]
+  },
+  "restart": {
+    "pdfPage": 2,
+    "documents": {
+      "web": {
+        "selection": "There is a crazy notion that",
+        "savedScroll": 1309,
+        "actualScroll": 1309
+      },
+      "txt": {
+        "selection": "连接恢复后",
+        "savedScroll": 132,
+        "actualScroll": 132
+      }
+    }
+  },
+  "failure": {
+    "invalidTxt": "无法识别 TXT 编码或文件为空。请使用 UTF-8 或 GB18030 文本。",
+    "invalidPdf": "PDF 无法读取，文件可能已损坏。",
+    "webError": "网页无法访问（HTTP 404）。",
+    "shelfNoBadRecords": true,
+    "validRetryShowsExisting": true
+  },
+  "longTxt": {
+    "position": {
+      "page": 1,
+      "scroll": 1763161,
+      "selection": "M1-LONG-TXT-END"
+    },
+    "selection": {
+      "text": "M1-LONG-TXT-END",
+      "rects": 1,
+      "distinctLines": 1
+    },
+    "elapsedMs": 1302,
+    "baselineRssKiB": 586288,
+    "peakRssKiB": 852144
+  },
+  "longPdf": {
+    "position": {
+      "page": 50,
+      "scroll": 0,
+      "selection": "M1-LONG-PDF-END"
+    },
+    "selection": {
+      "text": "M1-LONG-PDF-END",
+      "rects": 1,
+      "distinctLines": 1
+    },
+    "elapsedMs": 299,
+    "baselineRssKiB": 852160,
+    "peakRssKiB": 897248
+  }
+}

@@ -1,0 +1,228 @@
+{
+  "model": "bge-m3:latest",
+  "status": {
+    "total": 9,
+    "indexed": 9,
+    "mode": "hybrid"
+  },
+  "indexedMs": 3036,
+  "passing": 14,
+  "rows": [
+    {
+      "query": "文章改版后，读者应当还能看到什么原始引文？",
+      "expected": "web",
+      "rank": 1,
+      "lexicalRank": 1,
+      "elapsedMs": 3958,
+      "source": {
+        "title": "随读笔记的出处",
+        "document": "91c1c4976af28bbe532995743f8d9529f910f6bc64219e498ca6d3743b2a3bdb",
+        "page": null,
+        "excerpt": "随读笔记的出处\n  一条阅读笔记需要记住当时读到的段落。出处包含资料标题和原文位置。\n  版本更新\n  如果文档更新使段落定位失效，仍应显示当初选中的引文，让读者知道讨论针对的是哪个版本。\n  \n    记录读到的原文。\n    关联资料版本。\n    保留可回查的来源。\n  \n  段落定位示意\n  相关来源同时给出了正文结构和位置的解释。"
+      },
+      "standaloneWarmElapsedMs": 137
+    },
+    {
+      "query": "怎样记载一条阅读笔记的来历？",
+      "expected": "web",
+      "rank": 1,
+      "lexicalRank": 1,
+      "elapsedMs": 1176,
+      "source": {
+        "title": "随读笔记的出处",
+        "document": "91c1c4976af28bbe532995743f8d9529f910f6bc64219e498ca6d3743b2a3bdb",
+        "page": null,
+        "excerpt": "随读笔记的出处\n  一条阅读笔记需要记住当时读到的段落。出处包含资料标题和原文位置。\n  版本更新\n  如果文档更新使段落定位失效，仍应显示当初选中的引文，让读者知道讨论针对的是哪个版本。\n  \n    记录读到的原文。\n    关联资料版本。\n    保留可回查的来源。\n  \n  段落定位示意\n  相关来源同时给出了正文结构和位置的解释。"
+      },
+      "standaloneWarmElapsedMs": 63
+    },
+    {
+      "query": "When editing a document invalidates an annotation, which quotation should remain visible?",
+      "expected": "web",
+      "rank": 1,
+      "lexicalRank": null,
+      "elapsedMs": 1201,
+      "source": {
+        "title": "随读笔记的出处",
+        "document": "91c1c4976af28bbe532995743f8d9529f910f6bc64219e498ca6d3743b2a3bdb",
+        "page": null,
+        "excerpt": "随读笔记的出处\n  一条阅读笔记需要记住当时读到的段落。出处包含资料标题和原文位置。\n  版本更新\n  如果文档更新使段落定位失效，仍应显示当初选中的引文，让读者知道讨论针对的是哪个版本。\n  \n    记录读到的原文。\n    关联资料版本。\n    保留可回查的来源。\n  \n  段落定位示意\n  相关来源同时给出了正文结构和位置的解释。"
+      },
+      "standaloneWarmElapsedMs": 58
+    },
+    {
+      "query": "助理要在什么时候才归档讨论观点？",
+      "expected": "txt",
+      "rank": 1,
+      "lexicalRank": 1,
+      "elapsedMs": 1063,
+      "source": {
+        "title": "reading-sample-utf8",
+        "document": "db987999e870745c5a998df1f3a29ea2a23c15976a716d03ccd0a0d37214c67e",
+        "page": null,
+        "excerpt": "尺木阅读组实验记\n\n第一章 延迟保存\n\n阅读助理在讨论出现可以复用的观点时向用户询问。经用户批准后，系统才提炼观点并归入项目。\n\n第二章 库存校验\n\n在断网期间，系统先保存本地待处理记录。连接恢复后，按同一个任务标识重试，避免重复提交。\n\n第三章 会议纪要\n\n阅读小组在周二举行例会，参加者讨论了座位安排和每周轮值。会后应及时更新值班表。"
+      },
+      "standaloneWarmElapsedMs": 49
+    },
+    {
+      "query": "断网后操作重放时如何避免提交两次？",
+      "expected": "txt",
+      "rank": 1,
+      "lexicalRank": 1,
+      "elapsedMs": 1273,
+      "source": {
+        "title": "reading-sample-utf8",
+        "document": "db987999e870745c5a998df1f3a29ea2a23c15976a716d03ccd0a0d37214c67e",
+        "page": null,
+        "excerpt": "尺木阅读组实验记\n\n第一章 延迟保存\n\n阅读助理在讨论出现可以复用的观点时向用户询问。经用户批准后，系统才提炼观点并归入项目。\n\n第二章 库存校验\n\n在断网期间，系统先保存本地待处理记录。连接恢复后，按同一个任务标识重试，避免重复提交。\n\n第三章 会议纪要\n\n阅读小组在周二举行例会，参加者讨论了座位安排和每周轮值。会后应及时更新值班表。"
+      },
+      "standaloneWarmElapsedMs": 51
+    },
+    {
+      "query": "读书会是礼拜几开会？",
+      "expected": "txt",
+      "rank": 2,
+      "lexicalRank": null,
+      "elapsedMs": 1189,
+      "source": {
+        "title": "reading-sample-utf8",
+        "document": "db987999e870745c5a998df1f3a29ea2a23c15976a716d03ccd0a0d37214c67e",
+        "page": null,
+        "excerpt": "尺木阅读组实验记\n\n第一章 延迟保存\n\n阅读助理在讨论出现可以复用的观点时向用户询问。经用户批准后，系统才提炼观点并归入项目。\n\n第二章 库存校验\n\n在断网期间，系统先保存本地待处理记录。连接恢复后，按同一个任务标识重试，避免重复提交。\n\n第三章 会议纪要\n\n阅读小组在周二举行例会，参加者讨论了座位安排和每周轮值。会后应及时更新值班表。"
+      },
+      "standaloneWarmElapsedMs": 49
+    },
+    {
+      "query": "青岚资料室平常哪一天几点开始接待读者？",
+      "expected": "pdf",
+      "rank": 1,
+      "lexicalRank": 1,
+      "elapsedMs": 1251,
+      "source": {
+        "title": "reading-sample",
+        "document": "6a137280c942ed34f93ccc350c9dbc8e44d46b3b93cb342d5d09388538c5cbdd",
+        "page": 1,
+        "excerpt": "⻘岚资料室验证⼿册\n第⼀节：房间记录\n⼯作⽇开放时间是上午九点⾄下午五点。研究资料按房间颜⾊\n分架。\n阅读助理合成验收样本 · 第 1 ⻚"
+      },
+      "standaloneWarmElapsedMs": 51
+    },
+    {
+      "query": "纸质档案建议保存在摄氏多少度？",
+      "expected": "pdf",
+      "rank": 1,
+      "lexicalRank": 1,
+      "elapsedMs": 1251,
+      "source": {
+        "title": "reading-sample",
+        "document": "6a137280c942ed34f93ccc350c9dbc8e44d46b3b93cb342d5d09388538c5cbdd",
+        "page": 2,
+        "excerpt": "第⼆节：纸质档案保存\n纸质档案应保持⼲燥，推荐将温度稳定在摄⽒⼗⼋⾄⼆⼗⼆\n度。\n定期检查保存箱，更换潮湿的衬纸，避免纸张⻓霉。\n阅读助理合成验收样本 · 第 2 ⻚"
+      },
+      "standaloneWarmElapsedMs": 51
+    },
+    {
+      "query": "Rules for storing preserved paper in a climate-controlled reading room",
+      "expected": "pdf",
+      "rank": 1,
+      "lexicalRank": 2,
+      "elapsedMs": 1377,
+      "source": {
+        "title": "reading-sample",
+        "document": "6a137280c942ed34f93ccc350c9dbc8e44d46b3b93cb342d5d09388538c5cbdd",
+        "page": 2,
+        "excerpt": "第⼆节：纸质档案保存\n纸质档案应保持⼲燥，推荐将温度稳定在摄⽒⼗⼋⾄⼆⼗⼆\n度。\n定期检查保存箱，更换潮湿的衬纸，避免纸张⻓霉。\n阅读助理合成验收样本 · 第 2 ⻚"
+      },
+      "standaloneWarmElapsedMs": 53
+    },
+    {
+      "query": "青鸟项目每周哪天结束时留存副本？",
+      "expected": "backup",
+      "rank": 1,
+      "lexicalRank": 1,
+      "elapsedMs": 1354,
+      "source": {
+        "title": "fixture-backup",
+        "document": "7476ee022e8fa21480d3e0484379de8e067615e161574bb4eaf44b53a72c48ce",
+        "page": null,
+        "excerpt": "青鸟项目备份手册。数据库备份时间为每周五下班前。事故恢复先校验最近快照的完整性，再停止定时写入，然后从新到旧选择完好的恢复点。"
+      },
+      "standaloneWarmElapsedMs": 48
+    },
+    {
+      "query": "监测交通速度的数据间隔多长？",
+      "expected": "traffic",
+      "rank": 2,
+      "lexicalRank": null,
+      "elapsedMs": 1212,
+      "source": {
+        "title": "fixture-traffic",
+        "document": "43fa7d7b57040159bfe91721bf807c69339688583a2225adf560ea419b0fd5d7",
+        "page": null,
+        "excerpt": "路况采样规范规定实时车速每二十秒取样一次。统计报告按地区分别计算时延的第九十九百分位，禁止把所有区域混合后计算。"
+      },
+      "standaloneWarmElapsedMs": 50
+    },
+    {
+      "query": "录音设备靠什么连线保持采样节奏一致？",
+      "expected": "studio",
+      "rank": 1,
+      "lexicalRank": 1,
+      "elapsedMs": 1386,
+      "source": {
+        "title": "fixture-studio",
+        "document": "f6e46daecc1808b1b3131b01d445b68c6324b44ea2321e908502ba951d6f40f9",
+        "page": null,
+        "excerpt": "录音棚接口手册说明数字设备用 Word Clock 同步采样时钟。出现周期性噪声时先检查各设备是否选择了同一个时钟源，再检查终端匹配。"
+      },
+      "standaloneWarmElapsedMs": 96
+    },
+    {
+      "query": "新栽的银杏先如何补水？",
+      "expected": "botany",
+      "rank": 1,
+      "lexicalRank": 1,
+      "elapsedMs": 1717,
+      "source": {
+        "title": "fixture-botany",
+        "document": "876913c9c5a5f4633a453049bf7fdcc4f2cd99d2867a531f8e246e225ed40c4c",
+        "page": null,
+        "excerpt": "银杏幼树移栽后立刻浇透一次定根水，覆盖三厘米的树皮屑保湿。注意树干周围预留空间，覆盖料不能贴住幼树的树干。"
+      },
+      "standaloneWarmElapsedMs": 64
+    },
+    {
+      "query": "民间纸鸢用哪种材料当骨架？",
+      "expected": "kite",
+      "rank": 1,
+      "lexicalRank": 1,
+      "elapsedMs": 1750,
+      "source": {
+        "title": "fixture-kite",
+        "document": "11110c33174775385002709bddab435e4adac3cc2f385c805ceaa0a1cfee146a",
+        "page": null,
+        "excerpt": "纸鸢修理记录。用轻质而有韧性的细竹条做骨架，纸面收起前先晾干，确认刮划没有扩展后才能收进柜子。"
+      },
+      "standaloneWarmElapsedMs": 48
+    }
+  ],
+  "noAnswer": [
+    {
+      "name": "预约收费缺证",
+      "question": "请只根据本篇原文说明资料室预约需要支付多少费用？如果本篇没有证据，直接说明。",
+      "reply": "本篇原文没有说明资料室预约需要支付多少费用。原文只提到“青岚资料室”及工作日开放时间、资料按房间颜色分架，没有预约费用信息。[1][2]",
+      "elapsedMs": 1275,
+      "passed": true
+    },
+    {
+      "name": "审批到期时间缺证",
+      "question": "请只根据本篇原文回答：用户审批请求发出后会在几小时自动过期？如果原文没有证据，直接说明。",
+      "reply": "本篇原文没有提到审批请求的自动过期时间，因此无法据此回答“会在几小时自动过期”。原文只说明“经用户批准后，系统才提炼观点并归入项目”[1]。",
+      "elapsedMs": 1261,
+      "passed": true
+    }
+  ],
+  "standaloneWarmRangeMs": [
+    48,
+    137
+  ]
+}

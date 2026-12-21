@@ -1,0 +1,6 @@
+{"check": "platform", "result": {"macOS": "26.6.2", "build": "25G83", "architecture": "arm64", "chip": "Apple M1"}}
+{"check": "payload", "result": {"electron": "45.6.1", "includes": ["package.json", "src", "node_modules/typebox"], "credential_file_found": false}}
+{"check": "signature", "result": ["/tmp/reading-assistant-m1.BpgzNGG2/staging/阅读助理 M1.app: valid on disk", "/tmp/reading-assistant-m1.BpgzNGG2/staging/阅读助理 M1.app: satisfies its Designated Requirement"]}
+{"check": "dmg", "result": {"bytes": 130235218, "sha256": "641f2b610ff653adb93c2b887c775f640c480e16176e6a166b6cd0080b79de31"}}
+{"check": "first_launch", "result": {"title": "阅读助理", "expected_renderer": true, "app_staging_only": true, "model_credentials_present": false}}
+{"check": "mount_detached", "result": true}

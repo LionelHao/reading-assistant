@@ -1,0 +1,32 @@
+{
+  "w3c": {
+    "p": 58,
+    "headings": 16,
+    "lists": 10,
+    "title": "Hypertext Style: Cool URIs don't change.",
+    "originalUrl": "https://www.w3.org/Provider/Style/URI",
+    "finalUrl": "https://www.w3.org/Provider/Style/URI",
+    "importMethod": "agent",
+    "bodySha256": "21b953ed23986a722d8c11e5dec23748575d9d9be646c511d01550d9622d9aa4",
+    "elapsedMs": 2002
+  },
+  "publicFailure": {
+    "result": "网页无法访问（HTTP 404）。",
+    "originalStillReadable": true,
+    "correctedLinkRetries": true,
+    "entriesAfterRetry": 1
+  },
+  "wechat": {
+    "originalUrl": "https://mp.weixin.qq.com/s/fBefOlea0gl307cDvxAeqw",
+    "verificationWindowOpened": true,
+    "canonicalGateObserved": null,
+    "title": "一直推荐 Pi-Agent 的我，自己先换了DSH",
+    "source": "https://mp.weixin.qq.com/s/fBefOlea0gl307cDvxAeqw",
+    "finalUrl": "https://mp.weixin.qq.com/s/fBefOlea0gl307cDvxAeqw",
+    "importMethod": "wechat-browser",
+    "paragraphs": 69,
+    "images": 3,
+    "bodySha256": "f73e94cbe1ac49f93fea9b1b1b4cc950e963907f33c60a925dc4e9a8900e9bac",
+    "onlyOriginalInShelf": true
+  }
+}

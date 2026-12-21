@@ -1,0 +1,75 @@
+{
+  "articles": [
+    {
+      "title": "如何做出好产品",
+      "id": "26f57afc02af71f373210dec94765155d8dfb79232a1eab04909b43fbce682e3",
+      "characters": 7085,
+      "embedded_images": 4,
+      "body_bytes": 1266285,
+      "mac_cloud_device_sha256": "39ab31f9c9ff22a3c6f12be54bad2b54bf66fd7693a78b1620d1cc407b7ae4ea",
+      "offline_index_sha256": "dbf2c4924e11f7fd187a8bbb65da6b557a60e39d4a27b480d5a27f4960467d4b",
+      "cross_library_test": {
+        "question": "哪些文章提到了创业？",
+        "resolved_citations": 2
+      }
+    },
+    {
+      "title": "如何用 1 天时间，彻底重启你的整个人生 － Dan Koe 中文翻譯",
+      "id": "2ff205297e967dca95d44ddedf3130269f7d47d4e82177e75b318061c0b52097",
+      "characters": 10435,
+      "embedded_images": 4,
+      "body_bytes": 1562717,
+      "mac_cloud_device_sha256": "2e506e19efd846c0a4f546abcba61d76cebce238d635a5cda3dba4c852458e0e",
+      "offline_index_sha256": "a8d7689b9086b1990751b88e0e1bb93c1247c3b77e0432a2773d4dc6f687eb4c",
+      "cross_library_test": {
+        "question": "哪些文章提到了目标？",
+        "resolved_citations": 3
+      }
+    }
+  ],
+  "verified_builds": [
+    {
+      "path": "/Users/leo/Applications/阅读助理.app",
+      "version": "0.1.0",
+      "build": "20261207.7",
+      "sha256": "dcd87909c17a54c2eae7266bc1a622bf133eddf10009b42f5b6e2837a734d578"
+    },
+    {
+      "path": "/Users/leo/code/reading-assistant/ios/build/iphoneos/ReadingAssistant.app",
+      "version": "0.3.1",
+      "build": "8",
+      "sha256": "ba9b07f7a7317c648acf0213788242cca170bbe72e8a06b9e82f7f28f42355cc"
+    }
+  ],
+  "iphone_shelf": {
+    "pdf": 4,
+    "web": 2,
+    "article_rows_per_title": 1
+  },
+  "verification": {
+    "true_device": "应用安装后自动同步。通过连接的 iPhone 回读私有文件和书架数据库。",
+    "image_and_selection_check": "用 WebKit 打开真机回读的两份文章，分别解码 4 张图片，选段后重建并核对原文位置。",
+    "iphone_screen": "镜像显示手机使用中，未在真机界面逐项点按。",
+    "desktop_tests": 40,
+    "typescript": true,
+    "roundtrip": [
+      "PASS identical Node / JavaScriptCore evidence and model messages with cloud disconnected, including project file and lines",
+      "PASS offline article HTML, image, byline, original link, RAG, two-way discussion and quote offsets",
+      "PASS last book removal, local original removal, history removal, exclusion and stable SwiftUI row identity",
+      "PASS native downloads PDF/TXT and resolves the desktop citation; only catalogued turns leave the phone",
+      "PASS desktop catalog, exclusions, phone-only isolation, bidirectional discussions, replay and local removal"
+    ]
+  },
+  "cleanup": {
+    "previous_bundles_removed": [
+      "Mac 20261207.6",
+      "iOS 0.3.0 (7)"
+    ],
+    "completed_build_and_check_directory_removed": "/private/var/folders/mz/s9p7cckx751ff_lpj9ppps440000gn/T/reading-articles-release.YiC5Rz7AQC",
+    "temporary_directory_kib": 491764,
+    "free_kib_before": 470709012,
+    "free_kib_after": 470844156,
+    "observed_gain_kib": 135144,
+    "retained_in_use_exceptions": []
+  }
+}

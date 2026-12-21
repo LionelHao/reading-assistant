@@ -1,0 +1,66 @@
+{
+  "desktop": {
+    "path": "/Users/leo/Applications/阅读助理.app",
+    "build": "20261207.4",
+    "sha256": "37c690a5fdd6c6e7523ec9a56ca3a0a9dcd60acc0c97c2bff5ef1acd3d6606a1"
+  },
+  "iphone": {
+    "path": "ios/build/iphoneos/ReadingAssistant.app",
+    "version": "0.1.2",
+    "build": 3,
+    "sha256": "d05e98d6735d377db8c368ec9197df0f2cb426348f6938bf981a3e874d52e158",
+    "installed_and_launched": true
+  },
+  "hash_method": "Sorted relative UTF-8 paths; concatenate each path, NUL, F or L, and 32-byte SHA-256 of file contents or link target, then SHA-256.",
+  "independent_checks": {
+    "typecheck": true,
+    "desktop_tests_passed": 37,
+    "desktop_tests_failed": 0,
+    "native_checks": [
+      "PASS UTF-8 / GB18030 import, Unicode pagination and duplicate TXT selection",
+      "PASS PDF import, exact PDF citation and scanned-page OCR",
+      "PASS durable discussion, interrupted answer and historical citation"
+    ],
+    "isolated_live_model_roundtrip": [
+      "PASS Swift exported the original PDF and replayed the same turn",
+      "PASS desktop imported the PDF byte-for-byte, appended a cited answer, skipped another book and deduplicated on restart",
+      "PASS Swift re-read both replies and PDFKit selected the original sentence for both citations"
+    ],
+    "packaged_renderer_citation_clicks": [
+      "PASS desktop iPhone citation click selected actual PDF text: 晨雾散去后. 河⾯露出了三座⽯桥｡",
+      "PASS desktop appended a live answer in the same discussion and its citation selects the same text"
+    ]
+  },
+  "real_device_acceptance": {
+    "status": "Mac 已收到手机问答并在同一讨论里追加追问。两条桌面引用均已点击并定位到第一页对应选区。iCloud 已确认桌面追问上传，待在手机上核对该追问的引用回跳。",
+    "production_folder": "iCloud 云盘/阅读助理同步试点",
+    "iphone_status_at_folder_setup": "本机 0 条，已读到桌面 0 条。iCloud 已确认上传。",
+    "live_cloud_session": {
+      "iphone_turns": 1,
+      "mac_turns": 1,
+      "mac_question": "从 Mac 追问：原文提到了几座石桥？请引用原句。",
+      "mac_upload_confirmed": true,
+      "both_citations_clicked_on_mac": true,
+      "highlighted_quote_on_page_1": "河面露出了三座石桥"
+    },
+    "desktop_pdf_opened": true,
+    "pdf_pages": 2,
+    "pdf_bytes": 27266,
+    "matching_cloud_desktop_and_fixture_sha256": "20ad24ea7408d3177bb13e4bc476c2c9b842e631593a0a265806483b60a6c627",
+    "existing_shelf_migrated": false
+  },
+  "cleanup": {
+    "replaced_bundles_removed": [
+      "Mac 20261207.3",
+      "iPhone 0.1.1 (2)"
+    ],
+    "isolated_outputs_removed": [
+      "试点 Xcode DerivedData",
+      "隔离的桌面书架、模型回归和渲染验证输出"
+    ],
+    "retained_in_use": [],
+    "before_kib": 472189268,
+    "after_kib": 472331256,
+    "observed_gain_kib": 141988
+  }
+}

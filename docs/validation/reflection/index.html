@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; img-src 'self' file:; style-src 'unsafe-inline'; script-src 'unsafe-inline'"
+    />
+    <title>思想回顾与长期问题 · 离线走查</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --ink: #163f36;
+        --soft: #5d6b60;
+        --line: #d3d8cc;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        color: #24352e;
+        background: #f6f5ef;
+        font:
+          16px/1.75 system-ui,
+          sans-serif;
+      }
+      main {
+        width: min(1390px, 94%);
+        margin: auto;
+        padding: 32px 0 70px;
+      }
+      header,
+      nav,
+      footer,
+      .turn {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      header {
+        border-bottom: 1px solid var(--line);
+        padding-bottom: 18px;
+        color: var(--ink);
+      }
+      header b {
+        letter-spacing: 0.1em;
+      }
+      header span,
+      footer,
+      small {
+        color: var(--soft);
+        font-size: 14px;
+      }
+      h1,
+      h2 {
+        font-family: 'Songti SC', 'Noto Serif SC', serif;
+        color: var(--ink);
+        line-height: 1.35;
+        margin: 0;
+      }
+      h1 {
+        font-size: clamp(28px, 3.3vw, 47px);
+        margin: 30px 0 10px;
+      }
+      h2 {
+        font-size: clamp(21px, 2vw, 30px);
+      }
+      a {
+        color: var(--ink);
+        text-underline-offset: 4px;
+      }
+      button {
+        border: 1px solid var(--line);
+        font: inherit;
+        color: var(--ink);
+        border-radius: 6px;
+        background: #fffefa;
+        padding: 8px 14px;
+        cursor: pointer;
+      }
+      button:disabled {
+        opacity: 0.42;
+        cursor: default;
+      }
+      nav {
+        justify-content: flex-start;
+        margin: 24px 0 20px;
+        gap: 8px;
+      }
+      button:hover:enabled,
+      button[aria-pressed='true'],
+      #next:enabled {
+        background: var(--ink);
+        color: white;
+        border-color: var(--ink);
+      }
+      :focus-visible {
+        outline: 3px solid #ae7023;
+        outline-offset: 4px;
+      }
+      figure {
+        display: grid;
+        grid-template-columns: minmax(240px, 25%) minmax(0, 1fr);
+        margin: 0;
+        background: #fffefa;
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        overflow: hidden;
+      }
+      figcaption {
+        padding: clamp(18px, 2.2vw, 34px);
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+      }
+      figure a {
+        display: grid;
+        align-items: center;
+        background: #88978f;
+      }
+      img {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+      p {
+        margin: 10px 0 15px;
+      }
+      #step {
+        color: #935720;
+        font-weight: 600;
+        display: block;
+        margin-bottom: 14px;
+      }
+      .turn {
+        margin-top: 19px;
+        justify-content: flex-start;
+      }
+      section {
+        margin-top: 32px;
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 32px;
+      }
+      section h2 {
+        font-size: 22px;
+      }
+      footer {
+        margin-top: 20px;
+        border-top: 1px solid var(--line);
+        padding-top: 18px;
+      }
+      @media (max-width: 900px) {
+        figure,
+        section {
+          grid-template-columns: 1fr;
+        }
+        section {
+          gap: 10px;
+        }
+        nav button {
+          padding: 5px 9px;
+          font-size: 14px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <b>阅读助理　／　思想回顾</b><span>037　·　Mac 桌面端　·　2026-12-12　·　合成数据</span>
+      </header>
+      <h1>我怎样知道，哪些是自己看出来的？</h1>
+      <p>
+        2022
+        年，读者担心展签会替自己看画。三年后，进了展厅却先找两种不同的解释。把两段旧话放在一起，问川和明辨会从哪里追问？
+      </p>
+      <nav aria-label="选择走查步骤"></nav>
+      <figure>
+        <figcaption>
+          <div aria-live="polite">
+            <small id="step"></small>
+            <h2 id="title"></h2>
+            <p id="detail"></p>
+          </div>
+          <div>
+            <small>隔离窗口截图，伙伴发言为预写示例。点击画面可查看原图。</small>
+            <div class="turn"><button id="prev">上一步</button><button id="next">下一步</button></div>
+          </div>
+        </figcaption>
+        <a id="original" href="consent.png"
+          ><img id="screen" src="consent.png" width="1280" height="860" alt="分场选择"
+        /></a>
+      </figure>
+      <section>
+        <div>
+          <h2>不输入关键词</h2>
+          <p>
+            另一组合成记录把重读、练琴、重写批注放在一起。加入 3、30、300
+            条查页码的干扰后，三场仍都入选。用的是预设向量，真实记录中能否找准联系仍需验证。
+          </p>
+        </div>
+        <div>
+          <h2>只用勾选的记录</h2>
+          <p>
+            在宿主测试中，三场都含第 1
+            轮。选择首尾两场，两位伙伴的四次模拟请求均只含这两场。撤销资料权限后，已显示的答复保留，下一位停止发言。
+          </p>
+        </div>
+        <div>
+          <h2>核对过去的语气</h2>
+          <p>
+            重放 M05
+            时，引用画中人物来证明读者习惯的原段仍被拦截。正确引用旧讨论的模拟答复可见。把旧话改成假设后，预设习惯改变的追问被拦截。
+          </p>
+        </div>
+      </section>
+      <footer>
+        <span>本页只切换本地截图，不连接应用、模型或个人知识库。</span><a href="narrow.png">查看窄窗口</a
+        ><a href="../../../specs/037-reflection/acceptance.md">验收记录与复跑命令</a>
+      </footer>
+    </main>
+    <script>
+      const steps = [
+        [
+          'compose',
+          '发起回顾',
+          '只选时段和伙伴',
+          '从书架或书旁打开思想回顾。这里选了 2022 至 2025 年，让问川和明辨先独立思考，再互相回应。问题留空。',
+        ],
+        [
+          'consent',
+          '挑选旧话',
+          '三场里只选两场',
+          '本机先展示书名、日期、轮次和可核实的参与者。这次选了两场看画的讨论，《看不见的城市》不会交给伙伴。',
+        ],
+        [
+          'review',
+          '核对答复',
+          '两位伙伴从不同处追问',
+          '问川问，哪次经历让别人的说法成了帮助？明辨盯住了“两种”。如果展厅只有一种解释，你还会先读它吗？看编号可以核对发言所据的场次。',
+        ],
+        [
+          'directions',
+          '接着想',
+          '选一句，也可以自己写',
+          '可选问句来自这次回顾。点击只填入编辑框，可以改写。再谈时需要重新挑选材料，不会把整场回顾一起交给模型。',
+        ],
+        [
+          'question',
+          '长期问题',
+          '保留问题的来路',
+          '把“先看画，还是先看展签”改写成“我怎样知道，哪些是自己看出来的？”另一支专门讨论孩子先听到标准答案时会怎样。两支都能继续发展。',
+        ],
+        [
+          'deletion',
+          '删除预览',
+          '原话删除后，成果怎么处理？',
+          '先看受影响的回顾和长期问题。默认保留独立成果，注明出处失效。只有另外勾选的成果才随原讨论清理。截图演示到预览，随后取消。',
+        ],
+      ];
+      const get = (id) => document.getElementById(id);
+      const tabs = steps.map((step, index) => {
+        const tab = document.createElement('button');
+        tab.textContent = '0' + (index + 1) + '　' + step[1];
+        tab.onclick = () => show(index);
+        document.querySelector('nav').append(tab);
+        return tab;
+      });
+      let current = 0;
+      function show(index) {
+        if (index < 0 || index >= steps.length) return;
+        current = index;
+        const [id, caption, title, detail] = steps[index];
+        tabs.forEach((button, i) => button.setAttribute('aria-pressed', String(i === index)));
+        get('step').textContent = '0' + (index + 1) + ' / 06　' + caption;
+        get('title').textContent = title;
+        get('detail').textContent = detail;
+        get('screen').alt = caption;
+        get('screen').src = get('original').href = id + '.png';
+        get('prev').disabled = !index;
+        get('next').disabled = index === steps.length - 1;
+      }
+      get('next').onclick = () => show(current + 1);
+      get('prev').onclick = () => show(current - 1);
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowRight') show(current + 1);
+        if (e.key === 'ArrowLeft') show(current - 1);
+      });
+      show(0);
+    </script>
+  </body>
+</html>

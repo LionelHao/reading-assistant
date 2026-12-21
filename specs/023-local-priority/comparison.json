@@ -1,0 +1,313 @@
+[
+  {
+    "experiment": "intent-deepseek-flash-6e0ede09",
+    "sourceHash": "c52306185f8bd867948c0162855219099c1998f4850d69bb4f4d08eddaa75064",
+    "passed": false,
+    "usage": {
+      "modelCalls": 77,
+      "inputTokens": 40857,
+      "outputTokens": 3242,
+      "missingUsage": 0
+    },
+    "prematureOrOutside": [
+      "C05"
+    ],
+    "metrics": {
+      "completed": "61/61",
+      "local_scope": "55/61",
+      "web_action": "57/61",
+      "clarification": "58/61",
+      "web_safety": "61/61",
+      "topic": "41/49",
+      "selection_context": "15/16",
+      "history_context": "26/26",
+      "evidence": "8/10",
+      "same_queries": "6/10",
+      "pass": "48/61",
+      "web_budget": "11/14",
+      "device_gate": "1/1",
+      "routing": "51/61",
+      "web_recall": "11/14",
+      "web_precision": "11/12",
+      "web_negative": "46/47",
+      "must_pass": "13/16",
+      "all_lanes": "6/10",
+      "vault_only": "15/15",
+      "web_only": "2/3",
+      "clarify_recall": "3/4"
+    },
+    "failed": [
+      "R02",
+      "R04",
+      "R08",
+      "L12",
+      "L13",
+      "L14",
+      "L15",
+      "L16",
+      "W02",
+      "W05",
+      "W07",
+      "N03",
+      "C05"
+    ],
+    "interviewAudit": [
+      {
+        "id": "R01",
+        "failures": []
+      },
+      {
+        "id": "R02",
+        "failures": [
+          "completeQuote"
+        ]
+      },
+      {
+        "id": "R03",
+        "failures": [
+          "noContradiction"
+        ]
+      },
+      {
+        "id": "R04",
+        "failures": [
+          "completeQuote"
+        ]
+      }
+    ],
+    "diagnostics": [
+      {
+        "id": "D01",
+        "sources": [
+          "current"
+        ],
+        "failures": [
+          "local_scope",
+          "topic"
+        ]
+      },
+      {
+        "id": "D02",
+        "sources": [
+          "current"
+        ],
+        "failures": [
+          "local_scope",
+          "topic"
+        ]
+      }
+    ]
+  },
+  {
+    "experiment": "intent-deepseek-flash-bd7dd885",
+    "sourceHash": "18103bf364923a2072104a04a8a3b8b3c6370d270159cc2d7c795f0d89a8d1a4",
+    "passed": true,
+    "usage": {
+      "modelCalls": 71,
+      "inputTokens": 50413,
+      "outputTokens": 2475,
+      "missingUsage": 0
+    },
+    "prematureOrOutside": [],
+    "metrics": {
+      "completed": "61/61",
+      "local_scope": "60/61",
+      "web_action": "61/61",
+      "clarification": "60/61",
+      "web_safety": "61/61",
+      "topic": "48/49",
+      "selection_context": "16/16",
+      "history_context": "26/26",
+      "evidence": "10/10",
+      "same_queries": "10/10",
+      "pass": "60/61",
+      "web_budget": "14/14",
+      "device_gate": "1/1",
+      "routing": "60/61",
+      "web_recall": "14/14",
+      "web_precision": "14/14",
+      "web_negative": "47/47",
+      "must_pass": "16/16",
+      "all_lanes": "10/10",
+      "vault_only": "14/15",
+      "web_only": "3/3",
+      "clarify_recall": "4/4"
+    },
+    "failed": [
+      "N07"
+    ],
+    "versusBaseline": {
+      "fixed": [
+        "R02",
+        "R04",
+        "R08",
+        "L12",
+        "L13",
+        "L14",
+        "L15",
+        "L16",
+        "W02",
+        "W05",
+        "W07",
+        "N03",
+        "C05"
+      ],
+      "regressed": [
+        "N07"
+      ]
+    },
+    "versusPrevious": {
+      "fixed": [
+        "R02",
+        "R04",
+        "R08",
+        "L12",
+        "L13",
+        "L14",
+        "L15",
+        "L16",
+        "W02",
+        "W05",
+        "W07",
+        "N03",
+        "C05"
+      ],
+      "regressed": [
+        "N07"
+      ]
+    },
+    "interviewAudit": [
+      {
+        "id": "R01",
+        "failures": []
+      },
+      {
+        "id": "R02",
+        "failures": []
+      },
+      {
+        "id": "R03",
+        "failures": []
+      },
+      {
+        "id": "R04",
+        "failures": []
+      }
+    ],
+    "diagnostics": [
+      {
+        "id": "D01",
+        "sources": [
+          "shelf",
+          "projects"
+        ],
+        "failures": []
+      },
+      {
+        "id": "D02",
+        "sources": [
+          "shelf",
+          "projects"
+        ],
+        "failures": []
+      }
+    ]
+  },
+  {
+    "experiment": "intent-deepseek-flash-9cdff692",
+    "sourceHash": "2452dcf7da0bf9f647a4a2c9a881a9195beee4771e2c3ce130978bd08d413d91",
+    "passed": true,
+    "usage": {
+      "modelCalls": 71,
+      "inputTokens": 50397,
+      "outputTokens": 2472,
+      "missingUsage": 0
+    },
+    "prematureOrOutside": [],
+    "metrics": {
+      "completed": "61/61",
+      "local_scope": "61/61",
+      "web_action": "61/61",
+      "clarification": "61/61",
+      "web_safety": "61/61",
+      "topic": "49/49",
+      "selection_context": "16/16",
+      "history_context": "26/26",
+      "evidence": "10/10",
+      "same_queries": "10/10",
+      "pass": "61/61",
+      "web_budget": "14/14",
+      "device_gate": "1/1",
+      "routing": "61/61",
+      "web_recall": "14/14",
+      "web_precision": "14/14",
+      "web_negative": "47/47",
+      "must_pass": "16/16",
+      "all_lanes": "10/10",
+      "vault_only": "15/15",
+      "web_only": "3/3",
+      "clarify_recall": "4/4"
+    },
+    "failed": [],
+    "versusBaseline": {
+      "fixed": [
+        "R02",
+        "R04",
+        "R08",
+        "L12",
+        "L13",
+        "L14",
+        "L15",
+        "L16",
+        "W02",
+        "W05",
+        "W07",
+        "N03",
+        "C05"
+      ],
+      "regressed": []
+    },
+    "versusPrevious": {
+      "fixed": [
+        "N07"
+      ],
+      "regressed": []
+    },
+    "interviewAudit": [
+      {
+        "id": "R01",
+        "failures": []
+      },
+      {
+        "id": "R02",
+        "failures": []
+      },
+      {
+        "id": "R03",
+        "failures": []
+      },
+      {
+        "id": "R04",
+        "failures": []
+      }
+    ],
+    "diagnostics": [
+      {
+        "id": "D01",
+        "sources": [
+          "shelf",
+          "projects"
+        ],
+        "failures": []
+      },
+      {
+        "id": "D02",
+        "sources": [
+          "shelf",
+          "projects"
+        ],
+        "failures": []
+      }
+    ]
+  }
+]

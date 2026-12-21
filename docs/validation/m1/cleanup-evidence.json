@@ -1,0 +1,17 @@
+{
+  "temporary_directory": "/tmp/reading-assistant-m1.BpgzNGG2",
+  "items": [
+    "temporary DMG",
+    "staged and installed app copies",
+    "isolated model and index",
+    "transient extraction dependencies",
+    "browser profiles and generated scratch samples"
+  ],
+  "directory_size_kib_before": 1908160,
+  "available_kib_before": 511806260,
+  "available_kib_after": 513717544,
+  "available_kib_delta": 1911284,
+  "mounted_dmg_remaining": false,
+  "temporary_service_remaining": false,
+  "directory_remaining": false
+}

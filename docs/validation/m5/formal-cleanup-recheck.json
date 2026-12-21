@@ -1,0 +1,128 @@
+{
+  "inventory": [
+    {
+      "root": "/Users/leo/code/reading-assistant",
+      "directoriesVisited": 15,
+      "unreadableEntries": 0
+    },
+    {
+      "root": "/Users/leo/Applications",
+      "directoriesVisited": 3,
+      "unreadableEntries": 0
+    },
+    {
+      "root": "/Applications",
+      "directoriesVisited": 2,
+      "unreadableEntries": 0
+    },
+    {
+      "root": "/Users/leo/Desktop",
+      "directoriesVisited": 1,
+      "unreadableEntries": 0
+    },
+    {
+      "root": "/Users/leo/Downloads",
+      "directoriesVisited": 575,
+      "unreadableEntries": 0
+    },
+    {
+      "root": "/Users/leo/.codex/worktrees",
+      "directoriesVisited": 507,
+      "unreadableEntries": 0
+    },
+    {
+      "root": "/Users/leo/.codex/visualizations",
+      "directoriesVisited": 127,
+      "unreadableEntries": 0
+    },
+    {
+      "root": "/Users/leo/Library/Caches/com.apple.python",
+      "directoriesVisited": 866,
+      "unreadableEntries": 0
+    },
+    {
+      "root": "/private/tmp",
+      "directoriesVisited": 47638,
+      "unreadableEntries": 0
+    },
+    {
+      "root": "/private/var/folders/mz/s9p7cckx751ff_lpj9ppps440000gn/T",
+      "directoriesVisited": 8220,
+      "unreadableEntries": 44
+    },
+    {
+      "root": "/Volumes",
+      "directoriesVisited": 3,
+      "unreadableEntries": 0
+    },
+    {
+      "root": "/Users/leo/backups",
+      "directoriesVisited": 13,
+      "unreadableEntries": 0
+    }
+  ],
+  "nestedArchivesExamined": 6,
+  "nonProjectArchivesWithoutListing": 0,
+  "historicalRootChecks": [
+    "/private/tmp/reading-assistant-m1-check.GPEZsNzG",
+    "/private/tmp/reading-assistant-m1.BpgzNGG2",
+    "/private/tmp/reading-assistant-m2-final.4VmYBNUy",
+    "/private/tmp/reading-assistant-m2-import.nMJ7BVwx",
+    "/private/tmp/reading-assistant-m2-reader.KEYpoR6b",
+    "/private/tmp/reading-assistant-m4-live.dS9NysRD",
+    "/private/tmp/reading-assistant-m4.K6fhtP8X",
+    "/private/tmp/reading-assistant-m5-candidate.oGkcQY5E",
+    "/private/tmp/reading-assistant-m5-e2e.AA0dyXBg",
+    "/private/tmp/reading-assistant-m5-local.J8wvFFeT",
+    "/private/tmp/reading-assistant-m5-settings.IEXTAFhp"
+  ],
+  "projectArtifactsFound": [],
+  "retainedFixtureVerified": "/Users/leo/code/reading-assistant/docs/validation/m2/fixtures/m2-perf-five-mib.txt.gz",
+  "mountedProjectImages": 0,
+  "formerReleaseDirectoryChecked": "/Users/leo/code/reading-assistant/release/macos",
+  "legacyDmg": "/private/tmp/reading-assistant-m5-candidate.oGkcQY5E/dmg/reading-assistant.dmg",
+  "legacyDmgLastVerifiedSha256": "c8cc9a358776a910217d0b44a293a874077c057b353b5e470d83893726a7c519",
+  "legacyDmgAbsent": true,
+  "legacyGitHubTestBranchStillAbsent": true,
+  "legacyTestKeychainItemStillAbsent": true,
+  "removedThisRound": [
+    {
+      "path": "/Users/leo/Library/Caches/com.apple.python/tmp/reading-assistant-m2-reader.KEYpoR6b",
+      "allocatedBytesBefore": 4096,
+      "type": "ended M2 validation Python bytecode generated from the temporary ReportLab dependency",
+      "generatedFiles": [
+        "/Users/leo/Library/Caches/com.apple.python/tmp/reading-assistant-m2-reader.KEYpoR6b/pdf-deps/reportlab/__init__.cpython-39.pyc"
+      ]
+    },
+    {
+      "path": "/private/tmp/reading-assistant-m5-runcheck.y8iB7WLt",
+      "allocatedBytesBefore": 7856128,
+      "type": "this round isolated startup profile and scratch files",
+      "temporaryProfile": "/private/tmp/reading-assistant-m5-runcheck.y8iB7WLt/profile"
+    }
+  ],
+  "sameVolumeAvailableBytesBefore": 520573116416,
+  "sameVolumeAvailableBytesAfter": 520580980736,
+  "sameVolumeAvailableBytesDelta": 7864320,
+  "historicalMeasuredDeltasBytes": {
+    "switchToLocalRuntime": 599187456,
+    "endToEndVerification": 465358848
+  },
+  "retainedSharedElectronDownload": {
+    "path": "/Users/leo/Library/Caches/electron/f99b0d5148739f499cd150742d05d943b7049eaef6568de0f2f58c95fcc97bce/electron-v45.6.1-darwin-arm64.zip",
+    "bytes": 120954392,
+    "kind": "shared npm Electron 45.6.1 arm64 upstream download with stock default_app.asar"
+  },
+  "retainedFormalApplicationEntry": "/Users/leo/code/reading-assistant/node_modules/electron/dist/Electron.app/Contents/MacOS/Electron",
+  "retainedActiveInstancesAtVerification": [
+    {
+      "pid": 59096,
+      "parentPid": 59095,
+      "launched": "Sun Dec 6 18:46:09 2026",
+      "cwd": "/Users/leo/code/reading-assistant",
+      "executable": "/Users/leo/code/reading-assistant/node_modules/electron/dist/Electron.app/Contents/MacOS/Electron",
+      "purpose": "in-use regular application instance from the formal runtime path"
+    }
+  ],
+  "macOSProtectedTempEntries": "Service-owned temporary directories and TemporaryItems; no project-named paths denied"
+}

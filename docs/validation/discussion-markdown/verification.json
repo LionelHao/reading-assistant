@@ -1,0 +1,31 @@
+{
+  "app": "/Users/leo/Applications/阅读助理.app",
+  "build": "20261207.2",
+  "signedCodeDirectorySHA256": "b422d269cefc015ce0e24100f677096d76ceee82ba13e1e4552b162f20fd5df2",
+  "sealedResourceManifestSHA256": "4ee79e52f7af9db2a5e390d575fc7bb41ed49d802b485b8bf1fe9fca256be7fd",
+  "testSuite": {
+    "passed": 35,
+    "failed": 0
+  },
+  "book": "金字塔原理",
+  "page": 24,
+  "annotation": "自上而下表达，结论先行",
+  "verifiedInPackagedWindow": {
+    "strong": 6,
+    "orderedListItems": 4,
+    "sourceCards": 3,
+    "bodyFontWeight": 400,
+    "strongFontWeight": 700,
+    "visibleDoubleAsterisks": false
+  },
+  "removed": {
+    "replacedAppBuild": "20261207.1",
+    "replacedApps": 1,
+    "verificationProfiles": 1,
+    "temporaryPath": "/private/tmp/reading-assistant-markdown.8QfcVVnC",
+    "temporaryPathRemoved": true
+  },
+  "availableBytesBefore": 519994986496,
+  "availableBytesAfter": 520013938688,
+  "availableBytesChange": 18952192
+}

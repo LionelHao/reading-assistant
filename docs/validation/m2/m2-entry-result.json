@@ -1,0 +1,56 @@
+{
+  "paste": {
+    "url": "https://www.w3.org/Provider/Style/URI",
+    "shelfCount": 1,
+    "documentId": "76868ed92d33911e697ba4d1187d0c471ee49583c6ce6fc19474e15d3c4aac16",
+    "title": "Hypertext Style: Cool URIs don't change.",
+    "feedback": "已导入 1 份资料"
+  },
+  "cancel": {
+    "chooserReportedCanceled": true,
+    "entriesBefore": 1,
+    "entriesAfter": 1,
+    "activeBefore": "76868ed92d33911e697ba4d1187d0c471ee49583c6ce6fc19474e15d3c4aac16",
+    "activeAfter": "76868ed92d33911e697ba4d1187d0c471ee49583c6ce6fc19474e15d3c4aac16",
+    "sameTitleAndFeedback": true,
+    "controlsEnabled": true
+  },
+  "mixed": {
+    "requested": [
+      "reading-sample-utf8.txt",
+      "broken.pdf",
+      "reading-sample-gb18030.txt"
+    ],
+    "successful": [
+      "reading-sample-gb18030.txt",
+      "reading-sample-utf8.txt"
+    ],
+    "preexistingWebRetained": true,
+    "failedFileAbsent": true,
+    "finalOpened": "reading-sample-gb18030",
+    "feedback": "已导入 2 份资料。PDF 无法读取，文件可能已损坏。"
+  },
+  "retry": {
+    "pathBasename": "m2-failed-then-valid.pdf",
+    "samePath": true,
+    "before": 3,
+    "after": 4,
+    "firstFeedback": "PDF 无法读取，文件可能已损坏。",
+    "retryFeedback": "已导入 1 份资料",
+    "openedPdfPages": 2
+  },
+  "drag": {
+    "chromeInputDragDrop": true,
+    "file": "m2-drag-only.pdf",
+    "activated": true,
+    "pageCount": 2,
+    "shelfCount": 5,
+    "feedback": "已导入 1 份资料"
+  },
+  "duplicate": {
+    "originalId": "6a137280c942ed34f93ccc350c9dbc8e44d46b3b93cb342d5d09388538c5cbdd",
+    "reusedId": "6a137280c942ed34f93ccc350c9dbc8e44d46b3b93cb342d5d09388538c5cbdd",
+    "feedback": "1 份资料已在书架",
+    "bookCount": 5
+  }
+}

@@ -1,0 +1,58 @@
+{
+  "mode": "offline",
+  "modelCalls": 0,
+  "networkCalls": 0,
+  "experiment": "intent-deepseek-flash-9cdff692",
+  "datasetHash": "a6703c5892fc505e59346aee243e4bda0db16cc04b2cafc8f0acbb691ac7e495",
+  "installedSourceHash": "2452dcf7da0bf9f647a4a2c9a881a9195beee4771e2c3ce130978bd08d413d91",
+  "workspaceSourceHash": "5a3127ae236ed0e26f7cf102aa883d44d1efffdf0e0251366c233a23bdac50d0",
+  "changed": [
+    "src/main/ai/graphs/intent-policy.ts",
+    "src/main/domain/local-priority.ts",
+    "src/main/domain/web-intent.ts"
+  ],
+  "originalCases": 63,
+  "recordedProposals": 58,
+  "syntheticProposals": 5,
+  "effectiveQuestionChanges": [
+    "N07"
+  ],
+  "renderedOriginalInputs": 62,
+  "deviceGateSkipped": 1,
+  "counts": {
+    "raw": {
+      "cases": 63,
+      "equal": 63,
+      "rendered": 62
+    },
+    "effective": {
+      "cases": 63,
+      "equal": 63,
+      "rendered": 62
+    },
+    "stripped": {
+      "cases": 4,
+      "equal": 4,
+      "rendered": 4
+    }
+  },
+  "checks": [
+    "retrievalBounds",
+    "explicitLocalScope",
+    "desktopScope",
+    "webSearchPermission",
+    "localSubject",
+    "withoutWebRequest",
+    "selectionIsLookupTopic",
+    "interpretQuestion(proposal)",
+    "interpretQuestion(clarification)",
+    "rendered planner request before model adapter"
+  ],
+  "note": "第六轮记录仅保留模型提议的范围与检索词。要点、澄清文字和无提案时的检索词使用固定占位。逐题比较正式包和工作区的宿主行为及规划器入口消息，不重新评测模型。",
+  "renderedHashes": {
+    "installed": "19bc0098da7be48f8d214f482757d41a86d4f35e19f0d13028c6f88798bbf04d",
+    "workspace": "19bc0098da7be48f8d214f482757d41a86d4f35e19f0d13028c6f88798bbf04d"
+  },
+  "diffs": [],
+  "matched": true
+}

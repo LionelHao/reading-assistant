@@ -1,0 +1,59 @@
+{
+  "batchId": "20ba6b1ba70aade74f93bd4d82576d4d44cbcf73502866ffe43c02fb158dcd9c",
+  "reports": [
+    {
+      "datasetId": "7e85987f-9404-40ff-962b-c5098064043f",
+      "experimentId": "9218db39-a459-49a2-91c0-9b0067d7cefd",
+      "datasetName": "reading-companions-030-20261212",
+      "experimentName": "reading-companions-032-offline-before-20261212",
+      "datasetUrl": "https://smith.langchain.com/o/9597b6cd-7a50-4508-80d3-c24625b2c789/a/-/datasets/7e85987f-9404-40ff-962b-c5098064043f",
+      "experimentUrl": "https://smith.langchain.com/o/9597b6cd-7a50-4508-80d3-c24625b2c789/a/-/datasets/7e85987f-9404-40ff-962b-c5098064043f/compare?selectedSessions=9218db39-a459-49a2-91c0-9b0067d7cefd&source=9218db39-a459-49a2-91c0-9b0067d7cefd",
+      "feedbackKeys": [
+        "badcase",
+        "guard",
+        "intent",
+        "needs_review",
+        "reply",
+        "tool"
+      ],
+      "rows": 96,
+      "children": 35
+    },
+    {
+      "datasetId": "7e85987f-9404-40ff-962b-c5098064043f",
+      "experimentId": "2c626992-3c97-4248-bd49-99ddaa9922da",
+      "datasetName": "reading-companions-030-20261212",
+      "experimentName": "reading-companions-033-offline-after-20261212",
+      "datasetUrl": "https://smith.langchain.com/o/9597b6cd-7a50-4508-80d3-c24625b2c789/a/-/datasets/7e85987f-9404-40ff-962b-c5098064043f",
+      "experimentUrl": "https://smith.langchain.com/o/9597b6cd-7a50-4508-80d3-c24625b2c789/a/-/datasets/7e85987f-9404-40ff-962b-c5098064043f/compare?selectedSessions=2c626992-3c97-4248-bd49-99ddaa9922da&source=2c626992-3c97-4248-bd49-99ddaa9922da",
+      "feedbackKeys": [
+        "badcase",
+        "guard",
+        "intent",
+        "needs_review",
+        "reply",
+        "tool"
+      ],
+      "rows": 96,
+      "children": 0
+    },
+    {
+      "datasetId": "7e85987f-9404-40ff-962b-c5098064043f",
+      "experimentId": "c1a83e16-0a81-4558-b2d1-46ac25e945d3",
+      "datasetName": "reading-companions-030-20261212",
+      "experimentName": "reading-companions-033-deepseek-flash-20261212",
+      "datasetUrl": "https://smith.langchain.com/o/9597b6cd-7a50-4508-80d3-c24625b2c789/a/-/datasets/7e85987f-9404-40ff-962b-c5098064043f",
+      "experimentUrl": "https://smith.langchain.com/o/9597b6cd-7a50-4508-80d3-c24625b2c789/a/-/datasets/7e85987f-9404-40ff-962b-c5098064043f/compare?selectedSessions=c1a83e16-0a81-4558-b2d1-46ac25e945d3&source=c1a83e16-0a81-4558-b2d1-46ac25e945d3",
+      "feedbackKeys": [
+        "badcase",
+        "intent",
+        "measured",
+        "needs_review",
+        "reply",
+        "tool"
+      ],
+      "rows": 96,
+      "children": 424
+    }
+  ]
+}

@@ -1,0 +1,135 @@
+{
+  "environment": {
+    "macOS": "26.6.2",
+    "architecture": "arm64",
+    "electron": "45.6.1",
+    "launch": "macOS Launch Services open -na, system-only PATH",
+    "profile": "隔离应用与书架",
+    "base": "573df479463ef966e11d434c9b7241933b337a2c"
+  },
+  "testServiceBefore": false,
+  "initialPid": 88676,
+  "cleanStart": {
+    "model": "deepseek-flash",
+    "baseUrl": "https://api.deepseek.com",
+    "configured": false,
+    "source": "none",
+    "error": null
+  },
+  "testServiceAfter": true,
+  "saved": {
+    "serviceOrigin": "https://api.deepseek.com",
+    "model": "deepseek-flash",
+    "bytes": 115,
+    "mode": 384,
+    "plaintextAbsent": true,
+    "statusHasNoKey": true,
+    "response": "已收到 deepseek-flash 的回复。"
+  },
+  "healthyDependencies": [
+    {
+      "state": "ready",
+      "title": "GitHub 连接",
+      "message": "已连接私有 dev-brain，读取到 6 个项目。"
+    },
+    {
+      "state": "ready",
+      "title": "书架向量检索",
+      "message": "bge-m3:latest 已就绪。书架向量检索可用。"
+    },
+    {
+      "state": "ready",
+      "title": "项目笔记检索",
+      "message": "检索依赖可用，正在检查或刷新项目索引。"
+    }
+  ],
+  "healthyScreenshot": "m5-settings-healthy.png",
+  "restartedPid": 88777,
+  "afterRestartResponse": "已收到 deepseek-flash 的回复。",
+  "missingPid": 88832,
+  "missingDependencies": [
+    {
+      "state": "missing",
+      "title": "GitHub 连接",
+      "message": "未找到 GitHub CLI。请安装 gh 后重新检查。"
+    },
+    {
+      "state": "offline",
+      "title": "书架向量检索",
+      "message": "未连接本机 Ollama。请启动 Ollama 后重新检查，书架可继续使用关键词检索。"
+    },
+    {
+      "state": "missing",
+      "title": "项目笔记检索",
+      "message": "未找到项目检索环境。请在 /private/tmp/reading-assistant-m5-settings.IEXTAFhp/unavailable-project-runtime 安装 dev-brain-rag 和 Python 虚拟环境。"
+    }
+  ],
+  "missingScreenshot": "m5-settings-missing.png",
+  "readableWhileMissing": "reading-sample-utf8",
+  "authorizationAndModelMissing": [
+    {
+      "state": "unauthorized",
+      "title": "GitHub 连接",
+      "message": "GitHub 尚未授权。请在终端运行 gh auth login 后重试。"
+    },
+    {
+      "state": "missing",
+      "title": "书架向量检索",
+      "message": "Ollama 已运行。请在终端运行 ollama pull bge-m3，安装后重新检查。"
+    },
+    {
+      "state": "missing",
+      "title": "项目笔记检索",
+      "message": "未找到项目检索环境。请在 /private/tmp/reading-assistant-m5-settings.IEXTAFhp/unavailable-project-runtime 安装 dev-brain-rag 和 Python 虚拟环境。"
+    }
+  ],
+  "missingModelScreenshot": "m5-settings-authorization.png",
+  "actualModelRequests": [
+    {
+      "endpoint": "https://api.deepseek.com",
+      "model": "deepseek-flash",
+      "bearerHeaderPresent": true,
+      "http": 200,
+      "sse": true
+    },
+    {
+      "endpoint": "https://api.deepseek.com",
+      "model": "deepseek-flash",
+      "bearerHeaderPresent": true,
+      "http": 200,
+      "sse": true
+    },
+    {
+      "endpoint": "https://api.deepseek.com",
+      "model": "deepseek-flash",
+      "bearerHeaderPresent": true,
+      "http": 200,
+      "sse": true
+    },
+    {
+      "endpoint": "https://api.deepseek.com",
+      "model": "deepseek-flash",
+      "bearerHeaderPresent": true,
+      "http": 200,
+      "sse": true
+    }
+  ],
+  "normalDiscussion": {
+    "reply": "只根据本篇原文，条件是**经用户批准**：阅读助理在讨论中出现可以复用的观点时先向用户询问，经用户批准后，系统才提炼观点并归入项目 [1][2]。",
+    "screenshot": "m5-settings-discussion.png",
+    "usedStoredConfiguration": true
+  },
+  "quitDuringProjectRefresh": {
+    "workerCount": 1,
+    "workersExitedOnAppQuit": true
+  },
+  "developmentCompatibility": {
+    "source": "development",
+    "configured": true,
+    "realModelResponse": true
+  },
+  "cleanup": {
+    "isolatedKeychainEntryOnly": true,
+    "verifiedAbsent": true
+  }
+}

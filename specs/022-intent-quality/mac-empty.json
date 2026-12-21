@@ -1,0 +1,53 @@
+{
+  "date": "2026-12-12T01:49:50.428Z",
+  "renderer": "reader://app/index.html",
+  "mode": "fixture",
+  "model": "fixture",
+  "calls": 1,
+  "budget": 12,
+  "requests": [
+    "planning"
+  ],
+  "remoteTracing": "off",
+  "scope": {
+    "devBrainFiles": 134,
+    "devBrainChunks": 1806,
+    "sha": "361f23722c6775c50b86df65f34613f8ff043c8b",
+    "shelfDocuments": 1
+  },
+  "selection": {
+    "document": "c08ec009c386b16e7f03c26a4311b266e64c7b2a984522eed79a823db2f260cd",
+    "title": "动手做AI+Agent",
+    "page": 18,
+    "start": 207,
+    "end": 475,
+    "sha256": "4bc2871c1c6ea142b9f173e8e3bc95e53296898237eaea1bb1821c3948a74f2e"
+  },
+  "turns": [
+    {
+      "question": "去知识库里找关于行星轨道天文摄影镜头焦距的面试题。",
+      "lookups": [
+        {
+          "query": "行星轨道天文摄影镜头的焦距",
+          "shelfMatches": null,
+          "projectMatches": 0
+        }
+      ],
+      "status": "书架未查询 · 知识库已查询，未命中",
+      "sources": 0
+    }
+  ],
+  "target": {
+    "source": "阅读助理.app",
+    "version": "0.1.0",
+    "build": "20261211.22",
+    "binary": "Contents/MacOS/阅读助理 (isolated ad-hoc-signed copy of candidate)",
+    "entry": "window.mjs loads unmodified src/main/index.js"
+  },
+  "cleanup": {
+    "initial": 459956043776,
+    "before": 459790458880,
+    "after": 459873206272,
+    "removed": true
+  }
+}

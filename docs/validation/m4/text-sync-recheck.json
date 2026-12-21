@@ -1,0 +1,285 @@
+{
+  "environment": {
+    "desktop": "macOS 26.6.2, Electron 45.6.1",
+    "source": "真实导入及同步界面；文件选择器给出固定样本",
+    "publisher": "真实 GitHub API，指定私有代码仓库临时分支",
+    "branch": "codex/m4-text-sync-check-1796621332018",
+    "base": "573df479463ef966e11d434c9b7241933b337a2c",
+    "seeded": "eb93ecffbc930e90ca31b2bcf541fff2832ec4bb",
+    "ruleReading": "隔离代码仓库无需读取正式知识库 schema；项目目录按正常规则验证"
+  },
+  "bases": {
+    "codeMain": "573df479463ef966e11d434c9b7241933b337a2c",
+    "knowledgeMain": "d716cadd34cddf60c3bcb8b96e525228b964dc02"
+  },
+  "cases": [
+    {
+      "scenario": "开启前已导入的网页回填到收件箱",
+      "item": {
+        "id": "cce31ea0f33c343d8b697a1c6e828f9304bb6437f06e2dae575c5f6db23edcb8",
+        "kind": "web",
+        "title": "随读笔记的出处"
+      },
+      "project": null,
+      "job": "eb1dc952271e3c3804c41175f3d68e60bab88f2957d6d5aaabb8faf2db5d6d11",
+      "placement": "00-Inbox/Clippings/",
+      "commit": "1d40d4ea238fbacb6b5f74e475d0b5bd5f9acbeb",
+      "receiptHead": "1d40d4ea238fbacb6b5f74e475d0b5bd5f9acbeb",
+      "receiptStatus": "published",
+      "notePath": "00-Inbox/Clippings/随读笔记的出处-cce31ea0f33c/资料.md",
+      "checks": {
+        "sourceUrl": "https://example.org/m4-synthetic/reading-note",
+        "text": {
+          "path": "00-Inbox/Clippings/随读笔记的出处-cce31ea0f33c/全文.txt",
+          "blob": "d971b2dbf05b88ce538d2d5cba53cda413d18643",
+          "bytes": 423,
+          "sha256": "1b35a1bc1bdb646366f701936faa53b6b9dbed8a55e8b0c0e8784c8ba24dd832"
+        }
+      }
+    },
+    {
+      "scenario": "开启前已导入的 UTF-8 TXT 回填到收件箱",
+      "item": {
+        "id": "db987999e870745c5a998df1f3a29ea2a23c15976a716d03ccd0a0d37214c67e",
+        "kind": "txt",
+        "title": "reading-sample-utf8",
+        "encoding": "utf-8"
+      },
+      "project": null,
+      "job": "16aad30f8ba7bfdf28cde58a94b0e224b423f095af668b3df08ecb03538cd293",
+      "placement": "00-Inbox/Clippings/",
+      "commit": "3c3224438a7b2f5fbf1bf8da235cd06abafb7111",
+      "receiptHead": "3c3224438a7b2f5fbf1bf8da235cd06abafb7111",
+      "receiptStatus": "published",
+      "notePath": "00-Inbox/Clippings/reading-sample-utf8-db987999e870/资料.md",
+      "checks": {
+        "text": {
+          "path": "00-Inbox/Clippings/reading-sample-utf8-db987999e870/全文.txt",
+          "blob": "3e1a70cde248b548ec40be95105409e9aa430fda",
+          "bytes": 478,
+          "sha256": "895b077871edb16318706a9f71518ee77620bdb6a4eceb3b384ed47577aa05b6"
+        },
+        "original": {
+          "path": "00-Inbox/Clippings/reading-sample-utf8-db987999e870/原始.txt",
+          "blob": "3e1a70cde248b548ec40be95105409e9aa430fda",
+          "bytes": 478,
+          "sha256": "895b077871edb16318706a9f71518ee77620bdb6a4eceb3b384ed47577aa05b6"
+        }
+      }
+    },
+    {
+      "scenario": "开启后从文件入口导入 GB18030 TXT 到项目",
+      "item": {
+        "id": "550a2ce6beaf857a40a8ad0508b69b60d17c8637aacc11b7bd1de98eb98bf4d8",
+        "kind": "txt",
+        "title": "reading-sample-gb18030",
+        "encoding": "gb18030"
+      },
+      "project": "m4-fixture",
+      "job": "73f0b7ee8dd7763c295c33c0ded7561cca3c257f979dabd350956cc99196c886",
+      "placement": "10-Projects/m4-fixture/参考/",
+      "commit": "39e945382fbb91fbe1396dfed115601007215723",
+      "receiptHead": "39e945382fbb91fbe1396dfed115601007215723",
+      "receiptStatus": "published",
+      "notePath": "10-Projects/m4-fixture/参考/reading-sample-gb18030-550a2ce6beaf/资料.md",
+      "checks": {
+        "text": {
+          "path": "10-Projects/m4-fixture/参考/reading-sample-gb18030-550a2ce6beaf/全文.txt",
+          "blob": "3e1a70cde248b548ec40be95105409e9aa430fda",
+          "bytes": 478,
+          "sha256": "895b077871edb16318706a9f71518ee77620bdb6a4eceb3b384ed47577aa05b6"
+        },
+        "original": {
+          "path": "10-Projects/m4-fixture/参考/reading-sample-gb18030-550a2ce6beaf/原始.txt",
+          "blob": "e37af24d8049bdb2e01dc346ea1382a37fe6524b",
+          "bytes": 324,
+          "sha256": "219ca20700f4d347ac0744cd25318647280134433f94e858021538ff00c1ee76"
+        }
+      }
+    },
+    {
+      "scenario": "开启后从文件入口导入按页 PDF 到项目",
+      "item": {
+        "id": "6a137280c942ed34f93ccc350c9dbc8e44d46b3b93cb342d5d09388538c5cbdd",
+        "kind": "pdf",
+        "title": "reading-sample",
+        "pageCount": 2
+      },
+      "project": "m4-fixture",
+      "job": "ea6c1adffd98c592745a03ff6c4dce4fb0f26d171f21b5d8b709472753cd8d6c",
+      "placement": "10-Projects/m4-fixture/参考/",
+      "commit": "8f537259685422339bc8f5323d8819786ca9e5ea",
+      "receiptHead": "8f537259685422339bc8f5323d8819786ca9e5ea",
+      "receiptStatus": "published",
+      "notePath": "10-Projects/m4-fixture/参考/reading-sample-6a137280c942/资料.md",
+      "checks": {
+        "text": {
+          "path": "10-Projects/m4-fixture/参考/reading-sample-6a137280c942/全文.txt",
+          "blob": "38c0cdd9941f57390a2f700d8aecf17f9ccafc69",
+          "bytes": 448,
+          "sha256": "741b383deae411c3f4d7ff15ec6fe6646637869ce08c80e27a8a3382ed989507"
+        },
+        "allPages": [
+          {
+            "page": 1,
+            "hash": "109744c8eef240caeba30436288ae2edfdf50aa386c18f11f1a33864664ec3c3"
+          },
+          {
+            "page": 2,
+            "hash": "1372d540694b389e9cc7a04e04694a32dd12162758ccab1c4fdef74e60f619ef"
+          }
+        ]
+      }
+    },
+    {
+      "scenario": "开启后导入 3,145,777 字节长 TXT 到项目",
+      "item": {
+        "id": "c98aa55ae6a23455473e8a061bced39eca8ce1ff5cfd0ec04f3e724a8f0da006",
+        "kind": "txt",
+        "title": "m4-large-synthetic",
+        "encoding": "utf-8"
+      },
+      "project": "m4-fixture",
+      "job": "9de0a4c41e5d27953b2246cdcfc0a9e89c3edae0536f37cf8dff0c97d6c39a6f",
+      "placement": "10-Projects/m4-fixture/参考/",
+      "commit": "3dc78d2c81c3447c03c4917e586a84b6825c0358",
+      "receiptHead": "3dc78d2c81c3447c03c4917e586a84b6825c0358",
+      "receiptStatus": "published",
+      "notePath": "10-Projects/m4-fixture/参考/m4-large-synthetic-c98aa55ae6a2/资料.md",
+      "checks": {
+        "readable": {
+          "indexPath": "10-Projects/m4-fixture/参考/m4-large-synthetic-c98aa55ae6a2/全文.txt.parts/index.json",
+          "manifest": {
+            "original": "全文.txt",
+            "bytes": 3145777,
+            "sha256": "904ea2c7c371dea703b98ef914cf26a5bfd0136e0b4d7ec51a8891ff4f05b8e0",
+            "order": [
+              "0001.part",
+              "0002.part",
+              "0003.part",
+              "0004.part"
+            ]
+          },
+          "verifiedBytes": 3145777,
+          "sha256": "904ea2c7c371dea703b98ef914cf26a5bfd0136e0b4d7ec51a8891ff4f05b8e0"
+        },
+        "raw": {
+          "indexPath": "10-Projects/m4-fixture/参考/m4-large-synthetic-c98aa55ae6a2/原始.txt.parts/index.json",
+          "manifest": {
+            "original": "原始.txt",
+            "bytes": 3145777,
+            "sha256": "904ea2c7c371dea703b98ef914cf26a5bfd0136e0b4d7ec51a8891ff4f05b8e0",
+            "order": [
+              "0001.part",
+              "0002.part",
+              "0003.part",
+              "0004.part"
+            ]
+          },
+          "verifiedBytes": 3145777,
+          "sha256": "904ea2c7c371dea703b98ef914cf26a5bfd0136e0b4d7ec51a8891ff4f05b8e0"
+        }
+      }
+    },
+    {
+      "scenario": "提交成功回读暂失败，同任务重试后确认原提交",
+      "item": {
+        "id": "92f0b1668a8d17deec13be4688507f72291dd9eb2c2e48e346771909fa01df2b",
+        "kind": "txt",
+        "title": "m4-retry-marker",
+        "encoding": "utf-8"
+      },
+      "project": "m4-fixture",
+      "job": "6dd33440cb241bbb25c4f4686e60fe3b301805573d5ddeefe300d1b5c6ce8469",
+      "placement": "10-Projects/m4-fixture/参考/",
+      "commit": "8f440f0a0db4dabba0512d4f315c121da5880faf",
+      "receiptHead": "8f440f0a0db4dabba0512d4f315c121da5880faf",
+      "receiptStatus": "published",
+      "notePath": "10-Projects/m4-fixture/参考/m4-retry-marker-92f0b1668a8d/资料.md",
+      "checks": {
+        "text": {
+          "path": "10-Projects/m4-fixture/参考/m4-retry-marker-92f0b1668a8d/全文.txt",
+          "blob": "a7b16db7a64e638d847508b7e735a3ad483d22f4",
+          "bytes": 100,
+          "sha256": "f618cbde5511f929a5d9ab8d0a3f90d3bbbe3587a0f95d01b77d028a72809992"
+        },
+        "original": {
+          "path": "10-Projects/m4-fixture/参考/m4-retry-marker-92f0b1668a8d/原始.txt",
+          "blob": "a7b16db7a64e638d847508b7e735a3ad483d22f4",
+          "bytes": 100,
+          "sha256": "f618cbde5511f929a5d9ab8d0a3f90d3bbbe3587a0f95d01b77d028a72809992"
+        }
+      }
+    }
+  ],
+  "retry": {
+    "before": {
+      "job": "6dd33440cb241bbb25c4f4686e60fe3b301805573d5ddeefe300d1b5c6ce8469",
+      "state": "failed",
+      "receipt": null,
+      "firstCommit": "8f440f0a0db4dabba0512d4f315c121da5880faf",
+      "screenshot": "text-sync-readback-failed.png"
+    },
+    "after": {
+      "job": "6dd33440cb241bbb25c4f4686e60fe3b301805573d5ddeefe300d1b5c6ce8469",
+      "state": "published",
+      "receipt": "8f440f0a0db4dabba0512d4f315c121da5880faf",
+      "branchUnchanged": true,
+      "duplicateImports": 2,
+      "feedback": "2 份资料已在书架",
+      "persistedAfterAppRestart": true,
+      "documentCount": 6,
+      "jobCount": 6,
+      "receiptScreenshot": "text-sync-confirmed.png"
+    }
+  },
+  "pid": 62643,
+  "backfillScreenshot": "text-sync-inbox.png",
+  "duplicateCheckProcess": 64095,
+  "mainAfter": {
+    "codeMain": "573df479463ef966e11d434c9b7241933b337a2c",
+    "knowledgeMain": "d716cadd34cddf60c3bcb8b96e525228b964dc02"
+  },
+  "picker": [
+    {
+      "files": [
+        "reading-sample-gb18030.txt",
+        "reading-sample.pdf"
+      ]
+    },
+    {
+      "files": [
+        "m4-large-synthetic.txt"
+      ]
+    },
+    {
+      "files": [
+        "m4-retry-marker.txt"
+      ]
+    },
+    {
+      "files": [
+        "reading-sample-gb18030.txt",
+        "m4-retry-marker.txt"
+      ]
+    },
+    {
+      "files": [
+        "reading-sample-gb18030.txt",
+        "m4-retry-marker.txt"
+      ]
+    }
+  ],
+  "summary": {
+    "published": 6,
+    "archiveJobs": 0,
+    "originalBranchesUnchanged": true
+  },
+  "testReplayNote": "重复导入反馈文案核对后，在独立应用重开后复测真实的“已在书架”提示。前一轮已完成 GitHub 回读和同任务重试。",
+  "cleanup": {
+    "temporaryBranch": "codex/m4-text-sync-check-1796621332018",
+    "verifiedOnlyTestCommits": true,
+    "verifiedBranchAbsent": true,
+    "retainedFixedCommitAndBlobEvidence": true
+  }
+}

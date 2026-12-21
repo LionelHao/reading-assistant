@@ -1,0 +1,495 @@
+{
+  "shelf": {
+    "status": {
+      "total": 9,
+      "indexed": 9,
+      "mode": "hybrid"
+    },
+    "indexMs": 1272,
+    "rows": [
+      {
+        "query": "文章改版后，读者应当还能看到什么原始引文？",
+        "scope": "书架",
+        "expected": "web",
+        "expectedVersion": "d2a06d28ad47e6870da9f57b079571524d6cf6b3a77e76cfd965f1ff434680ef",
+        "expectedPage": null,
+        "expectedText": "当初选中的引文",
+        "rank": 1,
+        "lexicalRank": 1,
+        "elapsedMs": 2478,
+        "locator": {
+          "title": "随读笔记的出处",
+          "version": "d2a06d28ad47e6870da9f57b079571524d6cf6b3a77e76cfd965f1ff434680ef",
+          "page": null
+        },
+        "at": 1796618428940
+      },
+      {
+        "query": "怎样记载一条阅读笔记的来历？",
+        "scope": "书架",
+        "expected": "web",
+        "expectedVersion": "d2a06d28ad47e6870da9f57b079571524d6cf6b3a77e76cfd965f1ff434680ef",
+        "expectedPage": null,
+        "expectedText": "资料标题和原文位置",
+        "rank": 1,
+        "lexicalRank": 1,
+        "elapsedMs": 1567,
+        "locator": {
+          "title": "随读笔记的出处",
+          "version": "d2a06d28ad47e6870da9f57b079571524d6cf6b3a77e76cfd965f1ff434680ef",
+          "page": null
+        },
+        "at": 1796618430509
+      },
+      {
+        "query": "When editing a document invalidates an annotation, which quotation should remain visible?",
+        "scope": "书架",
+        "expected": "web",
+        "expectedVersion": "d2a06d28ad47e6870da9f57b079571524d6cf6b3a77e76cfd965f1ff434680ef",
+        "expectedPage": null,
+        "expectedText": "当初选中的引文",
+        "rank": 1,
+        "lexicalRank": null,
+        "elapsedMs": 1794,
+        "locator": {
+          "title": "随读笔记的出处",
+          "version": "d2a06d28ad47e6870da9f57b079571524d6cf6b3a77e76cfd965f1ff434680ef",
+          "page": null
+        },
+        "at": 1796618432304
+      },
+      {
+        "query": "助理要在什么时候才归档讨论观点？",
+        "scope": "书架",
+        "expected": "txt",
+        "expectedVersion": "db987999e870745c5a998df1f3a29ea2a23c15976a716d03ccd0a0d37214c67e",
+        "expectedPage": null,
+        "expectedText": "经用户批准后",
+        "rank": 1,
+        "lexicalRank": 1,
+        "elapsedMs": 1933,
+        "locator": {
+          "title": "reading-sample-utf8",
+          "version": "db987999e870745c5a998df1f3a29ea2a23c15976a716d03ccd0a0d37214c67e",
+          "page": null
+        },
+        "at": 1796618434238
+      },
+      {
+        "query": "断网后操作重放时如何避免提交两次？",
+        "scope": "书架",
+        "expected": "txt",
+        "expectedVersion": "db987999e870745c5a998df1f3a29ea2a23c15976a716d03ccd0a0d37214c67e",
+        "expectedPage": null,
+        "expectedText": "同一个任务标识重试",
+        "rank": 1,
+        "lexicalRank": 1,
+        "elapsedMs": 935,
+        "locator": {
+          "title": "reading-sample-utf8",
+          "version": "db987999e870745c5a998df1f3a29ea2a23c15976a716d03ccd0a0d37214c67e",
+          "page": null
+        },
+        "at": 1796618435174
+      },
+      {
+        "query": "读书会是礼拜几开会？",
+        "scope": "书架",
+        "expected": "txt",
+        "expectedVersion": "db987999e870745c5a998df1f3a29ea2a23c15976a716d03ccd0a0d37214c67e",
+        "expectedPage": null,
+        "expectedText": "周二举行例会",
+        "rank": 2,
+        "lexicalRank": null,
+        "elapsedMs": 845,
+        "locator": {
+          "title": "reading-sample-utf8",
+          "version": "db987999e870745c5a998df1f3a29ea2a23c15976a716d03ccd0a0d37214c67e",
+          "page": null
+        },
+        "at": 1796618436020
+      },
+      {
+        "query": "青岚资料室平常哪一天几点开始接待读者？",
+        "scope": "书架",
+        "expected": "pdf",
+        "expectedVersion": "6a137280c942ed34f93ccc350c9dbc8e44d46b3b93cb342d5d09388538c5cbdd",
+        "expectedPage": 1,
+        "expectedText": "工作日开放时间是上午九点",
+        "rank": 1,
+        "lexicalRank": 1,
+        "elapsedMs": 1043,
+        "locator": {
+          "title": "reading-sample",
+          "version": "6a137280c942ed34f93ccc350c9dbc8e44d46b3b93cb342d5d09388538c5cbdd",
+          "page": 1
+        },
+        "at": 1796618437064
+      },
+      {
+        "query": "纸质档案建议保存在摄氏多少度？",
+        "scope": "书架",
+        "expected": "pdf",
+        "expectedVersion": "6a137280c942ed34f93ccc350c9dbc8e44d46b3b93cb342d5d09388538c5cbdd",
+        "expectedPage": 2,
+        "expectedText": "摄氏十八至二十二度",
+        "rank": 1,
+        "lexicalRank": 1,
+        "elapsedMs": 1143,
+        "locator": {
+          "title": "reading-sample",
+          "version": "6a137280c942ed34f93ccc350c9dbc8e44d46b3b93cb342d5d09388538c5cbdd",
+          "page": 2
+        },
+        "at": 1796618438209
+      },
+      {
+        "query": "Rules for storing preserved paper in a climate-controlled reading room",
+        "scope": "书架",
+        "expected": "pdf",
+        "expectedVersion": "6a137280c942ed34f93ccc350c9dbc8e44d46b3b93cb342d5d09388538c5cbdd",
+        "expectedPage": 2,
+        "expectedText": "摄氏十八至二十二度",
+        "rank": 1,
+        "lexicalRank": 2,
+        "elapsedMs": 858,
+        "locator": {
+          "title": "reading-sample",
+          "version": "6a137280c942ed34f93ccc350c9dbc8e44d46b3b93cb342d5d09388538c5cbdd",
+          "page": 2
+        },
+        "at": 1796618439069
+      },
+      {
+        "query": "青鸟项目每周哪天结束时留存副本？",
+        "scope": "书架",
+        "expected": "backup",
+        "expectedVersion": "7476ee022e8fa21480d3e0484379de8e067615e161574bb4eaf44b53a72c48ce",
+        "expectedPage": null,
+        "expectedText": "每周五",
+        "rank": 1,
+        "lexicalRank": 1,
+        "elapsedMs": 4009,
+        "locator": {
+          "title": "fixture-backup",
+          "version": "7476ee022e8fa21480d3e0484379de8e067615e161574bb4eaf44b53a72c48ce",
+          "page": null
+        },
+        "at": 1796618443079
+      },
+      {
+        "query": "监测交通速度的数据间隔多长？",
+        "scope": "书架",
+        "expected": "traffic",
+        "expectedVersion": "43fa7d7b57040159bfe91721bf807c69339688583a2225adf560ea419b0fd5d7",
+        "expectedPage": null,
+        "expectedText": "每二十秒",
+        "rank": 2,
+        "lexicalRank": null,
+        "elapsedMs": 4915,
+        "locator": {
+          "title": "fixture-traffic",
+          "version": "43fa7d7b57040159bfe91721bf807c69339688583a2225adf560ea419b0fd5d7",
+          "page": null
+        },
+        "at": 1796618447995
+      },
+      {
+        "query": "录音设备靠什么连线保持采样节奏一致？",
+        "scope": "书架",
+        "expected": "studio",
+        "expectedVersion": "f6e46daecc1808b1b3131b01d445b68c6324b44ea2321e908502ba951d6f40f9",
+        "expectedPage": null,
+        "expectedText": "Word Clock",
+        "rank": 1,
+        "lexicalRank": 1,
+        "elapsedMs": 4515,
+        "locator": {
+          "title": "fixture-studio",
+          "version": "f6e46daecc1808b1b3131b01d445b68c6324b44ea2321e908502ba951d6f40f9",
+          "page": null
+        },
+        "at": 1796618452512
+      },
+      {
+        "query": "新栽的银杏先如何补水？",
+        "scope": "书架",
+        "expected": "botany",
+        "expectedVersion": "876913c9c5a5f4633a453049bf7fdcc4f2cd99d2867a531f8e246e225ed40c4c",
+        "expectedPage": null,
+        "expectedText": "定根水",
+        "rank": 1,
+        "lexicalRank": 1,
+        "elapsedMs": 4172,
+        "locator": {
+          "title": "fixture-botany",
+          "version": "876913c9c5a5f4633a453049bf7fdcc4f2cd99d2867a531f8e246e225ed40c4c",
+          "page": null
+        },
+        "at": 1796618456685
+      },
+      {
+        "query": "民间纸鸢用哪种材料当骨架？",
+        "scope": "书架",
+        "expected": "kite",
+        "expectedVersion": "11110c33174775385002709bddab435e4adac3cc2f385c805ceaa0a1cfee146a",
+        "expectedPage": null,
+        "expectedText": "细竹条",
+        "rank": 1,
+        "lexicalRank": 1,
+        "elapsedMs": 4105,
+        "locator": {
+          "title": "fixture-kite",
+          "version": "11110c33174775385002709bddab435e4adac3cc2f385c805ceaa0a1cfee146a",
+          "page": null
+        },
+        "at": 1796618460791
+      }
+    ],
+    "versionRefresh": {
+      "before": {
+        "total": 9,
+        "indexed": 9,
+        "mode": "hybrid"
+      },
+      "after": {
+        "total": 11,
+        "indexed": 11,
+        "mode": "hybrid"
+      },
+      "filename": "云杉信标测试.txt",
+      "original": "db987999e870745c5a998df1f3a29ea2a23c15976a716d03ccd0a0d37214c67e",
+      "revised": "fe42a16d00e7c58ebbe4733068e54f091436fec1a93b6156a1f5bb86b5658e79",
+      "introducedStatus": {
+        "total": 10,
+        "indexed": 10,
+        "mode": "hybrid"
+      },
+      "firstEdition": "8288f8e3ff19fafc7e9b9209090b2dfbeca356dceba049a16fd42325382fe9f5",
+      "firstEditionRank": 1,
+      "firstEditionQuote": "首次黄灯后校准钟表",
+      "firstEditionStillReadable": true,
+      "oldQuote": "同一个任务标识重试",
+      "newQuote": "第三次绿灯后更换记忆卡",
+      "revisionRank": 1
+    },
+    "passing": 14
+  },
+  "projects": {
+    "stale": {
+      "stale": {
+        "hits": [],
+        "note": "暂时无法核对 GitHub 的最新项目资料，正在刷新索引。"
+      },
+      "state": "checking",
+      "at": 1796618407000,
+      "elapsedMs": 1774,
+      "sourceSha": "53cb0d8d60b835b6c22435bc0ebbef70e90d8fbc",
+      "indexFiles": 57,
+      "indexChunks": 745
+    },
+    "fresh": {
+      "refreshed": {
+        "sha": "d716cadd34cddf60c3bcb8b96e525228b964dc02",
+        "files": "60",
+        "chunks": "757",
+        "format": "1",
+        "profile": "work",
+        "model_digest": "7907646426070047a77226ac3e684fbbe8410524f7b4a74d02837e43f2146bab"
+      },
+      "status": "ready",
+      "at": 1796618506369,
+      "totalElapsedMs": 101143
+    },
+    "shelfDuringRefresh": "文章改版后，读者应当还能看到什么原始引文？",
+    "rows": [
+      {
+        "query": "知识库的唯一真相源是哪里，能不能直接写进本机镜像？",
+        "scope": "全库",
+        "overview": false,
+        "expected": "AGENTS.md",
+        "rank": 1,
+        "elapsedMs": 3311,
+        "references": [
+          {
+            "path": "AGENTS.md",
+            "locator": "L3-L7",
+            "url": "https://github.com/LionelHao/dev-brain/blob/d716cadd34cddf60c3bcb8b96e525228b964dc02/AGENTS.md#L3-L7",
+            "method": "固定提交原文与行号"
+          },
+          {
+            "path": "README.md",
+            "locator": "L1-L6",
+            "url": "https://github.com/LionelHao/dev-brain/blob/d716cadd34cddf60c3bcb8b96e525228b964dc02/README.md#L1-L6",
+            "method": "固定提交原文与行号"
+          },
+          {
+            "path": "10-Projects/dev-brain/dev-brain.md",
+            "locator": "L42-L47",
+            "url": "https://github.com/LionelHao/dev-brain/blob/d716cadd34cddf60c3bcb8b96e525228b964dc02/10-Projects/dev-brain/dev-brain.md#L42-L47",
+            "method": "固定提交原文与行号"
+          },
+          {
+            "path": "10-Projects/l-deck/l-deck-蓝图.html",
+            "locator": "/timeline/248",
+            "url": "https://github.com/LionelHao/dev-brain/blob/d716cadd34cddf60c3bcb8b96e525228b964dc02/10-Projects/l-deck/l-deck-%E8%93%9D%E5%9B%BE.html",
+            "method": "固定提交与蓝图 JSON 位置"
+          }
+        ]
+      },
+      {
+        "query": "l-deck 工作台提供什么功能，为什么存在？",
+        "scope": "l-deck",
+        "overview": true,
+        "expected": "10-Projects/l-deck/l-deck.md",
+        "rank": 1,
+        "elapsedMs": 3231,
+        "references": [
+          {
+            "path": "10-Projects/l-deck/l-deck.md",
+            "locator": "L27-L35",
+            "url": "https://github.com/LionelHao/dev-brain/blob/d716cadd34cddf60c3bcb8b96e525228b964dc02/10-Projects/l-deck/l-deck.md#L27-L35",
+            "method": "固定提交原文与行号"
+          },
+          {
+            "path": "10-Projects/l-deck/l-deck-蓝图.html",
+            "locator": "/summary",
+            "url": "https://github.com/LionelHao/dev-brain/blob/d716cadd34cddf60c3bcb8b96e525228b964dc02/10-Projects/l-deck/l-deck-%E8%93%9D%E5%9B%BE.html",
+            "method": "固定提交与蓝图 JSON 位置"
+          },
+          {
+            "path": "10-Projects/l-deck/参考/需求共识-MVP.md",
+            "locator": "L1-L8",
+            "url": "https://github.com/LionelHao/dev-brain/blob/d716cadd34cddf60c3bcb8b96e525228b964dc02/10-Projects/l-deck/%E5%8F%82%E8%80%83/%E9%9C%80%E6%B1%82%E5%85%B1%E8%AF%86-MVP.md#L1-L8",
+            "method": "固定提交原文与行号"
+          }
+        ]
+      },
+      {
+        "query": "L-Deck 写回及 Mac 镜像刷新如何保证并发安全？",
+        "scope": "l-deck",
+        "overview": false,
+        "expected": "10-Projects/l-deck/验收记录/main写回与Mac镜像刷新.md",
+        "rank": 2,
+        "elapsedMs": 3342,
+        "references": [
+          {
+            "path": "10-Projects/l-deck/l-deck-蓝图.html",
+            "locator": "/tasks/20",
+            "url": "https://github.com/LionelHao/dev-brain/blob/d716cadd34cddf60c3bcb8b96e525228b964dc02/10-Projects/l-deck/l-deck-%E8%93%9D%E5%9B%BE.html",
+            "method": "固定提交与蓝图 JSON 位置"
+          },
+          {
+            "path": "10-Projects/l-deck/验收记录/main写回与Mac镜像刷新.md",
+            "locator": "L1-L12",
+            "url": "https://github.com/LionelHao/dev-brain/blob/d716cadd34cddf60c3bcb8b96e525228b964dc02/10-Projects/l-deck/%E9%AA%8C%E6%94%B6%E8%AE%B0%E5%BD%95/main%E5%86%99%E5%9B%9E%E4%B8%8EMac%E9%95%9C%E5%83%8F%E5%88%B7%E6%96%B0.md#L1-L12",
+            "method": "固定提交原文与行号"
+          }
+        ]
+      },
+      {
+        "query": "知识库日常属性 YAML 使用哪几种类型和状态标签？",
+        "scope": "全库",
+        "overview": false,
+        "expected": "50-Atlas/_tags.md",
+        "rank": 2,
+        "elapsedMs": 3196,
+        "references": [
+          {
+            "path": "50-Atlas/知识库使用指南.md",
+            "locator": "L22-L36",
+            "url": "https://github.com/LionelHao/dev-brain/blob/d716cadd34cddf60c3bcb8b96e525228b964dc02/50-Atlas/%E7%9F%A5%E8%AF%86%E5%BA%93%E4%BD%BF%E7%94%A8%E6%8C%87%E5%8D%97.md#L22-L36",
+            "method": "固定提交原文与行号"
+          },
+          {
+            "path": "50-Atlas/_tags.md",
+            "locator": "L7-L11",
+            "url": "https://github.com/LionelHao/dev-brain/blob/d716cadd34cddf60c3bcb8b96e525228b964dc02/50-Atlas/_tags.md#L7-L11",
+            "method": "固定提交原文与行号"
+          },
+          {
+            "path": "50-Atlas/_index.md",
+            "locator": "L11-L17",
+            "url": "https://github.com/LionelHao/dev-brain/blob/d716cadd34cddf60c3bcb8b96e525228b964dc02/50-Atlas/_index.md#L11-L17",
+            "method": "固定提交原文与行号"
+          },
+          {
+            "path": "README.md",
+            "locator": "L51-L59",
+            "url": "https://github.com/LionelHao/dev-brain/blob/d716cadd34cddf60c3bcb8b96e525228b964dc02/README.md#L51-L59",
+            "method": "固定提交原文与行号"
+          }
+        ]
+      },
+      {
+        "query": "青瓷潮汐阀 观点笔记 观察窗口 登记条件",
+        "scope": "dev-brain",
+        "overview": false,
+        "expected": "10-Projects/dev-brain/观点/青瓷潮汐阀双窗复测操作决定-2bae5584920bb7a8.md",
+        "rank": 1,
+        "elapsedMs": 3265,
+        "references": [
+          {
+            "path": "10-Projects/dev-brain/观点/青瓷潮汐阀双窗复测操作决定-2bae5584920bb7a8.md",
+            "locator": "L10-L15",
+            "url": "https://github.com/LionelHao/dev-brain/blob/d716cadd34cddf60c3bcb8b96e525228b964dc02/10-Projects/dev-brain/%E8%A7%82%E7%82%B9/%E9%9D%92%E7%93%B7%E6%BD%AE%E6%B1%90%E9%98%80%E5%8F%8C%E7%AA%97%E5%A4%8D%E6%B5%8B%E6%93%8D%E4%BD%9C%E5%86%B3%E5%AE%9A-2bae5584920bb7a8.md#L10-L15",
+            "method": "固定提交原文与行号"
+          },
+          {
+            "path": "10-Projects/dev-brain/讨论/阅读讨论-2bae5584920bb7a8.md",
+            "locator": "L21-L30",
+            "url": "https://github.com/LionelHao/dev-brain/blob/d716cadd34cddf60c3bcb8b96e525228b964dc02/10-Projects/dev-brain/%E8%AE%A8%E8%AE%BA/%E9%98%85%E8%AF%BB%E8%AE%A8%E8%AE%BA-2bae5584920bb7a8.md#L21-L30",
+            "method": "固定提交原文与行号"
+          },
+          {
+            "path": "10-Projects/dev-brain/参考/M4验收样本 青瓷潮汐阀-d5fc90c88e20/资料.md",
+            "locator": "L8-L13",
+            "url": "https://github.com/LionelHao/dev-brain/blob/d716cadd34cddf60c3bcb8b96e525228b964dc02/10-Projects/dev-brain/%E5%8F%82%E8%80%83/M4%E9%AA%8C%E6%94%B6%E6%A0%B7%E6%9C%AC%20%E9%9D%92%E7%93%B7%E6%BD%AE%E6%B1%90%E9%98%80-d5fc90c88e20/%E8%B5%84%E6%96%99.md#L8-L13",
+            "method": "固定提交原文与行号"
+          }
+        ]
+      },
+      {
+        "query": "青瓷潮汐阀 阅读讨论 原始提问 双窗登记规则",
+        "scope": "dev-brain",
+        "overview": false,
+        "expected": "10-Projects/dev-brain/讨论/阅读讨论-2bae5584920bb7a8.md",
+        "rank": 2,
+        "elapsedMs": 3254,
+        "references": [
+          {
+            "path": "10-Projects/dev-brain/观点/青瓷潮汐阀双窗复测操作决定-2bae5584920bb7a8.md",
+            "locator": "L10-L15",
+            "url": "https://github.com/LionelHao/dev-brain/blob/d716cadd34cddf60c3bcb8b96e525228b964dc02/10-Projects/dev-brain/%E8%A7%82%E7%82%B9/%E9%9D%92%E7%93%B7%E6%BD%AE%E6%B1%90%E9%98%80%E5%8F%8C%E7%AA%97%E5%A4%8D%E6%B5%8B%E6%93%8D%E4%BD%9C%E5%86%B3%E5%AE%9A-2bae5584920bb7a8.md#L10-L15",
+            "method": "固定提交原文与行号"
+          },
+          {
+            "path": "10-Projects/dev-brain/讨论/阅读讨论-2bae5584920bb7a8.md",
+            "locator": "L8-L14",
+            "url": "https://github.com/LionelHao/dev-brain/blob/d716cadd34cddf60c3bcb8b96e525228b964dc02/10-Projects/dev-brain/%E8%AE%A8%E8%AE%BA/%E9%98%85%E8%AF%BB%E8%AE%A8%E8%AE%BA-2bae5584920bb7a8.md#L8-L14",
+            "method": "固定提交原文与行号"
+          },
+          {
+            "path": "10-Projects/dev-brain/参考/M4验收样本 青瓷潮汐阀-d5fc90c88e20/资料.md",
+            "locator": "L8-L13",
+            "url": "https://github.com/LionelHao/dev-brain/blob/d716cadd34cddf60c3bcb8b96e525228b964dc02/10-Projects/dev-brain/%E5%8F%82%E8%80%83/M4%E9%AA%8C%E6%94%B6%E6%A0%B7%E6%9C%AC%20%E9%9D%92%E7%93%B7%E6%BD%AE%E6%B1%90%E9%98%80-d5fc90c88e20/%E8%B5%84%E6%96%99.md#L8-L13",
+            "method": "固定提交原文与行号"
+          }
+        ]
+      }
+    ],
+    "referenceReadbacks": 19,
+    "passing": 6
+  },
+  "top5": {
+    "passing": 20,
+    "total": 20,
+    "threshold": 0.9
+  },
+  "environment": {
+    "code": "573df479463ef966e11d434c9b7241933b337a2c",
+    "model": "bge-m3:latest",
+    "modelDigest": "7907646426070047a77226ac3e684fbbe8410524f7b4a74d02837e43f2146bab",
+    "fixtures": "../m1/fixtures/"
+  }
+}

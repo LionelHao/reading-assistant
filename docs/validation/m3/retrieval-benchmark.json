@@ -1,0 +1,153 @@
+{
+  "passes": 20,
+  "total": 20,
+  "index": {
+    "total": 9,
+    "indexed": 9,
+    "mode": "hybrid"
+  },
+  "rows": [
+    {
+      "source": "shelf",
+      "query": "青鸟项目在哪个工作日收尾时制作备份？",
+      "expected": "青鸟备份手册",
+      "rank": 1,
+      "elapsedMs": 100
+    },
+    {
+      "source": "shelf",
+      "query": "故障后怎样按正确顺序复原快照？",
+      "expected": "青鸟备份手册",
+      "rank": 1,
+      "elapsedMs": 62
+    },
+    {
+      "source": "shelf",
+      "query": "交通速度的数据是多久采一次？",
+      "expected": "路况采样规范",
+      "rank": 1,
+      "elapsedMs": 50
+    },
+    {
+      "source": "shelf",
+      "query": "要一起算全部地区的尾部延时指标吗？",
+      "expected": "路况采样规范",
+      "rank": 1,
+      "elapsedMs": 51
+    },
+    {
+      "source": "shelf",
+      "query": "设备之间哪一条线用于时序同步？",
+      "expected": "录音棚接口手册",
+      "rank": 1,
+      "elapsedMs": 52
+    },
+    {
+      "source": "shelf",
+      "query": "发生周期性不稳定的噪声应该先查何处？",
+      "expected": "录音棚接口手册",
+      "rank": 2,
+      "elapsedMs": 56
+    },
+    {
+      "source": "shelf",
+      "query": "刚开始读某个专题需要先看哪一种导航？",
+      "expected": "专题阅读练习",
+      "rank": 1,
+      "elapsedMs": 55
+    },
+    {
+      "source": "shelf",
+      "query": "做引用笔记应该留下哪些便于查证的信息？",
+      "expected": "专题阅读练习",
+      "rank": 1,
+      "elapsedMs": 52
+    },
+    {
+      "source": "shelf",
+      "query": "刚移种的银杏幼株第一步要怎么补水？",
+      "expected": "树木移栽札记",
+      "rank": 1,
+      "elapsedMs": 56
+    },
+    {
+      "source": "shelf",
+      "query": "盖在银杏下面的保湿材料铺多厚？",
+      "expected": "树木移栽札记",
+      "rank": 2,
+      "elapsedMs": 53
+    },
+    {
+      "source": "shelf",
+      "query": "纸鸢的支架用哪种轻量材料做？",
+      "expected": "风筝修理记录",
+      "rank": 1,
+      "elapsedMs": 52
+    },
+    {
+      "source": "shelf",
+      "query": "把风筝存入柜子之前还需要做什么？",
+      "expected": "风筝修理记录",
+      "rank": 1,
+      "elapsedMs": 54
+    },
+    {
+      "source": "shelf",
+      "query": "什么时候允许助理写出对话里可沉淀的观点？",
+      "expected": "reading-sample-utf8",
+      "rank": 1,
+      "elapsedMs": 52
+    },
+    {
+      "source": "shelf",
+      "query": "网络恢复后怎样防止同一操作做两遍？",
+      "expected": "reading-sample-utf8",
+      "rank": 1,
+      "elapsedMs": 53
+    },
+    {
+      "source": "shelf",
+      "query": "档案馆平日什么时间开始接待访客？",
+      "expected": "reading-sample",
+      "page": 1,
+      "rank": 2,
+      "elapsedMs": 50
+    },
+    {
+      "source": "shelf",
+      "query": "纸本收藏保存在什么温度区间最合适？",
+      "expected": "reading-sample",
+      "page": 2,
+      "rank": 1,
+      "elapsedMs": 51
+    },
+    {
+      "source": "projects",
+      "query": "知识库的唯一真相源是哪里，能不能直接写进本机镜像？",
+      "expected": "AGENTS.md",
+      "rank": 1,
+      "elapsedMs": 3285
+    },
+    {
+      "source": "projects",
+      "query": "l-deck 工作台提供什么功能，为什么存在？",
+      "expected": "10-Projects/l-deck/l-deck.md",
+      "rank": 1,
+      "elapsedMs": 3184
+    },
+    {
+      "source": "projects",
+      "query": "L-Deck 写回及 Mac 镜像刷新如何保证并发安全？",
+      "expected": "10-Projects/l-deck/验收记录/main写回与Mac镜像刷新.md",
+      "rank": 2,
+      "elapsedMs": 3664
+    },
+    {
+      "source": "projects",
+      "query": "知识库日常属性 YAML 使用哪几种类型和状态标签？",
+      "expected": "50-Atlas/_tags.md",
+      "rank": 2,
+      "elapsedMs": 3317
+    }
+  ]
+}

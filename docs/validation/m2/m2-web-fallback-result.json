@@ -1,0 +1,77 @@
+{
+  "fixedLayout": {
+    "source": "https://source.example.org/start",
+    "finalUrl": "https://reading.example.org/article",
+    "title": "随读笔记的出处",
+    "heading": "版本更新",
+    "paragraphs": 3,
+    "listItems": 3,
+    "bodyLink": "https://reading.example.org/reference",
+    "imageAlt": "段落定位示意",
+    "caption": "段落定位示意",
+    "embeddedImageSha256": "b890936161b61a5946cc72735aa6dabef9aa7798b71a5923a944c57870a453f6",
+    "originalAndFinalPersisted": true,
+    "importMethod": "local"
+  },
+  "modelUnavailableRequests": [
+    {
+      "endpoint": "/chat/completions",
+      "tool": "extract_web_article",
+      "status": 503
+    },
+    {
+      "endpoint": "/chat/completions",
+      "tool": "extract_web_article",
+      "status": 503
+    },
+    {
+      "endpoint": "/chat/completions",
+      "tool": "extract_web_article",
+      "status": 503
+    },
+    {
+      "endpoint": "/chat/completions",
+      "tool": "extract_web_article",
+      "status": 503
+    },
+    {
+      "endpoint": "/chat/completions",
+      "tool": "extract_web_article",
+      "status": 503
+    },
+    {
+      "endpoint": "/chat/completions",
+      "tool": "extract_web_article",
+      "status": 503
+    }
+  ],
+  "failures": [
+    {
+      "path": "/forbidden",
+      "message": "网页无法访问（HTTP 403）。",
+      "elapsedMs": 2
+    },
+    {
+      "path": "/missing-body",
+      "message": "未能提取可阅读的正文。请确认链接可公开访问。",
+      "elapsedMs": 9
+    },
+    {
+      "path": "/slow",
+      "message": "网页读取超时，可以稍后重试。",
+      "elapsedMs": 15004
+    }
+  ],
+  "existingBookPreserved": true,
+  "retrySameId": true,
+  "wechatReplay": {
+    "requestedUrl": "https://mp.weixin.qq.com/s/fBefOlea0gl307cDvxAeqw",
+    "gatePath": "/mp/wappoc_appmsgcaptcha",
+    "verificationGateRejected": true,
+    "legacyHidden": true,
+    "retryUrlPreserved": true,
+    "snapshotContainsTestArticle": true,
+    "onlyArticleInShelf": true,
+    "fixture": "controlled replay with synthetic article body"
+  }
+}

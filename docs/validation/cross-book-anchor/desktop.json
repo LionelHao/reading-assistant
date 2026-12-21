@@ -1,0 +1,90 @@
+{
+  "date": "2026-12-13",
+  "platform": "macOS arm64",
+  "mode": "isolated-electron-simulation",
+  "case": "D01",
+  "title": "阅读助理 · 离线验收",
+  "appVersion": "0.1.0",
+  "electron": "45.6.1",
+  "files": 216,
+  "sha256": "6f19de4fab56884a1c355af45a4b03d9dcdb2d8a84bb4693cb50b283cd8daa28",
+  "binarySha256": "a4df6bb00127fd7ad51614b9baf6a0f1951c21c3bc3efe49f1504da940abdf20",
+  "entrySha256": "ced9fb6442b9c6429ae4e2a4113477c59a8719a92ee1bb4835acd4b1e6bd1b53",
+  "mainSha256": "148a3031fdb62388b64f338356a9efd1d2a001b956fd6df815b1d234eb05f83e",
+  "state": "pass",
+  "calls": [
+    {
+      "stage": "plan",
+      "fullSelection": true,
+      "web": false,
+      "scope": "other"
+    },
+    {
+      "stage": "speech",
+      "fullAnchor": true,
+      "fullOther": true,
+      "distinct": true,
+      "rows": [
+        {
+          "n": 1,
+          "title": "邮差的四月",
+          "length": 81
+        },
+        {
+          "n": 2,
+          "title": "暗房里的种子",
+          "length": 56
+        }
+      ]
+    },
+    {
+      "stage": "archive_suggestion",
+      "offered": false
+    }
+  ],
+  "blocked": [],
+  "citations": [
+    {
+      "label": "[1] 邮差的四月",
+      "fullText": true
+    },
+    {
+      "label": "[2] 暗房里的种子",
+      "fullText": true
+    }
+  ],
+  "jumps": [
+    {
+      "title": "暗房里的种子",
+      "highlight": false
+    },
+    {
+      "title": "邮差的四月",
+      "start": 0,
+      "end": 81,
+      "highlight": false
+    }
+  ],
+  "anchor": true,
+  "sourceMatch": [
+    true,
+    true
+  ],
+  "sync": false,
+  "jobs": 0,
+  "visible": true,
+  "reply": "**博远**\n\n把出芽日改写成见芽日，正像把鸟叫的日子改成听见的日子。天天去少漏听了几次，春天也许真早了，只是七天还算不准。[1][2]",
+  "realRequests": 0,
+  "screenshotSha256": "8d722f3e36e760b5b0965e80ab30b7fdddd4a03d0a9a57efe7b771252bf20203",
+  "reportSha256": "ad7452a242d38362a63e5f4c38a44c789a3e53790930e8597766449ea1b815ad",
+  "cleanupBytes": {
+    "before": 454536970240,
+    "after": 454820634624,
+    "delta": 283664384,
+    "deleted": [
+      "deps/node_modules",
+      "desktop/test-QXA4zb/sessionData",
+      "desktop/test-fEtsxo/sessionData"
+    ]
+  }
+}

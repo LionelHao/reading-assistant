@@ -1,0 +1,535 @@
+{
+  "environment": {
+    "date": "2026-12-06",
+    "macOS": "26.6.2 (25G83)",
+    "arch": "arm64",
+    "electron": "45.6.1",
+    "code": "573df479463ef966e11d434c9b7241933b337a2c",
+    "localPatchSha256": "e70ed026e56880ef9fe8c8bcc145a253f760787955d40eb0f4a1e2eee9243680",
+    "model": "deepseek-flash",
+    "embedding": "bge-m3:latest",
+    "data": "独立应用书架与索引",
+    "external": "真实 GitHub 私有隔离分支；真实索引复用既有引擎，仅切换仓库及分支入口",
+    "isolation": {
+      "fileChooser": "固定文件样本",
+      "githubPublisher": "真实 GitHub，隔离仓库和分支；正式知识库规则检查沿用正式库历史证据",
+      "pythonIndex": "复用生产检索与 BGE-M3，临时 Python 目录仅改变 GitHub 仓库及分支来源"
+    }
+  },
+  "remote": {
+    "repo": "LionelHao/reading-assistant",
+    "branch": "codex/m4-stage-check-1796622428020",
+    "base": "573df479463ef966e11d434c9b7241933b337a2c",
+    "knowledge": "d716cadd34cddf60c3bcb8b96e525228b964dc02",
+    "project": "m4-stage-fixture",
+    "seeded": "568b972d5955e72ecf28caba4cace58d577b2ecd"
+  },
+  "documents": [
+    {
+      "version": "c16576c89cba7cc00c19a1dbd45852eb96df243e3492c81403c66f0354515254",
+      "title": "随读笔记的出处",
+      "kind": "web",
+      "project": "m4-stage-fixture",
+      "job": "a3d5174f46931c67e98d521b1b16f7df09500262544b8dac889f752a12f7cb63",
+      "commit": "b87b3735cc2aa1c9f56720779f6c1974a3cfe3f2",
+      "path": "10-Projects/m4-stage-fixture/参考/随读笔记的出处-c16576c89cba/资料.md",
+      "readable": {
+        "path": "10-Projects/m4-stage-fixture/参考/随读笔记的出处-c16576c89cba/全文.txt",
+        "blob": "d971b2dbf05b88ce538d2d5cba53cda413d18643",
+        "sha256": "1b35a1bc1bdb646366f701936faa53b6b9dbed8a55e8b0c0e8784c8ba24dd832",
+        "bytes": 423
+      },
+      "source": "https://example.org/m4-stage/source"
+    },
+    {
+      "version": "78716a813adeee67b7eb6e1008115337bbf74b8abee431d48c24865585261421",
+      "title": "澄楔阶验合成文本",
+      "kind": "txt",
+      "project": "m4-stage-fixture",
+      "encoding": "utf-8",
+      "job": "780f03cc3c70b18b12c21284424ae9bd093b3654fc94fb57868a741e795a5f0b",
+      "commit": "f5abc83a7c2f9eb6344cfd9b8316ed2ddebc05c6",
+      "path": "10-Projects/m4-stage-fixture/参考/澄楔阶验合成文本-78716a813ade/资料.md",
+      "readable": {
+        "path": "10-Projects/m4-stage-fixture/参考/澄楔阶验合成文本-78716a813ade/全文.txt",
+        "blob": "a1ea8c853454e316395c8d43ee91df49ce01488c",
+        "sha256": "17032d00f53b822b36b4edb677bf5e6d261ef09d1857682708e0fb7f62d021b8",
+        "bytes": 237
+      },
+      "original": {
+        "path": "10-Projects/m4-stage-fixture/参考/澄楔阶验合成文本-78716a813ade/原始.txt",
+        "blob": "a1ea8c853454e316395c8d43ee91df49ce01488c",
+        "sha256": "17032d00f53b822b36b4edb677bf5e6d261ef09d1857682708e0fb7f62d021b8",
+        "bytes": 237
+      }
+    },
+    {
+      "version": "6a137280c942ed34f93ccc350c9dbc8e44d46b3b93cb342d5d09388538c5cbdd",
+      "title": "reading-sample",
+      "kind": "pdf",
+      "project": "m4-stage-fixture",
+      "pageCount": 2,
+      "job": "ea6c1adffd98c592745a03ff6c4dce4fb0f26d171f21b5d8b709472753cd8d6c",
+      "commit": "4b7a5e78a61180b5527711a8920b3899b4240403",
+      "path": "10-Projects/m4-stage-fixture/参考/reading-sample-6a137280c942/资料.md",
+      "readable": {
+        "path": "10-Projects/m4-stage-fixture/参考/reading-sample-6a137280c942/全文.txt",
+        "blob": "38c0cdd9941f57390a2f700d8aecf17f9ccafc69",
+        "sha256": "741b383deae411c3f4d7ff15ec6fe6646637869ce08c80e27a8a3382ed989507",
+        "bytes": 448
+      },
+      "pages": [
+        {
+          "page": 1,
+          "sha256": "109744c8eef240caeba30436288ae2edfdf50aa386c18f11f1a33864664ec3c3"
+        },
+        {
+          "page": 2,
+          "sha256": "1372d540694b389e9cc7a04e04694a32dd12162758ccab1c4fdef74e60f619ef"
+        }
+      ]
+    },
+    {
+      "version": "550a2ce6beaf857a40a8ad0508b69b60d17c8637aacc11b7bd1de98eb98bf4d8",
+      "title": "reading-sample-gb18030",
+      "kind": "txt",
+      "project": "m4-stage-fixture",
+      "encoding": "gb18030",
+      "job": "73f0b7ee8dd7763c295c33c0ded7561cca3c257f979dabd350956cc99196c886",
+      "commit": "880f4105bc00d9fa376998eeafb51ba64592dbf2",
+      "path": "10-Projects/m4-stage-fixture/参考/reading-sample-gb18030-550a2ce6beaf/资料.md",
+      "readable": {
+        "path": "10-Projects/m4-stage-fixture/参考/reading-sample-gb18030-550a2ce6beaf/全文.txt",
+        "blob": "3e1a70cde248b548ec40be95105409e9aa430fda",
+        "sha256": "895b077871edb16318706a9f71518ee77620bdb6a4eceb3b384ed47577aa05b6",
+        "bytes": 478
+      },
+      "original": {
+        "path": "10-Projects/m4-stage-fixture/参考/reading-sample-gb18030-550a2ce6beaf/原始.txt",
+        "blob": "e37af24d8049bdb2e01dc346ea1382a37fe6524b",
+        "sha256": "219ca20700f4d347ac0744cd25318647280134433f94e858021538ff00c1ee76",
+        "bytes": 324
+      }
+    }
+  ],
+  "pid": 74864,
+  "textSyncScreenshot": "m4-stage-text-sync.png",
+  "indexBefore": {
+    "state": {
+      "shelf": {
+        "total": 5,
+        "indexed": 5,
+        "mode": "hybrid"
+      },
+      "projects": "ready"
+    },
+    "meta": {
+      "sha": "4b7a5e78a61180b5527711a8920b3899b4240403",
+      "files": "6",
+      "chunks": "14",
+      "format": "1",
+      "profile": "work",
+      "model_digest": "7907646426070047a77226ac3e684fbbe8410524f7b4a74d02837e43f2146bab"
+    }
+  },
+  "declined": {
+    "conversation": "5567f751-61ab-4776-af10-74229c10e0e3",
+    "proposal": {
+      "id": "90b41473-342f-40c2-bb53-e012ab9a5458",
+      "through": "f1d26e9d-97f0-4684-ad19-af969f7cd7ec",
+      "projectHint": "",
+      "state": "declined"
+    },
+    "turns": [
+      {
+        "id": "f1d26e9d-97f0-4684-ad19-af969f7cd7ec",
+        "question": "只根据本文，澄楔阶验单个窗口观察几分钟？标明来源。",
+        "reply": "只根据本文，澄楔阶验的每个观察窗口为九分钟，即单个窗口观察九分钟 [1][2]。\n\n来源：《澄楔阶验合成文本》[1][2]。",
+        "state": "complete",
+        "sources": [
+          {
+            "kind": "library",
+            "document": "78716a813adeee67b7eb6e1008115337bbf74b8abee431d48c24865585261421",
+            "title": "澄楔阶验合成文本",
+            "page": null,
+            "text": "澄楔阶验的每个观察窗口为九分钟。",
+            "number": 1
+          },
+          {
+            "kind": "library",
+            "document": "78716a813adeee67b7eb6e1008115337bbf74b8abee431d48c24865585261421",
+            "title": "澄楔阶验合成文本",
+            "page": null,
+            "text": "M4 整体验收合成资料\n\n澄楔阶验的每个观察窗口为九分钟。甲乙两个窗口都出现琥珀次序才允许登记。如果任一窗口不符合条件，就记录异常并安排补测。该流程是虚构验收数据。",
+            "number": 2
+          }
+        ],
+        "createdAt": "2026-12-07T05:50:10.273Z"
+      }
+    ],
+    "head": "4b7a5e78a61180b5527711a8920b3899b4240403",
+    "archiveJobs": 0,
+    "distillations": 0
+  },
+  "approvalScreenshot": "m4-stage-approve.png",
+  "retry": {
+    "before": {
+      "id": "55367615da221355f3d42c2e817cf794dc409a9bc45dadc1f8ea93e375b5448a",
+      "kind": "archive",
+      "project": "m4-stage-fixture",
+      "status": "failed",
+      "error": "受控故障：远端归档提交后首次回读暂不可用",
+      "receipt": null,
+      "created": "2026-12-07T05:50:16.336Z"
+    },
+    "firstRemoteCommit": "6f779472d994493013845e87e4629b98b3d36389",
+    "originalIndexDuringFailure": "4b7a5e78a61180b5527711a8920b3899b4240403",
+    "screenshot": "m4-stage-retry.png",
+    "after": {
+      "id": "55367615da221355f3d42c2e817cf794dc409a9bc45dadc1f8ea93e375b5448a",
+      "kind": "archive",
+      "project": "m4-stage-fixture",
+      "status": "published",
+      "error": null,
+      "receipt": {
+        "status": "published",
+        "sha": "6f779472d994493013845e87e4629b98b3d36389",
+        "head": "6f779472d994493013845e87e4629b98b3d36389",
+        "url": "https://github.com/LionelHao/reading-assistant/commit/6f779472d994493013845e87e4629b98b3d36389",
+        "files": [
+          {
+            "path": "10-Projects/m4-stage-fixture/讨论/阅读讨论-55367615da221355.md",
+            "url": "https://github.com/LionelHao/reading-assistant/blob/6f779472d994493013845e87e4629b98b3d36389/10-Projects/m4-stage-fixture/%E8%AE%A8%E8%AE%BA/%E9%98%85%E8%AF%BB%E8%AE%A8%E8%AE%BA-55367615da221355.md"
+          },
+          {
+            "path": "10-Projects/m4-stage-fixture/观点/澄楔阶验观察窗口与登记条件-55367615da221355.md",
+            "url": "https://github.com/LionelHao/reading-assistant/blob/6f779472d994493013845e87e4629b98b3d36389/10-Projects/m4-stage-fixture/%E8%A7%82%E7%82%B9/%E6%BE%84%E6%A5%94%E9%98%B6%E9%AA%8C%E8%A7%82%E5%AF%9F%E7%AA%97%E5%8F%A3%E4%B8%8E%E7%99%BB%E8%AE%B0%E6%9D%A1%E4%BB%B6-55367615da221355.md"
+          }
+        ]
+      },
+      "created": "2026-12-07T05:50:16.336Z"
+    }
+  },
+  "approved": {
+    "conversation": "5567f751-61ab-4776-af10-74229c10e0e3",
+    "proposal": "a3f69785-2df9-4520-8786-6862b03ad980",
+    "job": "55367615da221355f3d42c2e817cf794dc409a9bc45dadc1f8ea93e375b5448a",
+    "selectedProject": "m4-stage-fixture",
+    "duplicateSameJob": true,
+    "localTurns": [
+      {
+        "id": "f1d26e9d-97f0-4684-ad19-af969f7cd7ec",
+        "question": "只根据本文，澄楔阶验单个窗口观察几分钟？标明来源。",
+        "reply": "只根据本文，澄楔阶验的每个观察窗口为九分钟，即单个窗口观察九分钟 [1][2]。\n\n来源：《澄楔阶验合成文本》[1][2]。",
+        "state": "complete",
+        "sources": [
+          {
+            "kind": "library",
+            "document": "78716a813adeee67b7eb6e1008115337bbf74b8abee431d48c24865585261421",
+            "title": "澄楔阶验合成文本",
+            "page": null,
+            "text": "澄楔阶验的每个观察窗口为九分钟。",
+            "number": 1
+          },
+          {
+            "kind": "library",
+            "document": "78716a813adeee67b7eb6e1008115337bbf74b8abee431d48c24865585261421",
+            "title": "澄楔阶验合成文本",
+            "page": null,
+            "text": "M4 整体验收合成资料\n\n澄楔阶验的每个观察窗口为九分钟。甲乙两个窗口都出现琥珀次序才允许登记。如果任一窗口不符合条件，就记录异常并安排补测。该流程是虚构验收数据。",
+            "number": 2
+          }
+        ],
+        "createdAt": "2026-12-07T05:50:10.273Z"
+      },
+      {
+        "id": "8aa6e84b-39eb-437f-ab07-7882bae1a62f",
+        "question": "只根据本文，概括澄楔阶验的登记条件和失败处理，保留琥珀次序及窗口时长两点。",
+        "reply": "根据本文，澄楔阶验的登记条件是甲、乙两个窗口都出现琥珀次序，且每个观察窗口为九分钟 [2]。失败处理为：任一窗口不符合条件时，记录异常并安排补测 [2]。\n\n来源：《澄楔阶验合成文本》[2]。该流程为虚构验收数据 [2]。",
+        "state": "complete",
+        "sources": [
+          {
+            "kind": "library",
+            "document": "78716a813adeee67b7eb6e1008115337bbf74b8abee431d48c24865585261421",
+            "title": "澄楔阶验合成文本",
+            "page": null,
+            "text": "澄楔阶验的每个观察窗口为九分钟。",
+            "number": 1
+          },
+          {
+            "kind": "library",
+            "document": "78716a813adeee67b7eb6e1008115337bbf74b8abee431d48c24865585261421",
+            "title": "澄楔阶验合成文本",
+            "page": null,
+            "text": "M4 整体验收合成资料\n\n澄楔阶验的每个观察窗口为九分钟。甲乙两个窗口都出现琥珀次序才允许登记。如果任一窗口不符合条件，就记录异常并安排补测。该流程是虚构验收数据。",
+            "number": 2
+          }
+        ],
+        "createdAt": "2026-12-07T05:50:13.068Z"
+      },
+      {
+        "id": "eb6a664c-914f-4375-a486-8c8350836624",
+        "question": "未批准阶段标记：这轮只保留本地。只根据本文，复述窗口时长。",
+        "reply": "澄楔阶验的每个观察窗口为九分钟 [1][2]。\n\n来源：《澄楔阶验合成文本》[1][2]。",
+        "state": "complete",
+        "sources": [
+          {
+            "kind": "library",
+            "document": "78716a813adeee67b7eb6e1008115337bbf74b8abee431d48c24865585261421",
+            "title": "澄楔阶验合成文本",
+            "page": null,
+            "text": "澄楔阶验的每个观察窗口为九分钟。",
+            "number": 1
+          },
+          {
+            "kind": "library",
+            "document": "78716a813adeee67b7eb6e1008115337bbf74b8abee431d48c24865585261421",
+            "title": "澄楔阶验合成文本",
+            "page": null,
+            "text": "M4 整体验收合成资料\n\n澄楔阶验的每个观察窗口为九分钟。甲乙两个窗口都出现琥珀次序才允许登记。如果任一窗口不符合条件，就记录异常并安排补测。该流程是虚构验收数据。",
+            "number": 2
+          }
+        ],
+        "createdAt": "2026-12-07T05:50:14.825Z"
+      }
+    ],
+    "archivedTurns": 2,
+    "receipt": {
+      "status": "published",
+      "sha": "6f779472d994493013845e87e4629b98b3d36389",
+      "head": "6f779472d994493013845e87e4629b98b3d36389",
+      "url": "https://github.com/LionelHao/reading-assistant/commit/6f779472d994493013845e87e4629b98b3d36389",
+      "files": [
+        {
+          "path": "10-Projects/m4-stage-fixture/讨论/阅读讨论-55367615da221355.md",
+          "url": "https://github.com/LionelHao/reading-assistant/blob/6f779472d994493013845e87e4629b98b3d36389/10-Projects/m4-stage-fixture/%E8%AE%A8%E8%AE%BA/%E9%98%85%E8%AF%BB%E8%AE%A8%E8%AE%BA-55367615da221355.md"
+        },
+        {
+          "path": "10-Projects/m4-stage-fixture/观点/澄楔阶验观察窗口与登记条件-55367615da221355.md",
+          "url": "https://github.com/LionelHao/reading-assistant/blob/6f779472d994493013845e87e4629b98b3d36389/10-Projects/m4-stage-fixture/%E8%A7%82%E7%82%B9/%E6%BE%84%E6%A5%94%E9%98%B6%E9%AA%8C%E8%A7%82%E5%AF%9F%E7%AA%97%E5%8F%A3%E4%B8%8E%E7%99%BB%E8%AE%B0%E6%9D%A1%E4%BB%B6-55367615da221355.md"
+        }
+      ]
+    },
+    "viewpoint": {
+      "path": "10-Projects/m4-stage-fixture/观点/澄楔阶验观察窗口与登记条件-55367615da221355.md",
+      "sha256": "cf347c43a6ff08c3926ef6a7204f0e23472465170ab2101ede8241f31613897d",
+      "blob": "073ec3f436dfac69f53ad10c094ae1a781709683",
+      "text": "---\ntype: \"note\"\nproject: \"m4-stage-fixture\"\ncreated: \"2026-12-07\"\nupdated: \"2026-12-07\"\n---\n\n# 澄楔阶验观察窗口与登记条件\n\n- **观察窗口时长**：澄楔阶验的每个观察窗口为九分钟，即单个窗口观察九分钟。来源为《澄楔阶验合成文本》[1][2]。\n- **登记条件**：甲、乙两个窗口都出现琥珀次序，且每个观察窗口为九分钟。来源为《澄楔阶验合成文本》[2]。\n- **失败处理**：任一窗口不符合条件时，记录异常并安排补测。来源为《澄楔阶验合成文本》[2]。\n- **性质说明**：该流程为虚构验收数据。来源为《澄楔阶验合成文本》[2]。\n\n[获批讨论](../%E8%AE%A8%E8%AE%BA/%E9%98%85%E8%AF%BB%E8%AE%A8%E8%AE%BA-55367615da221355.md) · [原文](../%E5%8F%82%E8%80%83/%E6%BE%84%E6%A5%94%E9%98%B6%E9%AA%8C%E5%90%88%E6%88%90%E6%96%87%E6%9C%AC-78716a813ade/%E5%85%A8%E6%96%87.txt)\n"
+    },
+    "discussion": {
+      "path": "10-Projects/m4-stage-fixture/讨论/阅读讨论-55367615da221355.md",
+      "sha256": "a56d5338e85a49e7b0b4c8225335eb8756b15d08dc870a4e3a2c6c8cbc3b4f5e",
+      "blob": "95d15ba301a1af66d83c202db3008e37a922ac62"
+    },
+    "screenshot": "m4-stage-published.png"
+  },
+  "indexAfter": {
+    "state": {
+      "shelf": {
+        "total": 5,
+        "indexed": 5,
+        "mode": "hybrid"
+      },
+      "projects": "ready"
+    },
+    "meta": {
+      "sha": "6f779472d994493013845e87e4629b98b3d36389",
+      "files": "8",
+      "chunks": "26",
+      "format": "1",
+      "profile": "work",
+      "model_digest": "7907646426070047a77226ac3e684fbbe8410524f7b4a74d02837e43f2146bab"
+    },
+    "newViewpointChunks": 2
+  },
+  "retrieval": {
+    "conversation": "f6f6eea5-43e9-433b-a2e7-90ff05ccc432",
+    "question": "只查我的项目笔记中的 m4-stage-fixture 项目。请找新归档的独立观点，查“澄楔阶验”的每个观察窗口时长和登记条件。请引用项目“观点”中的笔记。",
+    "reply": "我按你的要求只查了项目目录 10-Projects/m4-stage-fixture，并引用了该项目「观点」中的笔记。\n\n**观察窗口时长**：澄楔阶验的每个观察窗口为九分钟，即单个窗口观察九分钟 [3]。\n\n**登记条件**：甲、乙两个窗口都出现琥珀次序，并且每个观察窗口为九分钟 [3]。\n\n补充两点，均来自同一篇笔记：\n- 失败处理：任一窗口不符合条件时，记录异常并安排补测 [3]。\n- 该笔记注明，这套流程「为虚构验收数据」[3]。\n\n这篇观点笔记的来源是《澄楔阶验合成文本》；项目「讨论」目录下有一轮回复也重复了九分钟这一说法，但那只是转述，不算独立证据 [4]，所以上面只以观点笔记 [3] 为准。",
+    "lookups": [
+      {
+        "query": "澄楔阶验 观察窗口时长 登记条件",
+        "shelfMatches": null,
+        "projectMatches": 3
+      },
+      {
+        "query": "m4-stage-fixture 观点 新归档 独立观点",
+        "shelfMatches": null,
+        "projectMatches": 4
+      }
+    ],
+    "citation": {
+      "number": 3,
+      "path": "10-Projects/m4-stage-fixture/观点/澄楔阶验观察窗口与登记条件-55367615da221355.md",
+      "locator": "L8-L15",
+      "url": "https://github.com/LionelHao/reading-assistant/blob/6f779472d994493013845e87e4629b98b3d36389/10-Projects/m4-stage-fixture/%E8%A7%82%E7%82%B9/%E6%BE%84%E6%A5%94%E9%98%B6%E9%AA%8C%E8%A7%82%E5%AF%9F%E7%AA%97%E5%8F%A3%E4%B8%8E%E7%99%BB%E8%AE%B0%E6%9D%A1%E4%BB%B6-55367615da221355.md#L8-L15",
+      "verifiedExcerpt": "# 澄楔阶验观察窗口与登记条件\n\n- **观察窗口时长**：澄楔阶验的每个观察窗口为九分钟，即单个窗口观察九分钟。来源为《澄楔阶验合成文本》[1][2]。\n- **登记条件**：甲、乙两个窗口都出现琥珀次序，且每个观察窗口为九分钟。来源为《澄楔阶验合成文本》[2]。\n- **失败处理**：任一窗口不符合条件时，记录异常并安排补测。来源为《澄楔阶验合成文本》[2]。\n- **性质说明**：该流程为虚构验收数据。来源为《澄楔阶验合成文本》[2]。\n\n[获批讨论](../%E8%AE%A8%E8%AE%BA/%E9%98%85%E8%AF%BB%E8%AE%A8%E8%AE%BA-55367615da221355.md) · [原文](../%E5%8F%82%E8%80%83/%E6%BE%84%E6%A5%94%E9%98%B6%E9%AA%8C%E5%90%88%E6%88%90%E6%96%87%E6%9C%AC-78716a813ade/%E5%85%A8%E6%96%87.txt)"
+    },
+    "opened": {
+      "url": "https://github.com/LionelHao/reading-assistant/blob/6f779472d994493013845e87e4629b98b3d36389/10-Projects/m4-stage-fixture/%E8%A7%82%E7%82%B9/%E6%BE%84%E6%A5%94%E9%98%B6%E9%AA%8C%E8%A7%82%E5%AF%9F%E7%AA%97%E5%8F%A3%E4%B8%8E%E7%99%BB%E8%AE%B0%E6%9D%A1%E4%BB%B6-55367615da221355.md#L8-L15",
+      "method": "macOS shell.openExternal"
+    },
+    "screenshot": "m4-stage-retrieval.png"
+  },
+  "githubAudit": [
+    {
+      "event": "document_commit",
+      "sha": "b87b3735cc2aa1c9f56720779f6c1974a3cfe3f2",
+      "files": [
+        "10-Projects/m4-stage-fixture/参考/随读笔记的出处-c16576c89cba/资料.md",
+        "10-Projects/m4-stage-fixture/参考/随读笔记的出处-c16576c89cba/全文.txt"
+      ]
+    },
+    {
+      "event": "document_commit",
+      "sha": "f5abc83a7c2f9eb6344cfd9b8316ed2ddebc05c6",
+      "files": [
+        "10-Projects/m4-stage-fixture/参考/澄楔阶验合成文本-78716a813ade/资料.md",
+        "10-Projects/m4-stage-fixture/参考/澄楔阶验合成文本-78716a813ade/全文.txt",
+        "10-Projects/m4-stage-fixture/参考/澄楔阶验合成文本-78716a813ade/原始.txt"
+      ]
+    },
+    {
+      "event": "document_commit",
+      "sha": "880f4105bc00d9fa376998eeafb51ba64592dbf2",
+      "files": [
+        "10-Projects/m4-stage-fixture/参考/reading-sample-gb18030-550a2ce6beaf/资料.md",
+        "10-Projects/m4-stage-fixture/参考/reading-sample-gb18030-550a2ce6beaf/全文.txt",
+        "10-Projects/m4-stage-fixture/参考/reading-sample-gb18030-550a2ce6beaf/原始.txt"
+      ]
+    },
+    {
+      "event": "document_commit",
+      "sha": "4b7a5e78a61180b5527711a8920b3899b4240403",
+      "files": [
+        "10-Projects/m4-stage-fixture/参考/reading-sample-6a137280c942/资料.md",
+        "10-Projects/m4-stage-fixture/参考/reading-sample-6a137280c942/全文.txt"
+      ]
+    },
+    {
+      "event": "archive_commit",
+      "sha": "6f779472d994493013845e87e4629b98b3d36389",
+      "files": [
+        "10-Projects/m4-stage-fixture/讨论/阅读讨论-55367615da221355.md",
+        "10-Projects/m4-stage-fixture/观点/澄楔阶验观察窗口与登记条件-55367615da221355.md"
+      ]
+    },
+    {
+      "event": "readback_error_after_archive_commit"
+    }
+  ],
+  "model": [
+    {
+      "label": "discussion",
+      "model": "deepseek-flash",
+      "http": 200,
+      "sse": true,
+      "calls": []
+    },
+    {
+      "label": "offer",
+      "model": "deepseek-flash",
+      "http": 200,
+      "sse": true,
+      "calls": []
+    },
+    {
+      "label": "discussion",
+      "model": "deepseek-flash",
+      "http": 200,
+      "sse": true,
+      "calls": []
+    },
+    {
+      "label": "offer",
+      "model": "deepseek-flash",
+      "http": 200,
+      "sse": true,
+      "calls": []
+    },
+    {
+      "label": "discussion",
+      "model": "deepseek-flash",
+      "http": 200,
+      "sse": true,
+      "calls": []
+    },
+    {
+      "label": "distill",
+      "model": "deepseek-flash",
+      "http": 200,
+      "sse": true,
+      "calls": []
+    },
+    {
+      "label": "discussion",
+      "model": "deepseek-flash",
+      "http": 200,
+      "sse": true,
+      "calls": []
+    },
+    {
+      "label": "discussion",
+      "model": "deepseek-flash",
+      "http": 200,
+      "sse": true,
+      "calls": [
+        {
+          "name": "search_reading_library",
+          "arguments": {
+            "query": "澄楔阶验 观察窗口时长 登记条件",
+            "source": "projects",
+            "project": "m4-stage-fixture",
+            "subjects": [
+              "澄楔阶验"
+            ],
+            "claimTerms": [
+              "观察窗口",
+              "窗口时长",
+              "登记条件",
+              "登记"
+            ]
+          }
+        },
+        {
+          "name": "search_reading_library",
+          "arguments": {
+            "query": "m4-stage-fixture 观点 新归档 独立观点",
+            "source": "projects",
+            "project": "m4-stage-fixture",
+            "overview": true
+          }
+        }
+      ]
+    },
+    {
+      "label": "offer",
+      "model": "deepseek-flash",
+      "http": 200,
+      "sse": true,
+      "calls": []
+    }
+  ],
+  "summary": {
+    "documentJobs": 4,
+    "archiveJobs": 1,
+    "archiveCommits": 1,
+    "distillations": 1,
+    "indexedNewViewpoint": true,
+    "citedInNewConversation": true
+  },
+  "cleanup": {
+    "branch": "codex/m4-stage-check-1796622428020",
+    "verifiedBranchAbsent": true,
+    "onlyTestCommits": 6,
+    "codeMain": "573df479463ef966e11d434c9b7241933b337a2c",
+    "knowledgeMain": "d716cadd34cddf60c3bcb8b96e525228b964dc02"
+  },
+  "formalReadback": {
+    "commit": "d716cadd34cddf60c3bcb8b96e525228b964dc02",
+    "originalBytes": 421,
+    "viewpointLines": "L10-L15",
+    "verifiedSha256": true,
+    "verifiedSourceAndDiscussionLinks": true
+  }
+}

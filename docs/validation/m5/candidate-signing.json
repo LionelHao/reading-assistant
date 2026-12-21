@@ -1,0 +1,33 @@
+{
+  "image": "/private/tmp/reading-assistant-m5-candidate.oGkcQY5E/dmg/reading-assistant.dmg",
+  "sha256": "c8cc9a358776a910217d0b44a293a874077c057b353b5e470d83893726a7c519",
+  "imageBytes": 176878814,
+  "dmgChecksumVerified": true,
+  "dmgCodeSignatureValid": true,
+  "appSignatureAndDesignatedRequirement": [
+    "/tmp/reading-assistant-m5-candidate.oGkcQY5E/installed/阅读助理.app: valid on disk",
+    "/tmp/reading-assistant-m5-candidate.oGkcQY5E/installed/阅读助理.app: satisfies its Designated Requirement"
+  ],
+  "appSignatureDetails": [
+    "Identifier=io.github.lionelhao.reading-assistant",
+    "Format=app bundle with Mach-O thin (arm64)",
+    "CodeDirectory v=20500 size=465 flags=0x10000(runtime) hashes=3+7 location=embedded",
+    "Authority=Developer ID Application: VATTENTION PRIVATE LIMITED (3V4GMW4UW9)",
+    "Authority=Developer ID Certification Authority",
+    "Authority=Apple Root CA",
+    "Timestamp=Dec 6, 2026 at 22:22:53"
+  ],
+  "gatekeeper": {
+    "app": [
+      "source=Unnotarized Developer ID",
+      "exit=3"
+    ],
+    "dmg": [
+      "source=Unnotarized Developer ID",
+      "exit=3"
+    ]
+  },
+  "stapledTicket": false,
+  "notarySubmission": "pending",
+  "credentialCheck": "No Keychain password item found for profile: reading-assistant-notary"
+}

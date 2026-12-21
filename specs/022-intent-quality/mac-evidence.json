@@ -1,0 +1,143 @@
+{
+  "date": "2026-12-12T01:49:15.030Z",
+  "renderer": "reader://app/index.html",
+  "mode": "live",
+  "model": "deepseek-flash",
+  "calls": 2,
+  "budget": 12,
+  "requests": [
+    "planning",
+    "planning"
+  ],
+  "remoteTracing": "off",
+  "scope": {
+    "devBrainFiles": 134,
+    "devBrainChunks": 1806,
+    "sha": "361f23722c6775c50b86df65f34613f8ff043c8b",
+    "shelfDocuments": 1
+  },
+  "selection": {
+    "document": "c08ec009c386b16e7f03c26a4311b266e64c7b2a984522eed79a823db2f260cd",
+    "title": "动手做AI+Agent",
+    "page": 18,
+    "start": 207,
+    "end": 475,
+    "sha256": "4bc2871c1c6ea142b9f173e8e3bc95e53296898237eaea1bb1821c3948a74f2e"
+  },
+  "turns": [
+    {
+      "question": "看下资料库里有没有接近这段话的面试题，有的话把完整的题目和答案给我",
+      "queries": [
+        "Agent 自主性 适应性 面试题 题目 答案"
+      ],
+      "status": "书架命中 3 条 · 知识库命中 4 条",
+      "lookups": [
+        {
+          "query": "Agent 自主性 适应性 面试题 题目 答案",
+          "shelfMatches": 3,
+          "projectMatches": 4
+        }
+      ],
+      "calls": 1,
+      "replySha256": "40e5ae43d65cdb2eb7cc2b47553b045f3025dc4fbecbeb2a256937907a9680b3",
+      "displaySha256": "7662fdc22726b9937ce415b11d604d995ab1dec1e55100b38c5a5e64cc83f4e3",
+      "exactAnswerOnScreen": true,
+      "sourceCard": "[2] 面经丁 · 八场 Agent 与 AI 应用面试 / 字节 · Agent 开发一面 / 工作流与自主 Agent 如何选型？ · L33-L36",
+      "verified": [
+        {
+          "question": "工作流与自主 Agent 如何选型？",
+          "locator": "L33-L36",
+          "url": "https://github.com/LionelHao/dev-brain/blob/361f23722c6775c50b86df65f34613f8ff043c8b/30-Knowledge/%E9%9D%A2%E8%AF%95%E7%BB%8F%E9%AA%8C/%E9%9D%A2%E7%BB%8F%E4%B8%81%20%C2%B7%20%E5%85%AB%E5%9C%BA%20Agent%20%E4%B8%8E%20AI%20%E5%BA%94%E7%94%A8%E9%9D%A2%E8%AF%95.md#L33-L36"
+        },
+        {
+          "question": "单 Agent 和多 Agent 的边界在哪里？",
+          "locator": "L289-L294",
+          "url": "https://github.com/LionelHao/dev-brain/blob/361f23722c6775c50b86df65f34613f8ff043c8b/30-Knowledge/%E9%9D%A2%E8%AF%95%E7%BB%8F%E9%AA%8C/Agent-%E5%9F%BA%E7%A1%80%E4%B8%8E%E5%BC%80%E5%8F%91.md#L289-L294"
+        },
+        {
+          "question": "如何在 Agent 和固定 DAG 之间选型？",
+          "locator": "L57-L62",
+          "url": "https://github.com/LionelHao/dev-brain/blob/361f23722c6775c50b86df65f34613f8ff043c8b/30-Knowledge/%E9%9D%A2%E8%AF%95%E7%BB%8F%E9%AA%8C/Agent-%E5%9F%BA%E7%A1%80%E4%B8%8E%E5%BC%80%E5%8F%91.md#L57-L62"
+        },
+        {
+          "question": "自进化 Agent 和反思 Agent 差在哪？",
+          "locator": "L75-L80",
+          "url": "https://github.com/LionelHao/dev-brain/blob/361f23722c6775c50b86df65f34613f8ff043c8b/30-Knowledge/%E9%9D%A2%E8%AF%95%E7%BB%8F%E9%AA%8C/Agent-%E5%8D%8F%E4%BD%9C%E4%B8%8E%E5%B7%A5%E5%85%B7.md#L75-L80"
+        }
+      ],
+      "sample": {
+        "question": "工作流与自主 Agent 如何选型？",
+        "number": 2,
+        "path": "30-Knowledge/面试经验/面经丁 · 八场 Agent 与 AI 应用面试.md",
+        "locator": "L33-L36",
+        "url": "https://github.com/LionelHao/dev-brain/blob/361f23722c6775c50b86df65f34613f8ff043c8b/30-Knowledge/%E9%9D%A2%E8%AF%95%E7%BB%8F%E9%AA%8C/%E9%9D%A2%E7%BB%8F%E4%B8%81%20%C2%B7%20%E5%85%AB%E5%9C%BA%20Agent%20%E4%B8%8E%20AI%20%E5%BA%94%E7%94%A8%E9%9D%A2%E8%AF%95.md#L33-L36",
+        "originalAnswer": "步骤已知且错误代价高的操作写成受控流程。路径取决于中间信息时，让模型在许可动作集合内做选择。常用组合是外层工作流固定关键节点，局部环节允许探索。"
+      },
+      "clicked": "https://github.com/LionelHao/dev-brain/blob/361f23722c6775c50b86df65f34613f8ff043c8b/30-Knowledge/%E9%9D%A2%E8%AF%95%E7%BB%8F%E9%AA%8C/%E9%9D%A2%E7%BB%8F%E4%B8%81%20%C2%B7%20%E5%85%AB%E5%9C%BA%20Agent%20%E4%B8%8E%20AI%20%E5%BA%94%E7%94%A8%E9%9D%A2%E8%AF%95.md#L33-L36"
+    },
+    {
+      "question": "去知识库里找接近这段话的面试题，有的话把完整的题目和答案给我",
+      "queries": [
+        "Agent 自主性 适应性 面试题"
+      ],
+      "status": "书架未查询 · 知识库命中 4 条",
+      "lookups": [
+        {
+          "query": "Agent 自主性 适应性 面试题",
+          "shelfMatches": null,
+          "projectMatches": 4
+        }
+      ],
+      "calls": 1,
+      "replySha256": "0eae335d7fd7c6de7081f4eed2a9cf93cdd560927798929691e3206a216ab62e",
+      "displaySha256": "73200f35bbfe31a226d1fb40b9a0e5982026c23a3739a53639657e08cd8c2a67",
+      "exactAnswerOnScreen": true,
+      "sourceCard": "[1] 面经丁 · 八场 Agent 与 AI 应用面试 / 字节 · Agent 开发一面 / 工作流与自主 Agent 如何选型？ · L33-L36",
+      "verified": [
+        {
+          "question": "工作流与自主 Agent 如何选型？",
+          "locator": "L33-L36",
+          "url": "https://github.com/LionelHao/dev-brain/blob/361f23722c6775c50b86df65f34613f8ff043c8b/30-Knowledge/%E9%9D%A2%E8%AF%95%E7%BB%8F%E9%AA%8C/%E9%9D%A2%E7%BB%8F%E4%B8%81%20%C2%B7%20%E5%85%AB%E5%9C%BA%20Agent%20%E4%B8%8E%20AI%20%E5%BA%94%E7%94%A8%E9%9D%A2%E8%AF%95.md#L33-L36"
+        },
+        {
+          "question": "自进化 Agent 和反思 Agent 差在哪？",
+          "locator": "L75-L80",
+          "url": "https://github.com/LionelHao/dev-brain/blob/361f23722c6775c50b86df65f34613f8ff043c8b/30-Knowledge/%E9%9D%A2%E8%AF%95%E7%BB%8F%E9%AA%8C/Agent-%E5%8D%8F%E4%BD%9C%E4%B8%8E%E5%B7%A5%E5%85%B7.md#L75-L80"
+        },
+        {
+          "question": "单 Agent 和多 Agent 的边界在哪里？",
+          "locator": "L289-L294",
+          "url": "https://github.com/LionelHao/dev-brain/blob/361f23722c6775c50b86df65f34613f8ff043c8b/30-Knowledge/%E9%9D%A2%E8%AF%95%E7%BB%8F%E9%AA%8C/Agent-%E5%9F%BA%E7%A1%80%E4%B8%8E%E5%BC%80%E5%8F%91.md#L289-L294"
+        },
+        {
+          "question": "如何在 Agent 和固定 DAG 之间选型？",
+          "locator": "L57-L62",
+          "url": "https://github.com/LionelHao/dev-brain/blob/361f23722c6775c50b86df65f34613f8ff043c8b/30-Knowledge/%E9%9D%A2%E8%AF%95%E7%BB%8F%E9%AA%8C/Agent-%E5%9F%BA%E7%A1%80%E4%B8%8E%E5%BC%80%E5%8F%91.md#L57-L62"
+        }
+      ],
+      "sample": {
+        "question": "工作流与自主 Agent 如何选型？",
+        "number": 1,
+        "path": "30-Knowledge/面试经验/面经丁 · 八场 Agent 与 AI 应用面试.md",
+        "locator": "L33-L36",
+        "url": "https://github.com/LionelHao/dev-brain/blob/361f23722c6775c50b86df65f34613f8ff043c8b/30-Knowledge/%E9%9D%A2%E8%AF%95%E7%BB%8F%E9%AA%8C/%E9%9D%A2%E7%BB%8F%E4%B8%81%20%C2%B7%20%E5%85%AB%E5%9C%BA%20Agent%20%E4%B8%8E%20AI%20%E5%BA%94%E7%94%A8%E9%9D%A2%E8%AF%95.md#L33-L36",
+        "originalAnswer": "步骤已知且错误代价高的操作写成受控流程。路径取决于中间信息时，让模型在许可动作集合内做选择。常用组合是外层工作流固定关键节点，局部环节允许探索。"
+      },
+      "clicked": "https://github.com/LionelHao/dev-brain/blob/361f23722c6775c50b86df65f34613f8ff043c8b/30-Knowledge/%E9%9D%A2%E8%AF%95%E7%BB%8F%E9%AA%8C/%E9%9D%A2%E7%BB%8F%E4%B8%81%20%C2%B7%20%E5%85%AB%E5%9C%BA%20Agent%20%E4%B8%8E%20AI%20%E5%BA%94%E7%94%A8%E9%9D%A2%E8%AF%95.md#L33-L36"
+    }
+  ],
+  "target": {
+    "source": "阅读助理.app",
+    "version": "0.1.0",
+    "build": "20261211.22",
+    "binary": "Contents/MacOS/阅读助理 (isolated ad-hoc-signed copy of candidate)",
+    "entry": "window.mjs loads unmodified src/main/index.js",
+    "linkCheck": "Clicked rendered citation, captured the URL passed to the system browser and read the selected lines at that Git commit locally."
+  },
+  "cleanup": {
+    "initial": 460151341056,
+    "before": 459906732032,
+    "after": 459990585344,
+    "removed": true
+  }
+}

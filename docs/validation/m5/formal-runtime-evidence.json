@@ -1,0 +1,86 @@
+{
+  "started": "2026-12-07T07:12:03.199Z",
+  "platform": {
+    "architecture": "arm64",
+    "node": "22.22.2",
+    "npm": "10.9.7",
+    "macOS": "26.6.2",
+    "build": "25G83"
+  },
+  "startup": {
+    "directory": "/Users/leo/code/reading-assistant",
+    "command": "npm start",
+    "packageScript": "electron .",
+    "appVersion": "0.1.0",
+    "executable": "/Users/leo/code/reading-assistant/node_modules/electron/dist/Electron.app/Contents/MacOS/Electron",
+    "pid": 35581,
+    "desktop": {
+      "title": "阅读助理",
+      "url": "reader://app/index.html",
+      "shelf": true
+    },
+    "storage": {
+      "items": 0,
+      "syncEnabled": false
+    },
+    "exit": {
+      "code": 0,
+      "signal": null
+    }
+  },
+  "git": {
+    "base": "573df479463ef966e11d434c9b7241933b337a2c",
+    "remoteMain": "573df479463ef966e11d434c9b7241933b337a2c",
+    "localSourceTreeSha256": "5b51315f7d57979022964aeee2b6b900f9cd85cadbab0b7a237c6ef5bcc10a8c",
+    "acceptedSourceTreeSha256": "5b51315f7d57979022964aeee2b6b900f9cd85cadbab0b7a237c6ef5bcc10a8c",
+    "filesIncluded": 30,
+    "trackedWorktreePaths": [
+      "src/main/dev-brain-search.py",
+      "src/main/discussion.js",
+      "src/main/github-publisher.js",
+      "src/main/index.js",
+      "src/main/llm.ts",
+      "src/main/preload.cjs",
+      "src/main/project-search.js",
+      "src/main/shelf-search.js",
+      "src/main/web-import.js",
+      "src/renderer/index.html",
+      "src/renderer/shelf.js",
+      "src/renderer/styles.css"
+    ],
+    "untrackedRuntimePaths": [
+      "src/main/model-settings.ts",
+      "src/renderer/settings-panel.js"
+    ]
+  },
+  "dependencies": {
+    "installedDirectDependencies": {
+      "@mozilla/readability": "0.6.0",
+      "dompurify": "3.5.1",
+      "ipaddr.js": "2.3.0",
+      "jsdom": "26.1.0",
+      "pdfjs-dist": "6.5.438",
+      "typebox": "1.3.7",
+      "undici": "7.30.5",
+      "electron": "45.6.1",
+      "typescript": "5.9.3"
+    },
+    "lockfile": "/Users/leo/code/reading-assistant/package-lock.json",
+    "lockfileSha256": "96412d1c05b6231e4277b6ca1cad0a73d97821f9cc3930f24f149f2a54e0dfd8",
+    "acceptedSha256": "96412d1c05b6231e4277b6ca1cad0a73d97821f9cc3930f24f149f2a54e0dfd8",
+    "executableSha256": "a4df6bb00127fd7ad51614b9baf6a0f1951c21c3bc3efe49f1504da940abdf20",
+    "frameworkSha256": "1cf972ae8b43e969a060d9d94077a4045b32f100a2d9ff4ef20a92726eee0c4c"
+  },
+  "existingInstances": [
+    {
+      "pid": 59096,
+      "parentPid": 59095,
+      "launched": "Sun Dec 6 18:46:09 2026",
+      "cwd": "/Users/leo/code/reading-assistant",
+      "executable": "/Users/leo/code/reading-assistant/node_modules/electron/dist/Electron.app/Contents/MacOS/Electron",
+      "purpose": "in-use regular application instance from the formal runtime path"
+    }
+  ],
+  "isolatedProfile": "/private/tmp/reading-assistant-m5-runcheck.y8iB7WLt/profile",
+  "redactedLaunchLog": "\n> reading-assistant@0.1.0 start\n> electron . --user-data-dir=/private/tmp/reading-assistant-m5-runcheck.y8iB7WLt/profile --remote-debugging-port=0 --remote-debugging-address=127.0.0.1\n\n\nDevTools listening on [local debugger]\n"
+}

@@ -1,0 +1,216 @@
+{
+  "date": "2026-12-11T13:37:38.065Z",
+  "renderer": "reader://app/index.html",
+  "corpus": "isolated synthetic Git mirror and TXT shelf",
+  "github": "fixture private main, origin identity and current SHA",
+  "remoteTracing": "off",
+  "model": {
+    "model": "deepseek-flash",
+    "mode": "live",
+    "calls": 11,
+    "budget": 12
+  },
+  "revisions": [
+    {
+      "phase": "基线",
+      "milliseconds": 3275,
+      "notes": 0,
+      "sha": "e344b03aa38bfdf64cf694c86ab18a2e04eaea44",
+      "files": 1,
+      "chunks": 1
+    },
+    {
+      "phase": "新增",
+      "milliseconds": 482,
+      "notes": 1,
+      "sha": "b2b22d7eb20265b124ddf6f36966c391179f0b7b",
+      "files": 2,
+      "chunks": 2
+    },
+    {
+      "phase": "修改",
+      "milliseconds": 1213,
+      "notes": 1,
+      "sha": "3c67a85d6d9a1689df7786cd87d3a19ad76a970c",
+      "files": 2,
+      "chunks": 2
+    },
+    {
+      "phase": "删除",
+      "milliseconds": 1215,
+      "notes": 0,
+      "sha": "0ae4e224cfd2a9185ddce340e942001549791c5a",
+      "files": 1,
+      "chunks": 1
+    }
+  ],
+  "turns": [
+    {
+      "phase": "联合",
+      "question": "查我的资料，星汐记录的书架封签编号和知识库收样编号分别是什么？各引用原文。",
+      "sha": "b2b22d7eb20265b124ddf6f36966c391179f0b7b",
+      "modelCalls": 3,
+      "reply": "- **书架封签编号**：ENV-7316。《星汐装盒指南》原文：“星汐记录的书架封签编号为 ENV-7316。”[1]\n- **知识库收样编号**：VLT-4862。《星汐记录》原文：“实验室在星汐记录中登记的收样编号为 VLT-4862。”（文件位置：30-Knowledge/星汐收样.md，L1-L3）[2]\n\n[3] 是灯具维护周期记录，与本题无关，未采用。",
+      "sources": [
+        {
+          "kind": "library",
+          "document": "52ceba6d260ac9a18806441078adf4a5e8767162d85c58e62f597601cdef1c19",
+          "title": "星汐装盒指南",
+          "page": null,
+          "text": "星汐装盒指南\n\n星汐记录的书架封签编号为 ENV-7316。",
+          "number": 1
+        },
+        {
+          "kind": "project",
+          "title": "星汐记录",
+          "path": "30-Knowledge/星汐收样.md",
+          "locator": "L1-L3",
+          "url": "https://github.com/LionelHao/dev-brain/blob/b2b22d7eb20265b124ddf6f36966c391179f0b7b/30-Knowledge/%E6%98%9F%E6%B1%90%E6%94%B6%E6%A0%B7.md#L1-L3",
+          "text": "# 星汐记录\n\n实验室在星汐记录中登记的收样编号为 VLT-4862。",
+          "number": 2
+        },
+        {
+          "kind": "project",
+          "title": "测试镜像",
+          "path": "README.md",
+          "locator": "L1-L3",
+          "url": "https://github.com/LionelHao/dev-brain/blob/b2b22d7eb20265b124ddf6f36966c391179f0b7b/README.md#L1-L3",
+          "text": "# 测试镜像\n\n本目录记录灯具维护周期。",
+          "number": 3
+        }
+      ],
+      "labels": [
+        "[1] 星汐装盒指南",
+        "[2] 星汐记录 · L1-L3",
+        "[3] 测试镜像 · L1-L3"
+      ],
+      "lookups": [
+        {
+          "query": "星汐记录 书架 封签编号",
+          "shelfMatches": 1,
+          "projectMatches": 2
+        },
+        {
+          "query": "星汐记录 知识库 收样编号",
+          "shelfMatches": 1,
+          "projectMatches": 2
+        }
+      ]
+    },
+    {
+      "phase": "新增",
+      "question": "只查知识库，星汐记录的收样编号是什么？请引用原文。",
+      "sha": "b2b22d7eb20265b124ddf6f36966c391179f0b7b",
+      "modelCalls": 3,
+      "reply": "星汐记录的收样编号是 **VLT-4862**。原文写道：“实验室在星汐记录中登记的收样编号为 VLT-4862。” [1]（《星汐记录》，文件位置：30-Knowledge/星汐收样.md，L1-L3）",
+      "sources": [
+        {
+          "kind": "project",
+          "title": "星汐记录",
+          "path": "30-Knowledge/星汐收样.md",
+          "locator": "L1-L3",
+          "url": "https://github.com/LionelHao/dev-brain/blob/b2b22d7eb20265b124ddf6f36966c391179f0b7b/30-Knowledge/%E6%98%9F%E6%B1%90%E6%94%B6%E6%A0%B7.md#L1-L3",
+          "text": "# 星汐记录\n\n实验室在星汐记录中登记的收样编号为 VLT-4862。",
+          "number": 1
+        },
+        {
+          "kind": "project",
+          "title": "测试镜像",
+          "path": "README.md",
+          "locator": "L1-L3",
+          "url": "https://github.com/LionelHao/dev-brain/blob/b2b22d7eb20265b124ddf6f36966c391179f0b7b/README.md#L1-L3",
+          "text": "# 测试镜像\n\n本目录记录灯具维护周期。",
+          "number": 2
+        }
+      ],
+      "labels": [
+        "[1] 星汐记录 · L1-L3"
+      ],
+      "lookups": [
+        {
+          "query": "星汐 收样编号",
+          "shelfMatches": null,
+          "projectMatches": 2
+        }
+      ]
+    },
+    {
+      "phase": "修改",
+      "question": "只查知识库，星汐记录当前登记的收样编号是什么？请引用原文。",
+      "sha": "3c67a85d6d9a1689df7786cd87d3a19ad76a970c",
+      "modelCalls": 3,
+      "reply": "原文为：“实验室在星汐记录中登记的收样编号为 VLT-9107。”[1]（《星汐记录》，`30-Knowledge/星汐收样.md`，L1–L3）\n\n另一份证据《测试镜像》仅记录灯具维护周期，与本题无关，已舍弃 [2]。",
+      "sources": [
+        {
+          "kind": "project",
+          "title": "星汐记录",
+          "path": "30-Knowledge/星汐收样.md",
+          "locator": "L1-L3",
+          "url": "https://github.com/LionelHao/dev-brain/blob/3c67a85d6d9a1689df7786cd87d3a19ad76a970c/30-Knowledge/%E6%98%9F%E6%B1%90%E6%94%B6%E6%A0%B7.md#L1-L3",
+          "text": "# 星汐记录\n\n实验室在星汐记录中登记的收样编号为 VLT-9107。",
+          "number": 1
+        },
+        {
+          "kind": "project",
+          "title": "测试镜像",
+          "path": "README.md",
+          "locator": "L1-L3",
+          "url": "https://github.com/LionelHao/dev-brain/blob/3c67a85d6d9a1689df7786cd87d3a19ad76a970c/README.md#L1-L3",
+          "text": "# 测试镜像\n\n本目录记录灯具维护周期。",
+          "number": 2
+        }
+      ],
+      "labels": [
+        "[1] 星汐记录 · L1-L3",
+        "[2] 测试镜像 · L1-L3"
+      ],
+      "lookups": [
+        {
+          "query": "星汐记录 收样编号",
+          "shelfMatches": null,
+          "projectMatches": 2
+        }
+      ]
+    },
+    {
+      "phase": "删除",
+      "question": "只查知识库，星汐记录的收样编号现在是什么？缺少原文时请说明。",
+      "sha": "0ae4e224cfd2a9185ddce340e942001549791c5a",
+      "modelCalls": 2,
+      "reply": "知识库里没有星汐记录的收样编号。唯一相关材料只有《测试镜像》中一句“本目录记录灯具维护周期”[1]（README.md L1-L3），未出现“星汐”或任何收样编号，因此“星汐记录的收样编号当前值”这一项还不能回答。",
+      "sources": [
+        {
+          "kind": "project",
+          "title": "测试镜像",
+          "path": "README.md",
+          "locator": "L1-L3",
+          "url": "https://github.com/LionelHao/dev-brain/blob/0ae4e224cfd2a9185ddce340e942001549791c5a/README.md#L1-L3",
+          "text": "# 测试镜像\n\n本目录记录灯具维护周期。",
+          "number": 1
+        }
+      ],
+      "labels": [
+        "[1] 测试镜像 · L1-L3"
+      ],
+      "lookups": [
+        {
+          "query": "星汐 收样编号",
+          "shelfMatches": null,
+          "projectMatches": 1
+        }
+      ]
+    }
+  ],
+  "target": {
+    "source": "阅读助理.app",
+    "version": "0.1.0",
+    "baseline": "95f3ce88b2619c70f929397cffbcf6612c980995"
+  },
+  "cleanup": {
+    "temporaryRoot": "/var/folders/mz/s9p7cckx751ff_lpj9ppps440000gn/T/reading-vault-desktop-dieTrc",
+    "initial": 452860039168,
+    "before": 452844580864,
+    "after": 452855037952,
+    "removed": true
+  }
+}

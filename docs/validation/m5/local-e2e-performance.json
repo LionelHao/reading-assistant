@@ -1,0 +1,39 @@
+{
+  "scope": "M5 single desktop spot check, no GitHub document sync",
+  "metrics": [
+    {
+      "sample": "5 MiB TXT",
+      "sha256": "6146f2b3802861ec22c3fb1409633ca5efa14e1efb7f088dc293c53b4f029c9d",
+      "target": "tail visible",
+      "elapsedMs": 1226,
+      "import": {
+        "message": "已导入 1 份资料",
+        "ms": 1212
+      },
+      "referenceThresholdMs": 2000
+    },
+    {
+      "sample": "50-page PDF",
+      "sha256": "0ae2a58495e67a30a2b099089f676ab34cb75c177801656827457e82d2d8bd5b",
+      "target": "canvas and text layer on page 50",
+      "elapsedMs": 1044,
+      "import": {
+        "message": "已导入 1 份资料",
+        "ms": 885
+      },
+      "rendered": {
+        "page": 50,
+        "spans": 20,
+        "width": 746,
+        "height": 1056
+      },
+      "referenceThresholdMs": 2000
+    }
+  ],
+  "desktopUrl": "reader://app/index.html",
+  "runnerPid": 28695,
+  "exit": {
+    "code": 0,
+    "signal": null
+  }
+}

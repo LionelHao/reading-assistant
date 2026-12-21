@@ -1,0 +1,29 @@
+{
+  "pdfLayoutAfterResize": {
+    "canvasWidth": 381,
+    "canvasRight": 718.09375,
+    "readerRight": 775.203125,
+    "text": "摄⽒⼗⼋⾄⼆⼗⼆\n度"
+  },
+  "txt": {
+    "samePathRepaired": true,
+    "firstFeedback": "无法识别 TXT 编码或文件为空。请使用 UTF-8 或 GB18030 文本。",
+    "retryFeedback": "已导入 1 份资料",
+    "countBefore": 4,
+    "countAfter": 5,
+    "preexistingActiveKeptWhenRejected": true
+  },
+  "pdf": {
+    "samePathRepaired": true,
+    "firstFeedback": "PDF 无法读取，文件可能已损坏。",
+    "retryFeedback": "已导入 1 份资料",
+    "countBefore": 5,
+    "countAfter": 6,
+    "preexistingActiveKeptWhenRejected": true
+  },
+  "fixturePreview": {
+    "page": 50,
+    "realTextLayer": true,
+    "source": "post-measurement review of last benchmark profile"
+  }
+}

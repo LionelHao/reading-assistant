@@ -1,0 +1,34 @@
+{
+  "removedPaths": [
+    {
+      "path": "/private/tmp/reading-assistant-m5-candidate.oGkcQY5E/candidate",
+      "allocatedBytesBeforeRemoval": 367288320
+    },
+    {
+      "path": "/private/tmp/reading-assistant-m5-candidate.oGkcQY5E/signed-candidate",
+      "allocatedBytesBeforeRemoval": 367456256
+    },
+    {
+      "path": "/private/tmp/reading-assistant-m5-candidate.oGkcQY5E/installed",
+      "allocatedBytesBeforeRemoval": 366739456
+    },
+    {
+      "path": "/private/tmp/reading-assistant-m5-candidate.oGkcQY5E/mounted",
+      "allocatedBytesBeforeRemoval": 0
+    },
+    {
+      "path": "/private/tmp/reading-assistant-m5-candidate.oGkcQY5E/profile",
+      "allocatedBytesBeforeRemoval": 8642560
+    }
+  ],
+  "removedScratchFileCount": 12,
+  "removed": true,
+  "availableBytesBeforeBuild": 520612638720,
+  "availableBytesBeforeCleanup": 519296540672,
+  "availableBytesAfterCleanup": 520417574912,
+  "availableBytesChange": 1121034240,
+  "remainingBuild": "/private/tmp/reading-assistant-m5-candidate.oGkcQY5E/dmg/reading-assistant.dmg",
+  "remainingBuildSha256": "c8cc9a358776a910217d0b44a293a874077c057b353b5e470d83893726a7c519",
+  "formalImagePresent": false,
+  "verificationMountPresent": false
+}

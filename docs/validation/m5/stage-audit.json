@@ -1,0 +1,117 @@
+{
+  "auditedAt": "2026-12-07T07:36:35.466Z",
+  "runtime": {
+    "directory": "/Users/leo/code/reading-assistant",
+    "command": "npm start",
+    "version": "0.1.0",
+    "electron": "45.6.1",
+    "architecture": "arm64",
+    "baseCommit": "573df479463ef966e11d434c9b7241933b337a2c",
+    "currentSourceHash": "5b51315f7d57979022964aeee2b6b900f9cd85cadbab0b7a237c6ef5bcc10a8c",
+    "acceptedSourceHash": "5b51315f7d57979022964aeee2b6b900f9cd85cadbab0b7a237c6ef5bcc10a8c",
+    "filesFingerprinted": 30,
+    "lockHash": "96412d1c05b6231e4277b6ca1cad0a73d97821f9cc3930f24f149f2a54e0dfd8",
+    "directDependenciesChecked": 9,
+    "executableHash": "a4df6bb00127fd7ad51614b9baf6a0f1951c21c3bc3efe49f1504da940abdf20"
+  },
+  "reading": {
+    "documents": 5,
+    "pageRestored": 2,
+    "anchorsChecked": [
+      "pdf",
+      "web",
+      "txt"
+    ],
+    "realModelCasesChecked": 6,
+    "citationsChecked": 7,
+    "bookshelfVectors": 36,
+    "baselineRecall": {
+      "passing": 20,
+      "total": 20,
+      "threshold": 0.9
+    },
+    "acceptedBaselineP95": {
+      "web": {
+        "firstMs": 2661.1,
+        "repeatedMs": 2417.5,
+        "thresholdMs": 5000
+      },
+      "txt": {
+        "firstMs": 1039.5,
+        "repeatedMs": 588.4,
+        "thresholdMs": 2000
+      },
+      "pdf": {
+        "firstMs": 587.2,
+        "repeatedMs": 126.2,
+        "thresholdMs": 2000
+      }
+    },
+    "acceptedSpotCheck": [
+      {
+        "sample": "W3C webpage",
+        "elapsedMs": 2077
+      },
+      {
+        "sample": "5 MiB TXT",
+        "elapsedMs": 1226
+      },
+      {
+        "sample": "50-page PDF",
+        "elapsedMs": 1044
+      }
+    ]
+  },
+  "authorization": {
+    "declinedJobs": 0,
+    "approvedRounds": 2,
+    "localRounds": 3,
+    "approvedJobs": 1,
+    "commit": "a47e5117e857467caf4c5ff3043550383972a9d4",
+    "noteRecalledAtCommit": "a47e5117e857467caf4c5ff3043550383972a9d4"
+  },
+  "freshReadOnlyGitHubChecks": {
+    "testArchiveBlobs": [
+      {
+        "path": "10-Projects/m5-local-fixture/讨论/阅读讨论-3c208472b736b55e.md",
+        "blob": "7b524032b1d82a0a7247cb61b29723199a685acb",
+        "bytes": 2298,
+        "sha256": "a1403995723318ce3220891abf288b7e3f790f904a86d48b7573ba552a10314c"
+      },
+      {
+        "path": "10-Projects/m5-local-fixture/观点/松阶点检规则要点-3c208472b736b55e.md",
+        "blob": "c255c887cf3e35c4c651263be9156126d6619087",
+        "bytes": 606,
+        "sha256": "e68b00bc65d4ae797bab1f3ffa795c9c3d666e6e3883671496817a8957f88c8c"
+      }
+    ],
+    "productionText": {
+      "commit": "5fc661137fc0fd5bad77971e9ef1ac16378f5ac0",
+      "bytes": 421,
+      "sha256": "c45f632c53d7d06d960ecc88a8578e61083e46cf0cae245f31a0b71f386a08a1"
+    },
+    "productionViewpoint": {
+      "commit": "d716cadd34cddf60c3bcb8b96e525228b964dc02",
+      "blob": "26bff6aa7627954cc6b0b579a96b8db1562e208b",
+      "sha256": "3ff90f743c4d782ee2f6108ca70fd2119e4be104e73abc35f909030f0852a72b"
+    },
+    "temporaryTestBranchAbsent": true
+  },
+  "cleanup": {
+    "checkedHistoricPaths": 11,
+    "priorCandidateAbsent": true,
+    "removedPathsStillAbsent": [
+      "/Users/leo/Library/Caches/com.apple.python/tmp/reading-assistant-m2-reader.KEYpoR6b",
+      "/private/tmp/reading-assistant-m5-runcheck.y8iB7WLt"
+    ],
+    "previousAuditAvailableBytes": [
+      520573116416,
+      520580980736
+    ],
+    "previousAuditDeltaBytes": 7864320,
+    "priorCleanupDeltasBytes": {
+      "switchToLocalRuntime": 599187456,
+      "endToEndVerification": 465358848
+    }
+  }
+}

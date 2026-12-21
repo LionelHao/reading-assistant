@@ -1,0 +1,31 @@
+--- dependencies.log ---
+npm warn deprecated whatwg-encoding@3.1.1: Use @exodus/bytes instead for a more spec-conformant and faster implementation
+
+added 59 packages in 930ms
+
+--- first.log ---
+
+> reading-assistant@0.1.0 start
+> electron . --user-data-dir=/private/tmp/reading-assistant-m5-e2e.AA0dyXBg/profile --remote-debugging-port=47241 --remote-debugging-address=127.0.0.1
+
+
+DevTools listening on [local debugger]
+2026-12-06 22:59:13.443 Electron[25517:74306320] error messaging the mach port for IMKCFRunLoopWakeUpReliable
+
+--- restart-full.log ---
+
+> reading-assistant@0.1.0 start
+> electron . --user-data-dir=/private/tmp/reading-assistant-m5-e2e.AA0dyXBg/profile --remote-debugging-port=47242 --remote-debugging-address=127.0.0.1
+
+
+DevTools listening on [local debugger]
+2026-12-06 23:01:08.842 Electron[27182:74312228] error messaging the mach port for IMKCFRunLoopWakeUpReliable
+
+--- performance.log ---
+
+> reading-assistant@0.1.0 start
+> electron . --user-data-dir=/private/tmp/reading-assistant-m5-e2e.AA0dyXBg/performance-profile --remote-debugging-port=47245 --remote-debugging-address=127.0.0.1
+
+
+DevTools listening on [local debugger]
+

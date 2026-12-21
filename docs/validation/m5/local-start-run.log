@@ -1,0 +1,22 @@
+--- npm-ci.log ---
+npm warn deprecated whatwg-encoding@3.1.1: Use @exodus/bytes instead for a more spec-conformant and faster implementation
+
+added 59 packages in 893ms
+
+--- startup.log ---
+
+> reading-assistant@0.1.0 start
+> electron . --user-data-dir=/private/tmp/reading-assistant-m5-local.J8wvFFeT/profile --remote-debugging-port=47243 --remote-debugging-address=127.0.0.1
+
+Downloading Electron binary...
+
+DevTools listening on [local debugger]
+
+--- restart.log ---
+
+> reading-assistant@0.1.0 start
+> electron . --user-data-dir=/private/tmp/reading-assistant-m5-local.J8wvFFeT/profile --remote-debugging-port=47244 --remote-debugging-address=127.0.0.1
+
+
+DevTools listening on [local debugger]
+

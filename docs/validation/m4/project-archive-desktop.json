@@ -1,0 +1,289 @@
+{
+  "environment": {
+    "platform": "macOS 26.6.2, Electron 45.6.1",
+    "codeBase": "573df479463ef966e11d434c9b7241933b337a2c",
+    "model": "deepseek-flash 真实 SSE",
+    "publisher": "私有工程仓库临时分支；受控首次等待、网络失败及真实并发更新"
+  },
+  "isolated": {
+    "repository": "LionelHao/reading-assistant",
+    "branch": "codex/m4-archive-check-1796621924201",
+    "base": "573df479463ef966e11d434c9b7241933b337a2c",
+    "knowledgeMain": "d716cadd34cddf60c3bcb8b96e525228b964dc02",
+    "seeded": "96415dd95e6bf31f16def3ae1624f80acdf561c5"
+  },
+  "project": "m4-archive-fixture",
+  "sample": {
+    "version": "b2dc35d041ab5b58a91da03b5546c0e5246a226b5c0d5bee1174f5c1d01a5016",
+    "anchor": "每一个观察窗口固定观察六分钟。"
+  },
+  "beforePid": 68875,
+  "sourceReceipt": {
+    "status": "published",
+    "sha": "68eb3e1972a0d1ea754efb25cfacc624739faaac",
+    "head": "68eb3e1972a0d1ea754efb25cfacc624739faaac",
+    "url": "https://github.com/LionelHao/reading-assistant/commit/68eb3e1972a0d1ea754efb25cfacc624739faaac",
+    "files": [
+      {
+        "path": "10-Projects/m4-archive-fixture/参考/合成归档复测-b2dc35d041ab/资料.md",
+        "url": "https://github.com/LionelHao/reading-assistant/blob/68eb3e1972a0d1ea754efb25cfacc624739faaac/10-Projects/m4-archive-fixture/%E5%8F%82%E8%80%83/%E5%90%88%E6%88%90%E5%BD%92%E6%A1%A3%E5%A4%8D%E6%B5%8B-b2dc35d041ab/%E8%B5%84%E6%96%99.md"
+      },
+      {
+        "path": "10-Projects/m4-archive-fixture/参考/合成归档复测-b2dc35d041ab/全文.txt",
+        "url": "https://github.com/LionelHao/reading-assistant/blob/68eb3e1972a0d1ea754efb25cfacc624739faaac/10-Projects/m4-archive-fixture/%E5%8F%82%E8%80%83/%E5%90%88%E6%88%90%E5%BD%92%E6%A1%A3%E5%A4%8D%E6%B5%8B-b2dc35d041ab/%E5%85%A8%E6%96%87.txt"
+      },
+      {
+        "path": "10-Projects/m4-archive-fixture/参考/合成归档复测-b2dc35d041ab/原始.txt",
+        "url": "https://github.com/LionelHao/reading-assistant/blob/68eb3e1972a0d1ea754efb25cfacc624739faaac/10-Projects/m4-archive-fixture/%E5%8F%82%E8%80%83/%E5%90%88%E6%88%90%E5%BD%92%E6%A1%A3%E5%A4%8D%E6%B5%8B-b2dc35d041ab/%E5%8E%9F%E5%A7%8B.txt"
+      }
+    ]
+  },
+  "approvalScreenshot": "project-archive-scope.png",
+  "afterPid": 69098,
+  "restart": {
+    "exitSignal": "SIGKILL",
+    "before": "working",
+    "after": "failed",
+    "job": "a55a44ed8aa20fca7d52a84f80da53df0b8b5aa17ffddca5a213105224941197",
+    "proposal": "c2e228be-a92b-4898-b865-37d7d2940589",
+    "viewpointPreserved": true,
+    "allLocalTurnsRestored": true,
+    "error": "受控故障：网络暂不可用",
+    "screenshot": "project-archive-retry.png"
+  },
+  "finalReadbackReplayPid": 69735,
+  "readbackReplay": {
+    "existingPublishedJob": true,
+    "newPublication": false,
+    "restoredThread": "aa732d44-1f81-495a-a63e-51d61b0b6e09"
+  },
+  "publish": {
+    "job": "a55a44ed8aa20fca7d52a84f80da53df0b8b5aa17ffddca5a213105224941197",
+    "receipt": {
+      "status": "published",
+      "sha": "f2b643873038b1aec3b7418e15ac773e84ba40ae",
+      "head": "f2b643873038b1aec3b7418e15ac773e84ba40ae",
+      "url": "https://github.com/LionelHao/reading-assistant/commit/f2b643873038b1aec3b7418e15ac773e84ba40ae",
+      "files": [
+        {
+          "path": "10-Projects/m4-archive-fixture/讨论/阅读讨论-a55a44ed8aa20fca.md",
+          "url": "https://github.com/LionelHao/reading-assistant/blob/f2b643873038b1aec3b7418e15ac773e84ba40ae/10-Projects/m4-archive-fixture/%E8%AE%A8%E8%AE%BA/%E9%98%85%E8%AF%BB%E8%AE%A8%E8%AE%BA-a55a44ed8aa20fca.md"
+        },
+        {
+          "path": "10-Projects/m4-archive-fixture/观点/复测窗口时长与稳定登记规则-a55a44ed8aa20fca.md",
+          "url": "https://github.com/LionelHao/reading-assistant/blob/f2b643873038b1aec3b7418e15ac773e84ba40ae/10-Projects/m4-archive-fixture/%E8%A7%82%E7%82%B9/%E5%A4%8D%E6%B5%8B%E7%AA%97%E5%8F%A3%E6%97%B6%E9%95%BF%E4%B8%8E%E7%A8%B3%E5%AE%9A%E7%99%BB%E8%AE%B0%E8%A7%84%E5%88%99-a55a44ed8aa20fca.md"
+        }
+      ]
+    },
+    "interference": "ecc3708801ff1a6b99fa4c2443b58940b45c3fd4",
+    "exactScope": 2,
+    "localTurns": [
+      {
+        "id": "f8780f0e-a7ad-4a14-a354-96da3bbdd0ea",
+        "question": "只根据本文，合成复测的每个观察窗口有多长？请用一句话并引用原文。",
+        "reply": "每个观察窗口固定为六分钟 [1]。",
+        "state": "complete",
+        "sources": [
+          {
+            "kind": "library",
+            "document": "b2dc35d041ab5b58a91da03b5546c0e5246a226b5c0d5bee1174f5c1d01a5016",
+            "title": "合成归档复测",
+            "page": null,
+            "text": "每一个观察窗口固定观察六分钟。",
+            "number": 1
+          },
+          {
+            "kind": "library",
+            "document": "b2dc35d041ab5b58a91da03b5546c0e5246a226b5c0d5bee1174f5c1d01a5016",
+            "title": "合成归档复测",
+            "page": null,
+            "text": "归档复测合成稿\n\n每一个观察窗口固定观察六分钟。两个窗口的读数同时稳定才可登记。如果任一读数有波动，记录异常并另排复测。该记录只是用于验收的虚构文本。",
+            "number": 2
+          }
+        ],
+        "createdAt": "2026-12-07T05:40:57.510Z"
+      },
+      {
+        "id": "bcc0ac4d-986f-47ce-81ca-36bd17268ef9",
+        "question": "只根据本文，两个窗口都稳定时才能做什么？若一个窗口波动该怎么办？请归纳成可复用的规则。",
+        "reply": "可复用规则：两个观察窗口的读数同时稳定才可登记；若任一读数有波动，则记录异常并另排复测 [2]。",
+        "state": "complete",
+        "sources": [
+          {
+            "kind": "library",
+            "document": "b2dc35d041ab5b58a91da03b5546c0e5246a226b5c0d5bee1174f5c1d01a5016",
+            "title": "合成归档复测",
+            "page": null,
+            "text": "每一个观察窗口固定观察六分钟。",
+            "number": 1
+          },
+          {
+            "kind": "library",
+            "document": "b2dc35d041ab5b58a91da03b5546c0e5246a226b5c0d5bee1174f5c1d01a5016",
+            "title": "合成归档复测",
+            "page": null,
+            "text": "归档复测合成稿\n\n每一个观察窗口固定观察六分钟。两个窗口的读数同时稳定才可登记。如果任一读数有波动，记录异常并另排复测。该记录只是用于验收的虚构文本。",
+            "number": 2
+          }
+        ],
+        "createdAt": "2026-12-07T05:40:59.337Z"
+      },
+      {
+        "id": "8760c7ad-ac56-4d8a-9823-a53420ce8db1",
+        "question": "未批准轮次标记：这一问只保留在本地。只根据本文复述观察分钟数。",
+        "reply": "每个观察窗口固定观察六分钟 [1]。",
+        "state": "complete",
+        "sources": [
+          {
+            "kind": "library",
+            "document": "b2dc35d041ab5b58a91da03b5546c0e5246a226b5c0d5bee1174f5c1d01a5016",
+            "title": "合成归档复测",
+            "page": null,
+            "text": "每一个观察窗口固定观察六分钟。",
+            "number": 1
+          },
+          {
+            "kind": "library",
+            "document": "b2dc35d041ab5b58a91da03b5546c0e5246a226b5c0d5bee1174f5c1d01a5016",
+            "title": "合成归档复测",
+            "page": null,
+            "text": "归档复测合成稿\n\n每一个观察窗口固定观察六分钟。两个窗口的读数同时稳定才可登记。如果任一读数有波动，记录异常并另排复测。该记录只是用于验收的虚构文本。",
+            "number": 2
+          }
+        ],
+        "createdAt": "2026-12-07T05:41:01.535Z"
+      }
+    ],
+    "visibility": {
+      "anchor": {
+        "text": "每一个观察窗口固定观察六分钟。",
+        "page": null,
+        "scroll": 0
+      },
+      "viewpointTitle": "复测窗口时长与稳定登记规则"
+    },
+    "archiveFiles": [
+      {
+        "path": "10-Projects/m4-archive-fixture/讨论/阅读讨论-a55a44ed8aa20fca.md",
+        "blob": "3bc90ec75f827020771d70c2e941f7cbad254253",
+        "links": [
+          "10-Projects/m4-archive-fixture/观点/复测窗口时长与稳定登记规则-a55a44ed8aa20fca.md",
+          "10-Projects/m4-archive-fixture/参考/合成归档复测-b2dc35d041ab/资料.md",
+          "10-Projects/m4-archive-fixture/参考/合成归档复测-b2dc35d041ab/全文.txt",
+          "10-Projects/m4-archive-fixture/参考/合成归档复测-b2dc35d041ab/全文.txt",
+          "10-Projects/m4-archive-fixture/参考/合成归档复测-b2dc35d041ab/全文.txt",
+          "10-Projects/m4-archive-fixture/参考/合成归档复测-b2dc35d041ab/全文.txt"
+        ]
+      },
+      {
+        "path": "10-Projects/m4-archive-fixture/观点/复测窗口时长与稳定登记规则-a55a44ed8aa20fca.md",
+        "blob": "9174acd8bb098e53f03d84151c03a5382c401fdb",
+        "links": [
+          "10-Projects/m4-archive-fixture/讨论/阅读讨论-a55a44ed8aa20fca.md",
+          "10-Projects/m4-archive-fixture/参考/合成归档复测-b2dc35d041ab/全文.txt"
+        ]
+      }
+    ],
+    "sourceExistsInSameCommit": true,
+    "distillationRequests": 1,
+    "audit": [
+      {
+        "event": "archive-attempt",
+        "mode": "pause",
+        "expected": "68eb3e1972a0d1ea754efb25cfacc624739faaac",
+        "paths": [
+          "10-Projects/m4-archive-fixture/讨论/阅读讨论-a55a44ed8aa20fca.md",
+          "10-Projects/m4-archive-fixture/观点/复测窗口时长与稳定登记规则-a55a44ed8aa20fca.md"
+        ]
+      },
+      {
+        "event": "archive-attempt",
+        "mode": "transient",
+        "expected": "68eb3e1972a0d1ea754efb25cfacc624739faaac",
+        "paths": [
+          "10-Projects/m4-archive-fixture/讨论/阅读讨论-a55a44ed8aa20fca.md",
+          "10-Projects/m4-archive-fixture/观点/复测窗口时长与稳定登记规则-a55a44ed8aa20fca.md"
+        ]
+      },
+      {
+        "event": "archive-attempt",
+        "mode": "race",
+        "expected": "68eb3e1972a0d1ea754efb25cfacc624739faaac",
+        "paths": [
+          "10-Projects/m4-archive-fixture/讨论/阅读讨论-a55a44ed8aa20fca.md",
+          "10-Projects/m4-archive-fixture/观点/复测窗口时长与稳定登记规则-a55a44ed8aa20fca.md"
+        ]
+      },
+      {
+        "event": "independent-commit",
+        "sha": "ecc3708801ff1a6b99fa4c2443b58940b45c3fd4"
+      },
+      {
+        "event": "real-remote-rejection",
+        "code": "STALE_HEAD"
+      },
+      {
+        "event": "archive-attempt",
+        "mode": "normal",
+        "expected": "ecc3708801ff1a6b99fa4c2443b58940b45c3fd4",
+        "paths": [
+          "10-Projects/m4-archive-fixture/讨论/阅读讨论-a55a44ed8aa20fca.md",
+          "10-Projects/m4-archive-fixture/观点/复测窗口时长与稳定登记规则-a55a44ed8aa20fca.md"
+        ]
+      },
+      {
+        "event": "archive-commit",
+        "sha": "f2b643873038b1aec3b7418e15ac773e84ba40ae"
+      }
+    ],
+    "models": [
+      {
+        "kind": "discussion",
+        "model": "deepseek-flash",
+        "http": 200,
+        "sse": true
+      },
+      {
+        "kind": "offer",
+        "model": "deepseek-flash",
+        "http": 200,
+        "sse": true
+      },
+      {
+        "kind": "discussion",
+        "model": "deepseek-flash",
+        "http": 200,
+        "sse": true
+      },
+      {
+        "kind": "offer",
+        "model": "deepseek-flash",
+        "http": 200,
+        "sse": true
+      },
+      {
+        "kind": "discussion",
+        "model": "deepseek-flash",
+        "http": 200,
+        "sse": true
+      },
+      {
+        "kind": "distill",
+        "model": "deepseek-flash",
+        "http": 200,
+        "sse": true
+      }
+    ],
+    "screenshot": "project-archive-published.png"
+  },
+  "mainAfter": {
+    "code": "573df479463ef966e11d434c9b7241933b337a2c",
+    "knowledge": "d716cadd34cddf60c3bcb8b96e525228b964dc02"
+  },
+  "cleanup": {
+    "branch": "codex/m4-archive-check-1796621924201",
+    "verifiedOnlyFourSyntheticCommits": true,
+    "verifiedAbsent": true,
+    "mainBranchesRechecked": true
+  }
+}

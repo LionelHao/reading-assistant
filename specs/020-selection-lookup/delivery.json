@@ -1,0 +1,69 @@
+{
+  "platform": "macOS arm64",
+  "bundle": "/Users/leo/Applications/阅读助理.app",
+  "build": "20261211.20",
+  "sha256": "760bfbe6032e9570430748bc5a6a8f4578f1e121004c516c35f89ffd43cace5f",
+  "hashMethod": "SHA-256 over sorted relative paths, octal lstat modes and file digest or symlink target; NUL-separated; directory payload empty.",
+  "sealedResourcesSha256": "fcd2271a37023eb09e4a9f5a7e15e5451c5e837b1b67efcfad703ae0642242d2",
+  "cdhash": "b3b7fbd0fb272a15946239affd354b17cf619364",
+  "previous": {
+    "build": "20261211.19",
+    "sha256": "e817d09b4cccf2600d137dafebd2d6b93a10f07c0ad1710a859e60e90faa569a"
+  },
+  "checks": {
+    "npmCi": "isolated lockfile install",
+    "nodeTests": 336,
+    "offlineScenarios": 36,
+    "offlineTurns": 39,
+    "offlineModelRequests": 45,
+    "pythonTests": 7,
+    "iosChecks": 14,
+    "electron": "off and full with simulated transport",
+    "signedInstalledApp": "Signature valid, normal binary opened reader://app/index.html, loaded shelf IPC and source-status renderer in a disposable profile.",
+    "restoredDeveloperWindow": {
+      "previousPid": 82232,
+      "newPid": 87792,
+      "restored": {
+        "sameBook": true,
+        "samePage": true,
+        "sameDiscussion": true,
+        "statusLoaded": "书架未查询 · 知识库已查询，未命中"
+      },
+      "page": 28
+    },
+    "modelEvidence": "mac-evidence.json",
+    "logs": "checks.txt.gz"
+  },
+  "cleanup": {
+    "beforeAvailableBytes": 457578373120,
+    "afterAvailableBytes": 457867161600,
+    "measuredChangeBytes": 288788480,
+    "removed": [
+      {
+        "path": "/private/var/folders/mz/s9p7cckx751ff_lpj9ppps440000gn/T/reading-020.LYExYM9Z/阅读助理.app",
+        "purpose": "已由正式位置的 20261211.20 替代的 20261211.19"
+      },
+      {
+        "path": "/private/var/folders/mz/s9p7cckx751ff_lpj9ppps440000gn/T/reading-020.LYExYM9Z/ci",
+        "purpose": "隔离的 npm ci 校验"
+      },
+      {
+        "path": "/private/var/folders/mz/s9p7cckx751ff_lpj9ppps440000gn/T/reading-020.LYExYM9Z/official-smoke",
+        "purpose": "候选初次启动验证配置"
+      },
+      {
+        "path": "/private/var/folders/mz/s9p7cckx751ff_lpj9ppps440000gn/T/reading-020.LYExYM9Z/final-smoke",
+        "purpose": "签名候选最终启动验证配置"
+      },
+      {
+        "path": "/private/var/folders/mz/s9p7cckx751ff_lpj9ppps440000gn/T/reading-020.LYExYM9Z/installed-smoke",
+        "purpose": "正式位置启动验证配置"
+      }
+    ],
+    "stageRemoved": true,
+    "officialPackagesRemaining": 1,
+    "audit": "已穿透核对仓库、历史报告、嵌套归档、项目备份、桌面、下载、文稿、应用及临时目录。项目运行包仅余正式 Mac 安装包。未读取的系统临时条目无项目标识。活跃开发环境和单独的 iPhone 用途包保留。",
+    "activeExceptions": [],
+    "baselineArchive": "/Users/leo/Library/Logs/阅读助理/validation/020-selection-lookup-baseline.tgz"
+  }
+}

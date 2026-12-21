@@ -1,0 +1,127 @@
+{
+  "platform": "macOS arm64",
+  "bundle": "/Users/leo/Applications/阅读助理.app",
+  "build": "20261211.19",
+  "sha256": "e817d09b4cccf2600d137dafebd2d6b93a10f07c0ad1710a859e60e90faa569a",
+  "hashMethod": "SHA-256 over sorted relative POSIX paths, octal lstat modes and file SHA-256 or link target, each field NUL-delimited. Directory payload empty.",
+  "sealedResourcesSha256": "09fe9c16f7fb423177c023a8fe7132ab890ebf41c16b4a0495a58e0a40f6f7ed",
+  "cdhash": "96e9c7b6cd8fc76640542b3b8c1ced25cfa7a27e",
+  "previous": {
+    "build": "20261207.8",
+    "sha256": "2b6bbb23be4ef477a1040c767b3a5de8e8d7cd83de33d73cbd635ec7a6dd9e59"
+  },
+  "checks": {
+    "npmCi": "isolated, lockfile, full and production dependency installations",
+    "npmRunCheck": {
+      "tests": 330,
+      "failures": 0,
+      "offlineScenarios": 36,
+      "simulatedRequests": 45
+    },
+    "ios": [
+      "ios/Tests/check.sh",
+      "ios/Tests/check.sh --shelf-roundtrip"
+    ],
+    "pythonRegressionTests": 4,
+    "electronSmoke": [
+      "off",
+      "full (simulated transport)"
+    ],
+    "signedPackage": "codesign --verify --deep --strict; normal signed executable opened reader://app and saved independent preferences using disposable user data"
+  },
+  "officialIndex": {
+    "mirrorSha": "6b3adba36ce76d6df80bc09f61543b300753b313",
+    "indexedSha": "6b3adba36ce76d6df80bc09f61543b300753b313",
+    "files": 131,
+    "chunks": 1783,
+    "preferences": {
+      "daily": false,
+      "inbox": false
+    },
+    "indexedPreferences": {
+      "daily": false,
+      "inbox": false
+    },
+    "current": true,
+    "error": null
+  },
+  "officialRetrieval": {
+    "source": "installed desktop retrieval adapter",
+    "hits": 4,
+    "knowledgeHits": 3,
+    "sha": "6b3adba36ce76d6df80bc09f61543b300753b313"
+  },
+  "background": {
+    "label": "io.github.lionelhao.reading-assistant.vault-index",
+    "intervalSeconds": 60,
+    "firstRunExit": 0,
+    "syntheticClosedAppRevisions": [
+      {
+        "phase": "add",
+        "sha": "752a280c1353528ab8678b7870daa6f1bf725de4",
+        "chunks": 1
+      },
+      {
+        "phase": "modify",
+        "sha": "a3b6aee6c25c94a89ec87f322bf3dd7acd6822bc",
+        "chunks": 1
+      },
+      {
+        "phase": "delete",
+        "sha": "d999de1cac2e45d4c5e14f3a77448fc1cb8d9e46",
+        "chunks": 0
+      }
+    ],
+    "testIntervalSeconds": 3
+  },
+  "discussionEvidence": "desktop-evidence.json",
+  "paidModelCalls": 11,
+  "contentScope": "Synthetic fixture only for live model evaluation. Existing production index verified locally without sending private note contents to the answer model.",
+  "cleanup": {
+    "sameVolume": "APFS Data",
+    "beforeAvailableBytes": 453338214400,
+    "afterAvailableBytes": 453790310400,
+    "measuredChangeBytes": 452096000,
+    "removed": {
+      "previousRuntime": "/var/folders/mz/s9p7cckx751ff_lpj9ppps440000gn/T/reading-vault-019.8E9khfga/阅读助理.app",
+      "isolatedFullDependencyCheck": "/var/folders/mz/s9p7cckx751ff_lpj9ppps440000gn/T/reading-vault-019.8E9khfga/dependency-check",
+      "productionDependencyStage": "/var/folders/mz/s9p7cckx751ff_lpj9ppps440000gn/T/reading-vault-019.8E9khfga/runtime"
+    },
+    "removedIndexCandidatesAndJournals": [
+      {
+        "path": "/Users/leo/Library/Application Support/阅读助理/indexes/.candidate-ewf99uzr.sqlite3",
+        "bytes": 3891200
+      },
+      {
+        "path": "/Users/leo/Library/Application Support/阅读助理/indexes/.candidate-ewf99uzr.sqlite3-journal",
+        "bytes": 30208
+      },
+      {
+        "path": "/Users/leo/Library/Application Support/阅读助理/indexes/.candidate-kdcuyqm4.sqlite3",
+        "bytes": 9523200
+      },
+      {
+        "path": "/Users/leo/Library/Application Support/阅读助理/indexes/.candidate-kdcuyqm4.sqlite3-journal",
+        "bytes": 30208
+      },
+      {
+        "path": "/Users/leo/Library/Application Support/阅读助理/indexes/.candidate-o8m8fze_.sqlite3",
+        "bytes": 8245248
+      },
+      {
+        "path": "/Users/leo/Library/Application Support/阅读助理/indexes/.candidate-o8m8fze_.sqlite3-journal",
+        "bytes": 30208
+      },
+      {
+        "path": "/Users/leo/Library/Application Support/阅读助理/indexes/.candidate-zo4rivvi.sqlite3",
+        "bytes": 978944
+      },
+      {
+        "path": "/Users/leo/Library/Application Support/阅读助理/indexes/.candidate-zo4rivvi.sqlite3-journal",
+        "bytes": 30208
+      }
+    ],
+    "remainingMacDelivery": "/Users/leo/Applications/阅读助理.app",
+    "audit": "工作区与嵌套验收报告、用户应用目录、项目归档/备份、桌面和下载、系统与用户临时目录（含隐藏项）均已盘点；保护开发依赖、原始素材、验收记录、用户数据和既有 iPhone 构建。"
+  }
+}

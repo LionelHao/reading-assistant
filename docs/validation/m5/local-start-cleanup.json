@@ -1,0 +1,33 @@
+{
+  "removed": [
+    {
+      "path": "/private/tmp/reading-assistant-m5-candidate.oGkcQY5E",
+      "allocatedBytes": 184619008,
+      "contains": [
+        "superseded signed DMG",
+        "duplicate manifest"
+      ],
+      "imagePath": "/private/tmp/reading-assistant-m5-candidate.oGkcQY5E/dmg/reading-assistant.dmg",
+      "imageBytes": 176878814,
+      "sha256": "c8cc9a358776a910217d0b44a293a874077c057b353b5e470d83893726a7c519"
+    },
+    {
+      "path": "/private/tmp/reading-assistant-m5-local.J8wvFFeT",
+      "allocatedBytes": 412184576,
+      "contains": [
+        "verification-only project and dependencies",
+        "isolated profile",
+        "temporary scripts and logs"
+      ]
+    }
+  ],
+  "availableBytesBeforeCleanup": 519969222656,
+  "availableBytesAfterCleanup": 520568410112,
+  "availableBytesChange": 599187456,
+  "formalRunDirectory": "/Users/leo/code/reading-assistant",
+  "formalDependencyLockSha256": "96412d1c05b6231e4277b6ca1cad0a73d97821f9cc3930f24f149f2a54e0dfd8",
+  "formalSourceTreeSha256": "b584afd1558dac6a6f0708111c367587a3c56dabee86f713ce9396ad25624c3d",
+  "packagingOutputRemaining": false,
+  "temporaryVerificationCopyRemaining": false,
+  "checkedNoActiveFileHandlesOrMounts": true
+}

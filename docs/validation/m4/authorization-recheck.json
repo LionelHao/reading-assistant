@@ -1,0 +1,324 @@
+{
+  "environment": {
+    "desktop": "macOS 26.6.2, Electron 45.6.1",
+    "model": "可控 SSE 提议及提炼",
+    "publisher": "受控发布器，独立资料目录",
+    "base": "573df479463ef966e11d434c9b7241933b337a2c"
+  },
+  "sample": {
+    "title": "合成授权样本",
+    "document": "441874bc7dcdab00eb177d4821adabf04300a0d571d31f0f98dd14e47aef07f6"
+  },
+  "cases": [
+    {
+      "id": "ignored",
+      "thread": "2a668847-a62c-438b-8540-ca9fcc84309e",
+      "proposal": {
+        "id": "310da2a5-4401-46df-953a-b2fc4318733c",
+        "through": "0cd1e261-4d17-4e23-b69e-fea8ccd0b18b",
+        "projectHint": "m4-suggested",
+        "state": "offered"
+      },
+      "blockedBeforeEnabling": true,
+      "before": {
+        "textJobs": 0,
+        "archiveJobs": 0,
+        "distillations": 0,
+        "archiveWrites": 0
+      },
+      "after": {
+        "textJobs": 1,
+        "archiveJobs": 0,
+        "distillations": 0,
+        "archiveWrites": 0
+      },
+      "turns": [
+        {
+          "id": "0cd1e261-4d17-4e23-b69e-fea8ccd0b18b",
+          "question": "自动提议：忽略保存询问",
+          "reply": "受控回复「自动提议：忽略保存询问」。原文见 [1]。",
+          "state": "complete",
+          "sources": [
+            {
+              "kind": "library",
+              "document": "441874bc7dcdab00eb177d4821adabf04300a0d571d31f0f98dd14e47aef07f6",
+              "title": "合成授权样本",
+              "page": null,
+              "text": "先保存蓝色登记表",
+              "number": 1
+            },
+            {
+              "kind": "library",
+              "document": "441874bc7dcdab00eb177d4821adabf04300a0d571d31f0f98dd14e47aef07f6",
+              "title": "合成授权样本",
+              "page": null,
+              "text": "M4 授权合成样本\n\n第 1 项，先保存蓝色登记表，记录后继续讨论。\n\n第 2 项，再核对绿色计时器，记录后继续讨论。\n\n第 3 项，完整原文需要回查，记录后继续讨论。\n\n第 4 项，试验流程需先由用户批准，记录后继续讨论。",
+              "number": 2
+            }
+          ],
+          "createdAt": "2026-12-07T05:30:57.921Z"
+        },
+        {
+          "id": "0125be0b-bf91-44d3-86f7-f568a372ff0d",
+          "question": "继续追问：忽略提议并继续讨论，不批准",
+          "reply": "受控回复「继续追问：忽略提议并继续讨论，不批准」。原文见 [1]。",
+          "state": "complete",
+          "sources": [
+            {
+              "kind": "library",
+              "document": "441874bc7dcdab00eb177d4821adabf04300a0d571d31f0f98dd14e47aef07f6",
+              "title": "合成授权样本",
+              "page": null,
+              "text": "先保存蓝色登记表",
+              "number": 1
+            },
+            {
+              "kind": "library",
+              "document": "441874bc7dcdab00eb177d4821adabf04300a0d571d31f0f98dd14e47aef07f6",
+              "title": "合成授权样本",
+              "page": null,
+              "text": "M4 授权合成样本\n\n第 1 项，先保存蓝色登记表，记录后继续讨论。\n\n第 2 项，再核对绿色计时器，记录后继续讨论。\n\n第 3 项，完整原文需要回查，记录后继续讨论。\n\n第 4 项，试验流程需先由用户批准，记录后继续讨论。",
+              "number": 2
+            }
+          ],
+          "createdAt": "2026-12-07T05:30:58.032Z"
+        }
+      ],
+      "reopenedAfterRestart": true
+    },
+    {
+      "id": "closed",
+      "thread": "79e1ddf0-984e-4613-aa5c-4288bfa56eaa",
+      "proposal": {
+        "id": "dc21d594-8602-4def-bc20-6d8589ded08b",
+        "through": "1ff37a2a-218f-4077-833f-fff28af74340",
+        "projectHint": "m4-suggested",
+        "state": "offered"
+      },
+      "after": {
+        "textJobs": 1,
+        "archiveJobs": 0,
+        "distillations": 0,
+        "archiveWrites": 0
+      },
+      "turns": [
+        {
+          "id": "1ff37a2a-218f-4077-833f-fff28af74340",
+          "question": "自动提议：收起面板不作确认",
+          "reply": "受控回复「自动提议：收起面板不作确认」。原文见 [1]。",
+          "state": "complete",
+          "sources": [
+            {
+              "kind": "library",
+              "document": "441874bc7dcdab00eb177d4821adabf04300a0d571d31f0f98dd14e47aef07f6",
+              "title": "合成授权样本",
+              "page": null,
+              "text": "再核对绿色计时器",
+              "number": 1
+            }
+          ],
+          "createdAt": "2026-12-07T05:30:58.370Z"
+        }
+      ],
+      "reopenedAfterRestart": true
+    },
+    {
+      "id": "declined",
+      "thread": "427ecab2-fa1f-4f66-8bf1-535c77709f9f",
+      "proposal": {
+        "id": "e53490f4-825c-47c7-933d-048b9e3883b0",
+        "through": "3aac2c04-e902-49f9-8280-86c531b1be21",
+        "projectHint": "m4-suggested",
+        "state": "declined"
+      },
+      "after": {
+        "textJobs": 1,
+        "archiveJobs": 0,
+        "distillations": 0,
+        "archiveWrites": 0
+      },
+      "turns": [
+        {
+          "id": "3aac2c04-e902-49f9-8280-86c531b1be21",
+          "question": "自动提议：暂不保存",
+          "reply": "受控回复「自动提议：暂不保存」。原文见 [1]。",
+          "state": "complete",
+          "sources": [
+            {
+              "kind": "library",
+              "document": "441874bc7dcdab00eb177d4821adabf04300a0d571d31f0f98dd14e47aef07f6",
+              "title": "合成授权样本",
+              "page": null,
+              "text": "完整原文需要回查",
+              "number": 1
+            },
+            {
+              "kind": "library",
+              "document": "441874bc7dcdab00eb177d4821adabf04300a0d571d31f0f98dd14e47aef07f6",
+              "title": "合成授权样本",
+              "page": null,
+              "text": "M4 授权合成样本\n\n第 1 项，先保存蓝色登记表，记录后继续讨论。\n\n第 2 项，再核对绿色计时器，记录后继续讨论。\n\n第 3 项，完整原文需要回查，记录后继续讨论。\n\n第 4 项，试验流程需先由用户批准，记录后继续讨论。",
+              "number": 2
+            }
+          ],
+          "createdAt": "2026-12-07T05:30:58.592Z"
+        },
+        {
+          "id": "21b14bab-fdd4-4fe8-89b9-1a1ef2cb8c74",
+          "question": "继续追问：拒绝后仍可以讨论",
+          "reply": "受控回复「继续追问：拒绝后仍可以讨论」。原文见 [1]。",
+          "state": "complete",
+          "sources": [
+            {
+              "kind": "library",
+              "document": "441874bc7dcdab00eb177d4821adabf04300a0d571d31f0f98dd14e47aef07f6",
+              "title": "合成授权样本",
+              "page": null,
+              "text": "完整原文需要回查",
+              "number": 1
+            },
+            {
+              "kind": "library",
+              "document": "441874bc7dcdab00eb177d4821adabf04300a0d571d31f0f98dd14e47aef07f6",
+              "title": "合成授权样本",
+              "page": null,
+              "text": "M4 授权合成样本\n\n第 1 项，先保存蓝色登记表，记录后继续讨论。\n\n第 2 项，再核对绿色计时器，记录后继续讨论。\n\n第 3 项，完整原文需要回查，记录后继续讨论。\n\n第 4 项，试验流程需先由用户批准，记录后继续讨论。",
+              "number": 2
+            }
+          ],
+          "createdAt": "2026-12-07T05:30:58.804Z"
+        }
+      ],
+      "reopenedAfterRestart": true
+    }
+  ],
+  "initialPid": 61936,
+  "restartPid": 61975,
+  "reopenedCounts": {
+    "textJobs": 1,
+    "archiveJobs": 0,
+    "distillations": 0,
+    "archiveWrites": 0
+  },
+  "approved": {
+    "thread": "e68f196a-06ef-43b8-860f-886074df3345",
+    "initiated": "手动",
+    "selectedProject": "m4-selected",
+    "approvedThrough": "823d6117-36c8-49c5-b431-fbb812dc6515",
+    "deduplicatedJob": "81734c1ca94ddf3f58d532bc28de3f25d7d7a5024a778ad964add991bdb994bc",
+    "frozenSnapshot": {
+      "sessionId": "e68f196a-06ef-43b8-860f-886074df3345",
+      "through": "823d6117-36c8-49c5-b431-fbb812dc6515",
+      "project": "m4-selected",
+      "document": "441874bc7dcdab00eb177d4821adabf04300a0d571d31f0f98dd14e47aef07f6",
+      "anchor": {
+        "text": "试验流程需先由用户批准",
+        "page": null,
+        "scroll": 0
+      },
+      "turns": [
+        {
+          "id": "823d6117-36c8-49c5-b431-fbb812dc6515",
+          "question": "获批问题：仅归档这一轮",
+          "reply": "受控回复「获批问题：仅归档这一轮」。原文见 [1]。",
+          "state": "complete",
+          "sources": [
+            {
+              "kind": "library",
+              "document": "441874bc7dcdab00eb177d4821adabf04300a0d571d31f0f98dd14e47aef07f6",
+              "title": "合成授权样本",
+              "page": null,
+              "text": "试验流程需先由用户批准",
+              "number": 1
+            }
+          ],
+          "createdAt": "2026-12-07T05:31:00.300Z"
+        }
+      ],
+      "approvedAt": "2026-12-07T05:31:00.686Z",
+      "viewpoint": {
+        "title": "合成观点",
+        "markdown": "依据经批准的试验轮次。"
+      }
+    },
+    "repeatIpcSameJob": true,
+    "distillationCount": 1,
+    "archiveWrites": 1,
+    "locallyRetainedTurns": [
+      {
+        "id": "823d6117-36c8-49c5-b431-fbb812dc6515",
+        "question": "获批问题：仅归档这一轮",
+        "reply": "受控回复「获批问题：仅归档这一轮」。原文见 [1]。",
+        "state": "complete",
+        "sources": [
+          {
+            "kind": "library",
+            "document": "441874bc7dcdab00eb177d4821adabf04300a0d571d31f0f98dd14e47aef07f6",
+            "title": "合成授权样本",
+            "page": null,
+            "text": "试验流程需先由用户批准",
+            "number": 1
+          }
+        ],
+        "createdAt": "2026-12-07T05:31:00.300Z"
+      },
+      {
+        "id": "95d9332e-abd2-4360-9bad-53fdcca16679",
+        "question": "新增未批问题：批准之前又追问一轮，勿归档",
+        "reply": "受控回复「新增未批问题：批准之前又追问一轮，勿归档」。原文见 [1]。",
+        "state": "complete",
+        "sources": [
+          {
+            "kind": "library",
+            "document": "441874bc7dcdab00eb177d4821adabf04300a0d571d31f0f98dd14e47aef07f6",
+            "title": "合成授权样本",
+            "page": null,
+            "text": "试验流程需先由用户批准",
+            "number": 1
+          },
+          {
+            "kind": "library",
+            "document": "441874bc7dcdab00eb177d4821adabf04300a0d571d31f0f98dd14e47aef07f6",
+            "title": "合成授权样本",
+            "page": null,
+            "text": "M4 授权合成样本\n\n第 1 项，先保存蓝色登记表，记录后继续讨论。\n\n第 2 项，再核对绿色计时器，记录后继续讨论。\n\n第 3 项，完整原文需要回查，记录后继续讨论。\n\n第 4 项，试验流程需先由用户批准，记录后继续讨论。",
+            "number": 2
+          }
+        ],
+        "createdAt": "2026-12-07T05:31:00.513Z"
+      },
+      {
+        "id": "c0f4e414-ad30-455a-b8d3-c0078f7f5758",
+        "question": "新增未批问题：批准以后继续追问，仍只本地保存",
+        "reply": "受控回复「新增未批问题：批准以后继续追问，仍只本地保存」。原文见 [1]。",
+        "state": "complete",
+        "sources": [
+          {
+            "kind": "library",
+            "document": "441874bc7dcdab00eb177d4821adabf04300a0d571d31f0f98dd14e47aef07f6",
+            "title": "合成授权样本",
+            "page": null,
+            "text": "试验流程需先由用户批准",
+            "number": 1
+          },
+          {
+            "kind": "library",
+            "document": "441874bc7dcdab00eb177d4821adabf04300a0d571d31f0f98dd14e47aef07f6",
+            "title": "合成授权样本",
+            "page": null,
+            "text": "M4 授权合成样本\n\n第 1 项，先保存蓝色登记表，记录后继续讨论。\n\n第 2 项，再核对绿色计时器，记录后继续讨论。\n\n第 3 项，完整原文需要回查，记录后继续讨论。\n\n第 4 项，试验流程需先由用户批准，记录后继续讨论。",
+            "number": 2
+          }
+        ],
+        "createdAt": "2026-12-07T05:31:00.797Z"
+      }
+    ],
+    "paths": [
+      "10-Projects/m4-selected/讨论/阅读讨论-81734c1ca94ddf3f.md",
+      "10-Projects/m4-selected/观点/合成观点-81734c1ca94ddf3f.md"
+    ],
+    "screenshotBefore": "authorization-frozen-range.png",
+    "screenshotAfter": "authorization-published.png",
+    "repeatedClickAttempts": 2
+  }
+}

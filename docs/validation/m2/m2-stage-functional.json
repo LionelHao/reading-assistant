@@ -1,0 +1,105 @@
+{
+  "output": {
+    "web": {
+      "id": "76868ed92d33911e697ba4d1187d0c471ee49583c6ce6fc19474e15d3c4aac16",
+      "title": "Hypertext Style: Cool URIs don't change.",
+      "source": "https://www.w3.org/Provider/Style/URI",
+      "finalUrl": "https://www.w3.org/Provider/Style/URI",
+      "method": "agent",
+      "paragraphs": 58,
+      "headings": 16,
+      "bodySha256": "21b953ed23986a722d8c11e5dec23748575d9d9be646c511d01550d9622d9aa4"
+    },
+    "webError": {
+      "message": "网页无法访问（HTTP 404）。",
+      "activeId": "76868ed92d33911e697ba4d1187d0c471ee49583c6ce6fc19474e15d3c4aac16",
+      "keptOriginal": true,
+      "retryDuplicate": true
+    },
+    "cancel": {
+      "canceledChooserResponse": true,
+      "readerRemainsOpen": true
+    },
+    "mixedTxt": {
+      "message": "已导入 2 份资料。无法识别 TXT 编码或文件为空。请使用 UTF-8 或 GB18030 文本。",
+      "encodings": [
+        "gb18030",
+        "utf-8"
+      ],
+      "count": 2
+    },
+    "pdfErrorAndRetry": {
+      "message": "PDF 无法读取，文件可能已损坏。",
+      "existingTxtKept": true,
+      "draggedValidPdf": true,
+      "activeAfter": "6a137280c942ed34f93ccc350c9dbc8e44d46b3b93cb342d5d09388538c5cbdd"
+    },
+    "restart": {
+      "beforePid": 16773,
+      "afterPid": 16856,
+      "exitCode": 0,
+      "restored": {
+        "pdf": {
+          "savedPage": 2,
+          "actualScroll": 12,
+          "selection": "摄⽒⼗⼋⾄⼆⼗⼆\n度",
+          "originalDiscussionQuote": true,
+          "sameDocumentId": true
+        },
+        "web": {
+          "savedPage": 1,
+          "actualScroll": 1025,
+          "selection": "There is a crazy notion that",
+          "originalDiscussionQuote": true,
+          "sameDocumentId": true
+        },
+        "txt": {
+          "savedPage": 1,
+          "actualScroll": 1938,
+          "selection": "连接恢复后",
+          "originalDiscussionQuote": true,
+          "sameDocumentId": true
+        }
+      },
+      "documents": 4
+    }
+  },
+  "reader": {
+    "web": {
+      "id": "76868ed92d33911e697ba4d1187d0c471ee49583c6ce6fc19474e15d3c4aac16",
+      "thread": "d9a71f8b-3f3c-4dca-b832-c57569545517",
+      "sourceQuote": "There is a crazy notion that",
+      "rectangles": 1,
+      "visualLines": 1,
+      "location": {
+        "page": 1,
+        "scroll": 1025,
+        "selection": "There is a crazy notion that"
+      }
+    },
+    "txt": {
+      "id": "8dee328e1930ebfe6d05979fccc0e14931b27e6e6dbf5ba42cf3a5b55b525717",
+      "thread": "8e659a30-4584-43b9-9d42-18bebf5e5c3e",
+      "sourceQuote": "连接恢复后",
+      "rectangles": 1,
+      "visualLines": 1,
+      "location": {
+        "page": 1,
+        "scroll": 1938,
+        "selection": "连接恢复后"
+      }
+    },
+    "pdf": {
+      "id": "6a137280c942ed34f93ccc350c9dbc8e44d46b3b93cb342d5d09388538c5cbdd",
+      "thread": "e5993e87-f3a7-415e-b01b-1a111cb67f10",
+      "sourceQuote": "摄⽒⼗⼋⾄⼆⼗⼆\n度",
+      "rectangles": 16,
+      "visualLines": 3,
+      "location": {
+        "page": 2,
+        "scroll": 12,
+        "selection": "摄⽒⼗⼋⾄⼆⼗⼆\n度"
+      }
+    }
+  }
+}

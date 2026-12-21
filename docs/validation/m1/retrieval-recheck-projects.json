@@ -1,0 +1,82 @@
+{
+  "sourceSha": "53cb0d8d60b835b6c22435bc0ebbef70e90d8fbc",
+  "remoteSha": "d716cadd34cddf60c3bcb8b96e525228b964dc02",
+  "fileCount": 60,
+  "chunks": 757,
+  "modelDigest": "7907646426070047a77226ac3e684fbbe8410524f7b4a74d02837e43f2146bab",
+  "passing": 6,
+  "rows": [
+    {
+      "query": "知识库的唯一真相源是哪里，能不能直接写进本机镜像？",
+      "expected": "AGENTS.md",
+      "rank": 1,
+      "elapsedMs": 3446,
+      "expectedEvidence": {
+        "path": "AGENTS.md",
+        "locator": "L3-L7",
+        "url": "https://github.com/LionelHao/dev-brain/blob/d716cadd34cddf60c3bcb8b96e525228b964dc02/AGENTS.md#L3-L7"
+      },
+      "verifiedReferences": 4
+    },
+    {
+      "query": "l-deck 工作台提供什么功能，为什么存在？",
+      "expected": "10-Projects/l-deck/l-deck.md",
+      "rank": 1,
+      "elapsedMs": 3444,
+      "expectedEvidence": {
+        "path": "10-Projects/l-deck/l-deck.md",
+        "locator": "L27-L35",
+        "url": "https://github.com/LionelHao/dev-brain/blob/d716cadd34cddf60c3bcb8b96e525228b964dc02/10-Projects/l-deck/l-deck.md#L27-L35"
+      },
+      "verifiedReferences": 3
+    },
+    {
+      "query": "L-Deck 写回及 Mac 镜像刷新如何保证并发安全？",
+      "expected": "10-Projects/l-deck/验收记录/main写回与Mac镜像刷新.md",
+      "rank": 2,
+      "elapsedMs": 3279,
+      "expectedEvidence": {
+        "path": "10-Projects/l-deck/验收记录/main写回与Mac镜像刷新.md",
+        "locator": "L1-L12",
+        "url": "https://github.com/LionelHao/dev-brain/blob/d716cadd34cddf60c3bcb8b96e525228b964dc02/10-Projects/l-deck/%E9%AA%8C%E6%94%B6%E8%AE%B0%E5%BD%95/main%E5%86%99%E5%9B%9E%E4%B8%8EMac%E9%95%9C%E5%83%8F%E5%88%B7%E6%96%B0.md#L1-L12"
+      },
+      "verifiedReferences": 2
+    },
+    {
+      "query": "知识库日常属性 YAML 使用哪几种类型和状态标签？",
+      "expected": "50-Atlas/_tags.md",
+      "rank": 2,
+      "elapsedMs": 3412,
+      "expectedEvidence": {
+        "path": "50-Atlas/_tags.md",
+        "locator": "L7-L11",
+        "url": "https://github.com/LionelHao/dev-brain/blob/d716cadd34cddf60c3bcb8b96e525228b964dc02/50-Atlas/_tags.md#L7-L11"
+      },
+      "verifiedReferences": 4
+    },
+    {
+      "query": "青瓷潮汐阀 观点笔记 观察窗口 登记条件",
+      "expected": "10-Projects/dev-brain/观点/青瓷潮汐阀双窗复测操作决定-2bae5584920bb7a8.md",
+      "rank": 1,
+      "elapsedMs": 3267,
+      "expectedEvidence": {
+        "path": "10-Projects/dev-brain/观点/青瓷潮汐阀双窗复测操作决定-2bae5584920bb7a8.md",
+        "locator": "L10-L15",
+        "url": "https://github.com/LionelHao/dev-brain/blob/d716cadd34cddf60c3bcb8b96e525228b964dc02/10-Projects/dev-brain/%E8%A7%82%E7%82%B9/%E9%9D%92%E7%93%B7%E6%BD%AE%E6%B1%90%E9%98%80%E5%8F%8C%E7%AA%97%E5%A4%8D%E6%B5%8B%E6%93%8D%E4%BD%9C%E5%86%B3%E5%AE%9A-2bae5584920bb7a8.md#L10-L15"
+      },
+      "verifiedReferences": 3
+    },
+    {
+      "query": "青瓷潮汐阀 阅读讨论 原始提问 双窗登记规则",
+      "expected": "10-Projects/dev-brain/讨论/阅读讨论-2bae5584920bb7a8.md",
+      "rank": 2,
+      "elapsedMs": 3315,
+      "expectedEvidence": {
+        "path": "10-Projects/dev-brain/讨论/阅读讨论-2bae5584920bb7a8.md",
+        "locator": "L8-L14",
+        "url": "https://github.com/LionelHao/dev-brain/blob/d716cadd34cddf60c3bcb8b96e525228b964dc02/10-Projects/dev-brain/%E8%AE%A8%E8%AE%BA/%E9%98%85%E8%AF%BB%E8%AE%A8%E8%AE%BA-2bae5584920bb7a8.md#L8-L14"
+      },
+      "verifiedReferences": 3
+    }
+  ]
+}

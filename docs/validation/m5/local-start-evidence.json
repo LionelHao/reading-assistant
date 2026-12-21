@@ -1,0 +1,70 @@
+{
+  "timestamp": "2026-12-07T06:46:45.662Z",
+  "formalDirectory": "/Users/leo/code/reading-assistant",
+  "testDirectory": "/private/tmp/reading-assistant-m5-local.J8wvFFeT/checkout",
+  "launch": "npm start",
+  "install": "npm ci",
+  "appVersion": "0.1.0",
+  "architecture": "arm64",
+  "node": "22.22.2",
+  "electron": "45.6.1",
+  "macOS": "26.6.2",
+  "macOSBuild": "25G83",
+  "sourceCommit": "573df479463ef966e11d434c9b7241933b337a2c",
+  "sourceTreeSha256": "b584afd1558dac6a6f0708111c367587a3c56dabee86f713ce9396ad25624c3d",
+  "lockfileSha256": "96412d1c05b6231e4277b6ca1cad0a73d97821f9cc3930f24f149f2a54e0dfd8",
+  "packageJsonSha256": "c6c8d8549e32747ced8417474f5b4004ff4ea2c2268db433e9923d58365d34ac",
+  "freshProfile": true,
+  "excludedSigningDependency": true,
+  "initial": {
+    "initialSettingsReady": true,
+    "configured": false,
+    "source": "none",
+    "imported": "已导入 2 份资料",
+    "text": {
+      "characters": 170,
+      "chapters": 3
+    },
+    "pdf": [
+      {
+        "page": 1,
+        "width": 746,
+        "height": 1056,
+        "textSpans": 18,
+        "textCharacters": 65
+      },
+      {
+        "page": 2,
+        "width": 746,
+        "height": 1056,
+        "textSpans": 20,
+        "textCharacters": 79
+      }
+    ],
+    "committed": {
+      "active": "6a137280c942ed34f93ccc350c9dbc8e44d46b3b93cb342d5d09388538c5cbdd",
+      "page": 2,
+      "items": 2
+    },
+    "desktopUrl": "reader://app/index.html",
+    "exit": {
+      "code": 0,
+      "signal": null
+    }
+  },
+  "restart": {
+    "items": 2,
+    "restoredPdf": {
+      "page": 2,
+      "width": 746,
+      "height": 1056,
+      "textSpans": 20,
+      "textCharacters": 79
+    },
+    "desktopUrl": "reader://app/index.html",
+    "exit": {
+      "code": 0,
+      "signal": null
+    }
+  }
+}

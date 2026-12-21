@@ -1,0 +1,23 @@
+{
+  "version": "0.1.1",
+  "build": 2,
+  "package_path": "ios/build/iphoneos/ReadingAssistant.app",
+  "package_tree_sha256": "f8bfc272990eb0290f7696e4f82c1b012ab839d90f65497ed7b6d8f9837e825a",
+  "device": "iPhone 12 Pro Max",
+  "installed_and_launched": true,
+  "preserved_shelf_directories": 1,
+  "verified": [
+    "TXT/PDF 导入、PDF 选区恢复、扫描页 OCR、讨论持久化",
+    "打开设置、打开文档、长按选段并进入提问",
+    "历史讨论点引用返回可提问选区、横屏可操作",
+    "浅色、深色与最大辅助字号书架"
+  ],
+  "removed": [
+    "0.1.0 (1) 原运行包",
+    "本轮独立模拟器及模拟器安装副本",
+    "独立构建与 UI 测试缓存及临时副本"
+  ],
+  "before_kib": 467352996,
+  "after_kib": 468230924,
+  "observed_gain_kib": 877928
+}

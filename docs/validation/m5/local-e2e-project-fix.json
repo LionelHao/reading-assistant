@@ -1,0 +1,20 @@
+{
+  "question": "项目主页 蓝橡复核 周六 核对卡",
+  "project": "m5-local-fixture",
+  "before": {
+    "kind": "project",
+    "title": "m5-local-fixture",
+    "path": "10-Projects/m5-local-fixture/m5-local-fixture.md",
+    "locator": "L1-L7",
+    "url": "https://github.com/LionelHao/reading-assistant/blob/622d194dcfa5d0bc46901c6bb6c515ff91408a60/10-Projects/m5-local-fixture/m5-local-fixture.md#L1-L7",
+    "text": "---\ntype: \"note\"\nproject: \"m5-local-fixture\"\ncreated: \"2026-12-06\"\nupdated: \"2026-12-06\"\n---\n"
+  },
+  "after": {
+    "kind": "project",
+    "title": "松订台账项目",
+    "path": "10-Projects/m5-local-fixture/m5-local-fixture.md",
+    "locator": "L8-L10",
+    "url": "https://github.com/LionelHao/reading-assistant/blob/622d194dcfa5d0bc46901c6bb6c515ff91408a60/10-Projects/m5-local-fixture/m5-local-fixture.md#L8-L10",
+    "text": "# 松订台账项目\n\n此项目用于测试读后归档和索引。蓝橡复核环节在周六执行，两张青色核对卡必须由不同的记录员签名。测试流程全部是虚构的。"
+  }
+}

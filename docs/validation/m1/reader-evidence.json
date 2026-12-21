@@ -1,0 +1,154 @@
+{
+  "publicArticle": {
+    "url": "https://www.w3.org/Provider/Style/URI",
+    "sha256": "64984ac640052ef9565838f692254fd71f70c5bdf23fe376b88d14b4625bdb88",
+    "title": "Hypertext Style: Cool URIs don't change.",
+    "headers": 9,
+    "paragraphs": 58,
+    "listItems": 10,
+    "chars": 17035,
+    "fetchMs": 513.6,
+    "parseMs": 143.8
+  },
+  "articleFixture": {
+    "selectableText": "如果文档更新使段落定位失效，仍应显示当初选中的引文，让读者知道讨论针对的是哪个版本。",
+    "offsetInParagraph": 18,
+    "heading": "随读笔记的出处",
+    "img": "https://example.org/figure.png",
+    "imageCaption": "段落定位示意",
+    "links": "https://example.org/reference"
+  },
+  "txt": {
+    "utf8Sha256": "895b077871edb16318706a9f71518ee77620bdb6a4eceb3b384ed47577aa05b6",
+    "gb18030Sha256": "219ca20700f4d347ac0744cd25318647280134433f94e858021538ff00c1ee76",
+    "identicalDecodedText": true,
+    "chapter": "第二章 库存校验",
+    "utf16": 94,
+    "selectedText": "连接恢复后",
+    "invalidEncodingRejected": true
+  },
+  "largeTxt": {
+    "bytes": 5243182,
+    "decodeAndLastLookupMs": 20.7,
+    "lastOffset": 1864654
+  },
+  "pdf": {
+    "normalization": "NFKC with cross-item offsets",
+    "sha256": "21159698f1efb9fed67f551a9fae2601fd878cdbc45a9001936e8479648e5727",
+    "pages": 2,
+    "page": 2,
+    "selectedText": "摄氏十八至二十二度",
+    "textItems": [
+      {
+        "text": "燥,推荐将温度稳定在摄",
+        "transform": [
+          15.997499333437498,
+          0,
+          0,
+          15.997499333437498,
+          202.2299135737532,
+          685.1699865312501
+        ]
+      },
+      {
+        "text": "氏",
+        "transform": [
+          15.997499333437498,
+          0,
+          0,
+          15.997499333437498,
+          378.2022989915702,
+          685.1699865312501
+        ]
+      },
+      {
+        "text": "十",
+        "transform": [
+          15.997499333437498,
+          0,
+          0,
+          15.997499333437498,
+          394.19978857500814,
+          685.1699865312501
+        ]
+      },
+      {
+        "text": "八",
+        "transform": [
+          15.997499333437498,
+          0,
+          0,
+          15.997499333437498,
+          410.19727815844607,
+          685.1699865312501
+        ]
+      },
+      {
+        "text": "至",
+        "transform": [
+          15.997499333437498,
+          0,
+          0,
+          15.997499333437498,
+          426.194767741884,
+          685.1699865312501
+        ]
+      },
+      {
+        "text": "二",
+        "transform": [
+          15.997499333437498,
+          0,
+          0,
+          15.997499333437498,
+          442.1922573253219,
+          685.1699865312501
+        ]
+      },
+      {
+        "text": "十",
+        "transform": [
+          15.997499333437498,
+          0,
+          0,
+          15.997499333437498,
+          458.1897469087598,
+          685.1699865312501
+        ]
+      },
+      {
+        "text": "二",
+        "transform": [
+          15.997499333437498,
+          0,
+          0,
+          15.997499333437498,
+          474.1872132421987,
+          685.1699865312501
+        ]
+      },
+      {
+        "text": "度。",
+        "transform": [
+          15.997499333437498,
+          0,
+          0,
+          15.997499333437498,
+          74.24999690625,
+          659.6699875937501
+        ]
+      }
+    ],
+    "pageSize": [
+      594.95996,
+      841.91998
+    ],
+    "openAndLocateMs": 91.8
+  },
+  "failures": [
+    "non-OK HTTP contract",
+    "incomplete TXT byte sequence",
+    "malformed PDF"
+  ],
+  "peakNodeRssKB": 186640
+}

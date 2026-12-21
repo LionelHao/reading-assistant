@@ -1,0 +1,486 @@
+{
+  "environment": {
+    "macOS": "26.6.2 (25G83)",
+    "arch": "arm64",
+    "electron": "45.6.1",
+    "code": "573df479463ef966e11d434c9b7241933b337a2c",
+    "localChange": "PDF 面板变宽时保留最新待跳页与滚动目标",
+    "model": "回环地址上的受控 SSE 服务",
+    "accountData": "隔离浏览器资料目录，GitHub 同步关闭",
+    "firstPid": 30944
+  },
+  "formats": {
+    "web": {
+      "version": "d2a06d28ad47e6870da9f57b079571524d6cf6b3a77e76cfd965f1ff434680ef",
+      "title": "随读笔记的出处",
+      "session": "3d25b06a-155e-4a7f-a3f9-b01e5f5069eb",
+      "anchor": {
+        "text": "仍应显示当初选中的引文",
+        "page": null,
+        "scroll": 0
+      },
+      "domRange": {
+        "text": "仍应显示当初选中的引文",
+        "scroll": 0,
+        "nodes": 1
+      },
+      "contextIncludesOriginal": true,
+      "modelSawPreviousTurn": true,
+      "turns": [
+        {
+          "id": "7f0551e6-6b2d-4a91-a7b4-6735204f9b9d",
+          "state": "complete",
+          "question": "本段实验首问 web",
+          "reply": "已收到完整回复 [1]。",
+          "sources": [
+            {
+              "number": 1,
+              "document": "d2a06d28ad47e6870da9f57b079571524d6cf6b3a77e76cfd965f1ff434680ef",
+              "page": null,
+              "text": "仍应显示当初选中的引文"
+            }
+          ]
+        },
+        {
+          "id": "34f4bfae-31e6-4704-9fe3-1c0943e1b812",
+          "state": "complete",
+          "question": "继续追问该段 web",
+          "reply": "已收到完整回复 [1]。",
+          "sources": [
+            {
+              "number": 1,
+              "document": "d2a06d28ad47e6870da9f57b079571524d6cf6b3a77e76cfd965f1ff434680ef",
+              "page": null,
+              "text": "仍应显示当初选中的引文"
+            }
+          ]
+        }
+      ]
+    },
+    "txt": {
+      "version": "db987999e870745c5a998df1f3a29ea2a23c15976a716d03ccd0a0d37214c67e",
+      "title": "reading-sample-utf8",
+      "session": "ba6a45cf-5664-4b78-a351-88a2ec0a6c6a",
+      "anchor": {
+        "text": "同一个任务标识重试",
+        "page": null,
+        "scroll": 132
+      },
+      "domRange": {
+        "text": "同一个任务标识重试",
+        "scroll": 132,
+        "nodes": 1
+      },
+      "contextIncludesOriginal": true,
+      "modelSawPreviousTurn": true,
+      "turns": [
+        {
+          "id": "6a666a2c-e8ea-4db8-8b89-214915816f90",
+          "state": "complete",
+          "question": "本段实验首问 txt",
+          "reply": "已收到完整回复 [1]。",
+          "sources": [
+            {
+              "number": 1,
+              "document": "db987999e870745c5a998df1f3a29ea2a23c15976a716d03ccd0a0d37214c67e",
+              "page": null,
+              "text": "同一个任务标识重试"
+            },
+            {
+              "number": 2,
+              "document": "db987999e870745c5a998df1f3a29ea2a23c15976a716d03ccd0a0d37214c67e",
+              "page": null,
+              "text": "尺木阅读组实验记\n\n第一章 延迟保存\n\n阅读助理在讨论出现可以复用的观点时向用户询问。经用户批准后，系统才提炼观点并归入项目。\n\n第二章 库存校验\n\n在断网期间，系统先保存本地待处理记录。连接恢复后，按同一个任务标识重试，避免重复提交。\n\n第三章 会议纪要\n\n阅读小组在周二举行例会，参加者讨论了座位安排和每周轮值。会后应及时更新值班表。"
+            }
+          ]
+        },
+        {
+          "id": "fd588e18-ab9f-4b5b-ada6-adb68e11982b",
+          "state": "complete",
+          "question": "继续追问该段 txt",
+          "reply": "已收到完整回复 [1]。",
+          "sources": [
+            {
+              "number": 1,
+              "document": "db987999e870745c5a998df1f3a29ea2a23c15976a716d03ccd0a0d37214c67e",
+              "page": null,
+              "text": "同一个任务标识重试"
+            }
+          ]
+        }
+      ]
+    },
+    "pdf": {
+      "version": "6a137280c942ed34f93ccc350c9dbc8e44d46b3b93cb342d5d09388538c5cbdd",
+      "title": "reading-sample",
+      "session": "01865762-a8db-4d6e-8745-20b06d62313a",
+      "anchor": {
+        "text": "摄⽒⼗⼋⾄⼆⼗⼆\n度",
+        "page": 2,
+        "scroll": 12
+      },
+      "domRange": {
+        "text": "摄⽒⼗⼋⾄⼆⼗⼆\n度",
+        "scroll": 12,
+        "nodes": 2
+      },
+      "contextIncludesOriginal": true,
+      "modelSawPreviousTurn": true,
+      "turns": [
+        {
+          "id": "a4727007-7f39-4853-b214-e47649d02bfa",
+          "state": "complete",
+          "question": "本段实验首问 pdf",
+          "reply": "已收到完整回复 [1]。",
+          "sources": [
+            {
+              "number": 1,
+              "document": "6a137280c942ed34f93ccc350c9dbc8e44d46b3b93cb342d5d09388538c5cbdd",
+              "page": 2,
+              "text": "摄⽒⼗⼋⾄⼆⼗⼆\n度"
+            }
+          ]
+        },
+        {
+          "id": "6ea3b4ed-fc74-43dd-9b5e-868bb12e4d86",
+          "state": "complete",
+          "question": "继续追问该段 pdf",
+          "reply": "已收到完整回复 [1]。",
+          "sources": [
+            {
+              "number": 1,
+              "document": "6a137280c942ed34f93ccc350c9dbc8e44d46b3b93cb342d5d09388538c5cbdd",
+              "page": 2,
+              "text": "摄⽒⼗⼋⾄⼆⼗⼆\n度"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "interruptions": {
+    "cancel": {
+      "beforeRestart": {
+        "id": "afe9abda-a871-49ca-b2ca-eaf3b9cc9508",
+        "question": "主动停止测试",
+        "reply": "已显示的第一段回复 [1]。",
+        "state": "cancelled",
+        "sources": [
+          {
+            "kind": "library",
+            "document": "d2a06d28ad47e6870da9f57b079571524d6cf6b3a77e76cfd965f1ff434680ef",
+            "title": "随读笔记的出处",
+            "page": null,
+            "text": "仍应显示当初选中的引文",
+            "number": 1
+          }
+        ],
+        "createdAt": "2026-12-07T04:42:50.420Z"
+      },
+      "retry": {
+        "id": "e0e4b585-9615-4706-9ee9-d75ad8fb5d1b",
+        "retryOf": "afe9abda-a871-49ca-b2ca-eaf3b9cc9508",
+        "state": "complete"
+      },
+      "afterRestart": {
+        "id": "afe9abda-a871-49ca-b2ca-eaf3b9cc9508",
+        "question": "主动停止测试",
+        "reply": "已显示的第一段回复 [1]。",
+        "state": "cancelled",
+        "sources": [
+          {
+            "kind": "library",
+            "document": "d2a06d28ad47e6870da9f57b079571524d6cf6b3a77e76cfd965f1ff434680ef",
+            "title": "随读笔记的出处",
+            "page": null,
+            "text": "仍应显示当初选中的引文",
+            "number": 1
+          }
+        ],
+        "createdAt": "2026-12-07T04:42:50.420Z"
+      }
+    },
+    "failure": {
+      "beforeRestart": {
+        "id": "2fb7a56d-33e4-4f8e-80d8-e3e40e934438",
+        "question": "模型异常测试",
+        "reply": "已显示的第一段回复 [1]。",
+        "state": "failed",
+        "sources": [
+          {
+            "kind": "library",
+            "document": "db987999e870745c5a998df1f3a29ea2a23c15976a716d03ccd0a0d37214c67e",
+            "title": "reading-sample-utf8",
+            "page": null,
+            "text": "同一个任务标识重试",
+            "number": 1
+          }
+        ],
+        "createdAt": "2026-12-07T04:42:51.019Z",
+        "error": "模型事件流提前断开，请重试。"
+      },
+      "retry": {
+        "id": "57ef8e83-d956-4e5b-8751-dce9075cc5fb",
+        "retryOf": "2fb7a56d-33e4-4f8e-80d8-e3e40e934438",
+        "state": "complete"
+      },
+      "afterRestart": {
+        "id": "2fb7a56d-33e4-4f8e-80d8-e3e40e934438",
+        "question": "模型异常测试",
+        "reply": "已显示的第一段回复 [1]。",
+        "state": "failed",
+        "sources": [
+          {
+            "kind": "library",
+            "document": "db987999e870745c5a998df1f3a29ea2a23c15976a716d03ccd0a0d37214c67e",
+            "title": "reading-sample-utf8",
+            "page": null,
+            "text": "同一个任务标识重试",
+            "number": 1
+          }
+        ],
+        "createdAt": "2026-12-07T04:42:51.019Z",
+        "error": "模型事件流提前断开，请重试。"
+      }
+    },
+    "close": {
+      "before": {
+        "id": "ba01f486-0570-4b1c-b663-c7b269b4f462",
+        "question": "关闭窗口测试",
+        "reply": "已显示的第一段回复 [1]。",
+        "state": "streaming",
+        "sources": [
+          {
+            "kind": "library",
+            "document": "6a137280c942ed34f93ccc350c9dbc8e44d46b3b93cb342d5d09388538c5cbdd",
+            "title": "reading-sample",
+            "page": 2,
+            "text": "摄⽒⼗⼋⾄⼆⼗⼆\n度",
+            "number": 1
+          }
+        ],
+        "createdAt": "2026-12-07T04:42:53.293Z"
+      },
+      "after": {
+        "id": "ba01f486-0570-4b1c-b663-c7b269b4f462",
+        "question": "关闭窗口测试",
+        "reply": "已显示的第一段回复 [1]。",
+        "state": "cancelled",
+        "sources": [
+          {
+            "kind": "library",
+            "document": "6a137280c942ed34f93ccc350c9dbc8e44d46b3b93cb342d5d09388538c5cbdd",
+            "title": "reading-sample",
+            "page": 2,
+            "text": "摄⽒⼗⼋⾄⼆⼗⼆\n度",
+            "number": 1
+          }
+        ],
+        "createdAt": "2026-12-07T04:42:53.293Z"
+      },
+      "normalPid": 31003,
+      "originPageAfterStartingOn1": 2,
+      "citationPageAfterStartingOn1": 2,
+      "orderedAfterRestart": [
+        {
+          "id": "a4727007-7f39-4853-b214-e47649d02bfa",
+          "state": "complete",
+          "question": "本段实验首问 pdf",
+          "reply": "已收到完整回复 [1]。",
+          "sources": [
+            {
+              "number": 1,
+              "document": "6a137280c942ed34f93ccc350c9dbc8e44d46b3b93cb342d5d09388538c5cbdd",
+              "page": 2,
+              "text": "摄⽒⼗⼋⾄⼆⼗⼆\n度"
+            }
+          ]
+        },
+        {
+          "id": "6ea3b4ed-fc74-43dd-9b5e-868bb12e4d86",
+          "state": "complete",
+          "question": "继续追问该段 pdf",
+          "reply": "已收到完整回复 [1]。",
+          "sources": [
+            {
+              "number": 1,
+              "document": "6a137280c942ed34f93ccc350c9dbc8e44d46b3b93cb342d5d09388538c5cbdd",
+              "page": 2,
+              "text": "摄⽒⼗⼋⾄⼆⼗⼆\n度"
+            }
+          ]
+        },
+        {
+          "id": "ba01f486-0570-4b1c-b663-c7b269b4f462",
+          "state": "cancelled",
+          "question": "关闭窗口测试",
+          "reply": "已显示的第一段回复 [1]。",
+          "sources": [
+            {
+              "number": 1,
+              "document": "6a137280c942ed34f93ccc350c9dbc8e44d46b3b93cb342d5d09388538c5cbdd",
+              "page": 2,
+              "text": "摄⽒⼗⼋⾄⼆⼗⼆\n度"
+            }
+          ]
+        }
+      ],
+      "retry": {
+        "id": "ac2a4a0e-de42-4718-8e00-c2aee63d6cd6",
+        "retryOf": "ba01f486-0570-4b1c-b663-c7b269b4f462",
+        "state": "complete"
+      }
+    },
+    "abnormal": {
+      "killedPid": 31003,
+      "restartPid": 31032,
+      "killedWith": "SIGKILL",
+      "before": {
+        "id": "1ab38ced-04b0-42d1-8625-776257728d3c",
+        "question": "进程异常退出测试",
+        "reply": "已显示的第一段回复 [1]。",
+        "state": "streaming",
+        "sources": [
+          {
+            "kind": "library",
+            "document": "6a137280c942ed34f93ccc350c9dbc8e44d46b3b93cb342d5d09388538c5cbdd",
+            "title": "reading-sample",
+            "page": 2,
+            "text": "摄⽒⼗⼋⾄⼆⼗⼆\n度",
+            "number": 1
+          }
+        ],
+        "createdAt": "2026-12-07T04:42:55.465Z"
+      },
+      "after": {
+        "id": "1ab38ced-04b0-42d1-8625-776257728d3c",
+        "question": "进程异常退出测试",
+        "reply": "已显示的第一段回复 [1]。",
+        "state": "interrupted",
+        "sources": [
+          {
+            "kind": "library",
+            "document": "6a137280c942ed34f93ccc350c9dbc8e44d46b3b93cb342d5d09388538c5cbdd",
+            "title": "reading-sample",
+            "page": 2,
+            "text": "摄⽒⼗⼋⾄⼆⼗⼆\n度",
+            "number": 1
+          }
+        ],
+        "createdAt": "2026-12-07T04:42:55.465Z"
+      },
+      "orderedAfterRestart": [
+        {
+          "id": "a4727007-7f39-4853-b214-e47649d02bfa",
+          "state": "complete",
+          "question": "本段实验首问 pdf",
+          "reply": "已收到完整回复 [1]。",
+          "sources": [
+            {
+              "number": 1,
+              "document": "6a137280c942ed34f93ccc350c9dbc8e44d46b3b93cb342d5d09388538c5cbdd",
+              "page": 2,
+              "text": "摄⽒⼗⼋⾄⼆⼗⼆\n度"
+            }
+          ]
+        },
+        {
+          "id": "6ea3b4ed-fc74-43dd-9b5e-868bb12e4d86",
+          "state": "complete",
+          "question": "继续追问该段 pdf",
+          "reply": "已收到完整回复 [1]。",
+          "sources": [
+            {
+              "number": 1,
+              "document": "6a137280c942ed34f93ccc350c9dbc8e44d46b3b93cb342d5d09388538c5cbdd",
+              "page": 2,
+              "text": "摄⽒⼗⼋⾄⼆⼗⼆\n度"
+            }
+          ]
+        },
+        {
+          "id": "ba01f486-0570-4b1c-b663-c7b269b4f462",
+          "state": "cancelled",
+          "question": "关闭窗口测试",
+          "reply": "已显示的第一段回复 [1]。",
+          "sources": [
+            {
+              "number": 1,
+              "document": "6a137280c942ed34f93ccc350c9dbc8e44d46b3b93cb342d5d09388538c5cbdd",
+              "page": 2,
+              "text": "摄⽒⼗⼋⾄⼆⼗⼆\n度"
+            }
+          ]
+        },
+        {
+          "id": "ac2a4a0e-de42-4718-8e00-c2aee63d6cd6",
+          "state": "complete",
+          "question": "关闭窗口测试",
+          "reply": "已收到完整回复 [1]。",
+          "sources": [
+            {
+              "number": 1,
+              "document": "6a137280c942ed34f93ccc350c9dbc8e44d46b3b93cb342d5d09388538c5cbdd",
+              "page": 2,
+              "text": "摄⽒⼗⼋⾄⼆⼗⼆\n度"
+            }
+          ],
+          "retryOf": "ba01f486-0570-4b1c-b663-c7b269b4f462"
+        },
+        {
+          "id": "1ab38ced-04b0-42d1-8625-776257728d3c",
+          "state": "interrupted",
+          "question": "进程异常退出测试",
+          "reply": "已显示的第一段回复 [1]。",
+          "sources": [
+            {
+              "number": 1,
+              "document": "6a137280c942ed34f93ccc350c9dbc8e44d46b3b93cb342d5d09388538c5cbdd",
+              "page": 2,
+              "text": "摄⽒⼗⼋⾄⼆⼗⼆\n度"
+            }
+          ]
+        }
+      ],
+      "retry": {
+        "id": "3326627f-f3d8-40ac-9011-427de32bc524",
+        "retryOf": "1ab38ced-04b0-42d1-8625-776257728d3c",
+        "state": "complete"
+      },
+      "followup": {
+        "id": "b630ddec-af65-4c1a-aa31-eb802d05f9c0",
+        "state": "complete"
+      }
+    }
+  },
+  "version": {
+    "sameFilename": "reading-sample-utf8.txt",
+    "original": "db987999e870745c5a998df1f3a29ea2a23c15976a716d03ccd0a0d37214c67e",
+    "revised": "9f7dfb8642303067309d2c21cb401a1394065f979dfd115a191bd1ce3c8b96c7",
+    "originalSession": "ba6a45cf-5664-4b78-a351-88a2ec0a6c6a",
+    "originalQuote": "同一个任务标识重试",
+    "revisedQuote": "为每次重放分配全新的观察标识",
+    "revisedHasOldThread": false,
+    "oldOriginOpened": true,
+    "missingLocation": {
+      "fixtureOnly": true,
+      "quoteStillVisible": true,
+      "sessionAndReferencesPreserved": true
+    }
+  },
+  "pdfResizeRegression": {
+    "before": {
+      "code": "573df479463ef966e11d434c9b7241933b337a2c",
+      "scenario": "重启后重开 PDF 讨论并立即请求上一页",
+      "requestedPage": 1,
+      "renderedPage": 2,
+      "pageControl": 2
+    },
+    "after": {
+      "reopenedDiscussionFollowedByPageTurn": true,
+      "originFromPage1": 2,
+      "citationFromPage1": 2
+    },
+    "source": "src/renderer/shelf.js"
+  }
+}

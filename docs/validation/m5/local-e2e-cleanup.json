@@ -1,0 +1,23 @@
+{
+  "temporaryRoot": "/private/tmp/reading-assistant-m5-e2e.AA0dyXBg",
+  "temporaryRootRemoved": true,
+  "verifiedNoActiveProcessOrListener": true,
+  "temporaryAllocatedBytes": 462884864,
+  "availableBytesBeforeCleanup": 520122417152,
+  "availableBytesAfterCleanup": 520587776000,
+  "availableBytesChange": 465358848,
+  "removedTestKeychainItem": "阅读助理 M5 AA0dyXBg Safe Storage",
+  "officialDirectory": "/Users/leo/code/reading-assistant",
+  "noDmgTestArtifacts": true,
+  "formalLockfileSha256": "96412d1c05b6231e4277b6ca1cad0a73d97821f9cc3930f24f149f2a54e0dfd8",
+  "github": {
+    "temporaryBranch": "codex/m5-local-aa0dyxbg",
+    "verifiedTip": "a47e5117e857467caf4c5ff3043550383972a9d4",
+    "isolatedCommits": 7,
+    "isolatedPaths": 18,
+    "branchDeletedAnd404Verified": true,
+    "originalRepoMainAfter": "573df479463ef966e11d434c9b7241933b337a2c",
+    "knowledgeRepoMainAfter": "d716cadd34cddf60c3bcb8b96e525228b964dc02",
+    "bothMainRefsEqualTestBaseline": true
+  }
+}

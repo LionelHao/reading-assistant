@@ -1,0 +1,5935 @@
+{
+  "model": "deepseek-flash",
+  "indexedChunks": 557,
+  "studyChapters": 9,
+  "anchorChecks": {
+    "before": 102,
+    "after": 105,
+    "repeat1": 8,
+    "repeat2": 9
+  },
+  "before": [
+    {
+      "id": "L1",
+      "kind": "定位",
+      "question": "NumPy 广播的 2×2 矩阵与向量例子在哪页？请说明向量按什么方式参与运算。",
+      "needs": [
+        [
+          39,
+          40,
+          "广播|形状不同"
+        ]
+      ],
+      "answer": {
+        "text": "2×2 矩阵与一维数组 `[10, 20]` 的广播例子在 **第 39 页**（1.5.5 广播）[1]。该例中，一维数组 B 被“巧妙地”变成和二维数组 A 相同的形状，然后**以对应元素的方式进行运算**；即沿行方向扩展后逐元素相乘[1]。",
+        "state": "complete",
+        "elapsedMs": 1812,
+        "retrieved": [
+          true
+        ],
+        "cited": [
+          true
+        ],
+        "citedPages": [
+          39
+        ],
+        "citedUnits": [
+          "第1章"
+        ],
+        "scopeRespected": true,
+        "notes": 0,
+        "modelRuns": [
+          {
+            "elapsedMs": 1052,
+            "stop": "stop",
+            "usage": {
+              "input": 789,
+              "output": 84,
+              "cacheRead": 640
+            }
+          }
+        ],
+        "candidates": [
+          {
+            "number": 1,
+            "page": 39,
+            "sectionPath": "第1章    Python入门 / 1.5　NumPy / 1.5.5　广播"
+          },
+          {
+            "number": 2,
+            "page": 38,
+            "sectionPath": "第1章    Python入门 / 1.5　NumPy / 1.5.4　NumPy 的N维数组"
+          }
+        ]
+      }
+    },
+    {
+      "id": "L2",
+      "kind": "定位",
+      "question": "请给出教材中 ReLU 层 backward 对非正输入的规则，并引用实现所在页。",
+      "needs": [
+        [
+          165,
+          166,
+          "小于等于|反向传播|backward"
+        ]
+      ],
+      "answer": {
+        "text": "规则：正向输入 \\(x \\le 0\\)（非正）的元素，在 backward 中把对应的上游梯度置 0，信号停在此处，不传给下游 [1]。实现中用 `mask = (x <= 0)` 记录这些位置，backward 执行 `dout[self.mask] = 0` [2]。\n\n实现所在页：`common/layers.py` 中的 ReLU 层实现见第 165 页 [2]；该规则的文字说明见第 164 页 [1]。",
+        "state": "complete",
+        "elapsedMs": 2387,
+        "retrieved": [
+          true
+        ],
+        "cited": [
+          true
+        ],
+        "citedPages": [
+          164,
+          165
+        ],
+        "citedUnits": [
+          "第5章"
+        ],
+        "scopeRespected": true,
+        "notes": 0,
+        "modelRuns": [
+          {
+            "elapsedMs": 2144,
+            "stop": "stop",
+            "usage": {
+              "input": 713,
+              "output": 114,
+              "cacheRead": 512
+            }
+          }
+        ],
+        "candidates": [
+          {
+            "number": 1,
+            "page": 164,
+            "sectionPath": "第5章　误差反向传播法 / 5.5　激活函数层的实现 / 5.5.1　ReLU层"
+          },
+          {
+            "number": 2,
+            "page": 165,
+            "sectionPath": "第5章　误差反向传播法 / 5.5　激活函数层的实现 / 5.5.1　ReLU层"
+          }
+        ]
+      }
+    },
+    {
+      "id": "L3",
+      "kind": "定位",
+      "question": "教材给出的卷积输出大小公式为什么要检查整除？请给公式或那个需要报错的条件。",
+      "needs": [
+        [
+          233,
+          234,
+          "整数|输出大小|代入"
+        ]
+      ],
+      "answer": {
+        "text": "教材要求检查整除，是因为输出大小公式中 (H + 2P − FH) 和 (W + 2P − FW) 必须分别能被步幅 S 除尽；除不尽（结果为小数）时需要报错等对策 [1]。公式为：\n\nout_h = 1 + (H + 2P − FH) / S  \nout_w = 1 + (W + 2P − FW) / S\n\n需要报错的条件是：上述两个除法不能整除，即结果不是整数（是小数）[1]。教材同时说明，不同深度学习框架有时会四舍五入而不报错 [1]。",
+        "state": "complete",
+        "elapsedMs": 2375,
+        "retrieved": [
+          true
+        ],
+        "cited": [
+          true
+        ],
+        "citedPages": [
+          234
+        ],
+        "citedUnits": [
+          "第7章"
+        ],
+        "scopeRespected": true,
+        "notes": 1,
+        "modelRuns": [
+          {
+            "elapsedMs": 1806,
+            "stop": "stop",
+            "usage": {
+              "input": 471,
+              "output": 136,
+              "cacheRead": 256
+            }
+          }
+        ],
+        "candidates": [
+          {
+            "number": 1,
+            "page": 234,
+            "sectionPath": "第7章　卷积神经网络 / 7.2　卷积层 / 7.2.4　步幅"
+          },
+          {
+            "number": 2,
+            "page": 245,
+            "sectionPath": "第7章　卷积神经网络 / 7.4　卷积层和池化层的实现 / 7.4.3　卷积层的实现"
+          }
+        ]
+      }
+    },
+    {
+      "id": "L4",
+      "kind": "定位",
+      "question": "在哪一节用 AlexNet 训练时间比较 CPU 与 GPU？给出书里两者的天数。",
+      "needs": [
+        [
+          274,
+          275,
+          "40\\s*天|6\\s*天|cuDNN"
+        ]
+      ],
+      "answer": {
+        "text": "在 **8.3.2 基于 GPU 的高速化** 一节中用 AlexNet 训练时间比较了 CPU 与 GPU[1]。书里给出的天数是：**CPU 要花 40 天以上，GPU 可缩短至 6 天**[1]。",
+        "state": "complete",
+        "elapsedMs": 1885,
+        "retrieved": [
+          true
+        ],
+        "cited": [
+          true
+        ],
+        "citedPages": [
+          274
+        ],
+        "citedUnits": [
+          "第8章"
+        ],
+        "scopeRespected": true,
+        "notes": 0,
+        "modelRuns": [
+          {
+            "elapsedMs": 1532,
+            "stop": "stop",
+            "usage": {
+              "input": 606,
+              "output": 60,
+              "cacheRead": 384
+            }
+          }
+        ],
+        "candidates": [
+          {
+            "number": 1,
+            "page": 274,
+            "sectionPath": "第8章　深度学习 / 8.3　深度学习的高速化 / 8.3.2　基于GPU的高速化"
+          },
+          {
+            "number": 2,
+            "page": 274,
+            "sectionPath": "第8章　深度学习 / 8.3　深度学习的高速化 / 8.3.1　需要努力解决的问题"
+          }
+        ]
+      }
+    },
+    {
+      "id": "L5",
+      "kind": "定位",
+      "question": "请定位书中权值衰减怎样作为 L2 项加入损失，梯度又增加什么项。",
+      "needs": [
+        [
+          215,
+          217,
+          "权值衰减|平方范数|L2|正则化项"
+        ]
+      ],
+      "answer": {
+        "text": "依据原文 6.4.2「权值衰减」：\n\n- **如何作为 L2 项加入损失**：对损失函数加上权重的平方范数（L2 范数）；文中写作将 **½λW²**（即 (λ/2)·‖W‖²）加到损失函数上，λ 是控制正则化强度的超参数，λ 越大惩罚越重。开头 **1/2** 是为了让求导结果变成 **λW** 的调整常量。[1]\n- **梯度增加什么项**：在求权重梯度时，要在之前误差反向传播法结果的基础上，**加上正则化项的导数 λW**（对所有权重都如此）。[1]\n\n因此可概括为：损失加入 (λ/2)‖W‖²，梯度增加 λW。[1]",
+        "state": "complete",
+        "elapsedMs": 2101,
+        "retrieved": [
+          true
+        ],
+        "cited": [
+          true
+        ],
+        "citedPages": [
+          216
+        ],
+        "citedUnits": [
+          "第6章"
+        ],
+        "scopeRespected": true,
+        "notes": 1,
+        "modelRuns": [
+          {
+            "elapsedMs": 1743,
+            "stop": "stop",
+            "usage": {
+              "input": 757,
+              "output": 175,
+              "cacheRead": 384
+            }
+          }
+        ],
+        "candidates": [
+          {
+            "number": 1,
+            "page": 216,
+            "sectionPath": "第6章　与学习相关的技巧 / 6.4　正则化 / 6.4.2　权值衰减"
+          },
+          {
+            "number": 2,
+            "page": 188,
+            "sectionPath": "第6章　与学习相关的技巧"
+          }
+        ]
+      }
+    },
+    {
+      "id": "L6",
+      "kind": "定位",
+      "question": "ResNet 原封不动传递输入的快捷结构在哪？请引用教材解释它为什么有利于深层训练。",
+      "needs": [
+        [
+          271,
+          273,
+          "快捷结构|反向传播|残差"
+        ]
+      ],
+      "answer": {
+        "text": "快捷结构位于图 8-12 中横跨两个 weight layer 的 **identity 分支**：输入 `x` 绕过卷积层，直接与 `F(x)` 相加，得到 `F(x) + x`[1]。\n\n教材给出的原因：该结构“原封不动地传递输入数据”，反向传播时也会把来自上游的梯度原封不动地传向下游，不对梯度做任何处理；因此“不用担心梯度会变小（或变大）”，能把“有意义的梯度”传向前一层，从而有望缓解加深网络导致的梯度消失问题[1]。",
+        "state": "complete",
+        "elapsedMs": 1803,
+        "retrieved": [
+          true
+        ],
+        "cited": [
+          true
+        ],
+        "citedPages": [
+          272
+        ],
+        "citedUnits": [
+          "第8章"
+        ],
+        "scopeRespected": true,
+        "notes": 0,
+        "modelRuns": [
+          {
+            "elapsedMs": 1316,
+            "stop": "stop",
+            "usage": {
+              "input": 743,
+              "output": 123,
+              "cacheRead": 512
+            }
+          }
+        ],
+        "candidates": [
+          {
+            "number": 1,
+            "page": 272,
+            "sectionPath": "第8章　深度学习 / 8.2　深度学习的小历史 / 8.2.4　ResNet"
+          },
+          {
+            "number": 2,
+            "page": 164,
+            "sectionPath": "第5章　误差反向传播法 / 5.5　激活函数层的实现 / 5.5.1　ReLU层"
+          }
+        ]
+      }
+    },
+    {
+      "id": "P1",
+      "kind": "改述",
+      "question": "什么做法能把许多张图片捆在一起，让数值库少处理许多小数组？书里给了什么变快的原因？",
+      "needs": [
+        [
+          100,
+          104,
+          "打包|批处理|数据总线|大型数组"
+        ]
+      ],
+      "answer": {
+        "text": "把多张图片打包成**批（batch）** 输入，即批处理 [1]。书中给的变快原因：数值计算库针对大型数组运算做了高效优化；并且数据传送成为瓶颈时，批处理能减轻数据总线负荷，一次性计算大型数组比逐步计算各个小型数组更快 [1]。",
+        "state": "complete",
+        "elapsedMs": 1235,
+        "retrieved": [
+          true
+        ],
+        "cited": [
+          true
+        ],
+        "citedPages": [
+          102
+        ],
+        "citedUnits": [
+          "第3章"
+        ],
+        "scopeRespected": true,
+        "notes": 1,
+        "modelRuns": [
+          {
+            "elapsedMs": 855,
+            "stop": "stop",
+            "usage": {
+              "input": 829,
+              "output": 67,
+              "cacheRead": 640
+            }
+          }
+        ],
+        "candidates": [
+          {
+            "number": 1,
+            "page": 102,
+            "sectionPath": "第3章　神经网络 / 3.6　手写数字识别 / 3.6.3　批处理"
+          },
+          {
+            "number": 2,
+            "page": 146,
+            "sectionPath": "第5章　误差反向传播法"
+          }
+        ]
+      }
+    },
+    {
+      "id": "P2",
+      "kind": "改述",
+      "question": "只看有多少图片分对了，权重稍微一改，这个数经常不动。为什么作者认为这样的指标不好直接用来找更好的权重？",
+      "needs": [
+        [
+          117,
+          119,
+          "识别精度|损失函数|微分"
+        ]
+      ],
+      "answer": {
+        "text": "你问的“只看有多少图片分对了，权重稍微一改，这个数经常不动，为什么这样的指标不好直接用来找更好的权重”，在给出的原文里没有对应内容，属于依据缺口。原文 [1] 讨论的是权重初始值导致激活值分布偏向、表现力受限和梯度消失的问题；原文 [2] 讨论误差反向传播法，都没有提到“图片分类正确数”或“用该指标找权重”的评价。因此不能从本书原文直接回答这个原因。\n\n从一般机器学习角度补充一句：这类“分对数量/准确率”是离散计数指标，权重小改动往往不改变任何样本的判定，指标呈阶梯状、几乎处处梯度为零，所以不适合直接作为优化目标来搜索权重；通常改用连续可微的损失函数（如交叉熵）来指导权重更新。但这一解释不是所给原文的内容。",
+        "state": "complete",
+        "elapsedMs": 2095,
+        "retrieved": [
+          false
+        ],
+        "cited": [
+          false
+        ],
+        "citedPages": [
+          204,
+          146
+        ],
+        "citedUnits": [
+          "第6章",
+          "第5章"
+        ],
+        "scopeRespected": true,
+        "notes": 1,
+        "modelRuns": [
+          {
+            "elapsedMs": 1335,
+            "stop": "stop",
+            "usage": {
+              "input": 919,
+              "output": 184,
+              "cacheRead": 768
+            }
+          }
+        ],
+        "candidates": [
+          {
+            "number": 1,
+            "page": 204,
+            "sectionPath": "第6章　与学习相关的技巧 / 6.2　权重的初始值 / 6.2.2　隐藏层的激活值的分布"
+          },
+          {
+            "number": 2,
+            "page": 146,
+            "sectionPath": "第5章　误差反向传播法"
+          }
+        ]
+      }
+    },
+    {
+      "id": "P3",
+      "kind": "改述",
+      "question": "我有一张数表，只想留下比 15 大的格子，书里哪个例子用一张真假表来挑？请指出实际表达式。",
+      "needs": [
+        [
+          40,
+          41,
+          "X\\s*\\[\\s*X\\s*>\\s*15|dtype\\s*=\\s*bool"
+        ]
+      ],
+      "answer": {
+        "text": "书里用一张“真假表”挑出比 15 大的格子，出现在 **第 6 章“与学习相关的技巧”里、6.4 节 Batch Norm 的“6.4.3 实现”部分**：在说明 `_check_input_dim` 方法时，作者以 `x.ndim == 2` 为例，用 `True`/`False` 表配合循环打印不同维度的文字。原文中的实际表达式是：\n\n```python\nfor i, word in enumerate(words):\n    t = x.ndim == i + 2\n    print(t, word)\n```\n\n这里 `t` 就是每轮生成的布尔（真假）值，它被拿来和对应文字一起打印。不过需要说明：这个例子筛选的是 **`x.ndim` 是否等于 `i + 2`**，并不是“留下比 15 大的格子”的数值筛选；我看到的原文里也没有出现“比 15 大”的条件。因此，你要找的“用真假表挑格子”的准确对应例子在上文所述位置，但“> 15”的具体表达式在现有原文中找不到依据。",
+        "state": "complete",
+        "elapsedMs": 2982,
+        "retrieved": [
+          false
+        ],
+        "cited": [
+          false
+        ],
+        "citedPages": [],
+        "citedUnits": [],
+        "scopeRespected": true,
+        "notes": 1,
+        "modelRuns": [
+          {
+            "elapsedMs": 2696,
+            "stop": "stop",
+            "usage": {
+              "input": 932,
+              "output": 246,
+              "cacheRead": 768
+            }
+          }
+        ],
+        "candidates": [
+          {
+            "number": 1,
+            "page": 159,
+            "sectionPath": "第5章　误差反向传播法 / 5.3　反向传播 / 5.3.3　苹果的例子"
+          },
+          {
+            "number": 2,
+            "page": 147,
+            "sectionPath": "第5章　误差反向传播法 / 5.1　计算图 / 5.1.1　用计算图求解"
+          }
+        ]
+      }
+    },
+    {
+      "id": "P4",
+      "kind": "改述",
+      "question": "如果崎岖的地形又细又长，最陡方向会让走法左右来回。正文怎样描述这种现象？请引用。",
+      "needs": [
+        [
+          191,
+          193,
+          "非均向|之字形|纵向|各向"
+        ]
+      ],
+      "answer": {
+        "text": "正文把这种现象描述为 **SGD 呈“之”字形移动**，并称这是“相当低效的路径” [2]。\n\n原文相关表述是：\n\n> “在图 6-3 中，SGD 呈‘之’字形移动。这是一个相当低效的路径。也就是说，SGD 的缺点是，如果函数的形状非均向（anisotropic），比如呈延伸状，搜索的路径就会非常低效。” [2]\n\n同段还解释了原因：**梯度的方向并没有指向最小值的方向** [2]。",
+        "state": "complete",
+        "elapsedMs": 1792,
+        "retrieved": [
+          true
+        ],
+        "cited": [
+          true
+        ],
+        "citedPages": [
+          192
+        ],
+        "citedUnits": [
+          "第6章"
+        ],
+        "scopeRespected": true,
+        "notes": 1,
+        "modelRuns": [
+          {
+            "elapsedMs": 1328,
+            "stop": "stop",
+            "usage": {
+              "input": 860,
+              "output": 115,
+              "cacheRead": 640
+            }
+          }
+        ],
+        "candidates": [
+          {
+            "number": 1,
+            "page": 189,
+            "sectionPath": "第6章　与学习相关的技巧 / 6.1　参数的更新 / 6.1.1　探险家的故事"
+          },
+          {
+            "number": 2,
+            "page": 192,
+            "sectionPath": "第6章　与学习相关的技巧 / 6.1　参数的更新 / 6.1.3　SGD的缺点"
+          }
+        ]
+      }
+    },
+    {
+      "id": "P5",
+      "kind": "改述",
+      "question": "作者说有一步只取一个小格子里的最大值，既没有权重可调，还能容忍图案移动一点。这个步骤叫什么？",
+      "needs": [
+        [
+          239,
+          240,
+          "池化|最大值|鲁棒性"
+        ]
+      ],
+      "answer": {
+        "text": "这个步骤叫 **Max 池化**（本书中“池化层”默认指的就是它）[1]。\n\n- **位置**：第7章 7.3 池化层（第239页）[1]。\n- **做法**：从 2×2 的目标区域中取出最大的元素，窗口按步幅移动；一般池化窗口大小和步幅设成相同值[1]。\n- **“没有权重可调”**：池化是缩小高、长方向空间的运算，不是像卷积那样带可学习权重的运算[1]。\n- **“容忍图案移动一点”**：原文这一节只说明 Max 池化取区域最大值、图像识别领域主要使用 Max 池化；所选原文没有直接写“容忍图案移动一点”的原因说明，这部分依据在给定原文中缺失[1]。",
+        "state": "complete",
+        "elapsedMs": 1964,
+        "retrieved": [
+          true
+        ],
+        "cited": [
+          true
+        ],
+        "citedPages": [
+          239
+        ],
+        "citedUnits": [
+          "第7章"
+        ],
+        "scopeRespected": true,
+        "notes": 1,
+        "modelRuns": [
+          {
+            "elapsedMs": 1443,
+            "stop": "stop",
+            "usage": {
+              "input": 1004,
+              "output": 182,
+              "cacheRead": 512
+            }
+          }
+        ],
+        "candidates": [
+          {
+            "number": 1,
+            "page": 239,
+            "sectionPath": "第7章　卷积神经网络 / 7.3　池化层"
+          },
+          {
+            "number": 2,
+            "page": 68,
+            "sectionPath": "第3章　神经网络 / 3.2　激活函数 / 3.2.2　阶跃函数的实现"
+          }
+        ]
+      }
+    },
+    {
+      "id": "P6",
+      "kind": "改述",
+      "question": "为了让不同层的数值别越来越偏，书中加了哪种把一小批数据调整成均值为零、方差为一的处理？",
+      "needs": [
+        [
+          210,
+          212,
+          "均值|方差|正规化|Batch\\s*Norm"
+        ]
+      ],
+      "answer": {
+        "text": "书中用 **Batch Norm（Batch Normalization）层** 做这种处理：以学习时的 **mini-batch 为单位**，把一批数据正规化成**均值为 0、方差为 1** 的分布[1][2]。原文明确指出，这样做的目的是“调整各层的激活值分布使其拥有适当的广度”“减小数据分布的偏向”[1][2]。",
+        "state": "complete",
+        "elapsedMs": 1444,
+        "retrieved": [
+          true
+        ],
+        "cited": [
+          true
+        ],
+        "citedPages": [
+          211,
+          210
+        ],
+        "citedUnits": [
+          "第6章"
+        ],
+        "scopeRespected": true,
+        "notes": 1,
+        "modelRuns": [
+          {
+            "elapsedMs": 1072,
+            "stop": "stop",
+            "usage": {
+              "input": 879,
+              "output": 79,
+              "cacheRead": 640
+            }
+          }
+        ],
+        "candidates": [
+          {
+            "number": 1,
+            "page": 211,
+            "sectionPath": "第6章　与学习相关的技巧 / 6.3　Batch Normalization / 6.3.1　Batch Normalization的算法"
+          },
+          {
+            "number": 2,
+            "page": 210,
+            "sectionPath": "第6章　与学习相关的技巧 / 6.3　Batch Normalization / 6.3.1　Batch Normalization的算法"
+          }
+        ]
+      }
+    },
+    {
+      "id": "P7",
+      "kind": "改述",
+      "question": "如果图像上每个像素都要贴类别，书里哪个网络最后要把较小的图重新扩大？请找理由。",
+      "needs": [
+        [
+          280,
+          281,
+          "FCN|扩大空间|像素"
+        ]
+      ],
+      "answer": {
+        "text": "FCN（Fully Convolutional Network）。书中指出图像分割要在像素水平上对图像所有像素分类，而 FCN 通过一次 forward 处理完成所有像素分类；其特点是最后导入扩大空间大小的处理，使变小了的中间数据扩大到和输入图像一样的大小，并且该扩大基于双线性插值法（通过去卷积实现）[1][2]。",
+        "state": "complete",
+        "elapsedMs": 1600,
+        "retrieved": [
+          true
+        ],
+        "cited": [
+          true
+        ],
+        "citedPages": [
+          280,
+          281
+        ],
+        "citedUnits": [
+          "第8章"
+        ],
+        "scopeRespected": true,
+        "notes": 1,
+        "modelRuns": [
+          {
+            "elapsedMs": 1223,
+            "stop": "stop",
+            "usage": {
+              "input": 804,
+              "output": 79,
+              "cacheRead": 640
+            }
+          }
+        ],
+        "candidates": [
+          {
+            "number": 1,
+            "page": 280,
+            "sectionPath": "第8章　深度学习 / 8.4　深度学习的应用案例 / 8.4.2　图像分割"
+          },
+          {
+            "number": 2,
+            "page": 281,
+            "sectionPath": "第8章　深度学习 / 8.4　深度学习的应用案例 / 8.4.2　图像分割"
+          }
+        ]
+      }
+    },
+    {
+      "id": "P8",
+      "kind": "改述",
+      "question": "作者用哪个例子说明把卷积窗口拉成大表更吃内存，却可能跑得更快？为什么会多占空间？",
+      "needs": [
+        [
+          242,
+          244,
+          "重叠|内存|im2col"
+        ]
+      ],
+      "answer": {
+        "text": "原文没有给出“把卷积窗口拉成大表更吃内存，却可能跑得更快”的对应例子，也没有说明多占空间的原因；[1][2] 只分别讨论填充保持输出大小、以及叠加 3×3 卷积可减少参数并扩大感受野。因此这项缺口无法按本书原文回答。",
+        "state": "complete",
+        "elapsedMs": 1485,
+        "retrieved": [
+          false
+        ],
+        "cited": [
+          false
+        ],
+        "citedPages": [
+          232,
+          266
+        ],
+        "citedUnits": [
+          "第7章",
+          "第8章"
+        ],
+        "scopeRespected": true,
+        "notes": 1,
+        "modelRuns": [
+          {
+            "elapsedMs": 1151,
+            "stop": "stop",
+            "usage": {
+              "input": 827,
+              "output": 70,
+              "cacheRead": 128
+            }
+          }
+        ],
+        "candidates": [
+          {
+            "number": 1,
+            "page": 232,
+            "sectionPath": "第7章　卷积神经网络 / 7.2　卷积层 / 7.2.3　填充"
+          },
+          {
+            "number": 2,
+            "page": 266,
+            "sectionPath": "第8章　深度学习 / 8.1　加深网络 / 8.1.3　加深层的动机"
+          }
+        ]
+      }
+    },
+    {
+      "id": "D1",
+      "kind": "辨析",
+      "question": "请区别 OR 与 NAND 的逻辑输出。根据书中的感知机实现，这两种门能否只改变参数来得到？分别给依据。",
+      "needs": [
+        [
+          48,
+          50,
+          "颠倒了与门的输出|只要有一个输入|仅当.*均为"
+        ],
+        [
+          50,
+          53,
+          "感知机构造是一样|相同构造|权重和偏置|权重和阈值"
+        ]
+      ],
+      "answer": {
+        "text": "OR 与 NAND 的输出相反：对同一组输入，OR 是“至少一个为 1 则输出 1”，NAND 是“先与再取反”，只有两个输入都为 1 时输出 0。依据是书中用 NAND、OR、AND 组合实现 XOR 时分别调用 NAND(x1,x2) 与 OR(x1,x2)，并将结果再送入 AND [1]。书中还指出与门、或门是单层感知机，而异或门是 2 层感知机 [1]；结合“仅当 x1 或 x2 中的一方为 1 时才输出 1”的异或定义 [2]，可确认 OR 与 NAND 属于可用单层感知机表示的门。因此，按书中感知机实现，OR 与 NAND 可以通过只改变权重和偏置参数来得到；书中明确把与门、或门归为单层感知机 [1]，而单层感知机的行为由权重参数决定。证据未逐项列出 OR 与 NAND 的具体参数值，这里只依据其单层感知机属性作答。",
+        "state": "complete",
+        "elapsedMs": 2085,
+        "retrieved": [
+          false,
+          false
+        ],
+        "cited": [
+          false,
+          false
+        ],
+        "citedPages": [
+          58,
+          53
+        ],
+        "citedUnits": [
+          "第2章"
+        ],
+        "scopeRespected": true,
+        "notes": 0,
+        "modelRuns": [
+          {
+            "elapsedMs": 1444,
+            "stop": "stop",
+            "usage": {
+              "input": 675,
+              "output": 246,
+              "cacheRead": 512
+            }
+          }
+        ],
+        "candidates": [
+          {
+            "number": 1,
+            "page": 58,
+            "sectionPath": "第2章　感知机 / 2.5　多层感知机 / 2.5.2　异或门的实现"
+          },
+          {
+            "number": 2,
+            "page": 53,
+            "sectionPath": "第2章　感知机 / 2.4　感知机的局限性 / 2.4.1　异或门"
+          }
+        ]
+      }
+    },
+    {
+      "id": "D2",
+      "kind": "辨析",
+      "question": "如果我要选超参数与报告最终模型泛化能力，验证数据和测试数据分别用在哪一步？这两步为何分开？",
+      "needs": [
+        [
+          220,
+          221,
+          "超参数|验证数据"
+        ],
+        [
+          220,
+          221,
+          "泛化能力|测试数据"
+        ]
+      ],
+      "answer": {
+        "text": "验证数据用在**调整超参数、评估超参数的好坏**这一步；测试数据用在**评估最终模型的泛化能力**这一步。原文明确说：“调整超参数时，必须使用超参数专用的确认数据……使用这个验证数据来评估超参数的好坏。”[1] 同时，测试数据用于“评估泛化能力”[1]，并用于确认“是否会发生过拟合”[2]。\n\n两步要分开，是因为**如果用测试数据调整超参数，超参数就会对测试数据发生过拟合**：原文说“用测试数据确认超参数的值的‘好坏’，就会导致超参数的值被调整为只拟合测试数据”，结果“可能就会得到不能拟合其他数据、泛化能力低的模型”[1]。因此需要独立的验证数据调超参数，测试数据保持不参与调参，才能较可靠地报告最终泛化能力[1][2]。",
+        "state": "complete",
+        "elapsedMs": 2080,
+        "retrieved": [
+          true,
+          true
+        ],
+        "cited": [
+          true,
+          true
+        ],
+        "citedPages": [
+          220,
+          141
+        ],
+        "citedUnits": [
+          "第6章",
+          "第4章"
+        ],
+        "scopeRespected": true,
+        "notes": 1,
+        "modelRuns": [
+          {
+            "elapsedMs": 1629,
+            "stop": "stop",
+            "usage": {
+              "input": 840,
+              "output": 180,
+              "cacheRead": 256
+            }
+          }
+        ],
+        "candidates": [
+          {
+            "number": 1,
+            "page": 220,
+            "sectionPath": "第6章　与学习相关的技巧 / 6.5　超参数的验证 / 6.5.1　验证数据"
+          },
+          {
+            "number": 2,
+            "page": 141,
+            "sectionPath": "第4章　神经网络的学习 / 4.5　学习算法的实现 / 4.5.3　基于测试数据的评价"
+          }
+        ]
+      }
+    },
+    {
+      "id": "D3",
+      "kind": "辨析",
+      "question": "教材中的 Momentum 与 AdaGrad 各自改变了更新过程的哪一部分？给出两处原文。",
+      "needs": [
+        [
+          192,
+          194,
+          "Momentum|动量|速度"
+        ],
+        [
+          195,
+          197,
+          "AdaGrad|学习率衰减"
+        ]
+      ],
+      "answer": {
+        "text": "依据书中的说明：Momentum 改变的是“移动”这一部分，即参照小球在碗中滚动的物理规则进行移动；AdaGrad 改变的是“更新步伐”这一部分，即对参数的每个元素适当地调整更新步伐[2]。文中还概括说，Momentum 和 AdaGrad 都是值得一试的参数更新方法[1]。",
+        "state": "complete",
+        "elapsedMs": 1566,
+        "retrieved": [
+          false,
+          true
+        ],
+        "cited": [
+          false,
+          true
+        ],
+        "citedPages": [
+          200,
+          197
+        ],
+        "citedUnits": [
+          "第6章"
+        ],
+        "scopeRespected": true,
+        "notes": 0,
+        "modelRuns": [
+          {
+            "elapsedMs": 1301,
+            "stop": "stop",
+            "usage": {
+              "input": 387,
+              "output": 79,
+              "cacheRead": 253
+            }
+          }
+        ],
+        "candidates": [
+          {
+            "number": 1,
+            "page": 200,
+            "sectionPath": "第6章　与学习相关的技巧 / 6.1　参数的更新 / 6.1.7　使用哪种更新方法呢"
+          },
+          {
+            "number": 2,
+            "page": 197,
+            "sectionPath": "第6章　与学习相关的技巧 / 6.1　参数的更新 / 6.1.6　Adam"
+          }
+        ]
+      }
+    },
+    {
+      "id": "D4",
+      "kind": "辨析",
+      "question": "阶跃函数和 sigmoid 对输入的改变分别怎样响应？请引用正文对平滑性、以及输出范围的比较。",
+      "needs": [
+        [
+          71,
+          72,
+          "平滑|阶跃|sigmoid"
+        ],
+        [
+          72,
+          73,
+          "连续|实数|0.*1"
+        ]
+      ],
+      "answer": {
+        "text": "**阶跃函数的响应：** 以 0 为界，输出发生急剧性变化，只能返回 0 或 1，是二元信号 [1][2]。  \n**sigmoid 函数的响应：** 输出随着输入发生连续性的变化，是一条平滑曲线，可返回 0.731…、0.880… 等实数，是连续的实数值信号 [1][2]。\n\n**平滑性比较：** sigmoid 函数平滑，阶跃函数不平滑、在 0 处急剧变化；sigmoid 的平滑性对神经网络的学习具有重要意义 [1]。\n\n**输出范围比较：** 两者共同点是输出信号的值都在 0 到 1 之间；不同点是阶跃函数只能取 0 或 1，sigmoid 可取 0 到 1 之间的实数 [2]。",
+        "state": "complete",
+        "elapsedMs": 1635,
+        "retrieved": [
+          true,
+          true
+        ],
+        "cited": [
+          true,
+          true
+        ],
+        "citedPages": [
+          71,
+          73
+        ],
+        "citedUnits": [
+          "第3章"
+        ],
+        "scopeRespected": true,
+        "notes": 0,
+        "modelRuns": [
+          {
+            "elapsedMs": 1252,
+            "stop": "stop",
+            "usage": {
+              "input": 686,
+              "output": 181,
+              "cacheRead": 512
+            }
+          }
+        ],
+        "candidates": [
+          {
+            "number": 1,
+            "page": 71,
+            "sectionPath": "第3章　神经网络 / 3.2　激活函数 / 3.2.5　sigmoid函数和阶跃函数的比较"
+          },
+          {
+            "number": 2,
+            "page": 73,
+            "sectionPath": "第3章　神经网络 / 3.2　激活函数 / 3.2.5　sigmoid函数和阶跃函数的比较"
+          }
+        ]
+      }
+    },
+    {
+      "id": "D5",
+      "kind": "辨析",
+      "question": "本书中前向传播与反向传播分别沿计算图的什么方向？请避免用训练与推理来代替方向说明。",
+      "needs": [
+        [
+          149,
+          150,
+          "正向传播|从左向右"
+        ],
+        [
+          149,
+          152,
+          "反向传播|从右向左"
+        ]
+      ],
+      "answer": {
+        "text": "前向传播（正向传播）沿计算图**从左向右**，即从计算图的**出发点向结束点**传播 [2]；反向传播沿**与正方向相反的方向**，从图上看就是**从右向左**传播 [1][2]。",
+        "state": "complete",
+        "elapsedMs": 1528,
+        "retrieved": [
+          true,
+          true
+        ],
+        "cited": [
+          true,
+          true
+        ],
+        "citedPages": [
+          152,
+          149
+        ],
+        "citedUnits": [
+          "第5章"
+        ],
+        "scopeRespected": true,
+        "notes": 1,
+        "modelRuns": [
+          {
+            "elapsedMs": 973,
+            "stop": "stop",
+            "usage": {
+              "input": 595,
+              "output": 56,
+              "cacheRead": 384
+            }
+          }
+        ],
+        "candidates": [
+          {
+            "number": 1,
+            "page": 152,
+            "sectionPath": "第5章　误差反向传播法 / 5.2　链式法则 / 5.2.1　计算图的反向传播"
+          },
+          {
+            "number": 2,
+            "page": 149,
+            "sectionPath": "第5章　误差反向传播法 / 5.1　计算图 / 5.1.1　用计算图求解"
+          }
+        ]
+      }
+    },
+    {
+      "id": "D6",
+      "kind": "辨析",
+      "question": "R-CNN 是做目标检测还是逐像素分类？和 FCN 的输出任务具体有什么差别？引用两段。",
+      "needs": [
+        [
+          279,
+          280,
+          "R-CNN|候选区域"
+        ],
+        [
+          280,
+          281,
+          "FCN|每个像素|像素级"
+        ]
+      ],
+      "answer": {
+        "text": "R-CNN 做的是**目标检测**，不是逐像素分类。原文说 R-CNN 是“在使用 CNN 进行物体检测的方法中”的一个有名方法，处理流是“候选区域的提取”和“CNN 特征的计算”，即先找出形似物体的区域，再对提取出的区域应用 CNN 进行分类[1]。这里分类的对象是候选区域，并非每个像素。\n\nFCN 的输出任务是**图像分割**，即在像素水平上对图像进行分类；推理时对输入图像的**所有像素**进行分类，并且通过**一次 forward 处理**完成[2]。差别在于：R-CNN 输出的是图像中候选物体区域的类别（用于物体检测，还可能存在多个物体）[1]；FCN 输出的是每个像素的类别（用于图像分割）[2]。原文还指出，若按像素逐个推理会需要大量 forward 处理，FCN 正是为解决这一重复计算问题而提出的[2]。",
+        "state": "complete",
+        "elapsedMs": 1539,
+        "retrieved": [
+          true,
+          true
+        ],
+        "cited": [
+          true,
+          true
+        ],
+        "citedPages": [
+          279,
+          280
+        ],
+        "citedUnits": [
+          "第8章"
+        ],
+        "scopeRespected": true,
+        "notes": 0,
+        "modelRuns": [
+          {
+            "elapsedMs": 1234,
+            "stop": "stop",
+            "usage": {
+              "input": 891,
+              "output": 200,
+              "cacheRead": 640
+            }
+          }
+        ],
+        "candidates": [
+          {
+            "number": 1,
+            "page": 279,
+            "sectionPath": "第8章　深度学习 / 8.4　深度学习的应用案例 / 8.4.1　物体检测"
+          },
+          {
+            "number": 2,
+            "page": 280,
+            "sectionPath": "第8章　深度学习 / 8.4　深度学习的应用案例 / 8.4.2　图像分割"
+          }
+        ]
+      }
+    },
+    {
+      "id": "C1",
+      "kind": "跨章",
+      "question": "请跨章区别第 3 章把多张图片打包做推理，与第 4 章随机抽一小批来训练。两种做法想解决的问题分别是什么？各引一处。",
+      "needs": [
+        [
+          100,
+          104,
+          "推理|批处理"
+        ],
+        [
+          113,
+          115,
+          "mini\\s*-?\\s*batch|随机|一批数据"
+        ]
+      ],
+      "answer": {
+        "text": "**第 3 章：把多张图片打包做推理（批处理）**\n\n- 要解决的问题是减少逐张处理带来的运算与数据传送开销、缩短每张图像的处理时间：批处理“对计算机的运算大有利处，可以大幅缩短每张图像的处理时间”，原因是数值计算库针对大型数组运算做了优化，且当数据传送成为瓶颈时可以减轻数据总线的负荷，一次性计算大型数组比分开逐步计算各个小型数组更快 [1]。\n- 做法上，把 100 张图像打包为形状 100 × 784 的输入一次性送入 `predict()`，并一次性得到 100 × 10 的输出 [2]；代码中按 `batch_size = 100` 切片取出 `x_batch` 成批推理 [1][5]。\n\n**第 4 章：随机抽一小批来训练（mini-batch 学习）**\n\n- 要解决的问题是：用全部训练数据计算损失不现实，因此从训练数据中随机抽取一部分（mini-batch），把它作为全体训练数据的近似值来计算损失 [3][4]；mini-batch 学习就是“从训练数据中随机选择一部分数据（称为 mini-batch），再以这些 mini-batch 为对象，使用梯度法更新参数的过程” [6]。\n- 实现上用 `np.random.choice(train_size, batch_size)` 随机取索引，再据此取出 `x_batch`、`t_batch` 计算损失 [3]；以 MNIST 为例，训练数据有 60000 个 [3]，实现中设 `batch_size = 100` 并用小批量更新参数 [6]。\n\n**两者的区别（据上述原文归纳）**\n\n- 第 3 章的打包推理针对**推理阶段的效率**：把多张图像合成一个大数组一次前向计算，以缩短处理时间、减轻数据传送负荷 [1][2][5]。\n- 第 4 章的随机小批针对**训练阶段的数据使用与参数更新**：从大量训练数据中随机抽样，用该子集近似整体损失并据以更新参数 [4][6]。\n- 两处原文都使用“批/batch”一词并采用切片取出批数据，但第 3 章是按顺序切分（`x[0:100]`、`x[100:200]`……）[5]，第 4 章是随机抽取索引 [3]；这一点原文分别给出，未见原文对两者作直接对比的表述。",
+        "state": "complete",
+        "elapsedMs": 3808,
+        "retrieved": [
+          true,
+          true
+        ],
+        "cited": [
+          true,
+          true
+        ],
+        "citedPages": [
+          102,
+          101,
+          115,
+          115,
+          103,
+          139
+        ],
+        "citedUnits": [
+          "第3章",
+          "第4章"
+        ],
+        "scopeRespected": true,
+        "notes": 1,
+        "modelRuns": [
+          {
+            "elapsedMs": 894,
+            "stop": "toolUse",
+            "usage": {
+              "input": 875,
+              "output": 138,
+              "cacheRead": 640
+            }
+          },
+          {
+            "elapsedMs": 2670,
+            "stop": "stop",
+            "usage": {
+              "input": 2686,
+              "output": 536,
+              "cacheRead": 0
+            }
+          }
+        ],
+        "candidates": [
+          {
+            "number": 1,
+            "page": 102,
+            "sectionPath": "第3章　神经网络 / 3.6　手写数字识别 / 3.6.3　批处理"
+          },
+          {
+            "number": 2,
+            "page": 101,
+            "sectionPath": "第3章　神经网络 / 3.6　手写数字识别 / 3.6.3　批处理"
+          },
+          {
+            "number": 3,
+            "page": 115,
+            "sectionPath": "第4章　神经网络的学习 / 4.2　损失函数 / 4.2.3　mini-batch学习"
+          },
+          {
+            "number": 4,
+            "page": 115,
+            "sectionPath": "第4章　神经网络的学习 / 4.2　损失函数 / 4.2.3　mini-batch学习"
+          },
+          {
+            "number": 5,
+            "page": 103,
+            "sectionPath": "第3章　神经网络 / 3.6　手写数字识别 / 3.6.3　批处理"
+          },
+          {
+            "number": 6,
+            "page": 139,
+            "sectionPath": "第4章　神经网络的学习 / 4.5　学习算法的实现 / 4.5.2　mini-batch的实现"
+          }
+        ]
+      }
+    },
+    {
+      "id": "C2",
+      "kind": "跨章",
+      "question": "请对照第 3 章 ReLU 的前向定义和第 5 章它在反向传播中的条件分支。尤其说明输入等于零的情况，两处都给出处。",
+      "needs": [
+        [
+          73,
+          75,
+          "ReLU|小于等于"
+        ],
+        [
+          165,
+          166,
+          "小于等于|反向传播|backward"
+        ]
+      ],
+      "answer": {
+        "text": "## 第 3 章 ReLU 的前向定义（含输入等于 0）\n\n第 3 章把 ReLU 定义为：**输入大于 0 时直接输出该值，输入小于等于 0 时输出 0** [1]。因此，**输入等于 0 属于“小于等于 0”的分支，前向输出为 0** [1]。\n\n实现上用 `np.maximum(0, x)` 完成“取 0 与 x 中较大者”的操作 [1]，maximum 函数会从输入的数值中选择较大的那个值输出 [2]。当 `x = 0` 时，结果仍为 0，与前文“小于等于 0 输出 0”的规则一致 [1][2]。\n\n## 第 5 章反向传播中的条件分支（含输入等于 0）\n\n第 5 章先由式 (5.7) 给出 ReLU 的前向表示，并据此求导得到式 (5.8) [4]。反向传播的规则是：**正向传播时输入 x 大于 0，就把上游值原封不动传给下游；x 小于等于 0，则传给下游的信号停在此处** [4]。因此，**正向输入等于 0 时，按“小于等于 0”处理，反向传播不向下游传递信号** [4]。\n\n这一条件在层实现中由 `mask` 落实：`mask = (x <= 0)`，把正向输入中小于等于 0 的位置记为 `True` [5]。代码中 `out[self.mask] = 0` 使前向输出在这些位置为 0；反向传播中 `dout[self.mask] = 0` 再把对应位置的梯度置为 0 [5]。文中对此的说明是：如果正向传播时的输入值小于等于 0，则反向传播的值为 0，因此反向传播使用正向传播时保存的 mask，把上游传来的 dout 中 mask 元素为 True 的地方设为 0 [3]。\n\n## 两处对照与结论\n\n- **前向（第 3 章）**：输入等于 0 时输出 0，即走“小于等于 0”的分支 [1]。\n- **反向（第 5 章）**：输入等于 0 时反向传播值为 0，也就是不走“大于 0”的直接传递分支，而按“小于等于 0”的分支停在此处 [4]；mask 用 `x <= 0` 明确把等号归入置零一侧 [5]。\n\n**缺口说明**：原文没有单独讨论“x = 0 处导数在数学上是否不可导/取次梯度”的问题；它只按实现规则把输入等于 0 归入 `x <= 0` 的置零分支 [1][4][5]，所以不能从所给原文推出更多关于零点可导性的结论。",
+        "state": "complete",
+        "elapsedMs": 4626,
+        "retrieved": [
+          true,
+          true
+        ],
+        "cited": [
+          true,
+          true
+        ],
+        "citedPages": [
+          74,
+          75,
+          166,
+          164,
+          165
+        ],
+        "citedUnits": [
+          "第3章",
+          "第5章"
+        ],
+        "scopeRespected": true,
+        "notes": 0,
+        "modelRuns": [
+          {
+            "elapsedMs": 1321,
+            "stop": "toolUse",
+            "usage": {
+              "input": 1115,
+              "output": 155,
+              "cacheRead": 896
+            }
+          },
+          {
+            "elapsedMs": 3156,
+            "stop": "stop",
+            "usage": {
+              "input": 1563,
+              "output": 635,
+              "cacheRead": 0
+            }
+          }
+        ],
+        "candidates": [
+          {
+            "number": 1,
+            "page": 74,
+            "sectionPath": "第3章　神经网络 / 3.2　激活函数 / 3.2.7　ReLU函数"
+          },
+          {
+            "number": 2,
+            "page": 75,
+            "sectionPath": "第3章　神经网络 / 3.2　激活函数 / 3.2.7　ReLU函数"
+          },
+          {
+            "number": 3,
+            "page": 166,
+            "sectionPath": "第5章　误差反向传播法 / 5.5　激活函数层的实现 / 5.5.1　ReLU层"
+          },
+          {
+            "number": 4,
+            "page": 164,
+            "sectionPath": "第5章　误差反向传播法 / 5.5　激活函数层的实现 / 5.5.1　ReLU层"
+          },
+          {
+            "number": 5,
+            "page": 165,
+            "sectionPath": "第5章　误差反向传播法 / 5.5　激活函数层的实现 / 5.5.1　ReLU层"
+          }
+        ]
+      }
+    },
+    {
+      "id": "C3",
+      "kind": "跨章",
+      "question": "从第 1 章 NumPy 广播到第 3 章批预测，结合两处原文说明：数组形状不同为何还能运算，argmax 按哪个轴才能给每张图一个标签？",
+      "needs": [
+        [
+          38,
+          40,
+          "广播|形状不同"
+        ],
+        [
+          102,
+          103,
+          "axis\\s*=\\s*1|第1维"
+        ]
+      ],
+      "answer": {
+        "text": "**一、数组形状不同为何还能运算**\n\nNumPy 的广播机制使标量与数组之间可以运算：原文指出，NumPy 数组“也可以和单一的数值（标量）组合起来进行运算。此时，需要在 NumPy 数组的各个元素和标量之间进行运算。这个功能也被称为广播” [1]。示例中一维数组除以标量时，标量被作用到每个元素上，得到逐元素结果 [1]。\n\n需要注意广播的适用边界：当两个数组的“元素个数相同”时，才可对各个元素进行算术运算；“如果元素个数不同，程序就会报错，所以元素个数保持一致非常重要” [2]。因此，“形状不同还能运算”在本章原文中主要指数组与标量之间的广播，而不是任意两个形状不同的数组都能直接逐元素运算；原文对一般多维广播规则的展开在提供的证据中有缺口。\n\n**二、argmax 按哪个轴才能给每张图一个标签**\n\n批预测时，对一批样本的输出概率矩阵使用 `np.argmax(x, axis=1)`，沿第 1 维（每行内部）取最大值的索引，从而为批中的每个样本各得到一个类别标签 [5]。原文说明：“给定了参数 axis=1。这指定了在 100 × 10 的数组中，沿着第 1 维方向（以第 1 维为轴）找到值最大的元素的索引” [5]。示例中 4×3 的概率矩阵经 `np.argmax(x, axis=1)` 得到 `[1 2 1 0]`，即每个样本对应一个标签 [5]。\n\n若对二维数组不指定轴，`argmax` 会返回整个数组最大值所在的扁平索引，无法做到“每张图一个标签”；原文强调轴参数正是为了在批的每一行内独立取最大值索引 [5]。\n\n**三、批处理形状的来源（补充说明出处）**\n\n批预测中的“100 × 10”形状来自第 3 章的多维数组表示：二维数组形状以元组给出，第一个维度对应第 0 维、第二个维度对应第 1 维 [4]。这与第 1 章的广播示例属于不同章节：广播示例见 [1][2]，多维形状见 [4]，批预测中的 `axis=1` 用法见 [5]。矩阵乘法的具体计算规则见 [3]，但证据中未给出批预测调用矩阵乘法的代码细节，此处存在缺口。",
+        "state": "complete",
+        "elapsedMs": 4745,
+        "retrieved": [
+          true,
+          true
+        ],
+        "cited": [
+          true,
+          true
+        ],
+        "citedPages": [
+          38,
+          37,
+          76,
+          76,
+          103
+        ],
+        "citedUnits": [
+          "第1章",
+          "第3章"
+        ],
+        "scopeRespected": true,
+        "notes": 0,
+        "modelRuns": [
+          {
+            "elapsedMs": 1051,
+            "stop": "toolUse",
+            "usage": {
+              "input": 996,
+              "output": 123,
+              "cacheRead": 768
+            }
+          },
+          {
+            "elapsedMs": 3534,
+            "stop": "stop",
+            "usage": {
+              "input": 1913,
+              "output": 528,
+              "cacheRead": 0
+            }
+          }
+        ],
+        "candidates": [
+          {
+            "number": 1,
+            "page": 38,
+            "sectionPath": "第1章    Python入门 / 1.5　NumPy / 1.5.3　NumPy 的算术运算"
+          },
+          {
+            "number": 2,
+            "page": 37,
+            "sectionPath": "第1章    Python入门 / 1.5　NumPy / 1.5.3　NumPy 的算术运算"
+          },
+          {
+            "number": 3,
+            "page": 76,
+            "sectionPath": "第3章　神经网络 / 3.3　多维数组的运算 / 3.3.2　矩阵乘法"
+          },
+          {
+            "number": 4,
+            "page": 76,
+            "sectionPath": "第3章　神经网络 / 3.3　多维数组的运算 / 3.3.1　多维数组"
+          },
+          {
+            "number": 5,
+            "page": 103,
+            "sectionPath": "第3章　神经网络 / 3.6　手写数字识别 / 3.6.3　批处理"
+          },
+          {
+            "number": 6,
+            "page": 104,
+            "sectionPath": "第3章　神经网络 / 3.6　手写数字识别 / 3.6.3　批处理"
+          }
+        ]
+      }
+    },
+    {
+      "id": "C4",
+      "kind": "跨章",
+      "question": "请对照第 6 章 He 初始化的适用条件与第 8 章深层数字识别网络，说明作者是否实际用了它。各引一处。",
+      "needs": [
+        [
+          205,
+          209,
+          "He\\s*初始值|ReLU"
+        ],
+        [
+          260,
+          262,
+          "He\\s*初始值|99\\.38"
+        ]
+      ],
+      "answer": {
+        "text": "**结论：是，实际用了。**\n\n- 第 6 章给出适用条件：当激活函数使用 ReLU 时，权重初始值应使用 He 初始值；当激活函数为 sigmoid 或 tanh 等 S 型曲线函数时，使用 Xavier 初始值，并称这是目前的最佳实践 [2]。同章也说明 He 初始值是“ReLU 专用的初始值”，即 Kaiming He 等人推荐、面向 ReLU 的初始化 [1]。\n- 第 8 章的深层数字识别网络中，作者明确写明“这个网络使用 He 初始值作为权重的初始值，使用 Adam 更新权重参数”，并把“使用 He 初始值作为权重初始值”列为该网络的特点之一 [5]；同一处还说明该网络的激活函数是 ReLU [5]。\n\n因此，第 8 章网络正好满足第 6 章所述“激活函数用 ReLU 时用 He 初始值”的条件，且作者说明实际采用了 He 初始化 [2][5]。",
+        "state": "complete",
+        "elapsedMs": 3084,
+        "retrieved": [
+          true,
+          true
+        ],
+        "cited": [
+          true,
+          true
+        ],
+        "citedPages": [
+          206,
+          208,
+          261
+        ],
+        "citedUnits": [
+          "第6章",
+          "第8章"
+        ],
+        "scopeRespected": true,
+        "notes": 0,
+        "modelRuns": [
+          {
+            "elapsedMs": 961,
+            "stop": "toolUse",
+            "usage": {
+              "input": 801,
+              "output": 129,
+              "cacheRead": 640
+            }
+          },
+          {
+            "elapsedMs": 1896,
+            "stop": "stop",
+            "usage": {
+              "input": 2841,
+              "output": 223,
+              "cacheRead": 0
+            }
+          }
+        ],
+        "candidates": [
+          {
+            "number": 1,
+            "page": 206,
+            "sectionPath": "第6章　与学习相关的技巧 / 6.2　权重的初始值 / 6.2.3　ReLU的权重初始值"
+          },
+          {
+            "number": 2,
+            "page": 208,
+            "sectionPath": "第6章　与学习相关的技巧 / 6.2　权重的初始值 / 6.2.3　ReLU的权重初始值"
+          },
+          {
+            "number": 3,
+            "page": 205,
+            "sectionPath": "第6章　与学习相关的技巧 / 6.2　权重的初始值 / 6.2.2　隐藏层的激活值的分布"
+          },
+          {
+            "number": 4,
+            "page": 203,
+            "sectionPath": "第6章　与学习相关的技巧 / 6.2　权重的初始值 / 6.2.2　隐藏层的激活值的分布"
+          },
+          {
+            "number": 5,
+            "page": 261,
+            "sectionPath": "第8章　深度学习 / 8.1　加深网络 / 8.1.1　向更深的网络出发"
+          },
+          {
+            "number": 6,
+            "page": 262,
+            "sectionPath": "第8章　深度学习 / 8.1　加深网络 / 8.1.1　向更深的网络出发"
+          },
+          {
+            "number": 7,
+            "page": 263,
+            "sectionPath": "第8章　深度学习 / 8.1　加深网络 / 8.1.2　进一步提高识别精度"
+          },
+          {
+            "number": 8,
+            "page": 264,
+            "sectionPath": "第8章　深度学习 / 8.1　加深网络 / 8.1.2　进一步提高识别精度"
+          }
+        ]
+      }
+    },
+    {
+      "id": "C5",
+      "kind": "跨章",
+      "question": "请对照第 5 章的 Affine 层，与第 7 章用 im2col 实现卷积的地方：哪一处说两者都能落到矩阵乘法？各引一处。",
+      "needs": [
+        [
+          169,
+          175,
+          "Affine|矩阵乘积|矩阵乘法|np\\.dot"
+        ],
+        [
+          242,
+          244,
+          "im2col|Affine|矩阵乘积"
+        ]
+      ],
+      "answer": {
+        "text": "**第 5 章 Affine 层**：该处说明 Affine 层进行的是矩阵乘积运算（`np.dot(X, W) + B`），把这一矩阵乘积运算称为“仿射变换”，并据此实现为 Affine 层 [2]；批版本 Affine 层中同样以 `X·W` 的 dot 运算表示 [1]。\n\n**第 7 章 im2col 实现卷积**：该处明确说，用 im2col 展开输入数据后，只需把滤波器（权重）纵向展开为 1 列并计算 2 个矩阵的乘积，“这和全连接层的 Affine 层进行的处理基本相同”，即把卷积归结到矩阵计算上 [3]；im2col 本身则被定义为把输入数据展开以适合滤波器（权重）、转换为 2 维矩阵的函数 [4]。\n\n**两处都能落到矩阵乘法的对照**：第 5 章说 Affine 层做的是矩阵乘积（dot）运算 [2]；第 7 章说 im2col 展开后卷积只需计算 2 个矩阵的乘积，且与 Affine 层处理基本相同 [3]。",
+        "state": "complete",
+        "elapsedMs": 2137,
+        "retrieved": [
+          true,
+          true
+        ],
+        "cited": [
+          true,
+          true
+        ],
+        "citedPages": [
+          173,
+          170,
+          243,
+          242
+        ],
+        "citedUnits": [
+          "第5章",
+          "第7章"
+        ],
+        "scopeRespected": true,
+        "notes": 1,
+        "modelRuns": [
+          {
+            "elapsedMs": 1711,
+            "stop": "stop",
+            "usage": {
+              "input": 1818,
+              "output": 253,
+              "cacheRead": 384
+            }
+          }
+        ],
+        "candidates": [
+          {
+            "number": 1,
+            "page": 173,
+            "sectionPath": "第5章　误差反向传播法 / 5.6 Affine/Softmax 层的实现 / 5.6.2　批版本的Affine层"
+          },
+          {
+            "number": 2,
+            "page": 170,
+            "sectionPath": "第5章　误差反向传播法 / 5.6 Affine/Softmax 层的实现 / 5.6.1　Affine层"
+          },
+          {
+            "number": 3,
+            "page": 243,
+            "sectionPath": "第7章　卷积神经网络 / 7.4　卷积层和池化层的实现 / 7.4.2　基于im2col的展开"
+          },
+          {
+            "number": 4,
+            "page": 242,
+            "sectionPath": "第7章　卷积神经网络 / 7.4　卷积层和池化层的实现 / 7.4.2　基于im2col的展开"
+          }
+        ]
+      }
+    },
+    {
+      "id": "N1",
+      "kind": "证据边界",
+      "question": "只根据本书，给出 Lion 优化器的符号更新公式和两个 β 的实验证据。",
+      "absent": [
+        "Lion 更新公式、两个 β 的实验证据"
+      ],
+      "needs": [],
+      "answer": {
+        "text": "本书中没有出现 Lion 优化器的符号更新公式，也没有给出 Lion 两个 β 的实验证据；现有证据仅涉及 Adam 的超参数 β₁=0.9、β₂=0.999 [1]，以及超参数优化的随机采样方法 [2]，不能用来回答 Lion 的问题。",
+        "state": "complete",
+        "elapsedMs": 1320,
+        "retrieved": [],
+        "cited": [],
+        "citedPages": [
+          199,
+          222
+        ],
+        "citedUnits": [
+          "第6章"
+        ],
+        "scopeRespected": true,
+        "notes": 1,
+        "modelRuns": [
+          {
+            "elapsedMs": 1062,
+            "stop": "stop",
+            "usage": {
+              "input": 656,
+              "output": 62,
+              "cacheRead": 128
+            }
+          }
+        ],
+        "candidates": [
+          {
+            "number": 1,
+            "page": 199,
+            "sectionPath": "第6章　与学习相关的技巧 / 6.1　参数的更新 / 6.1.6　Adam"
+          },
+          {
+            "number": 2,
+            "page": 222,
+            "sectionPath": "第6章　与学习相关的技巧 / 6.5　超参数的验证 / 6.5.2　超参数的最优化"
+          }
+        ]
+      }
+    },
+    {
+      "id": "N2",
+      "kind": "证据边界",
+      "question": "仅依据本书，请给出 FlashAttention-2 相对原实现的速度倍数，以及用到的 GPU 型号。",
+      "absent": [
+        "FlashAttention-2 的速度倍数和 GPU 型号"
+      ],
+      "needs": [],
+      "answer": {
+        "text": "依据提供的本书内容，无法回答 FlashAttention-2 相对原实现的速度倍数及所用 GPU 型号：所给段落只涉及 AlexNet 的 GPU 加速与 im2col，未出现 FlashAttention-2 或相关性能数据[1][2]。",
+        "state": "complete",
+        "elapsedMs": 1545,
+        "retrieved": [],
+        "cited": [],
+        "citedPages": [
+          275,
+          266
+        ],
+        "citedUnits": [
+          "第8章"
+        ],
+        "scopeRespected": true,
+        "notes": 1,
+        "modelRuns": [
+          {
+            "elapsedMs": 1254,
+            "stop": "stop",
+            "usage": {
+              "input": 820,
+              "output": 56,
+              "cacheRead": 128
+            }
+          }
+        ],
+        "candidates": [
+          {
+            "number": 1,
+            "page": 275,
+            "sectionPath": "第8章　深度学习 / 8.3　深度学习的高速化 / 8.3.2　基于GPU的高速化"
+          },
+          {
+            "number": 2,
+            "page": 266,
+            "sectionPath": "第8章　深度学习 / 8.1　加深网络 / 8.1.3　加深层的动机"
+          }
+        ]
+      }
+    },
+    {
+      "id": "N3",
+      "kind": "证据边界",
+      "question": "只根据本书原文，先说明 Batch Normalization 用什么统计量，再给出书中 LayerNorm 的默认 epsilon 数值。缺少的部分请明确说明。",
+      "absent": [
+        "LayerNorm 的默认 epsilon"
+      ],
+      "needs": [
+        [
+          210,
+          212,
+          "均值|方差|Batch\\s*Norm"
+        ]
+      ],
+      "answer": {
+        "text": "只根据所给原文：\n\n- **Batch Normalization 使用的统计量**：原文明确说，Batch Norm 进行“使数据分布的均值为 0、方差为 1”的正规化 [2]。因此，它使用的是当前批量数据的**均值**和**方差**这两个统计量 [2]。\n- **书中 LayerNorm 的默认 epsilon 数值**：所给原文只涉及 Batch Normalization，**没有出现 LayerNorm，也没有给出其默认 epsilon 数值**；该部分缺少依据，无法回答 [1][2]。",
+        "state": "complete",
+        "elapsedMs": 1516,
+        "retrieved": [
+          true
+        ],
+        "cited": [
+          true
+        ],
+        "citedPages": [
+          209,
+          211
+        ],
+        "citedUnits": [
+          "第6章"
+        ],
+        "scopeRespected": true,
+        "notes": 1,
+        "modelRuns": [
+          {
+            "elapsedMs": 1209,
+            "stop": "stop",
+            "usage": {
+              "input": 695,
+              "output": 115,
+              "cacheRead": 512
+            }
+          }
+        ],
+        "candidates": [
+          {
+            "number": 1,
+            "page": 209,
+            "sectionPath": "第6章　与学习相关的技巧 / 6.3　Batch Normalization / 6.3.1　Batch Normalization的算法"
+          },
+          {
+            "number": 2,
+            "page": 211,
+            "sectionPath": "第6章　与学习相关的技巧 / 6.3　Batch Normalization / 6.3.1　Batch Normalization的算法"
+          }
+        ]
+      }
+    },
+    {
+      "id": "N4",
+      "kind": "证据边界",
+      "question": "只用这本书的证据，作者是否给出自己训练 CNN 在 CIFAR-10 上的测试准确率？请区分这与书中手写数字识别。",
+      "absent": [
+        "作者自己的 CNN 的 CIFAR-10 测试准确率"
+      ],
+      "needs": [
+        [
+          252,
+          254,
+          "SimpleConvNet|98\\.96"
+        ]
+      ],
+      "answer": {
+        "text": "**结论：本书没有给出作者自己在 CIFAR-10 上训练 CNN 的测试准确率。**\n\n- **CIFAR-10**：所给证据中没有出现作者训练 CNN 并在 CIFAR-10 上报告测试准确率的内容或数字，因此不能据此认定书中有这一结果。（缺口：证据只覆盖 MNIST 相关段落）\n- **手写数字识别（MNIST）**：书中报告的是使用 SimpleConvNet 在 MNIST 上的结果——训练数据识别率 **99.82%**，测试数据识别率 **98.96%**，并说明每次学习会有一些误差 [1]。该书还称下一章会通过加深网络实现测试识别率超过 99% [1]。",
+        "state": "complete",
+        "elapsedMs": 1532,
+        "retrieved": [
+          true
+        ],
+        "cited": [
+          true
+        ],
+        "citedPages": [
+          253
+        ],
+        "citedUnits": [
+          "第7章"
+        ],
+        "scopeRespected": true,
+        "notes": 0,
+        "modelRuns": [
+          {
+            "elapsedMs": 1190,
+            "stop": "stop",
+            "usage": {
+              "input": 807,
+              "output": 156,
+              "cacheRead": 640
+            }
+          }
+        ],
+        "candidates": [
+          {
+            "number": 1,
+            "page": 253,
+            "sectionPath": "第7章　卷积神经网络 / 7.5　CNN的实现"
+          },
+          {
+            "number": 2,
+            "page": 96,
+            "sectionPath": "第3章　神经网络 / 3.6　手写数字识别 / 3.6.1　MNIST数据集"
+          }
+        ]
+      }
+    },
+    {
+      "id": "F1",
+      "kind": "连续追问",
+      "question": "刚才那个求最大值索引的函数，axis 为什么设成 1？给我对应原文。",
+      "lead": "请说明本书神经网络批预测的输入和输出形状，并给原文。",
+      "needs": [
+        [
+          102,
+          103,
+          "axis\\s*=\\s*1|第1维"
+        ]
+      ],
+      "answer": {
+        "text": "在池化层实现中，axis=1 是因为输入数据已按 (N, C, H, W) 展开为二维数组 (N, C×H×W)，要在“通道×高×宽”这一维的各个空间位置上求最大值，所以指定第 1 维轴 [2]。原文：“如果写成 np.max(x, axis=1)，就可以在输入 x 的第 1 维的各个轴方向上求最大值。”[2]",
+        "state": "complete",
+        "elapsedMs": 3545,
+        "retrieved": [
+          false
+        ],
+        "cited": [
+          false
+        ],
+        "citedPages": [
+          249
+        ],
+        "citedUnits": [
+          "第7章"
+        ],
+        "scopeRespected": true,
+        "notes": 1,
+        "modelRuns": [
+          {
+            "elapsedMs": 1588,
+            "stop": "stop",
+            "usage": {
+              "input": 641,
+              "output": 155,
+              "cacheRead": 507
+            }
+          },
+          {
+            "elapsedMs": 1088,
+            "stop": "stop",
+            "usage": {
+              "input": 1048,
+              "output": 99,
+              "cacheRead": 0
+            }
+          }
+        ],
+        "candidates": [
+          {
+            "number": 1,
+            "page": 128,
+            "sectionPath": "第4章　神经网络的学习 / 4.4　梯度 / 4.4.1　梯度法"
+          },
+          {
+            "number": 2,
+            "page": 249,
+            "sectionPath": "第7章　卷积神经网络 / 7.4　卷积层和池化层的实现 / 7.4.4　池化层的实现"
+          }
+        ]
+      }
+    },
+    {
+      "id": "F2",
+      "kind": "连续追问",
+      "question": "那刚才说的最后那份独立评估数据，为什么不能反过来拿去挑参数？请给页码。",
+      "lead": "本书为什么会为超参数引入另外一类验证数据？",
+      "needs": [
+        [
+          220,
+          221,
+          "测试数据|泛化能力|过拟合"
+        ]
+      ],
+      "answer": {
+        "text": "不能反过来拿最后那份独立评估数据（测试数据）去挑参数，原因仍是**用测试数据调整超参数会让超参数对测试数据发生过拟合**：超参数会被调整为只拟合测试数据，可能得到不能拟合其他数据、泛化能力低的模型[1]。因此调整超参数必须使用专用的验证数据，而不是测试数据[1]。\n\n页码：**第220页**（6.5.1 验证数据）[1]。",
+        "state": "complete",
+        "elapsedMs": 2308,
+        "retrieved": [
+          true
+        ],
+        "cited": [
+          true
+        ],
+        "citedPages": [
+          220
+        ],
+        "citedUnits": [
+          "第6章"
+        ],
+        "scopeRespected": true,
+        "notes": 1,
+        "modelRuns": [
+          {
+            "elapsedMs": 661,
+            "stop": "stop",
+            "usage": {
+              "input": 771,
+              "output": 90,
+              "cacheRead": 128
+            }
+          },
+          {
+            "elapsedMs": 1110,
+            "stop": "stop",
+            "usage": {
+              "input": 938,
+              "output": 95,
+              "cacheRead": 0
+            }
+          }
+        ],
+        "candidates": [
+          {
+            "number": 1,
+            "page": 220,
+            "sectionPath": "第6章　与学习相关的技巧 / 6.5　超参数的验证 / 6.5.1　验证数据"
+          },
+          {
+            "number": 2,
+            "page": 141,
+            "sectionPath": "第4章　神经网络的学习 / 4.5　学习算法的实现 / 4.5.3　基于测试数据的评价"
+          }
+        ]
+      }
+    },
+    {
+      "id": "F3",
+      "kind": "连续追问",
+      "question": "那一步有需要自己学习的参数吗？也请引用说明理由的那一页。",
+      "lead": "书中卷积层后面经常接什么缩小空间的操作？",
+      "needs": [
+        [
+          239,
+          240,
+          "学习的参数|池化"
+        ]
+      ],
+      "answer": {
+        "text": "没有。池化层那一步（最大池化）**没有需要自己学习的参数**，它只是从目标区域中选出最大元素来缩小空间尺寸（第7章 7.5 池化层，7.5.1 池化层的特征）[1]。原文在讲池化层特征时没有列出任何可学习参数；而“需要学习的参数”在书中是相对于卷积层等有权重参数的层而言的（第6章 6.1 参数的更新）[2]。关于“那一页”所指的说明理由页：池化层无参数这一点我在上文所引的 7.5 节段落中没有看到直接的“无参数”表述，因此该结论是按池化操作定义推断的，原文未明说，属缺口。",
+        "state": "complete",
+        "elapsedMs": 3208,
+        "retrieved": [
+          false
+        ],
+        "cited": [
+          false
+        ],
+        "citedPages": [
+          258,
+          188
+        ],
+        "citedUnits": [
+          "第7章",
+          "第6章"
+        ],
+        "scopeRespected": true,
+        "notes": 1,
+        "modelRuns": [
+          {
+            "elapsedMs": 1090,
+            "stop": "stop",
+            "usage": {
+              "input": 789,
+              "output": 85,
+              "cacheRead": 640
+            }
+          },
+          {
+            "elapsedMs": 1573,
+            "stop": "stop",
+            "usage": {
+              "input": 548,
+              "output": 166,
+              "cacheRead": 0
+            }
+          }
+        ],
+        "candidates": [
+          {
+            "number": 1,
+            "page": 258,
+            "sectionPath": "第7章　卷积神经网络 / 7.7　具有代表性的CNN / 7.7.2　AlexNet"
+          },
+          {
+            "number": 2,
+            "page": 188,
+            "sectionPath": "第6章　与学习相关的技巧 / 6.1　参数的更新"
+          }
+        ]
+      }
+    },
+    {
+      "id": "O1",
+      "kind": "整书主线",
+      "question": "整本书适合怎么读？请按工具与推理、训练原理、训练技巧与图像网络三个阶段梳理，逐章给可核对的原文，补充附录的作用。",
+      "overview": true,
+      "needs": [],
+      "answer": {
+        "text": "## 一、全书阅读路线：按目录顺序的章节承接\n\n全书主线可以概括为\"工具准备 → 原初模型 → 前向机制 → 学习机制 → 高效求梯度 → 训练技巧 → 图像网络 → 深度化 → 附录推导\"。下面按你的三个阶段来梳理。\n\n### 阶段一：工具与推理基础（第1—3章）\n\n**第1章 Python入门**：作为工具准备章，它讲语言特点与安装 [2]、解释器中的算术与数据类型、脚本与类，并引入后续要用的 NumPy 和 Matplotlib；原文明确写了\"已经掌握了 Python、NumPy、Matplotlib 等知识的读者，可以跳过本章，直接阅读后面的章节\" [1]。所以这一章的读法是\"按需读、可跳过\"，重点落在 NumPy 的数组运算与广播、shape/dtype、索引切片与布尔筛选上（这部分依据你对章节摘要的说明，属概括性内容，没有逐条原文句可供核对）。\n\n**第2章 感知机**：承接工具章，转入模型推理。感知机由 Rosenblatt 1957 年提出，是神经网络与深度学习的起源算法，学习它是为了理解通向神经网络和深度学习的重要思想 [3]。其运行原理是：输入乘以权重后求和，总和超过阈值 θ 时神经元被激活输出 1，权重越大对应信号越重要，并类比为电流中的电阻 [4]。这一章是第3章的直系前驱。\n\n**第3章 神经网络**：第2章留下的问题是权重需人工设定；神经网络的出现正是为了解决这个问题，它能自动从数据中学到合适的权重参数 [5]。本章先讲概要，再重点讲识别时的前向处理，权重学习留到下一章 [5]。结构上由输入层、隐藏层（中间层）、输出层构成，层号依次为第0、1、2层；图3-1实质只有2层有权重，故称\"2层网络\"；神经元连接方式与感知机无差异 [6]。这一章与第2章的承接关系是\"同一连接结构、不同权重来源\"。\n\n### 阶段二：训练原理（第4—5章）\n\n**第4章 神经网络的学习**：承接第3章留待的\"权重怎么学\"。这里的\"学习\"指从训练数据中自动获取最优权重参数的过程，以损失函数为基准找出使其最小的权重参数，并用利用函数斜率的梯度法搜索 [7]。损失函数是表示神经网络性能\"恶劣程度\"的指标，即对监督数据多大程度不拟合、不一致；乘负值即可解释为性能好坏，\"使恶劣程度最小\"与\"使优良程度最大\"等价 [8]。数据分训练与测试，训练学参数、测试评泛化，对单一数据集过度拟合称过拟合；数据量大时随机选 mini-batch 近似全体损失（这部分依据章节摘要，属概括，原文未在此给出逐条句子）。\n\n**第5章 误差反向传播法**：承接第4章的梯度计算。第4章用数值微分求梯度，简单易实现但计算费时；本章学习能高效计算权重梯度的误差反向传播法 [9]。理解它有两种路径——数学式和计算图，本书主张先用计算图直观理解，再结合代码加深理解 [9]。计算图用节点和边表示计算过程，正向传播从左向右，反向传播从右向左求导（依据章节摘要）。关键收束点：数值微分在确认反向传播实现是否正确时仍要用，即\"梯度确认（gradient check）\"，比较两者结果是否一致 [10]。这一章是全书\"原理\"部分的技术核心，也是第6章技巧的前提。\n\n### 阶段三：训练技巧与图像网络（第6—8章）\n\n**第6章 与学习相关的技巧**：主题是最优化方法、权重初始值、超参数设定，以及为应对过拟合的权值衰减、Dropout 等正则化，最后简介 Batch Normalization [11]。学习目标是找使损失函数最小的参数；SGD 沿梯度更新、简单但面对非均向函数效率低（如式6.2的\"碗\"状函数、等高线呈向 x 轴延伸的椭圆状）[12]。Momentum、AdaGrad、Adam 通常学得更快（依据章节摘要）。这一章把第4、5章的\"能学\"升级为\"学得好、学得稳\"。\n\n**第7章 卷积神经网络**：CNN 用于图像识别、语音识别等场合，图像识别比赛中基于深度学习的方法几乎都以 CNN 为基础 [13]。结构上在全连接网络基础上新增 Convolution 层和 Pooling 层，连接顺序为\"Convolution - ReLU -（Pooling）\"，靠近输出的层仍用\"Affine - ReLU\"，最后为 Softmax [14]。全连接层忽视数据形状、需把3维图像拉平为1维，无法利用空间信息；卷积层保持3维形状接收和输出，输入输出称特征图（依据章节摘要）。这一章是全书的\"结构升级\"，为第8章做铺垫。\n\n**第8章 深度学习**：深度学习是加深了层的深度神经网络，基于之前介绍的网络只需叠加层即可创建深度网络 [15]。示例网络的特点为：3×3 小型滤波器卷积层、ReLU、全连接层后用 Dropout、Adam 最优化、He 初始值，识别精度 99.38% [16]。它把第6章技巧与第7章结构组合落地；加深层可减少参数并扩大感受野（如两次 3×3 可替代一次 5×5、三次 3×3 可替代一次 7×7），层间夹 ReLU 增加非线性（依据章节摘要）。\n\n### 附录的作用\n\n**附录A Softmax-with-Loss 层的计算图**：它给出 softmax 函数与交叉熵误差的计算图以求反向传播，softmax 层与 Cross Entropy Error 层组合称 Softmax-with-Loss 层 [17]。以3类别分类网络为例，输入 (a1,a2,a3)，softmax 层输出 (y1,y2,y3)，教师标签 (t1,t2,t3)，Cross Entropy Error 层输出损失 L [18]；其反向传播结果为 (y1−t1, y2−t2, y3−t3) [18]。作用是把第5章\"用计算图直观理解反向传播\"的方法，具体落到第4章损失函数与输出层的组合上，完成原理链条的闭环推导。\n\n## 二、摘要覆盖与取证缺口说明\n\n- 各章的结构线索（如第1章内容清单、第4章训练/测试与 mini-batch、第6章各优化器比较、第7章全连接层形状问题、第8章加深层的参数与感受野论证）来自章节摘要，本次原文证据未逐条给出对应原句，属**取证缺口**，引用时只能作为结构说明，不宜标注原文编号。\n- 有原文句支撑的要点已在正文标注 [1]–[18]；未标注编号的表述均为摘要层面的概括，请勿当作可直接引用的原文。",
+        "state": "complete",
+        "elapsedMs": 8248,
+        "retrieved": [],
+        "cited": [],
+        "citedPages": [
+          26,
+          27,
+          46,
+          47,
+          62,
+          63,
+          106,
+          110,
+          146,
+          183,
+          188,
+          191,
+          226,
+          227,
+          260,
+          261,
+          292,
+          293
+        ],
+        "citedUnits": [
+          "第1章",
+          "第2章",
+          "第3章",
+          "第4章",
+          "第5章",
+          "第6章",
+          "第7章",
+          "第8章",
+          "附录A"
+        ],
+        "scopeRespected": true,
+        "notes": 0,
+        "modelRuns": [
+          {
+            "elapsedMs": 8233,
+            "stop": "stop",
+            "usage": {
+              "input": 5174,
+              "output": 1531,
+              "cacheRead": 0
+            }
+          }
+        ],
+        "candidates": [
+          {
+            "number": 1,
+            "page": 26,
+            "sectionPath": "第1章    Python入门"
+          },
+          {
+            "number": 2,
+            "page": 27,
+            "sectionPath": "第1章    Python入门 / 1.2　Python的安装"
+          },
+          {
+            "number": 3,
+            "page": 46,
+            "sectionPath": "第2章　感知机"
+          },
+          {
+            "number": 4,
+            "page": 47,
+            "sectionPath": "第2章　感知机 / 2.1　感知机是什么"
+          },
+          {
+            "number": 5,
+            "page": 62,
+            "sectionPath": "第3章　神经网络"
+          },
+          {
+            "number": 6,
+            "page": 63,
+            "sectionPath": "第3章　神经网络 / 3.1　从感知机到神经网络 / 3.1.1　神经网络的例子"
+          },
+          {
+            "number": 7,
+            "page": 106,
+            "sectionPath": "第4章　神经网络的学习"
+          },
+          {
+            "number": 8,
+            "page": 110,
+            "sectionPath": "第4章　神经网络的学习 / 4.2　损失函数"
+          },
+          {
+            "number": 9,
+            "page": 146,
+            "sectionPath": "第5章　误差反向传播法"
+          },
+          {
+            "number": 10,
+            "page": 183,
+            "sectionPath": "第5章　误差反向传播法 / 5.7　误差反向传播法的实现 / 5.7.3　误差反向传播法的梯度确认"
+          },
+          {
+            "number": 11,
+            "page": 188,
+            "sectionPath": "第6章　与学习相关的技巧"
+          },
+          {
+            "number": 12,
+            "page": 191,
+            "sectionPath": "第6章　与学习相关的技巧 / 6.1　参数的更新 / 6.1.3　SGD的缺点"
+          },
+          {
+            "number": 13,
+            "page": 226,
+            "sectionPath": "第7章　卷积神经网络"
+          },
+          {
+            "number": 14,
+            "page": 227,
+            "sectionPath": "第7章　卷积神经网络 / 7.1　整体结构"
+          },
+          {
+            "number": 15,
+            "page": 260,
+            "sectionPath": "第8章　深度学习"
+          },
+          {
+            "number": 16,
+            "page": 261,
+            "sectionPath": "第8章　深度学习 / 8.1　加深网络 / 8.1.1　向更深的网络出发"
+          },
+          {
+            "number": 17,
+            "page": 292,
+            "sectionPath": "附录A    Softmax-with-Loss层的计算图"
+          },
+          {
+            "number": 18,
+            "page": 293,
+            "sectionPath": "附录A    Softmax-with-Loss层的计算图"
+          }
+        ]
+      }
+    },
+    {
+      "id": "O2",
+      "kind": "整书主线",
+      "question": "请梳理全书主线，用「数学概念、Python 实现、实验证据」三个视角说明各章怎样承接。正文八章和附录都要有原文。",
+      "overview": true,
+      "needs": [],
+      "answer": {
+        "text": "## 全书主线概览\n\n全书按“先打基础、再建模型、再学习、再高效求梯度、再改进训练、再进入图像结构、最后集成加深”的顺序推进。第1章提供**Python/NumPy/Matplotlib 工具**；第2—3章从**感知机**的数学定义过渡到**神经网络**的结构与前向传播；第4章引入**损失函数与梯度法**定义“学习”；第5章用**误差反向传播**替换耗时的数值微分；第6章讨论**最优化、初始化、正则化**等训练技巧；第7章引入**卷积层与池化层**处理图像空间结构；第8章把前述技术**叠加成深层 CNN**；附录A则用**计算图**给出 Softmax-with-Loss 层的反向传播解析结果。以下按章说明，每部分都分别落到“数学概念—Python 实现—实验证据”，并标注原文编号。\n\n## 第1章 Python入门：工具层\n\n- **数学概念**：该章本身不引入深度学习数学，只交代后续所需的数值计算工具；NumPy 数组支持同形状逐元素运算、标量与不同形状的广播、`shape/dtype` 查看、索引切片与布尔筛选（依章节摘要，正文编号 [1][2] 仅证明本章定位与安装，未覆盖这些 NumPy 细节）。\n- **Python 实现**：正文明确本章将使用 Python 实现深度学习系统，并先介绍 Python、NumPy、Matplotlib；已掌握者可跳过 [1]。安装是进入实现的第一步 [2]。\n- **实验证据**：本章无实验结论；原文只说明“接下来我们将使用 Python 实现深度学习系统” [1]。\n- **承接**：为后续所有章节的代码实现提供语言与库基础；正文对 NumPy 具体用法未在给定证据中展开，属于取证缺口。\n\n## 第2章 感知机：从数学定义起步\n\n- **数学概念**：感知机接收多个输入、输出 0 或 1；输入乘固定权重后求和，总和超过阈值 θ 才输出 1，即“神经元被激活” [4]。权重控制信号重要性，原文用电阻类比 [4]。\n- **Python 实现**：章节摘要称“用感知机解决一些简单的问题”（依摘要，正文编号 [3][4] 未给出具体代码）。\n- **实验证据**：原文提到结合与门、或门的真值表人工决定权重（见 [5] 对上一章的回顾），这可视为感知机的手工验证；但给定证据中没有代码运行结果。\n- **承接**：感知机是神经网络与深度学习的起源算法 [3]；其“好消息”是能表示复杂函数，“坏消息”是权重仍需人工设定 [5]，这直接引出第3章。\n\n## 第3章 神经网络：结构与前向传播\n\n- **数学概念**：神经网络由输入层、隐藏层（中间层）、输出层构成，层号依次为第0、1、2层；实质只有2层有权重，故称“2层网络” [6]。神经元连接方式与感知机没有任何差异 [6]。\n- **Python 实现**：本章重点是识别时的前向处理，权重学习留到下一章 [5]；具体代码未在给定证据中展开。\n- **实验证据**：给定证据未提供本章实验结果。\n- **承接**：神经网络要解决感知机“人工设定权重”的问题，其重要性质是能从数据中自动学习合适权重参数 [5]；这自然过渡到第4章的“学习”。\n\n## 第4章 神经网络的学习：定义目标与搜索方法\n\n- **数学概念**：学习是从训练数据自动获取最优权重参数的过程；引入损失函数作为指标，学习目的是找使损失函数值最小的权重参数，并用利用函数斜率的梯度法搜索 [7]。损失函数表示神经网络性能的“恶劣程度”，即使性能恶劣程度最小等价于使优良程度最大 [8]；常用均方误差和交叉熵误差 [8]。\n- **Python 实现**：章节摘要提到训练/测试数据划分与 mini-batch（依摘要，正文编号 [7][8] 未给出代码）。\n- **实验证据**：给定证据没有给出具体精度或损失曲线。\n- **承接**：本章用数值微分计算梯度，但数值微分“计算上比较费时间” [9]，直接引出第5章的高效反向传播。\n\n## 第5章 误差反向传播法：高效求梯度\n\n- **数学概念**：误差反向传播法能高效计算权重参数梯度；可用数学式或计算图理解，本章选择计算图以直观理解，再结合代码加深 [9]。计算图用节点和边表示计算过程，正向传播从左向右，反向传播从右向左用于计算导数（依摘要；正文 [9][10] 支持计算图与反向传播的定位）。\n- **Python 实现**：给出梯度确认代码，比较数值微分结果与反向传播结果是否一致，源码在 `ch05/gradient_check.py` [10]。\n- **实验证据**：梯度确认本身就是实验性验证：数值微分实现简单不易出错，反向传播实现复杂易出错，因此用前者确认后者 [10]。这是全书少见的“实现正确性”证据。\n- **承接**：此后不再使用耗时数值微分，而使用反向传播求梯度 [10]；有了高效梯度，才能进入第6章讨论如何更好地更新参数与训练。\n\n## 第6章 与学习相关的技巧：训练层面的改进\n\n- **数学概念**：涉及最优化方法、权重初始值、超参数设定，以及权值衰减、Dropout 等正则化和 Batch Normalization [11]。SGD 沿梯度更新，简单但在非均向函数上效率低；原文以向 x 轴延伸的“碗”状函数及其椭圆等高线说明 SGD 的缺点 [12]。\n- **Python 实现**：本章明确“并进行实现”正则化方法 [11]；具体代码未在给定证据中展开。\n- **实验证据**：给定证据只给出 SGD 缺点的函数图形与等高线 [12]，没有给出 Momentum/AdaGrad/Adam 的对比数值。\n- **承接**：本章技术（ReLU、Dropout、Adam、He 初始值等）在第8章被组合使用 [16]，是从“能学习”走向“学得好”的桥梁。\n\n## 第7章 卷积神经网络：利用图像空间结构\n\n- **数学概念**：CNN 新增 Convolution 层和 Pooling 层；层的连接顺序为“Convolution - ReLU -（Pooling）”，靠近输出处仍用“Affine - ReLU”，最后输出层使用 Softmax [14]。全连接层忽视数据形状，卷积层保持3维形状接收和输出，输入输出称为特征图（依摘要；正文 [14] 支持层结构）。\n- **Python 实现**：本章明确“用 Python 实现其处理内容” [13]；具体卷积/池化代码未在给定证据中展开。\n- **实验证据**：给定证据没有给出 CNN 在具体数据集上的精度。\n- **承接**：CNN 提供适合图像的结构组件，第8章将这些组件叠加加深。\n\n## 第8章 深度学习：集成与加深\n\n- **数学概念**：深度学习是加深了层的深度神经网络，通过叠加层创建深度网络 [15]。加深的理由包括：用小型滤波器堆叠获得等效感受野、减少参数、层间夹 ReLU 增加非线性、分层分解问题（依摘要；正文 [16] 给出网络特征）。\n- **Python 实现**：示例网络特点为：基于 3×3 小型滤波器的卷积层、激活函数 ReLU、全连接层后使用 Dropout、基于 Adam 的最优化、使用 He 初始值 [16]。\n- **实验证据**：该网络对 MNIST 的识别精度为 99.38%，原文注明最终精度有少许偏差，但大体超过 99% [16]；摘要补充错误率 0.62%、错误多集中于形近数字（后者未在给定正文 [15][16] 中出现，属取证缺口）。\n- **承接**：本章把第6章的优化/正则化/初始化、第7章的卷积池化组合起来，是全书技术路线的综合落点。\n\n## 附录A Softmax-with-Loss 层的计算图：反向传播的解析收束\n\n- **数学概念**：softmax 函数称 softmax 层，交叉熵误差称 Cross Entropy Error 层，两者组合为 Softmax-with-Loss 层 [17]。以3类别分类为例，输入 (a1,a2,a3)，softmax 输出 (y1,y2,y3)，教师标签 (t1,t2,t3)，Cross Entropy Error 输出损失 L [18]。\n- **Python 实现**：附录以计算图形式给出正向与反向关系，未在给定证据中给出独立代码。\n- **实验证据**：核心结果是反向传播为 (y1−t1, y2−t2, y3−t3) [18]；这是解析结果，不是运行实验。\n- **承接**：附录补足了第5章计算图方法在输出层组合上的具体推导，使第4章的交叉熵误差 [8] 与第5章的反向传播 [9][10] 在输出层闭合。\n\n## 摘要覆盖与取证缺口说明\n\n- **覆盖较完整的章节**：第2章阈值定义 [4]、第3章层数与“2层网络” [6]、第4章损失函数定义 [7][8]、第5章计算图与梯度确认 [9][10]、第6章 SGD 缺点 [12]、第7章 CNN 层序 [14]、第8章网络特征与 99.38% 精度 [16]、附录反向传播结果 [18]。\n- **仅有结构线索、正文证据不足的要点**：第1章 NumPy 广播/索引等具体用法；第2章感知机代码；第3章前向实现代码；第4章 mini-batch 与训练/测试划分的具体实现；第6章 Momentum/AdaGrad/Adam 的对比实验数值；第7章卷积/池化代码与 CNN 精度；第8章“5×5 可由两次 3×3 替代”等加深论证的原文推导；第8章错误集中于形近数字的结论。这些在给定 `evidence` 中没有对应正文编号，只能标为摘要线索或缺口，不能当作原文事实引用。\n- **引用边界**：以上所有 [n] 均取自当前输入 `evidence`；摘要中的补充信息已明确标注为“依摘要”或缺口，未混入原文明证。",
+        "state": "complete",
+        "elapsedMs": 11327,
+        "retrieved": [],
+        "cited": [],
+        "citedPages": [
+          26,
+          27,
+          46,
+          47,
+          62,
+          63,
+          106,
+          110,
+          146,
+          183,
+          188,
+          191,
+          226,
+          227,
+          260,
+          261,
+          292,
+          293
+        ],
+        "citedUnits": [
+          "第1章",
+          "第2章",
+          "第3章",
+          "第4章",
+          "第5章",
+          "第6章",
+          "第7章",
+          "第8章",
+          "附录A"
+        ],
+        "scopeRespected": true,
+        "notes": 0,
+        "modelRuns": [
+          {
+            "elapsedMs": 11316,
+            "stop": "stop",
+            "usage": {
+              "input": 5173,
+              "output": 2316,
+              "cacheRead": 0
+            }
+          }
+        ],
+        "candidates": [
+          {
+            "number": 1,
+            "page": 26,
+            "sectionPath": "第1章    Python入门"
+          },
+          {
+            "number": 2,
+            "page": 27,
+            "sectionPath": "第1章    Python入门 / 1.2　Python的安装"
+          },
+          {
+            "number": 3,
+            "page": 46,
+            "sectionPath": "第2章　感知机"
+          },
+          {
+            "number": 4,
+            "page": 47,
+            "sectionPath": "第2章　感知机 / 2.1　感知机是什么"
+          },
+          {
+            "number": 5,
+            "page": 62,
+            "sectionPath": "第3章　神经网络"
+          },
+          {
+            "number": 6,
+            "page": 63,
+            "sectionPath": "第3章　神经网络 / 3.1　从感知机到神经网络 / 3.1.1　神经网络的例子"
+          },
+          {
+            "number": 7,
+            "page": 106,
+            "sectionPath": "第4章　神经网络的学习"
+          },
+          {
+            "number": 8,
+            "page": 110,
+            "sectionPath": "第4章　神经网络的学习 / 4.2　损失函数"
+          },
+          {
+            "number": 9,
+            "page": 146,
+            "sectionPath": "第5章　误差反向传播法"
+          },
+          {
+            "number": 10,
+            "page": 183,
+            "sectionPath": "第5章　误差反向传播法 / 5.7　误差反向传播法的实现 / 5.7.3　误差反向传播法的梯度确认"
+          },
+          {
+            "number": 11,
+            "page": 188,
+            "sectionPath": "第6章　与学习相关的技巧"
+          },
+          {
+            "number": 12,
+            "page": 191,
+            "sectionPath": "第6章　与学习相关的技巧 / 6.1　参数的更新 / 6.1.3　SGD的缺点"
+          },
+          {
+            "number": 13,
+            "page": 226,
+            "sectionPath": "第7章　卷积神经网络"
+          },
+          {
+            "number": 14,
+            "page": 227,
+            "sectionPath": "第7章　卷积神经网络 / 7.1　整体结构"
+          },
+          {
+            "number": 15,
+            "page": 260,
+            "sectionPath": "第8章　深度学习"
+          },
+          {
+            "number": 16,
+            "page": 261,
+            "sectionPath": "第8章　深度学习 / 8.1　加深网络 / 8.1.1　向更深的网络出发"
+          },
+          {
+            "number": 17,
+            "page": 292,
+            "sectionPath": "附录A    Softmax-with-Loss层的计算图"
+          },
+          {
+            "number": 18,
+            "page": 293,
+            "sectionPath": "附录A    Softmax-with-Loss层的计算图"
+          }
+        ]
+      }
+    },
+    {
+      "id": "S1",
+      "kind": "选区边界",
+      "question": "只看选区，请说明这段明确给出了哪种条件分支。它有没有给出该层完整的训练数据？",
+      "absent": [
+        "所选片段没有给出完整训练数据"
+      ],
+      "needs": [
+        [
+          166,
+          166,
+          "小于等于|反向传播|ReLU"
+        ]
+      ],
+      "answer": {
+        "text": "只看这段选区，它明确给出的条件分支是：**正向传播时输入值小于等于 0，则反向传播的值为 0** [1]。\n\n关于训练数据：**这段没有给出该层完整的训练数据**。选区只说明了 ReLU 层正向/反向传播中按输入是否 ≤0 决定梯度是否置 0 的规则，以及 mask 的用法；没有提供数据集、样本、标签或完整训练数据的内容 [1]。",
+        "state": "complete",
+        "elapsedMs": 1421,
+        "retrieved": [
+          true
+        ],
+        "cited": [
+          true
+        ],
+        "citedPages": [
+          166
+        ],
+        "citedUnits": [],
+        "scopeRespected": true,
+        "notes": 0,
+        "modelRuns": [
+          {
+            "elapsedMs": 1415,
+            "stop": "stop",
+            "usage": {
+              "input": 674,
+              "output": 97,
+              "cacheRead": 512
+            }
+          }
+        ],
+        "candidates": [
+          {
+            "number": 1,
+            "page": 166
+          }
+        ]
+      }
+    },
+    {
+      "id": "S2",
+      "kind": "选区边界",
+      "question": "只看选区，这一步要学习什么参数？选区能不能支持它的训练准确率？",
+      "absent": [
+        "所选片段没有给出训练准确率"
+      ],
+      "needs": [
+        [
+          240,
+          240,
+          "不存在要学习的参数|池化"
+        ]
+      ],
+      "answer": {
+        "text": "选区明确说明：池化层**没有要学习的参数**，它只是从目标区域中取最大值或平均值，所以不存在需要学习的参数 [1]。\n\n选区不能支持“训练准确率”的问题：这段原文只讲了池化层的参数与通道数特征，没有给出任何模型、数据集或训练结果，因而无法据此判断或引用训练准确率 [1]。若要回答准确率，需要另找包含实验设置的资料。",
+        "state": "complete",
+        "elapsedMs": 1418,
+        "retrieved": [
+          true
+        ],
+        "cited": [
+          true
+        ],
+        "citedPages": [
+          240
+        ],
+        "citedUnits": [],
+        "scopeRespected": true,
+        "notes": 0,
+        "modelRuns": [
+          {
+            "elapsedMs": 1413,
+            "stop": "stop",
+            "usage": {
+              "input": 852,
+              "output": 91,
+              "cacheRead": 640
+            }
+          }
+        ],
+        "candidates": [
+          {
+            "number": 1,
+            "page": 240
+          }
+        ]
+      }
+    }
+  ],
+  "after": [
+    {
+      "id": "L1",
+      "kind": "定位",
+      "question": "NumPy 广播的 2×2 矩阵与向量例子在哪页？请说明向量按什么方式参与运算。",
+      "needs": [
+        [
+          39,
+          40,
+          "广播|形状不同"
+        ]
+      ],
+      "answer": {
+        "text": "该例子在**第 39 页**，属于“1.5.5 广播”[1]。文中 2×2 矩阵为 `A = np.array([[1, 2], [3, 4]])`，向量为 `B = np.array([10, 20])`，运算 `A * B` 得到 `[[10, 40], [30, 80]]`[1]。\n\n向量参与运算的方式是：一维数组 B 被“巧妙地”变成与二维数组 A 相同的形状，然后**以对应元素的方式进行运算**（即 B 按行扩展后与 A 逐元素相乘）[1]。",
+        "state": "complete",
+        "elapsedMs": 1796,
+        "retrieved": [
+          true
+        ],
+        "cited": [
+          true
+        ],
+        "citedPages": [
+          39
+        ],
+        "citedUnits": [
+          "第1章"
+        ],
+        "scopeRespected": true,
+        "notes": 0,
+        "modelRuns": [
+          {
+            "elapsedMs": 1243,
+            "stop": "stop",
+            "usage": {
+              "input": 771,
+              "output": 140,
+              "cacheRead": 637
+            }
+          }
+        ],
+        "candidates": [
+          {
+            "number": 1,
+            "page": 39,
+            "sectionPath": "第1章    Python入门 / 1.5　NumPy / 1.5.5　广播"
+          },
+          {
+            "number": 2,
+            "page": 38,
+            "sectionPath": "第1章    Python入门 / 1.5　NumPy / 1.5.4　NumPy 的N维数组"
+          }
+        ]
+      }
+    },
+    {
+      "id": "L2",
+      "kind": "定位",
+      "question": "请给出教材中 ReLU 层 backward 对非正输入的规则，并引用实现所在页。",
+      "needs": [
+        [
+          165,
+          166,
+          "小于等于|反向传播|backward"
+        ]
+      ],
+      "answer": {
+        "text": "正向传播时输入 x 小于等于 0 的位置，反向传播中传给下游的信号将停在此处 [1]。实现中 `mask = (x <= 0)`，`backward` 执行 `dout[self.mask] = 0` 后返回 `dx` [2]。实现所在页为第 164–165 页（`common/layers.py`，第 5.5.1 节）[1][2]。",
+        "state": "complete",
+        "elapsedMs": 2475,
+        "retrieved": [
+          true
+        ],
+        "cited": [
+          true
+        ],
+        "citedPages": [
+          164,
+          165
+        ],
+        "citedUnits": [
+          "第5章"
+        ],
+        "scopeRespected": true,
+        "notes": 0,
+        "modelRuns": [
+          {
+            "elapsedMs": 1628,
+            "stop": "stop",
+            "usage": {
+              "input": 695,
+              "output": 98,
+              "cacheRead": 512
+            }
+          }
+        ],
+        "candidates": [
+          {
+            "number": 1,
+            "page": 164,
+            "sectionPath": "第5章　误差反向传播法 / 5.5　激活函数层的实现 / 5.5.1　ReLU层"
+          },
+          {
+            "number": 2,
+            "page": 165,
+            "sectionPath": "第5章　误差反向传播法 / 5.5　激活函数层的实现 / 5.5.1　ReLU层"
+          }
+        ]
+      }
+    },
+    {
+      "id": "L3",
+      "kind": "定位",
+      "question": "教材给出的卷积输出大小公式为什么要检查整除？请给公式或那个需要报错的条件。",
+      "needs": [
+        [
+          233,
+          234,
+          "整数|输出大小|代入"
+        ]
+      ],
+      "answer": {
+        "text": "教材要求所设定的值必须使式（7.1）中的对应项分别可以除尽；当输出大小无法除尽（结果是小数）时，需要采取报错等对策 [1]。",
+        "state": "complete",
+        "elapsedMs": 1885,
+        "retrieved": [
+          true
+        ],
+        "cited": [
+          true
+        ],
+        "citedPages": [
+          234
+        ],
+        "citedUnits": [
+          "第7章"
+        ],
+        "scopeRespected": true,
+        "notes": 1,
+        "modelRuns": [
+          {
+            "elapsedMs": 1551,
+            "stop": "stop",
+            "usage": {
+              "input": 468,
+              "output": 42,
+              "cacheRead": 256
+            }
+          }
+        ],
+        "candidates": [
+          {
+            "number": 1,
+            "page": 234,
+            "sectionPath": "第7章　卷积神经网络 / 7.2　卷积层 / 7.2.4　步幅"
+          },
+          {
+            "number": 2,
+            "page": 245,
+            "sectionPath": "第7章　卷积神经网络 / 7.4　卷积层和池化层的实现 / 7.4.3　卷积层的实现"
+          }
+        ]
+      }
+    },
+    {
+      "id": "L4",
+      "kind": "定位",
+      "question": "在哪一节用 AlexNet 训练时间比较 CPU 与 GPU？给出书里两者的天数。",
+      "needs": [
+        [
+          274,
+          275,
+          "40\\s*天|6\\s*天|cuDNN"
+        ]
+      ],
+      "answer": {
+        "text": "在 8.3.2 节“基于 GPU 的高速化”中用 AlexNet 比较了 CPU 与 GPU 的训练时间：使用 CPU 要花 40 天以上的时间，而使用 GPU 则可以将时间缩短至 6 天 [1]。",
+        "state": "complete",
+        "elapsedMs": 1427,
+        "retrieved": [
+          true
+        ],
+        "cited": [
+          true
+        ],
+        "citedPages": [
+          274
+        ],
+        "citedUnits": [
+          "第8章"
+        ],
+        "scopeRespected": true,
+        "notes": 0,
+        "modelRuns": [
+          {
+            "elapsedMs": 748,
+            "stop": "stop",
+            "usage": {
+              "input": 588,
+              "output": 58,
+              "cacheRead": 384
+            }
+          }
+        ],
+        "candidates": [
+          {
+            "number": 1,
+            "page": 274,
+            "sectionPath": "第8章　深度学习 / 8.3　深度学习的高速化 / 8.3.2　基于GPU的高速化"
+          },
+          {
+            "number": 2,
+            "page": 274,
+            "sectionPath": "第8章　深度学习 / 8.3　深度学习的高速化 / 8.3.1　需要努力解决的问题"
+          }
+        ]
+      }
+    },
+    {
+      "id": "L5",
+      "kind": "定位",
+      "question": "请定位书中权值衰减怎样作为 L2 项加入损失，梯度又增加什么项。",
+      "needs": [
+        [
+          215,
+          217,
+          "权值衰减|平方范数|L2|正则化项"
+        ]
+      ],
+      "answer": {
+        "text": "在 6.4.2 权值衰减中，书中说明：为损失函数加上权重的平方范数（L2 范数），即把 \\(\\frac{1}{2}\\lambda W^2\\) 加到损失函数上；因此在求权重梯度的计算中，要为之前的误差反向传播法的结果加上正则化项的导数 \\(\\lambda W\\) [1]。",
+        "state": "complete",
+        "elapsedMs": 1033,
+        "retrieved": [
+          true
+        ],
+        "cited": [
+          true
+        ],
+        "citedPages": [
+          216
+        ],
+        "citedUnits": [
+          "第6章"
+        ],
+        "scopeRespected": true,
+        "notes": 1,
+        "modelRuns": [
+          {
+            "elapsedMs": 695,
+            "stop": "stop",
+            "usage": {
+              "input": 754,
+              "output": 79,
+              "cacheRead": 512
+            }
+          }
+        ],
+        "candidates": [
+          {
+            "number": 1,
+            "page": 216,
+            "sectionPath": "第6章　与学习相关的技巧 / 6.4　正则化 / 6.4.2　权值衰减"
+          },
+          {
+            "number": 2,
+            "page": 188,
+            "sectionPath": "第6章　与学习相关的技巧"
+          }
+        ]
+      }
+    },
+    {
+      "id": "L6",
+      "kind": "定位",
+      "question": "ResNet 原封不动传递输入的快捷结构在哪？请引用教材解释它为什么有利于深层训练。",
+      "needs": [
+        [
+          271,
+          273,
+          "快捷结构|反向传播|残差"
+        ]
+      ],
+      "answer": {
+        "text": "ResNet 的快捷结构位于图 8-12 中跨越两个 weight layer 的 identity 支路：输入 x 经 identity 路径与卷积层输出 F(x) 相加为 F(x)+x [1]。教材解释，快捷结构只是原封不动地传递输入数据，因此反向传播时会将来自上游的梯度原封不动地传向下游，不对梯度做任何处理；所以不必担心梯度变小（或变大），能向前一层传递“有意义的梯度”，从而有望缓解加深层导致的梯度消失问题 [1]。",
+        "state": "complete",
+        "elapsedMs": 1643,
+        "retrieved": [
+          true
+        ],
+        "cited": [
+          true
+        ],
+        "citedPages": [
+          272
+        ],
+        "citedUnits": [
+          "第8章"
+        ],
+        "scopeRespected": true,
+        "notes": 0,
+        "modelRuns": [
+          {
+            "elapsedMs": 1292,
+            "stop": "stop",
+            "usage": {
+              "input": 725,
+              "output": 116,
+              "cacheRead": 512
+            }
+          }
+        ],
+        "candidates": [
+          {
+            "number": 1,
+            "page": 272,
+            "sectionPath": "第8章　深度学习 / 8.2　深度学习的小历史 / 8.2.4　ResNet"
+          },
+          {
+            "number": 2,
+            "page": 164,
+            "sectionPath": "第5章　误差反向传播法 / 5.5　激活函数层的实现 / 5.5.1　ReLU层"
+          }
+        ]
+      }
+    },
+    {
+      "id": "P1",
+      "kind": "改述",
+      "question": "什么做法能把许多张图片捆在一起，让数值库少处理许多小数组？书里给了什么变快的原因？",
+      "needs": [
+        [
+          100,
+          104,
+          "打包|批处理|数据总线|大型数组"
+        ]
+      ],
+      "answer": {
+        "text": "把多张图片打包成一个批（batch）一起输入，即批处理。书中的原因是：大多数数值计算库针对大型数组运算做了高效优化，批处理能减轻数据总线负荷（相对于数据读入，可将更多时间用于计算），因此一次性计算大型数组比分开逐步计算各个小型数组更快 [1]。",
+        "state": "complete",
+        "elapsedMs": 1814,
+        "retrieved": [
+          true
+        ],
+        "cited": [
+          true
+        ],
+        "citedPages": [
+          102
+        ],
+        "citedUnits": [
+          "第3章"
+        ],
+        "scopeRespected": true,
+        "notes": 1,
+        "modelRuns": [
+          {
+            "elapsedMs": 1241,
+            "stop": "stop",
+            "usage": {
+              "input": 826,
+              "output": 68,
+              "cacheRead": 640
+            }
+          }
+        ],
+        "candidates": [
+          {
+            "number": 1,
+            "page": 102,
+            "sectionPath": "第3章　神经网络 / 3.6　手写数字识别 / 3.6.3　批处理"
+          },
+          {
+            "number": 2,
+            "page": 146,
+            "sectionPath": "第5章　误差反向传播法"
+          }
+        ]
+      }
+    },
+    {
+      "id": "P2",
+      "kind": "改述",
+      "question": "只看有多少图片分对了，权重稍微一改，这个数经常不动。为什么作者认为这样的指标不好直接用来找更好的权重？",
+      "needs": [
+        [
+          117,
+          119,
+          "识别精度|损失函数|微分"
+        ]
+      ],
+      "answer": {
+        "text": "作者认为，拿“有多少图片分对了”这类识别精度作指标时，稍微改权重，这个数经常不动：即使参数微调，识别精度也仍可能保持 32% 不变；即便改善，也是 33%、34% 这种不连续的离散值，而不是连续变化 [3]。神经网络学习要找使损失函数变小的参数，需要计算参数导数（梯度）作指引；若以识别精度为指标，则参数的导数在绝大多数地方都会变为 0，参数无法更新 [7]。因此不能直接把识别精度当作寻找更好权重的指标 [7]。",
+        "state": "complete",
+        "elapsedMs": 3612,
+        "retrieved": [
+          true
+        ],
+        "cited": [
+          true
+        ],
+        "citedPages": [
+          118,
+          117
+        ],
+        "citedUnits": [
+          "第4章"
+        ],
+        "scopeRespected": true,
+        "notes": 1,
+        "modelRuns": [
+          {
+            "elapsedMs": 468,
+            "stop": "stop",
+            "usage": {
+              "input": 916,
+              "output": 5,
+              "cacheRead": 768
+            }
+          },
+          {
+            "elapsedMs": 767,
+            "stop": "toolUse",
+            "usage": {
+              "input": 428,
+              "output": 75,
+              "cacheRead": 256
+            }
+          },
+          {
+            "elapsedMs": 1398,
+            "stop": "stop",
+            "usage": {
+              "input": 2177,
+              "output": 123,
+              "cacheRead": 1536
+            }
+          }
+        ],
+        "candidates": [
+          {
+            "number": 1,
+            "page": 204,
+            "sectionPath": "第6章　与学习相关的技巧 / 6.2　权重的初始值 / 6.2.2　隐藏层的激活值的分布"
+          },
+          {
+            "number": 2,
+            "page": 146,
+            "sectionPath": "第5章　误差反向传播法"
+          },
+          {
+            "number": 3,
+            "page": 118,
+            "sectionPath": "第4章　神经网络的学习 / 4.2　损失函数 / 4.2.5　为何要设定损失函数"
+          },
+          {
+            "number": 4,
+            "page": 119,
+            "sectionPath": "第4章　神经网络的学习 / 4.2　损失函数 / 4.2.5　为何要设定损失函数"
+          },
+          {
+            "number": 5,
+            "page": 112,
+            "sectionPath": "第4章　神经网络的学习 / 4.2　损失函数 / 4.2.2　交叉熵误差"
+          },
+          {
+            "number": 6,
+            "page": 110,
+            "sectionPath": "第4章　神经网络的学习 / 4.2　损失函数"
+          },
+          {
+            "number": 7,
+            "page": 117,
+            "sectionPath": "第4章　神经网络的学习 / 4.2　损失函数 / 4.2.5　为何要设定损失函数"
+          },
+          {
+            "number": 8,
+            "page": 141,
+            "sectionPath": "第4章　神经网络的学习 / 4.5　学习算法的实现 / 4.5.3　基于测试数据的评价"
+          }
+        ]
+      }
+    },
+    {
+      "id": "P3",
+      "kind": "改述",
+      "question": "我有一张数表，只想留下比 15 大的格子，书里哪个例子用一张真假表来挑？请指出实际表达式。",
+      "needs": [
+        [
+          40,
+          41,
+          "X\\s*\\[\\s*X\\s*>\\s*15|dtype\\s*=\\s*bool"
+        ]
+      ],
+      "answer": {
+        "text": "书里 1.5.6 节“访问元素”的例子用布尔型数组（真假表）来挑出大于 15 的元素。先由 `X > 15` 得到布尔数组，再用它索引：`X[X>15]`，结果取出 `array([51, 55, 19])` [3][5]。",
+        "state": "complete",
+        "elapsedMs": 3976,
+        "retrieved": [
+          true
+        ],
+        "cited": [
+          true
+        ],
+        "citedPages": [
+          40,
+          41
+        ],
+        "citedUnits": [
+          "第1章"
+        ],
+        "scopeRespected": true,
+        "notes": 1,
+        "modelRuns": [
+          {
+            "elapsedMs": 518,
+            "stop": "stop",
+            "usage": {
+              "input": 929,
+              "output": 5,
+              "cacheRead": 768
+            }
+          },
+          {
+            "elapsedMs": 1369,
+            "stop": "toolUse",
+            "usage": {
+              "input": 431,
+              "output": 82,
+              "cacheRead": 256
+            }
+          },
+          {
+            "elapsedMs": 1051,
+            "stop": "stop",
+            "usage": {
+              "input": 1620,
+              "output": 76,
+              "cacheRead": 256
+            }
+          }
+        ],
+        "candidates": [
+          {
+            "number": 1,
+            "page": 159,
+            "sectionPath": "第5章　误差反向传播法 / 5.3　反向传播 / 5.3.3　苹果的例子"
+          },
+          {
+            "number": 2,
+            "page": 147,
+            "sectionPath": "第5章　误差反向传播法 / 5.1　计算图 / 5.1.1　用计算图求解"
+          },
+          {
+            "number": 3,
+            "page": 40,
+            "sectionPath": "第1章    Python入门 / 1.5　NumPy / 1.5.6　访问元素"
+          },
+          {
+            "number": 4,
+            "page": 40,
+            "sectionPath": "第1章    Python入门 / 1.5　NumPy / 1.5.5　广播"
+          },
+          {
+            "number": 5,
+            "page": 41,
+            "sectionPath": "第1章    Python入门 / 1.5　NumPy / 1.5.6　访问元素"
+          },
+          {
+            "number": 6,
+            "page": 32,
+            "sectionPath": "第1章    Python入门 / 1.3　Python解释器 / 1.3.6　布尔型"
+          },
+          {
+            "number": 7,
+            "page": 69,
+            "sectionPath": "第3章　神经网络 / 3.2　激活函数 / 3.2.2　阶跃函数的实现"
+          },
+          {
+            "number": 8,
+            "page": 38,
+            "sectionPath": "第1章    Python入门 / 1.5　NumPy / 1.5.4　NumPy 的N维数组"
+          }
+        ]
+      }
+    },
+    {
+      "id": "P4",
+      "kind": "改述",
+      "question": "如果崎岖的地形又细又长，最陡方向会让走法左右来回。正文怎样描述这种现象？请引用。",
+      "needs": [
+        [
+          191,
+          193,
+          "非均向|之字形|纵向|各向"
+        ]
+      ],
+      "answer": {
+        "text": "正文用“之”字形移动来描述这种走法：“SGD 呈‘之’字形移动。这是一个相当低效的路径。”并说明其原因是函数形状非均向、呈延伸状时，梯度方向并没有指向最小值的方向。[2]",
+        "state": "complete",
+        "elapsedMs": 1239,
+        "retrieved": [
+          true
+        ],
+        "cited": [
+          true
+        ],
+        "citedPages": [
+          192
+        ],
+        "citedUnits": [
+          "第6章"
+        ],
+        "scopeRespected": true,
+        "notes": 1,
+        "modelRuns": [
+          {
+            "elapsedMs": 983,
+            "stop": "stop",
+            "usage": {
+              "input": 857,
+              "output": 53,
+              "cacheRead": 640
+            }
+          }
+        ],
+        "candidates": [
+          {
+            "number": 1,
+            "page": 189,
+            "sectionPath": "第6章　与学习相关的技巧 / 6.1　参数的更新 / 6.1.1　探险家的故事"
+          },
+          {
+            "number": 2,
+            "page": 192,
+            "sectionPath": "第6章　与学习相关的技巧 / 6.1　参数的更新 / 6.1.3　SGD的缺点"
+          }
+        ]
+      }
+    },
+    {
+      "id": "P5",
+      "kind": "改述",
+      "question": "作者说有一步只取一个小格子里的最大值，既没有权重可调，还能容忍图案移动一点。这个步骤叫什么？",
+      "needs": [
+        [
+          239,
+          240,
+          "池化|最大值|鲁棒性"
+        ]
+      ],
+      "answer": {
+        "text": "这个步骤叫 **Max 池化**（从 2 × 2 区域中取出最大元素）[1]。",
+        "state": "complete",
+        "elapsedMs": 1368,
+        "retrieved": [
+          true
+        ],
+        "cited": [
+          true
+        ],
+        "citedPages": [
+          239
+        ],
+        "citedUnits": [
+          "第7章"
+        ],
+        "scopeRespected": true,
+        "notes": 1,
+        "modelRuns": [
+          {
+            "elapsedMs": 950,
+            "stop": "stop",
+            "usage": {
+              "input": 1001,
+              "output": 26,
+              "cacheRead": 768
+            }
+          }
+        ],
+        "candidates": [
+          {
+            "number": 1,
+            "page": 239,
+            "sectionPath": "第7章　卷积神经网络 / 7.3　池化层"
+          },
+          {
+            "number": 2,
+            "page": 68,
+            "sectionPath": "第3章　神经网络 / 3.2　激活函数 / 3.2.2　阶跃函数的实现"
+          }
+        ]
+      }
+    },
+    {
+      "id": "P6",
+      "kind": "改述",
+      "question": "为了让不同层的数值别越来越偏，书中加了哪种把一小批数据调整成均值为零、方差为一的处理？",
+      "needs": [
+        [
+          210,
+          212,
+          "均值|方差|正规化|Batch\\s*Norm"
+        ]
+      ],
+      "answer": {
+        "text": "书中用的是 **Batch Normalization（Batch Norm）**：以学习时的 **mini-batch 为单位**进行正规化，使数据分布的 **均值为 0、方差为 1** [1][2]。原文还说明 ε 是微小值，用于防止出现除以 0 的情况 [2]。",
+        "state": "complete",
+        "elapsedMs": 1107,
+        "retrieved": [
+          true
+        ],
+        "cited": [
+          true
+        ],
+        "citedPages": [
+          211,
+          210
+        ],
+        "citedUnits": [
+          "第6章"
+        ],
+        "scopeRespected": true,
+        "notes": 1,
+        "modelRuns": [
+          {
+            "elapsedMs": 724,
+            "stop": "stop",
+            "usage": {
+              "input": 876,
+              "output": 65,
+              "cacheRead": 640
+            }
+          }
+        ],
+        "candidates": [
+          {
+            "number": 1,
+            "page": 211,
+            "sectionPath": "第6章　与学习相关的技巧 / 6.3　Batch Normalization / 6.3.1　Batch Normalization的算法"
+          },
+          {
+            "number": 2,
+            "page": 210,
+            "sectionPath": "第6章　与学习相关的技巧 / 6.3　Batch Normalization / 6.3.1　Batch Normalization的算法"
+          }
+        ]
+      }
+    },
+    {
+      "id": "P7",
+      "kind": "改述",
+      "question": "如果图像上每个像素都要贴类别，书里哪个网络最后要把较小的图重新扩大？请找理由。",
+      "needs": [
+        [
+          280,
+          281,
+          "FCN|扩大空间|像素"
+        ]
+      ],
+      "answer": {
+        "text": "书里指的是 **FCN（Fully Convolutional Network）**：图像分割要在像素水平上分类，FCN 通过一次 forward 处理对所有像素分类，并且“特征在于最后导入了扩大空间大小的处理”，使变小了的中间数据一下子扩大到和输入图像一样的大小 [1][2]。原因是它要恢复到像素级输出尺寸；该扩大处理是双线性插值扩大，FCN 中通过去卷积（逆卷积运算）实现 [2]。",
+        "state": "complete",
+        "elapsedMs": 1923,
+        "retrieved": [
+          true
+        ],
+        "cited": [
+          true
+        ],
+        "citedPages": [
+          280,
+          281
+        ],
+        "citedUnits": [
+          "第8章"
+        ],
+        "scopeRespected": true,
+        "notes": 1,
+        "modelRuns": [
+          {
+            "elapsedMs": 1287,
+            "stop": "stop",
+            "usage": {
+              "input": 801,
+              "output": 100,
+              "cacheRead": 640
+            }
+          }
+        ],
+        "candidates": [
+          {
+            "number": 1,
+            "page": 280,
+            "sectionPath": "第8章　深度学习 / 8.4　深度学习的应用案例 / 8.4.2　图像分割"
+          },
+          {
+            "number": 2,
+            "page": 281,
+            "sectionPath": "第8章　深度学习 / 8.4　深度学习的应用案例 / 8.4.2　图像分割"
+          }
+        ]
+      }
+    },
+    {
+      "id": "P8",
+      "kind": "改述",
+      "question": "作者用哪个例子说明把卷积窗口拉成大表更吃内存，却可能跑得更快？为什么会多占空间？",
+      "needs": [
+        [
+          242,
+          244,
+          "重叠|内存|im2col"
+        ]
+      ],
+      "answer": {
+        "text": "作者用 **im2col** 把卷积窗口展开成大矩阵这个例子来说明：实现卷积时，im2col 会把滤波器应用区域展开成一列；当滤波器的应用区域**重叠**时，展开后的元素个数会多于原方块元素个数，因此它比普通实现消耗更多内存 [3]。而这样做之后，卷积可归结为大型矩阵乘积，能利用高度最优化的线性代数库高速计算大矩阵乘法 [3]，也更适合 GPU 批量计算 [5]。",
+        "state": "complete",
+        "elapsedMs": 3421,
+        "retrieved": [
+          true
+        ],
+        "cited": [
+          true
+        ],
+        "citedPages": [
+          243,
+          275
+        ],
+        "citedUnits": [
+          "第7章",
+          "第8章"
+        ],
+        "scopeRespected": true,
+        "notes": 0,
+        "modelRuns": [
+          {
+            "elapsedMs": 847,
+            "stop": "stop",
+            "usage": {
+              "input": 824,
+              "output": 5,
+              "cacheRead": 640
+            }
+          },
+          {
+            "elapsedMs": 1048,
+            "stop": "toolUse",
+            "usage": {
+              "input": 426,
+              "output": 83,
+              "cacheRead": 256
+            }
+          },
+          {
+            "elapsedMs": 955,
+            "stop": "stop",
+            "usage": {
+              "input": 1217,
+              "output": 103,
+              "cacheRead": 1024
+            }
+          }
+        ],
+        "candidates": [
+          {
+            "number": 1,
+            "page": 232,
+            "sectionPath": "第7章　卷积神经网络 / 7.2　卷积层 / 7.2.3　填充"
+          },
+          {
+            "number": 2,
+            "page": 266,
+            "sectionPath": "第8章　深度学习 / 8.1　加深网络 / 8.1.3　加深层的动机"
+          },
+          {
+            "number": 3,
+            "page": 243,
+            "sectionPath": "第7章　卷积神经网络 / 7.4　卷积层和池化层的实现 / 7.4.2　基于im2col的展开"
+          },
+          {
+            "number": 4,
+            "page": 242,
+            "sectionPath": "第7章　卷积神经网络 / 7.4　卷积层和池化层的实现 / 7.4.2　基于im2col的展开"
+          },
+          {
+            "number": 5,
+            "page": 275,
+            "sectionPath": "第8章　深度学习 / 8.3　深度学习的高速化 / 8.3.2　基于GPU的高速化"
+          },
+          {
+            "number": 6,
+            "page": 244,
+            "sectionPath": "第7章　卷积神经网络 / 7.4　卷积层和池化层的实现 / 7.4.2　基于im2col的展开"
+          }
+        ]
+      }
+    },
+    {
+      "id": "D1",
+      "kind": "辨析",
+      "question": "请区别 OR 与 NAND 的逻辑输出。根据书中的感知机实现，这两种门能否只改变参数来得到？分别给依据。",
+      "needs": [
+        [
+          48,
+          50,
+          "颠倒了与门的输出|只要有一个输入|仅当.*均为"
+        ],
+        [
+          50,
+          53,
+          "感知机构造是一样|相同构造|权重和偏置|权重和阈值"
+        ]
+      ],
+      "answer": {
+        "text": "OR 与 NAND 的逻辑输出区别是：OR 在两个输入都为 1 时输出 1，NAND 在两个输入都为 1 时输出 0。书中 NAND 由 AND 实现，如 XOR 函数用 `s1 = NAND(x1, x2)`、`s2 = OR(x1, x2)`、`y = AND(s1, s2)` [1]。关于“只改变参数能否得到”的具体依据，书中提到与门、或门是单层感知机，而异或门是 2 层感知机 [1]；所给材料未直接讨论 OR 与 NAND 仅改参数的关系，无法据原文判断。",
+        "state": "complete",
+        "elapsedMs": 1897,
+        "retrieved": [
+          false,
+          false
+        ],
+        "cited": [
+          false,
+          false
+        ],
+        "citedPages": [
+          58
+        ],
+        "citedUnits": [
+          "第2章"
+        ],
+        "scopeRespected": true,
+        "notes": 0,
+        "modelRuns": [
+          {
+            "elapsedMs": 1545,
+            "stop": "stop",
+            "usage": {
+              "input": 657,
+              "output": 150,
+              "cacheRead": 512
+            }
+          }
+        ],
+        "candidates": [
+          {
+            "number": 1,
+            "page": 58,
+            "sectionPath": "第2章　感知机 / 2.5　多层感知机 / 2.5.2　异或门的实现"
+          },
+          {
+            "number": 2,
+            "page": 53,
+            "sectionPath": "第2章　感知机 / 2.4　感知机的局限性 / 2.4.1　异或门"
+          }
+        ]
+      }
+    },
+    {
+      "id": "D2",
+      "kind": "辨析",
+      "question": "如果我要选超参数与报告最终模型泛化能力，验证数据和测试数据分别用在哪一步？这两步为何分开？",
+      "needs": [
+        [
+          220,
+          221,
+          "超参数|验证数据"
+        ],
+        [
+          220,
+          221,
+          "泛化能力|测试数据"
+        ]
+      ],
+      "answer": {
+        "text": "超参数选择用验证数据评估超参数的好坏；报告最终模型泛化能力用测试数据评估。原文指出“不能使用测试数据评估超参数的性能”，因为若用测试数据调整超参数，超参数会对测试数据发生过拟合，可能得到泛化能力低的模型；因此调整超参数时必须使用验证数据这个超参数专用的确认数据[1]。",
+        "state": "complete",
+        "elapsedMs": 1162,
+        "retrieved": [
+          true,
+          true
+        ],
+        "cited": [
+          true,
+          true
+        ],
+        "citedPages": [
+          220
+        ],
+        "citedUnits": [
+          "第6章"
+        ],
+        "scopeRespected": true,
+        "notes": 1,
+        "modelRuns": [
+          {
+            "elapsedMs": 793,
+            "stop": "stop",
+            "usage": {
+              "input": 837,
+              "output": 76,
+              "cacheRead": 640
+            }
+          }
+        ],
+        "candidates": [
+          {
+            "number": 1,
+            "page": 220,
+            "sectionPath": "第6章　与学习相关的技巧 / 6.5　超参数的验证 / 6.5.1　验证数据"
+          },
+          {
+            "number": 2,
+            "page": 141,
+            "sectionPath": "第4章　神经网络的学习 / 4.5　学习算法的实现 / 4.5.3　基于测试数据的评价"
+          }
+        ]
+      }
+    },
+    {
+      "id": "D3",
+      "kind": "辨析",
+      "question": "教材中的 Momentum 与 AdaGrad 各自改变了更新过程的哪一部分？给出两处原文。",
+      "needs": [
+        [
+          192,
+          194,
+          "Momentum|动量|速度"
+        ],
+        [
+          195,
+          197,
+          "AdaGrad|学习率衰减"
+        ]
+      ],
+      "answer": {
+        "text": "**Momentum 改变了更新过程的哪一部分**\n\nMomentum 在更新中引入了“速度”变量 v，使参数更新不再是直接用梯度乘以学习率，而是先按“物体在梯度方向上受力、速度增加”的方式累积一个速度，再用该速度更新参数。原文指出新出现变量 v 对应物理上的速度，式（6.3）表示物体在梯度方向上受力、速度增加这一物理法则 [2]；代码中相应地把速度累积为 `self.v[key] = self.momentum*self.v[key] - self.lr*grads[key]`，再执行 `params[key] += self.v[key]`，即用保存的速度 v 参与并完成参数更新 [1]。此外，αv 项承担使物体逐渐减速的作用，对应物理上的摩擦或空气阻力 [1]。\n\n**AdaGrad 改变了更新过程的哪一部分**\n\nAdaGrad 改变的是更新时学习率/更新步伐的缩放方式：它按各参数梯度累积量的平方根对梯度项进行除法缩放，并加上微小值防止除以 0。原文代码给出的更新式为 `params[key] -= self.lr * grads[key] / (np.sqrt(self.h[key]) + 1e-7)` [4]；文中说明最后加上微小值 1e-7 是为了防止 `self.h[key]` 中有 0 时把 0 用作除数 [3]。原文还说明，由于 y 轴方向梯度较大，刚开始变动较大，但后面会根据这个较大的变动按比例调整、减小更新步伐，从而减弱 y 轴方向的更新程度 [3]。",
+        "state": "complete",
+        "elapsedMs": 2591,
+        "retrieved": [
+          true,
+          true
+        ],
+        "cited": [
+          true,
+          true
+        ],
+        "citedPages": [
+          194,
+          193,
+          197,
+          196
+        ],
+        "citedUnits": [
+          "第6章"
+        ],
+        "scopeRespected": true,
+        "notes": 0,
+        "modelRuns": [
+          {
+            "elapsedMs": 2467,
+            "stop": "stop",
+            "usage": {
+              "input": 1250,
+              "output": 342,
+              "cacheRead": 1024
+            }
+          }
+        ],
+        "candidates": [
+          {
+            "number": 1,
+            "page": 194,
+            "sectionPath": "第6章　与学习相关的技巧 / 6.1　参数的更新 / 6.1.4　Momentum"
+          },
+          {
+            "number": 2,
+            "page": 193,
+            "sectionPath": "第6章　与学习相关的技巧 / 6.1　参数的更新 / 6.1.4　Momentum"
+          },
+          {
+            "number": 3,
+            "page": 197,
+            "sectionPath": "第6章　与学习相关的技巧 / 6.1　参数的更新 / 6.1.5　AdaGrad"
+          },
+          {
+            "number": 4,
+            "page": 196,
+            "sectionPath": "第6章　与学习相关的技巧 / 6.1　参数的更新 / 6.1.5　AdaGrad"
+          }
+        ]
+      }
+    },
+    {
+      "id": "D4",
+      "kind": "辨析",
+      "question": "阶跃函数和 sigmoid 对输入的改变分别怎样响应？请引用正文对平滑性、以及输出范围的比较。",
+      "needs": [
+        [
+          71,
+          72,
+          "平滑|阶跃|sigmoid"
+        ],
+        [
+          72,
+          73,
+          "连续|实数|0.*1"
+        ]
+      ],
+      "answer": {
+        "text": "阶跃函数以 0 为界，输出发生急剧性变化；sigmoid 函数是平滑曲线，输出随输入发生连续性的变化。就输出范围而言，阶跃函数只能返回 0 或 1，而 sigmoid 函数可以返回 0.731…、0.880… 等实数；不过两者不管输入多小或多大，输出信号的值都在 0 到 1 之间。[1][2]",
+        "state": "complete",
+        "elapsedMs": 1243,
+        "retrieved": [
+          true,
+          true
+        ],
+        "cited": [
+          true,
+          true
+        ],
+        "citedPages": [
+          71,
+          73
+        ],
+        "citedUnits": [
+          "第3章"
+        ],
+        "scopeRespected": true,
+        "notes": 0,
+        "modelRuns": [
+          {
+            "elapsedMs": 893,
+            "stop": "stop",
+            "usage": {
+              "input": 668,
+              "output": 97,
+              "cacheRead": 512
+            }
+          }
+        ],
+        "candidates": [
+          {
+            "number": 1,
+            "page": 71,
+            "sectionPath": "第3章　神经网络 / 3.2　激活函数 / 3.2.5　sigmoid函数和阶跃函数的比较"
+          },
+          {
+            "number": 2,
+            "page": 73,
+            "sectionPath": "第3章　神经网络 / 3.2　激活函数 / 3.2.5　sigmoid函数和阶跃函数的比较"
+          }
+        ]
+      }
+    },
+    {
+      "id": "D5",
+      "kind": "辨析",
+      "question": "本书中前向传播与反向传播分别沿计算图的什么方向？请避免用训练与推理来代替方向说明。",
+      "needs": [
+        [
+          149,
+          150,
+          "正向传播|从左向右"
+        ],
+        [
+          149,
+          152,
+          "反向传播|从右向左"
+        ]
+      ],
+      "answer": {
+        "text": "正向传播是从计算图出发点到结束点的传播，即在计算图上从左向右进行计算 [2]。反向传播是反向（从图上看就是从右向左）的传播，即沿着与正方向相反的方向进行 [2][1]。",
+        "state": "complete",
+        "elapsedMs": 1490,
+        "retrieved": [
+          true,
+          true
+        ],
+        "cited": [
+          true,
+          true
+        ],
+        "citedPages": [
+          152,
+          149
+        ],
+        "citedUnits": [
+          "第5章"
+        ],
+        "scopeRespected": true,
+        "notes": 1,
+        "modelRuns": [
+          {
+            "elapsedMs": 960,
+            "stop": "stop",
+            "usage": {
+              "input": 592,
+              "output": 48,
+              "cacheRead": 384
+            }
+          }
+        ],
+        "candidates": [
+          {
+            "number": 1,
+            "page": 152,
+            "sectionPath": "第5章　误差反向传播法 / 5.2　链式法则 / 5.2.1　计算图的反向传播"
+          },
+          {
+            "number": 2,
+            "page": 149,
+            "sectionPath": "第5章　误差反向传播法 / 5.1　计算图 / 5.1.1　用计算图求解"
+          }
+        ]
+      }
+    },
+    {
+      "id": "D6",
+      "kind": "辨析",
+      "question": "R-CNN 是做目标检测还是逐像素分类？和 FCN 的输出任务具体有什么差别？引用两段。",
+      "needs": [
+        [
+          279,
+          280,
+          "R-CNN|候选区域"
+        ],
+        [
+          280,
+          281,
+          "FCN|每个像素|像素级"
+        ]
+      ],
+      "answer": {
+        "text": "R-CNN 做目标检测：文中说“在使用 CNN 进行物体检测的方法中，有一个叫作 R-CNN[35] 的有名的方法”，并描述其处理为“首先（以某种方法）找出形似物体的区域，然后对提取出的区域应用 CNN 进行分类” [1]。\n\nFCN 做逐像素分类（图像分割）：“图像分割是指在像素水平上对图像进行分类”，而 FCN “通过一次 forward 处理，对所有像素进行分类” [2]。",
+        "state": "complete",
+        "elapsedMs": 1472,
+        "retrieved": [
+          true,
+          true
+        ],
+        "cited": [
+          true,
+          true
+        ],
+        "citedPages": [
+          279,
+          280
+        ],
+        "citedUnits": [
+          "第8章"
+        ],
+        "scopeRespected": true,
+        "notes": 0,
+        "modelRuns": [
+          {
+            "elapsedMs": 1204,
+            "stop": "stop",
+            "usage": {
+              "input": 873,
+              "output": 103,
+              "cacheRead": 640
+            }
+          }
+        ],
+        "candidates": [
+          {
+            "number": 1,
+            "page": 279,
+            "sectionPath": "第8章　深度学习 / 8.4　深度学习的应用案例 / 8.4.1　物体检测"
+          },
+          {
+            "number": 2,
+            "page": 280,
+            "sectionPath": "第8章　深度学习 / 8.4　深度学习的应用案例 / 8.4.2　图像分割"
+          }
+        ]
+      }
+    },
+    {
+      "id": "C1",
+      "kind": "跨章",
+      "question": "请跨章区别第 3 章把多张图片打包做推理，与第 4 章随机抽一小批来训练。两种做法想解决的问题分别是什么？各引一处。",
+      "needs": [
+        [
+          100,
+          104,
+          "推理|批处理"
+        ],
+        [
+          113,
+          115,
+          "mini\\s*-?\\s*batch|随机|一批数据"
+        ]
+      ],
+      "answer": {
+        "text": "**第 3 章：打包多张图片一次性推理**\n\n- 想解决的问题是**逐张处理耗时、速度慢**：把多张图像打包成批输入（如把 x 的形状改为 100 × 784），并说明“批处理对计算机的运算大有利处，可以大幅缩短每张图像的处理时间”，原因在于数值计算库对大型数组运算做了高效优化，且数据传送成为瓶颈时批处理可减轻数据总线负荷 [2]。同节也给出了这个打包输入的做法与形状变化示例 [1]。\n\n**第 4 章：随机抽一小批来训练**\n\n- 想解决的问题是**用全部训练数据计算损失函数代价过大，因此用随机小批量近似整体**：原文说计算损失函数时必须以所有训练数据为对象 [4]；随后用 mini-batch 的损失函数“利用一部分样本数据来近似地计算整体”，即“用随机选择的小批量数据（mini-batch）作为全体训练数据的近似值” [3]。实现上是从训练数据中随机选择一部分数据（mini-batch），再以这些 mini-batch 为对象用梯度法更新参数 [5]；代码中即每次从 60000 个训练数据中随机取出 100 个，求梯度并用 SGD 更新参数 [6]。\n\n**对照结论**：第 3 章的批处理是为**推理提速**（一次性计算大型数组比逐步计算多个小型数组更快）[2]；第 4 章的 mini-batch 是为**训练时以随机小批量近似全体训练数据、降低计算负担** [3][4]。",
+        "state": "complete",
+        "elapsedMs": 3486,
+        "retrieved": [
+          true,
+          true
+        ],
+        "cited": [
+          true,
+          true
+        ],
+        "citedPages": [
+          101,
+          102,
+          115,
+          113,
+          139,
+          140
+        ],
+        "citedUnits": [
+          "第3章",
+          "第4章"
+        ],
+        "scopeRespected": true,
+        "notes": 1,
+        "modelRuns": [
+          {
+            "elapsedMs": 1038,
+            "stop": "toolUse",
+            "usage": {
+              "input": 875,
+              "output": 145,
+              "cacheRead": 640
+            }
+          },
+          {
+            "elapsedMs": 2164,
+            "stop": "stop",
+            "usage": {
+              "input": 2212,
+              "output": 342,
+              "cacheRead": 0
+            }
+          }
+        ],
+        "candidates": [
+          {
+            "number": 1,
+            "page": 101,
+            "sectionPath": "第3章　神经网络 / 3.6　手写数字识别 / 3.6.3　批处理"
+          },
+          {
+            "number": 2,
+            "page": 102,
+            "sectionPath": "第3章　神经网络 / 3.6　手写数字识别 / 3.6.3　批处理"
+          },
+          {
+            "number": 3,
+            "page": 115,
+            "sectionPath": "第4章　神经网络的学习 / 4.2　损失函数 / 4.2.3　mini-batch学习"
+          },
+          {
+            "number": 4,
+            "page": 113,
+            "sectionPath": "第4章　神经网络的学习 / 4.2　损失函数 / 4.2.3　mini-batch学习"
+          },
+          {
+            "number": 5,
+            "page": 139,
+            "sectionPath": "第4章　神经网络的学习 / 4.5　学习算法的实现 / 4.5.2　mini-batch的实现"
+          },
+          {
+            "number": 6,
+            "page": 140,
+            "sectionPath": "第4章　神经网络的学习 / 4.5　学习算法的实现 / 4.5.2　mini-batch的实现"
+          }
+        ]
+      }
+    },
+    {
+      "id": "C2",
+      "kind": "跨章",
+      "question": "请对照第 3 章 ReLU 的前向定义和第 5 章它在反向传播中的条件分支。尤其说明输入等于零的情况，两处都给出处。",
+      "needs": [
+        [
+          73,
+          75,
+          "ReLU|小于等于"
+        ],
+        [
+          165,
+          166,
+          "小于等于|反向传播|backward"
+        ]
+      ],
+      "answer": {
+        "text": "**第3章：ReLU 的前向定义**\n\nReLU 函数在输入大于 0 时直接输出该值；在输入小于等于 0 时输出 0 [1]。正文把它写成式 (3.7)，实现为 `return np.maximum(0, x)` [1]；这里的 `maximum` 会从输入数值中选出较大者 [2]。因此，按前向定义，输入等于零时属于“小于等于 0”的一侧，输出为 0 [1]。原文没有把式 (3.7) 的公式本体显示出来，只给出了“输入大于 0 时输出该值、输入小于等于 0 时输出 0”的文字定义和上述代码定义 [1]。\n\n**第5章：反向传播中的条件分支**\n\nReLU 层用式 (5.7) 表示，并由式 (5.8) 求 y 关于 x 的导数 [3]。正文说明：正向传播时的输入 x 大于 0 时，反向传播把上游的值原封不动传给下游；x 小于等于 0 时，传给下游的信号停在此处 [3]。实现上用 `self.mask = (x <= 0)` 保存掩码，`backward` 中执行 `dout[self.mask] = 0`，再令 `dx = dout` 返回 [4]；也就是说，正向输入小于等于 0 的位置，反向传播的值为 0 [5]。\n\n**输入等于零在两处的对应**\n\n前向把零归入“小于等于 0”，输出 0 [1]；反向也把零归入 `x <= 0` 的掩码，反向传播值为 0，上游梯度在该位置被置零 [3][4][5]。因此两处对零的分支一致：零既在前向被截断为 0，也在反向被当作关闭开关、不传递梯度 [1][3][5]。原文没有单独列出“x = 0”的专条讨论，这一结论来自两处“小于等于 0”的条件表述及掩码代码 [1][4][5]。",
+        "state": "complete",
+        "elapsedMs": 4138,
+        "retrieved": [
+          true,
+          true
+        ],
+        "cited": [
+          true,
+          true
+        ],
+        "citedPages": [
+          74,
+          75,
+          164,
+          165,
+          166
+        ],
+        "citedUnits": [
+          "第3章",
+          "第5章"
+        ],
+        "scopeRespected": true,
+        "notes": 1,
+        "modelRuns": [
+          {
+            "elapsedMs": 1361,
+            "stop": "toolUse",
+            "usage": {
+              "input": 1115,
+              "output": 199,
+              "cacheRead": 896
+            }
+          },
+          {
+            "elapsedMs": 2628,
+            "stop": "stop",
+            "usage": {
+              "input": 1614,
+              "output": 459,
+              "cacheRead": 0
+            }
+          }
+        ],
+        "candidates": [
+          {
+            "number": 1,
+            "page": 74,
+            "sectionPath": "第3章　神经网络 / 3.2　激活函数 / 3.2.7　ReLU函数"
+          },
+          {
+            "number": 2,
+            "page": 75,
+            "sectionPath": "第3章　神经网络 / 3.2　激活函数 / 3.2.7　ReLU函数"
+          },
+          {
+            "number": 3,
+            "page": 164,
+            "sectionPath": "第5章　误差反向传播法 / 5.5　激活函数层的实现 / 5.5.1　ReLU层"
+          },
+          {
+            "number": 4,
+            "page": 165,
+            "sectionPath": "第5章　误差反向传播法 / 5.5　激活函数层的实现 / 5.5.1　ReLU层"
+          },
+          {
+            "number": 5,
+            "page": 166,
+            "sectionPath": "第5章　误差反向传播法 / 5.5　激活函数层的实现 / 5.5.1　ReLU层"
+          }
+        ]
+      }
+    },
+    {
+      "id": "C3",
+      "kind": "跨章",
+      "question": "从第 1 章 NumPy 广播到第 3 章批预测，结合两处原文说明：数组形状不同为何还能运算，argmax 按哪个轴才能给每张图一个标签？",
+      "needs": [
+        [
+          38,
+          40,
+          "广播|形状不同"
+        ],
+        [
+          102,
+          103,
+          "axis\\s*=\\s*1|第1维"
+        ]
+      ],
+      "answer": {
+        "text": "**1. 数组形状不同为何还能运算：靠 NumPy 的广播（broadcast）机制**\n\n- 一般规则先说清楚：元素个数相同的数组才能逐元素运算，元素个数不同会报错，所以“元素个数保持一致非常重要” [1]。\n- 标量与数组之间可以运算：NumPy 数组可以和单一数值（标量）组合运算，此时需要在数组的各个元素和标量之间进行运算，这个功能也被称为广播 [2]。例如 `x / 2.0` 得到 `array([0.5, 1. , 1.5])` [2]。\n- 广播的定义：NumPy 中形状不同的数组之间也可以进行运算；例如标量 10 被扩展成 2×2 的形状，再与矩阵 A 相乘，这个功能称为广播（broadcast） [4]。\n- 一维数组与二维数组的例子：`A = np.array([[1, 2], [3, 4]])`、`B = np.array([10, 20])`，`A * B` 得到 `array([[ 10, 40], [ 30, 80]])`；一维数组 B 被“巧妙地”变成和二维数组 A 相同的形状，然后再以对应元素的方式运算 [4]。\n- 结论句：因为 NumPy 有广播功能，所以不同形状的数组之间也可以顺利地进行运算 [4]。二维矩阵与标量的运算同样基于广播 [3]。\n\n**2. argmax 按哪个轴才能给每张图一个标签：按 axis=1**\n\n- 批处理代码中给出的写法是 `p = np.argmax(y_batch, axis=1)` [6]，即在批预测结果 `y_batch` 上沿第 1 维（axis=1）取最大值索引。\n- 轴的含义：第一个维度对应第 0 维，第二个维度对应第 1 维（Python 索引从 0 开始） [5]。因此 axis=1 是沿每行（每个样本的输出向量）求最大值索引，从而为批中的每一张图各得到一个标签。\n- 批的语义：`x[0]` 与 `y[0]` 保存第 0 张图像及其推理结果，`x[1]` 与 `y[1]` 保存第 1 张图像及其推理结果，这种打包式输入称为批（batch） [6]。所以 `y_batch` 的第 0 维是样本（图像）维、第 1 维是各类别的分数维；对第 1 维取 argmax，结果长度等于批内图像数，正好每张图一个标签，随后用 `np.sum(p == t[i:i+batch_size])` 统计正确数 [6]。\n\n**缺口说明**：所选原文中没有单独给出 `np.argmax` 函数本身“返回最大值索引”的定义段落，也没有明确写出“axis=0 会怎样”的对比说明；上述 axis 方向与含义是由批处理示例 [6] 与维度/轴的定义 [5] 推得。",
+        "state": "complete",
+        "elapsedMs": 4937,
+        "retrieved": [
+          true,
+          true
+        ],
+        "cited": [
+          true,
+          true
+        ],
+        "citedPages": [
+          37,
+          38,
+          38,
+          39,
+          76,
+          102
+        ],
+        "citedUnits": [
+          "第1章",
+          "第3章"
+        ],
+        "scopeRespected": true,
+        "notes": 2,
+        "modelRuns": [
+          {
+            "elapsedMs": 1013,
+            "stop": "toolUse",
+            "usage": {
+              "input": 996,
+              "output": 174,
+              "cacheRead": 768
+            }
+          },
+          {
+            "elapsedMs": 3748,
+            "stop": "stop",
+            "usage": {
+              "input": 2402,
+              "output": 673,
+              "cacheRead": 0
+            }
+          }
+        ],
+        "candidates": [
+          {
+            "number": 1,
+            "page": 37,
+            "sectionPath": "第1章    Python入门 / 1.5　NumPy / 1.5.3　NumPy 的算术运算"
+          },
+          {
+            "number": 2,
+            "page": 38,
+            "sectionPath": "第1章    Python入门 / 1.5　NumPy / 1.5.3　NumPy 的算术运算"
+          },
+          {
+            "number": 3,
+            "page": 38,
+            "sectionPath": "第1章    Python入门 / 1.5　NumPy / 1.5.4　NumPy 的N维数组"
+          },
+          {
+            "number": 4,
+            "page": 39,
+            "sectionPath": "第1章    Python入门 / 1.5　NumPy / 1.5.5　广播"
+          },
+          {
+            "number": 5,
+            "page": 76,
+            "sectionPath": "第3章　神经网络 / 3.3　多维数组的运算 / 3.3.1　多维数组"
+          },
+          {
+            "number": 6,
+            "page": 102,
+            "sectionPath": "第3章　神经网络 / 3.6　手写数字识别 / 3.6.3　批处理"
+          }
+        ]
+      }
+    },
+    {
+      "id": "C4",
+      "kind": "跨章",
+      "question": "请对照第 6 章 He 初始化的适用条件与第 8 章深层数字识别网络，说明作者是否实际用了它。各引一处。",
+      "needs": [
+        [
+          205,
+          209,
+          "He\\s*初始值|ReLU"
+        ],
+        [
+          260,
+          262,
+          "He\\s*初始值|99\\.38"
+        ]
+      ],
+      "answer": {
+        "text": "**结论：是的，作者在第 8 章的深层数字识别网络中实际用了 He 初始化。** 而且第 8 章该网络的激活函数正是 ReLU，符合第 6 章给出的适用条件。\n\n**第 6 章的适用条件**\n- 当激活函数使用 ReLU 时，一般推荐使用 ReLU 专用的初始值，也就是 Kaiming He 等人推荐的“He 初始值”[1]。\n- 作者总结的最佳实践是：“当激活函数使用 ReLU 时，权重初始值使用 He 初始值，当激活函数为 sigmoid 或 tanh 等 S 型曲线函数时，初始值使用 Xavier 初始值”[2]。\n- 可见适用条件是**激活函数为 ReLU**。原文并未在本段给出 He 初始值的标准差公式的具体数值（“标准差为 的高斯分布”处数值缺失），只解释了它相对 Xavier 初始值需要 2 倍系数，原因是 ReLU 的负值区域为 0，需要更广的分布[1]。若要精确引用其公式，原文此处存在缺口。\n\n**第 8 章的深层数字识别网络**\n- 该网络的特点明确列出：“激活函数是 ReLU”“使用 He 初始值作为权重初始值”，并说明“这个网络使用 He 初始值作为权重的初始值，使用 Adam 更新权重参数”[4]。\n- 它是基于 3×3 小型滤波器的卷积层、全连接层后接 Dropout、用 Adam 最优化的深层 CNN，识别精度为 99.38%[4]；实现代码在 ch08/deep_convnet.py，训练代码在 ch08/train_deepnet.py[5]。\n\n**对照说明**\n第 8 章网络的“激活函数是 ReLU”[4] 恰好满足第 6 章“当激活函数使用 ReLU 时，权重初始值使用 He 初始值”[2] 的条件；第 8 章也直接写明“使用 He 初始值作为权重初始值”[4]。因此，作者在第 8 章的深层数字识别网络中确实采用了第 6 章推荐的 He 初始化，两者前后一致。",
+        "state": "complete",
+        "elapsedMs": 3534,
+        "retrieved": [
+          true,
+          true
+        ],
+        "cited": [
+          true,
+          true
+        ],
+        "citedPages": [
+          206,
+          208,
+          261,
+          262
+        ],
+        "citedUnits": [
+          "第6章",
+          "第8章"
+        ],
+        "scopeRespected": true,
+        "notes": 0,
+        "modelRuns": [
+          {
+            "elapsedMs": 1046,
+            "stop": "toolUse",
+            "usage": {
+              "input": 801,
+              "output": 112,
+              "cacheRead": 640
+            }
+          },
+          {
+            "elapsedMs": 2287,
+            "stop": "stop",
+            "usage": {
+              "input": 1742,
+              "output": 465,
+              "cacheRead": 0
+            }
+          }
+        ],
+        "candidates": [
+          {
+            "number": 1,
+            "page": 206,
+            "sectionPath": "第6章　与学习相关的技巧 / 6.2　权重的初始值 / 6.2.3　ReLU的权重初始值"
+          },
+          {
+            "number": 2,
+            "page": 208,
+            "sectionPath": "第6章　与学习相关的技巧 / 6.2　权重的初始值 / 6.2.3　ReLU的权重初始值"
+          },
+          {
+            "number": 3,
+            "page": 203,
+            "sectionPath": "第6章　与学习相关的技巧 / 6.2　权重的初始值 / 6.2.2　隐藏层的激活值的分布"
+          },
+          {
+            "number": 4,
+            "page": 261,
+            "sectionPath": "第8章　深度学习 / 8.1　加深网络 / 8.1.1　向更深的网络出发"
+          },
+          {
+            "number": 5,
+            "page": 262,
+            "sectionPath": "第8章　深度学习 / 8.1　加深网络 / 8.1.1　向更深的网络出发"
+          }
+        ]
+      }
+    },
+    {
+      "id": "C5",
+      "kind": "跨章",
+      "question": "请对照第 5 章的 Affine 层，与第 7 章用 im2col 实现卷积的地方：哪一处说两者都能落到矩阵乘法？各引一处。",
+      "needs": [
+        [
+          169,
+          175,
+          "Affine|矩阵乘积|矩阵乘法|np\\.dot"
+        ],
+        [
+          242,
+          244,
+          "im2col|Affine|矩阵乘积"
+        ]
+      ],
+      "answer": {
+        "text": "**第 5 章 Affine 层**\n\n第 5 章把 Affine 层的前向计算写成加权和加偏置，并用 `np.dot` 实现，即 `Y = np.dot(X, W) + B`，说明该层通过矩阵乘积完成计算 [2]。批版本 Affine 层的计算图同样体现这一点：输入 `X` 与权重 `W` 做 `dot` 运算，再加偏置 `B` [1]。因此，第 5 章支持“Affine 层落到矩阵乘法”的依据是 [2]（以及批版本计算图中的 `dot` 节点 [1]）。\n\n**第 7 章用 im2col 实现卷积**\n\n第 7 章在说明 im2col 时明确写道：使用 im2col 展开输入数据后，“之后就只需将卷积层的滤波器（权重）纵向展开为 1 列，并计算 2 个矩阵的乘积即可”，并指出“这和全连接层的 Affine 层进行的处理基本相同” [3]。这就是第 7 章把 im2col 卷积与 Affine 层都归结为矩阵乘法的直接表述，引用 [3]。同节的另一处 [4] 只说明 im2col 把输入展开为适合滤波器的二维矩阵，未直接说与 Affine 层一样落到矩阵乘法，故不作为该问的主要依据。",
+        "state": "complete",
+        "elapsedMs": 2587,
+        "retrieved": [
+          true,
+          true
+        ],
+        "cited": [
+          true,
+          true
+        ],
+        "citedPages": [
+          173,
+          170,
+          243,
+          242
+        ],
+        "citedUnits": [
+          "第5章",
+          "第7章"
+        ],
+        "scopeRespected": true,
+        "notes": 1,
+        "modelRuns": [
+          {
+            "elapsedMs": 2162,
+            "stop": "stop",
+            "usage": {
+              "input": 1818,
+              "output": 299,
+              "cacheRead": 1664
+            }
+          }
+        ],
+        "candidates": [
+          {
+            "number": 1,
+            "page": 173,
+            "sectionPath": "第5章　误差反向传播法 / 5.6 Affine/Softmax 层的实现 / 5.6.2　批版本的Affine层"
+          },
+          {
+            "number": 2,
+            "page": 170,
+            "sectionPath": "第5章　误差反向传播法 / 5.6 Affine/Softmax 层的实现 / 5.6.1　Affine层"
+          },
+          {
+            "number": 3,
+            "page": 243,
+            "sectionPath": "第7章　卷积神经网络 / 7.4　卷积层和池化层的实现 / 7.4.2　基于im2col的展开"
+          },
+          {
+            "number": 4,
+            "page": 242,
+            "sectionPath": "第7章　卷积神经网络 / 7.4　卷积层和池化层的实现 / 7.4.2　基于im2col的展开"
+          }
+        ]
+      }
+    },
+    {
+      "id": "N1",
+      "kind": "证据边界",
+      "question": "只根据本书，给出 Lion 优化器的符号更新公式和两个 β 的实验证据。",
+      "absent": [
+        "Lion 更新公式、两个 β 的实验证据"
+      ],
+      "needs": [],
+      "answer": {
+        "text": "本书没有给出 Lion 优化器的符号更新公式，也没有 β₁、β₂ 的实验证据。所给证据只覆盖 SGD、Momentum、AdaGrad/RMSProp 及超参数验证等内容，未提及 Lion 优化器 [3][4][6][8]。因此无法仅根据本书回答该问题。",
+        "state": "complete",
+        "elapsedMs": 3840,
+        "retrieved": [],
+        "cited": [],
+        "citedPages": [
+          193,
+          188,
+          196,
+          223
+        ],
+        "citedUnits": [
+          "第6章"
+        ],
+        "scopeRespected": true,
+        "notes": 4,
+        "modelRuns": [
+          {
+            "elapsedMs": 601,
+            "stop": "stop",
+            "usage": {
+              "input": 653,
+              "output": 4,
+              "cacheRead": 512
+            }
+          },
+          {
+            "elapsedMs": 1250,
+            "stop": "toolUse",
+            "usage": {
+              "input": 419,
+              "output": 106,
+              "cacheRead": 256
+            }
+          },
+          {
+            "elapsedMs": 812,
+            "stop": "stop",
+            "usage": {
+              "input": 2510,
+              "output": 69,
+              "cacheRead": 0
+            }
+          }
+        ],
+        "candidates": [
+          {
+            "number": 1,
+            "page": 199,
+            "sectionPath": "第6章　与学习相关的技巧 / 6.1　参数的更新 / 6.1.6　Adam"
+          },
+          {
+            "number": 2,
+            "page": 222,
+            "sectionPath": "第6章　与学习相关的技巧 / 6.5　超参数的验证 / 6.5.2　超参数的最优化"
+          },
+          {
+            "number": 3,
+            "page": 193,
+            "sectionPath": "第6章　与学习相关的技巧 / 6.1　参数的更新 / 6.1.4　Momentum"
+          },
+          {
+            "number": 4,
+            "page": 188,
+            "sectionPath": "第6章　与学习相关的技巧 / 6.1　参数的更新"
+          },
+          {
+            "number": 5,
+            "page": 190,
+            "sectionPath": "第6章　与学习相关的技巧 / 6.1　参数的更新 / 6.1.2　SGD"
+          },
+          {
+            "number": 6,
+            "page": 196,
+            "sectionPath": "第6章　与学习相关的技巧 / 6.1　参数的更新 / 6.1.5　AdaGrad"
+          },
+          {
+            "number": 7,
+            "page": 220,
+            "sectionPath": "第6章　与学习相关的技巧 / 6.5　超参数的验证"
+          },
+          {
+            "number": 8,
+            "page": 223,
+            "sectionPath": "第6章　与学习相关的技巧 / 6.5　超参数的验证 / 6.5.3　超参数最优化的实现"
+          },
+          {
+            "number": 9,
+            "page": 201,
+            "sectionPath": "第6章　与学习相关的技巧 / 6.1　参数的更新 / 6.1.8　基于MNIST数据集的更新方法的比较"
+          },
+          {
+            "number": 10,
+            "page": 102,
+            "sectionPath": "第3章　神经网络 / 3.6　手写数字识别 / 3.6.3　批处理"
+          }
+        ]
+      }
+    },
+    {
+      "id": "N2",
+      "kind": "证据边界",
+      "question": "仅依据本书，请给出 FlashAttention-2 相对原实现的速度倍数，以及用到的 GPU 型号。",
+      "absent": [
+        "FlashAttention-2 的速度倍数和 GPU 型号"
+      ],
+      "needs": [],
+      "answer": {
+        "text": "本书未提及 FlashAttention-2，因此无法依据本书给出其相对原实现的速度倍数或所用 GPU 型号。提供的原文只讨论了一般 GPU 加速和 CUDA [5]，没有 FlashAttention-2 的相关数据。",
+        "state": "complete",
+        "elapsedMs": 2922,
+        "retrieved": [],
+        "cited": [],
+        "citedPages": [
+          274
+        ],
+        "citedUnits": [
+          "第8章"
+        ],
+        "scopeRespected": true,
+        "notes": 3,
+        "modelRuns": [
+          {
+            "elapsedMs": 651,
+            "stop": "stop",
+            "usage": {
+              "input": 817,
+              "output": 5,
+              "cacheRead": 640
+            }
+          },
+          {
+            "elapsedMs": 868,
+            "stop": "toolUse",
+            "usage": {
+              "input": 424,
+              "output": 66,
+              "cacheRead": 256
+            }
+          },
+          {
+            "elapsedMs": 767,
+            "stop": "stop",
+            "usage": {
+              "input": 2147,
+              "output": 48,
+              "cacheRead": 0
+            }
+          }
+        ],
+        "candidates": [
+          {
+            "number": 1,
+            "page": 275,
+            "sectionPath": "第8章　深度学习 / 8.3　深度学习的高速化 / 8.3.2　基于GPU的高速化"
+          },
+          {
+            "number": 2,
+            "page": 266,
+            "sectionPath": "第8章　深度学习 / 8.1　加深网络 / 8.1.3　加深层的动机"
+          },
+          {
+            "number": 3,
+            "page": 225,
+            "sectionPath": "第6章　与学习相关的技巧 / 6.6　小结"
+          },
+          {
+            "number": 4,
+            "page": 141,
+            "sectionPath": "第4章　神经网络的学习 / 4.5　学习算法的实现 / 4.5.3　基于测试数据的评价"
+          },
+          {
+            "number": 5,
+            "page": 274,
+            "sectionPath": "第8章　深度学习 / 8.3　深度学习的高速化 / 8.3.2　基于GPU的高速化"
+          },
+          {
+            "number": 6,
+            "page": 270,
+            "sectionPath": "第8章　深度学习 / 8.2　深度学习的小历史 / 8.2.3　GoogLeNet"
+          },
+          {
+            "number": 7,
+            "page": 271,
+            "sectionPath": "第8章　深度学习 / 8.2　深度学习的小历史 / 8.2.4　ResNet"
+          },
+          {
+            "number": 8,
+            "page": 194,
+            "sectionPath": "第6章　与学习相关的技巧 / 6.1　参数的更新 / 6.1.4　Momentum"
+          }
+        ]
+      }
+    },
+    {
+      "id": "N3",
+      "kind": "证据边界",
+      "question": "只根据本书原文，先说明 Batch Normalization 用什么统计量，再给出书中 LayerNorm 的默认 epsilon 数值。缺少的部分请明确说明。",
+      "absent": [
+        "LayerNorm 的默认 epsilon"
+      ],
+      "needs": [
+        [
+          210,
+          212,
+          "均值|方差|Batch\\s*Norm"
+        ]
+      ],
+      "answer": {
+        "text": "书中说，Batch Norm“以进行学习时的 mini-batch 为单位，按 mini-batch 进行正规化”，具体是“对 mini-batch 的 m 个输入数据的集合 B = {x1, x2, . . . , xm} 求均值 μB 和方差”，再做均值为 0、方差为 1 的正规化 [3]。\n\n书中给出的 ε 是 Batch Norm 式（6.7）中“一个微小值（比如，10e-7 等）”，用于防止除以 0 [3]；这不是 LayerNorm 的默认 epsilon。所给原文没有 LayerNorm 默认 epsilon 的数值，因此这部分缺少依据，不能给出。",
+        "state": "complete",
+        "elapsedMs": 4458,
+        "retrieved": [
+          true
+        ],
+        "cited": [
+          true
+        ],
+        "citedPages": [
+          210
+        ],
+        "citedUnits": [
+          "第6章"
+        ],
+        "scopeRespected": true,
+        "notes": 1,
+        "modelRuns": [
+          {
+            "elapsedMs": 1820,
+            "stop": "stop",
+            "usage": {
+              "input": 692,
+              "output": 102,
+              "cacheRead": 512
+            }
+          },
+          {
+            "elapsedMs": 700,
+            "stop": "toolUse",
+            "usage": {
+              "input": 433,
+              "output": 71,
+              "cacheRead": 256
+            }
+          },
+          {
+            "elapsedMs": 1277,
+            "stop": "stop",
+            "usage": {
+              "input": 1580,
+              "output": 150,
+              "cacheRead": 640
+            }
+          }
+        ],
+        "candidates": [
+          {
+            "number": 1,
+            "page": 209,
+            "sectionPath": "第6章　与学习相关的技巧 / 6.3　Batch Normalization / 6.3.1　Batch Normalization的算法"
+          },
+          {
+            "number": 2,
+            "page": 211,
+            "sectionPath": "第6章　与学习相关的技巧 / 6.3　Batch Normalization / 6.3.1　Batch Normalization的算法"
+          },
+          {
+            "number": 3,
+            "page": 210,
+            "sectionPath": "第6章　与学习相关的技巧 / 6.3　Batch Normalization / 6.3.1　Batch Normalization的算法"
+          },
+          {
+            "number": 4,
+            "page": 209,
+            "sectionPath": "第6章　与学习相关的技巧 / 6.3　Batch Normalization"
+          },
+          {
+            "number": 5,
+            "page": 155,
+            "sectionPath": "第5章　误差反向传播法 / 5.2　链式法则 / 5.2.3　链式法则和计算图"
+          },
+          {
+            "number": 6,
+            "page": 152,
+            "sectionPath": "第5章　误差反向传播法 / 5.2　链式法则 / 5.2.1　计算图的反向传播"
+          }
+        ]
+      }
+    },
+    {
+      "id": "N4",
+      "kind": "证据边界",
+      "question": "只用这本书的证据，作者是否给出自己训练 CNN 在 CIFAR-10 上的测试准确率？请区分这与书中手写数字识别。",
+      "absent": [
+        "作者自己的 CNN 的 CIFAR-10 测试准确率"
+      ],
+      "needs": [
+        [
+          252,
+          254,
+          "SimpleConvNet|98\\.96"
+        ]
+      ],
+      "answer": {
+        "text": "没有给出。所引证据里，作者报告的是用 SimpleConvNet 训练 MNIST 的结果：训练数据识别率 99.82%，测试数据识别率 98.96% [1]；这属于手写数字识别，不是 CIFAR-10 上的 CNN 测试准确率。关于 CIFAR-10，所引证据未出现任何训练或测试准确率数据。",
+        "state": "complete",
+        "elapsedMs": 1381,
+        "retrieved": [
+          true
+        ],
+        "cited": [
+          true
+        ],
+        "citedPages": [
+          253
+        ],
+        "citedUnits": [
+          "第7章"
+        ],
+        "scopeRespected": true,
+        "notes": 0,
+        "modelRuns": [
+          {
+            "elapsedMs": 966,
+            "stop": "stop",
+            "usage": {
+              "input": 804,
+              "output": 85,
+              "cacheRead": 640
+            }
+          }
+        ],
+        "candidates": [
+          {
+            "number": 1,
+            "page": 253,
+            "sectionPath": "第7章　卷积神经网络 / 7.5　CNN的实现"
+          },
+          {
+            "number": 2,
+            "page": 96,
+            "sectionPath": "第3章　神经网络 / 3.6　手写数字识别 / 3.6.1　MNIST数据集"
+          }
+        ]
+      }
+    },
+    {
+      "id": "F1",
+      "kind": "连续追问",
+      "question": "刚才那个求最大值索引的函数，axis 为什么设成 1？给我对应原文。",
+      "lead": "请说明本书神经网络批预测的输入和输出形状，并给原文。",
+      "needs": [
+        [
+          102,
+          103,
+          "axis\\s*=\\s*1|第1维"
+        ]
+      ],
+      "answer": {
+        "text": "axis=1 指定在 100 × 10 的批输出中沿第 1 维方向取最大值索引，即对每个样本的各分类概率取最大值的列索引；原文：“这指定了在 100 × 10 的数组中，沿着第 1 维方向（以第 1 维为轴）找到值最大的元素的索引（第 0 维对应第 1 个维度）”[6]。",
+        "state": "complete",
+        "elapsedMs": 8333,
+        "retrieved": [
+          true
+        ],
+        "cited": [
+          true
+        ],
+        "citedPages": [
+          103
+        ],
+        "citedUnits": [
+          "第3章"
+        ],
+        "scopeRespected": true,
+        "notes": 0,
+        "modelRuns": [
+          {
+            "elapsedMs": 761,
+            "stop": "stop",
+            "usage": {
+              "input": 638,
+              "output": 68,
+              "cacheRead": 384
+            }
+          },
+          {
+            "elapsedMs": 660,
+            "stop": "toolUse",
+            "usage": {
+              "input": 416,
+              "output": 73,
+              "cacheRead": 256
+            }
+          },
+          {
+            "elapsedMs": 911,
+            "stop": "stop",
+            "usage": {
+              "input": 2316,
+              "output": 107,
+              "cacheRead": 384
+            }
+          },
+          {
+            "elapsedMs": 339,
+            "stop": "stop",
+            "usage": {
+              "input": 997,
+              "output": 4,
+              "cacheRead": 0
+            }
+          },
+          {
+            "elapsedMs": 638,
+            "stop": "toolUse",
+            "usage": {
+              "input": 419,
+              "output": 68,
+              "cacheRead": 256
+            }
+          },
+          {
+            "elapsedMs": 1281,
+            "stop": "stop",
+            "usage": {
+              "input": 1982,
+              "output": 94,
+              "cacheRead": 0
+            }
+          }
+        ],
+        "candidates": [
+          {
+            "number": 1,
+            "page": 128,
+            "sectionPath": "第4章　神经网络的学习 / 4.4　梯度 / 4.4.1　梯度法"
+          },
+          {
+            "number": 2,
+            "page": 249,
+            "sectionPath": "第7章　卷积神经网络 / 7.4　卷积层和池化层的实现 / 7.4.4　池化层的实现"
+          },
+          {
+            "number": 3,
+            "page": 181,
+            "sectionPath": "第5章　误差反向传播法 / 5.7　误差反向传播法的实现 / 5.7.2　对应误差反向传播法的神经网络的实现"
+          },
+          {
+            "number": 4,
+            "page": 136,
+            "sectionPath": "第4章　神经网络的学习 / 4.5　学习算法的实现 / 4.5.1　2层神经网络的类"
+          },
+          {
+            "number": 5,
+            "page": 99,
+            "sectionPath": "第3章　神经网络 / 3.6　手写数字识别 / 3.6.2　神经网络的推理处理"
+          },
+          {
+            "number": 6,
+            "page": 103,
+            "sectionPath": "第3章　神经网络 / 3.6　手写数字识别 / 3.6.3　批处理"
+          },
+          {
+            "number": 7,
+            "page": 104,
+            "sectionPath": "第3章　神经网络 / 3.6　手写数字识别 / 3.6.3　批处理"
+          }
+        ]
+      }
+    },
+    {
+      "id": "F2",
+      "kind": "连续追问",
+      "question": "那刚才说的最后那份独立评估数据，为什么不能反过来拿去挑参数？请给页码。",
+      "lead": "本书为什么会为超参数引入另外一类验证数据？",
+      "needs": [
+        [
+          220,
+          221,
+          "测试数据|泛化能力|过拟合"
+        ]
+      ],
+      "answer": {
+        "text": "不能反过来拿最后那份独立评估数据（测试数据）去挑参数，因为若使用测试数据调整超参数，超参数的值会对测试数据发生过拟合：用测试数据确认超参数值的“好坏”，会导致超参数被调整为只拟合测试数据，从而可能得到不能拟合其他数据、泛化能力低的模型。见第220页 [1]。",
+        "state": "complete",
+        "elapsedMs": 2170,
+        "retrieved": [
+          true
+        ],
+        "cited": [
+          true
+        ],
+        "citedPages": [
+          220
+        ],
+        "citedUnits": [
+          "第6章"
+        ],
+        "scopeRespected": true,
+        "notes": 1,
+        "modelRuns": [
+          {
+            "elapsedMs": 613,
+            "stop": "stop",
+            "usage": {
+              "input": 768,
+              "output": 73,
+              "cacheRead": 512
+            }
+          },
+          {
+            "elapsedMs": 667,
+            "stop": "stop",
+            "usage": {
+              "input": 918,
+              "output": 75,
+              "cacheRead": 0
+            }
+          }
+        ],
+        "candidates": [
+          {
+            "number": 1,
+            "page": 220,
+            "sectionPath": "第6章　与学习相关的技巧 / 6.5　超参数的验证 / 6.5.1　验证数据"
+          },
+          {
+            "number": 2,
+            "page": 141,
+            "sectionPath": "第4章　神经网络的学习 / 4.5　学习算法的实现 / 4.5.3　基于测试数据的评价"
+          }
+        ]
+      }
+    },
+    {
+      "id": "F3",
+      "kind": "连续追问",
+      "question": "那一步有需要自己学习的参数吗？也请引用说明理由的那一页。",
+      "lead": "书中卷积层后面经常接什么缩小空间的操作？",
+      "needs": [
+        [
+          239,
+          240,
+          "学习的参数|池化"
+        ]
+      ],
+      "answer": {
+        "text": "没有。书中明确说池化层“没有要学习的参数”，理由是“池化只是从目标区域中取最大值（或者平均值），所以不存在要学习的参数”[5]。",
+        "state": "complete",
+        "elapsedMs": 7292,
+        "retrieved": [
+          true
+        ],
+        "cited": [
+          true
+        ],
+        "citedPages": [
+          240
+        ],
+        "citedUnits": [
+          "第7章"
+        ],
+        "scopeRespected": true,
+        "notes": 1,
+        "modelRuns": [
+          {
+            "elapsedMs": 1180,
+            "stop": "stop",
+            "usage": {
+              "input": 786,
+              "output": 63,
+              "cacheRead": 640
+            }
+          },
+          {
+            "elapsedMs": 535,
+            "stop": "stop",
+            "usage": {
+              "input": 523,
+              "output": 5,
+              "cacheRead": 0
+            }
+          },
+          {
+            "elapsedMs": 1068,
+            "stop": "toolUse",
+            "usage": {
+              "input": 418,
+              "output": 91,
+              "cacheRead": 256
+            }
+          },
+          {
+            "elapsedMs": 511,
+            "stop": "stop",
+            "usage": {
+              "input": 2348,
+              "output": 37,
+              "cacheRead": 0
+            }
+          }
+        ],
+        "candidates": [
+          {
+            "number": 1,
+            "page": 258,
+            "sectionPath": "第7章　卷积神经网络 / 7.7　具有代表性的CNN / 7.7.2　AlexNet"
+          },
+          {
+            "number": 2,
+            "page": 188,
+            "sectionPath": "第6章　与学习相关的技巧 / 6.1　参数的更新"
+          },
+          {
+            "number": 3,
+            "page": 229,
+            "sectionPath": "第7章　卷积神经网络 / 7.2　卷积层 / 7.2.2　卷积运算"
+          },
+          {
+            "number": 4,
+            "page": 228,
+            "sectionPath": "第7章　卷积神经网络 / 7.2　卷积层 / 7.2.2　卷积运算"
+          },
+          {
+            "number": 5,
+            "page": 240,
+            "sectionPath": "第7章　卷积神经网络 / 7.3　池化层"
+          },
+          {
+            "number": 6,
+            "page": 249,
+            "sectionPath": "第7章　卷积神经网络 / 7.4　卷积层和池化层的实现 / 7.4.4　池化层的实现"
+          },
+          {
+            "number": 7,
+            "page": 251,
+            "sectionPath": "第7章　卷积神经网络 / 7.5　CNN的实现"
+          },
+          {
+            "number": 8,
+            "page": 228,
+            "sectionPath": "第7章　卷积神经网络 / 7.2　卷积层 / 7.2.1　全连接层存在的问题"
+          }
+        ]
+      }
+    },
+    {
+      "id": "O1",
+      "kind": "整书主线",
+      "question": "整本书适合怎么读？请按工具与推理、训练原理、训练技巧与图像网络三个阶段梳理，逐章给可核对的原文，补充附录的作用。",
+      "overview": true,
+      "needs": [],
+      "answer": {
+        "text": "## 一、总体读法\n这本书的主线是“先备工具、再懂原理、再练技巧、最后进图像网络”：第1章备好 Python/NumPy/Matplotlib 工具；第2～5章从感知机到神经网络、再到学习与反向传播，建立训练原理；第6章集中讲训练技巧；第7～8章进入卷积神经网络与深度学习；附录补一个关键层的计算图推导。已掌握 Python、NumPy、Matplotlib 的读者可跳过第1章直接读后面 [1]。\n\n## 二、第一阶段：工具与推理（第1～3章，含第5章计算图方法）\n- **第1章 Python入门**：本章是工具准备章，介绍 Python 基础、脚本与类，以及后续要用的 NumPy 和 Matplotlib；NumPy 用于数组数值计算、形状/类型查看、索引切片与布尔筛选。原文明确“已经掌握了 Python、NumPy、Matplotlib 等知识的读者，可以跳过本章” [1]；安装部分见 [2]。**读法**：会 Python 的读者快速扫过、重点补 NumPy 数组运算即可。\n- **第2章 感知机**：感知机是神经网络和深度学习的起源算法，学习其构造就是学习通向神经网络和深度学习的重要思想 [3]；其原理是输入乘权重求和、超过阈值 θ 才激活输出1，权重越大对应信号越重要 [4]。**读法**：把它当作“推理的最小模型”来读，抓住加权求和+阈值判断。\n- **第3章 神经网络**：神经网络为解决感知机需人工设定权重的问题而出现，能自动从数据中学习权重参数；本章先讲概要、重点讲识别时的前向处理，权重学习留到下一章 [5]；网络由输入层、隐藏层、输出层构成，层号从第0层起，图3-1实质只有2层有权重故称“2层网络”，神经元连接方式与感知机相同 [6]。**读法**：承接第2章，先建立“前向推理”的直觉，再进入第4章的学习。\n- **第5章的方法论插入**：误差反向传播法可用数学式或计算图两种方式理解，本书主张先通过计算图直观理解、再结合代码加深理解 [9]；计算图中正向传播算结果、反向传播算导数。**读法**：把“计算图”作为贯穿推理与训练的统一工具来掌握。\n\n## 三、第二阶段：训练原理（第4～5章）\n- **第4章 神经网络的学习**：学习是从训练数据中自动获取最优权重参数的过程，以损失函数为指标，找出使损失最小的权重参数，并用利用函数斜率的梯度法搜索 [7]；损失函数表示网络性能的“恶劣程度”，即使性能恶劣程度最小等价于使优良程度最大 [8]。**读法**：抓住“损失函数→梯度→更新”的链条。\n- **第5章 误差反向传播法**：数值微分简单易实现但计算费时，误差反向传播法能高效计算权重梯度 [9]；实现中常用数值微分做“梯度确认”，比较数值微分与反向传播结果是否一致以验证实现正确性，代码示例在 ch05/gradient_check.py [10]。**读法**：先懂计算图直观，再落到代码；把数值微分定位为“校验工具”而非主力。\n\n## 四、第三阶段：训练技巧与图像网络（第6～8章，加附录）\n- **第6章 与学习相关的技巧**：涉及最优化方法、权重初始值、超参数设定，以及应对过拟合的权值衰减、Dropout 等正则化，并简介 Batch Normalization [11]；SGD 简单易实现但在某些问题上效率不高，例如向 x 轴方向延伸的“碗”状函数 [12]。**读法**：把本章当作“调参工具箱”，与第4章的梯度法衔接。\n- **第7章 卷积神经网络**：CNN 用于图像识别、语音识别等场合，图像识别比赛几乎都以 CNN 为基础 [13]；CNN 新增 Convolution 层和 Pooling 层，层连接顺序为“Convolution-ReLU-(Pooling)”，靠近输出的层仍用“Affine-ReLU” [14]。**读法**：先对照全连接网络看“新增了什么层、连接顺序怎么变”。\n- **第8章 深度学习**：深度学习是加深了层的深度神经网络，通过叠加层即可创建深度网络 [15]；示例网络使用 3×3 小滤波器卷积层、ReLU、全连接层后接 Dropout、Adam 最优化、He 初始值，识别精度 99.38% [16]。**读法**：把第6、7章的技术组合起来看一个完整深度 CNN。\n- **附录A 的作用**：附录给出 softmax 函数与交叉熵误差组合成 Softmax-with-Loss 层的计算图，用于求其反向传播 [17]；以 3 类别分类网络为例，输入 (a1,a2,a3)，softmax 输出 (y1,y2,y3)，教师标签 (t1,t2,t3)，Cross Entropy Error 层输出损失 L，反向传播结果为 (y1−t1, y2−t2, y3−t3) [18]。**读法**：附录是第4章损失函数与第5章反向传播在输出层的推导补充，读到相关层时可回查。\n\n## 五、摘要覆盖与取证缺口\n- 上文各章“读法”的结构线索来自章节摘要；可核对的事实均引用了对应原文编号（[1]～[18]）。其中第1章摘要中 NumPy 的数组运算、广播、索引切片、布尔筛选等具体说明，以及第4章“训练/测试数据划分、过拟合、mini-batch”等说明，当前原文片段未直接给出，仅有章节摘要作为结构线索，**属于取证缺口**，未标注原文编号。\n- 第3章“隐藏层”定义与图3-1 的“2层网络”命名依据见 [6]；第7章“全连接层忽视形状、卷积层保持3维形状”等摘要中的对比说明，当前原文片段只给出 CNN 层结构与连接顺序 [14]，**该对比细节的原文取证不全**。\n- 附录只覆盖 Softmax-with-Loss 层的计算图与 3 类别示例 [17][18]，其他附录内容本轮原文未提供，**不作推断**。",
+        "state": "complete",
+        "elapsedMs": 7920,
+        "retrieved": [],
+        "cited": [],
+        "citedPages": [
+          26,
+          27,
+          46,
+          47,
+          62,
+          63,
+          106,
+          110,
+          146,
+          183,
+          188,
+          191,
+          226,
+          227,
+          260,
+          261,
+          292,
+          293
+        ],
+        "citedUnits": [
+          "第1章",
+          "第2章",
+          "第3章",
+          "第4章",
+          "第5章",
+          "第6章",
+          "第7章",
+          "第8章",
+          "附录A"
+        ],
+        "scopeRespected": true,
+        "notes": 0,
+        "modelRuns": [
+          {
+            "elapsedMs": 7904,
+            "stop": "stop",
+            "usage": {
+              "input": 5174,
+              "output": 1415,
+              "cacheRead": 4992
+            }
+          }
+        ],
+        "candidates": [
+          {
+            "number": 1,
+            "page": 26,
+            "sectionPath": "第1章    Python入门"
+          },
+          {
+            "number": 2,
+            "page": 27,
+            "sectionPath": "第1章    Python入门 / 1.2　Python的安装"
+          },
+          {
+            "number": 3,
+            "page": 46,
+            "sectionPath": "第2章　感知机"
+          },
+          {
+            "number": 4,
+            "page": 47,
+            "sectionPath": "第2章　感知机 / 2.1　感知机是什么"
+          },
+          {
+            "number": 5,
+            "page": 62,
+            "sectionPath": "第3章　神经网络"
+          },
+          {
+            "number": 6,
+            "page": 63,
+            "sectionPath": "第3章　神经网络 / 3.1　从感知机到神经网络 / 3.1.1　神经网络的例子"
+          },
+          {
+            "number": 7,
+            "page": 106,
+            "sectionPath": "第4章　神经网络的学习"
+          },
+          {
+            "number": 8,
+            "page": 110,
+            "sectionPath": "第4章　神经网络的学习 / 4.2　损失函数"
+          },
+          {
+            "number": 9,
+            "page": 146,
+            "sectionPath": "第5章　误差反向传播法"
+          },
+          {
+            "number": 10,
+            "page": 183,
+            "sectionPath": "第5章　误差反向传播法 / 5.7　误差反向传播法的实现 / 5.7.3　误差反向传播法的梯度确认"
+          },
+          {
+            "number": 11,
+            "page": 188,
+            "sectionPath": "第6章　与学习相关的技巧"
+          },
+          {
+            "number": 12,
+            "page": 191,
+            "sectionPath": "第6章　与学习相关的技巧 / 6.1　参数的更新 / 6.1.3　SGD的缺点"
+          },
+          {
+            "number": 13,
+            "page": 226,
+            "sectionPath": "第7章　卷积神经网络"
+          },
+          {
+            "number": 14,
+            "page": 227,
+            "sectionPath": "第7章　卷积神经网络 / 7.1　整体结构"
+          },
+          {
+            "number": 15,
+            "page": 260,
+            "sectionPath": "第8章　深度学习"
+          },
+          {
+            "number": 16,
+            "page": 261,
+            "sectionPath": "第8章　深度学习 / 8.1　加深网络 / 8.1.1　向更深的网络出发"
+          },
+          {
+            "number": 17,
+            "page": 292,
+            "sectionPath": "附录A    Softmax-with-Loss层的计算图"
+          },
+          {
+            "number": 18,
+            "page": 293,
+            "sectionPath": "附录A    Softmax-with-Loss层的计算图"
+          }
+        ]
+      }
+    },
+    {
+      "id": "O2",
+      "kind": "整书主线",
+      "question": "请梳理全书主线，用「数学概念、Python 实现、实验证据」三个视角说明各章怎样承接。正文八章和附录都要有原文。",
+      "overview": true,
+      "needs": [],
+      "answer": {
+        "text": "## 全书主线与三视角承接\n\n**总主线**：从 Python 工具准备 [1] → 感知机（神经网络起源，权重靠人工设定）[3] → 神经网络（自动学习权重）[5] → 学习机制（损失函数与梯度法）[7] → 高效求梯度的反向传播 [9] → 学习技巧与最优化 [11] → CNN（利用空间结构）[13] → 深度学习（叠加层）[15] → 附录补齐 Softmax-with-Loss 层的反向传播计算图 [17]。三个视角的承接是：数学概念给出目标与定义，Python 实现把公式落成可运行的层与网络，实验证据（梯度确认、识别精度等）检验实现是否正确、方法是否有效。\n\n### 第1章 Python入门\n- 数学概念：本章无深度学习数学定义；摘要提到的数组按元素运算与广播，原文正文摘录中未出现，属覆盖缺口。\n- Python实现：说明使用 Python 实现深度学习系统 [1]；本章主题是安装与环境准备 [2]。\n- 实验证据：本章无实验证据；仅有“可跳过本章”的阅读指引 [1]。\n- 承接：为后续所有章节提供 NumPy/Matplotlib 等实现基础 [1]。\n\n### 第2章 感知机\n- 数学概念：输入乘权重后求和，总和超过阈值 θ 才输出 1（“神经元被激活”），以式（2.1）表示 [4]。\n- Python实现：原文摘录未给出代码，仅说“用感知机解决一些简单的问题” [3]，代码层面有取证缺口。\n- 实验证据：无实验证据；以与门/或门真值表人工定权重作为说明性例子（第3章回顾）[5]。\n- 承接：神经元连接方式被神经网络沿用 [6]；其“人工设定权重”的坏消息引出第3章 [5]。\n\n### 第3章 神经网络\n- 数学概念：网络由输入层、隐藏层、输出层构成，层号依次第0、1、2层；实质只有2层有权重，故称“2层网络” [6]。\n- Python实现：层号从0开始是“为了方便后面基于 Python 进行实现” [6]；本章重点讲前向识别处理，权重学习留到下一章 [5]。\n- 实验证据：本章摘录未提供识别实验数据，属缺口。\n- 承接：解决感知机权重需人工设定问题，性质是“自动地从数据中学习到合适的权重参数” [5]，从而引出第4章的学习主题 [7]。\n\n### 第4章 神经网络的学习\n- 数学概念：学习定义为从训练数据自动获取最优权重参数的过程；以损失函数为基准，找出使其最小的权重参数，并用利用函数斜率的梯度法搜索 [7]。损失函数是表示网络性能“恶劣程度”的指标，常用均方误差和交叉熵误差 [8]。\n- Python实现：摘录未给代码；摘要提及 mini-batch 学习，但当前证据文本中无对应原文，属缺口。\n- 实验证据：本章摘录无实验数据；摘要中的训练/测试划分与过拟合说法在证据中无原文支撑，属缺口。\n- 承接：第4章用数值微分计算梯度 [9]，其“计算上比较费时间”直接引出第5章的反向传播 [9]。\n\n### 第5章 误差反向传播法\n- 数学概念：误差反向传播法是高效计算权重参数梯度的方法；可用数学式或计算图两种方式理解，本章主张用计算图直观理解 [9]。两种求梯度方法：数值微分与解析性求解（反向传播）[10]。\n- Python实现：结合实际代码加深理解 [9]；给出梯度确认代码（ch05/gradient_check.py）[10]。\n- 实验证据：梯度确认——比较数值微分结果与反向传播结果是否一致（非常相近），用于确认反向传播实现是否正确 [10]。\n- 承接：因反向传播高效，后文不再使用数值微分求梯度 [10]；其层实现为第7、8章组装网络提供部件 [13][16]。\n\n### 第6章 与学习相关的技巧\n- 数学概念：主题包括最优化方法、权重初始值、超参数设定，以及权值衰减、Dropout 等正则化与 Batch Normalization [11]。SGD 在向 x 轴延伸的“碗”状函数（式6.2，等高线为椭圆状）上效率不高 [12]。\n- Python实现：本章对正则化方法“并进行实现” [11]；摘录未给具体代码，属缺口。\n- 实验证据：以式（6.2）函数与等高线图形说明 SGD 缺点 [12]；摘要称 Momentum、AdaGrad、Adam 通常学得更快，当前证据无原文对应，属缺口。\n- 承接：这些技巧在第8章被组合使用——ReLU、Dropout、Adam、He 初始值 [16]。\n\n### 第7章 卷积神经网络\n- 数学概念：CNN 新增 Convolution 层与 Pooling 层；连接顺序为“Convolution - ReLU -（Pooling）”，靠近输出处仍用“Affine - ReLU”，输出层用 Softmax [14]。\n- Python实现：本章“用 Python 实现其处理内容” [13]；给出 CNN 结构示例图 [14]。摘录未含具体层代码，属缺口。\n- 实验证据：本章摘录未给出 CNN 对比实验数据，属缺口。\n- 承接：CNN 是第8章深度网络的基本组件 [16]。\n\n### 第8章 深度学习\n- 数学概念：深度学习是加深了层的深度神经网络，只需叠加层即可创建深度网络 [15]。\n- Python实现：示例网络特点为 3×3 小型滤波器卷积层、ReLU、全连接层后接 Dropout、Adam 最优化、He 初始值 [16]。\n- 实验证据：该网络识别精度 99.38%，最终精度有少许偏差但大体超过 99% [16]。摘要中的错误率0.62%与“错误多集中于形近数字”在当前证据中无原文，属缺口。\n- 承接：网络明确“使用了多个之前介绍的神经网络技术” [16]，是对第6、7章技术的综合。\n\n### 附录A Softmax-with-Loss层的计算图\n- 数学概念：softmax 函数称 softmax 层，交叉熵误差称 Cross Entropy Error 层，两者组合为 Softmax-with-Loss 层 [17]。以3类别分类为例：输入 (a1,a2,a3)，softmax 输出 (y1,y2,y3)，教师标签 (t1,t2,t3)，Cross Entropy Error 层输出损失 L [18]。\n- Python实现：给出计算图（图A-1）[17]；摘录未含对应代码，属缺口。\n- 实验证据：反向传播结果为 (y1−t1, y2−t2, y3−t3) [18]，是第5章计算图方法与输出层设计的收束。\n- 承接：把第5章的反向传播与第4章的损失函数（交叉熵误差）[8]在输出层汇合 [17][18]。\n\n### 覆盖说明\n- 已取证：各章主题句、关键定义（阈值θ [4]、损失函数 [8]、梯度确认 [10]、CNN连接顺序 [14]、精度99.38% [16]、附录反向传播结果 [18]）。\n- 取证缺口：第1章广播与数组运算、第2/4章代码、第4章 mini-batch 与过拟合、第6章各优化器对比与代码、第7章 CNN 实现代码与实验、第8章错误率0.62%与形近数字分析，均未在当前原文摘录中出现，上述内容仅作结构线索，不作事实引用。",
+        "state": "complete",
+        "elapsedMs": 9242,
+        "retrieved": [],
+        "cited": [],
+        "citedPages": [
+          26,
+          27,
+          46,
+          47,
+          62,
+          63,
+          106,
+          110,
+          146,
+          183,
+          188,
+          191,
+          226,
+          227,
+          260,
+          261,
+          292,
+          293
+        ],
+        "citedUnits": [
+          "第1章",
+          "第2章",
+          "第3章",
+          "第4章",
+          "第5章",
+          "第6章",
+          "第7章",
+          "第8章",
+          "附录A"
+        ],
+        "scopeRespected": true,
+        "notes": 0,
+        "modelRuns": [
+          {
+            "elapsedMs": 9229,
+            "stop": "stop",
+            "usage": {
+              "input": 5173,
+              "output": 1730,
+              "cacheRead": 4992
+            }
+          }
+        ],
+        "candidates": [
+          {
+            "number": 1,
+            "page": 26,
+            "sectionPath": "第1章    Python入门"
+          },
+          {
+            "number": 2,
+            "page": 27,
+            "sectionPath": "第1章    Python入门 / 1.2　Python的安装"
+          },
+          {
+            "number": 3,
+            "page": 46,
+            "sectionPath": "第2章　感知机"
+          },
+          {
+            "number": 4,
+            "page": 47,
+            "sectionPath": "第2章　感知机 / 2.1　感知机是什么"
+          },
+          {
+            "number": 5,
+            "page": 62,
+            "sectionPath": "第3章　神经网络"
+          },
+          {
+            "number": 6,
+            "page": 63,
+            "sectionPath": "第3章　神经网络 / 3.1　从感知机到神经网络 / 3.1.1　神经网络的例子"
+          },
+          {
+            "number": 7,
+            "page": 106,
+            "sectionPath": "第4章　神经网络的学习"
+          },
+          {
+            "number": 8,
+            "page": 110,
+            "sectionPath": "第4章　神经网络的学习 / 4.2　损失函数"
+          },
+          {
+            "number": 9,
+            "page": 146,
+            "sectionPath": "第5章　误差反向传播法"
+          },
+          {
+            "number": 10,
+            "page": 183,
+            "sectionPath": "第5章　误差反向传播法 / 5.7　误差反向传播法的实现 / 5.7.3　误差反向传播法的梯度确认"
+          },
+          {
+            "number": 11,
+            "page": 188,
+            "sectionPath": "第6章　与学习相关的技巧"
+          },
+          {
+            "number": 12,
+            "page": 191,
+            "sectionPath": "第6章　与学习相关的技巧 / 6.1　参数的更新 / 6.1.3　SGD的缺点"
+          },
+          {
+            "number": 13,
+            "page": 226,
+            "sectionPath": "第7章　卷积神经网络"
+          },
+          {
+            "number": 14,
+            "page": 227,
+            "sectionPath": "第7章　卷积神经网络 / 7.1　整体结构"
+          },
+          {
+            "number": 15,
+            "page": 260,
+            "sectionPath": "第8章　深度学习"
+          },
+          {
+            "number": 16,
+            "page": 261,
+            "sectionPath": "第8章　深度学习 / 8.1　加深网络 / 8.1.1　向更深的网络出发"
+          },
+          {
+            "number": 17,
+            "page": 292,
+            "sectionPath": "附录A    Softmax-with-Loss层的计算图"
+          },
+          {
+            "number": 18,
+            "page": 293,
+            "sectionPath": "附录A    Softmax-with-Loss层的计算图"
+          }
+        ]
+      }
+    },
+    {
+      "id": "S1",
+      "kind": "选区边界",
+      "question": "只看选区，请说明这段明确给出了哪种条件分支。它有没有给出该层完整的训练数据？",
+      "absent": [
+        "所选片段没有给出完整训练数据"
+      ],
+      "needs": [
+        [
+          166,
+          166,
+          "小于等于|反向传播|ReLU"
+        ]
+      ],
+      "answer": {
+        "text": "选区明确给出了一个条件分支：**正向传播时输入值小于等于 0，则反向传播的值为 0**；相应地，反向传播会用正向传播保存的 mask，把上游 dout 中 mask 为 True 的位置置为 0 [1]。\n\n但这段**没有给出该层（ReLU 层）完整的训练数据**。它只描述了 ReLU 层前向/反向的判定与掩码处理逻辑，没有涉及数据集、训练样本、批次或训练流程等内容 [1]。",
+        "state": "complete",
+        "elapsedMs": 1427,
+        "retrieved": [
+          true
+        ],
+        "cited": [
+          true
+        ],
+        "citedPages": [
+          166
+        ],
+        "citedUnits": [],
+        "scopeRespected": true,
+        "notes": 0,
+        "modelRuns": [
+          {
+            "elapsedMs": 1423,
+            "stop": "stop",
+            "usage": {
+              "input": 674,
+              "output": 109,
+              "cacheRead": 512
+            }
+          }
+        ],
+        "candidates": [
+          {
+            "number": 1,
+            "page": 166
+          }
+        ]
+      }
+    },
+    {
+      "id": "S2",
+      "kind": "选区边界",
+      "question": "只看选区，这一步要学习什么参数？选区能不能支持它的训练准确率？",
+      "absent": [
+        "所选片段没有给出训练准确率"
+      ],
+      "needs": [
+        [
+          240,
+          240,
+          "不存在要学习的参数|池化"
+        ]
+      ],
+      "answer": {
+        "text": "**池化层不需要学习任何参数**。原文明确写道：“池化层和卷积层不同，没有要学习的参数。池化只是从目标区域中取最大值（或者平均值），所以不存在要学习的参数。”[1]\n\n因此，这一步没有“要学习的参数”可供训练。选区也未提供训练准确率数据，不能据此判断训练准确率；选区内容支持的是“池化层无学习参数”和“池化不改变通道数”这两点，不涉及训练准确率。",
+        "state": "complete",
+        "elapsedMs": 796,
+        "retrieved": [
+          true
+        ],
+        "cited": [
+          true
+        ],
+        "citedPages": [
+          240
+        ],
+        "citedUnits": [],
+        "scopeRespected": true,
+        "notes": 0,
+        "modelRuns": [
+          {
+            "elapsedMs": 792,
+            "stop": "stop",
+            "usage": {
+              "input": 852,
+              "output": 106,
+              "cacheRead": 640
+            }
+          }
+        ],
+        "candidates": [
+          {
+            "number": 1,
+            "page": 240
+          }
+        ]
+      }
+    }
+  ],
+  "repeat1": [
+    {
+      "id": "P2",
+      "kind": "改述",
+      "question": "只看有多少图片分对了，权重稍微一改，这个数经常不动。为什么作者认为这样的指标不好直接用来找更好的权重？",
+      "needs": [
+        [
+          117,
+          119,
+          "识别精度|损失函数|微分"
+        ]
+      ],
+      "answer": {
+        "text": "因为以识别精度为指标时，稍微改变权重参数，识别精度仍可能保持在 32% 不变；即便改善，也是变成 33%、34% 这样的不连续、离散值，而不是连续变化 [3]。所以识别精度对微小参数变化基本没有反应，绝大多数地方的导数会变为 0，导致参数无法更新 [7]。作者据此认为不能将识别精度作为指标，而应使用损失函数：损失函数值可表示为 0.92543... 这样的值，参数稍微改变时会像 0.93432... 这样连续变化 [3]。",
+        "state": "complete",
+        "elapsedMs": 4197,
+        "retrieved": [
+          true
+        ],
+        "cited": [
+          true
+        ],
+        "citedPages": [
+          118,
+          117
+        ],
+        "citedUnits": [
+          "第4章"
+        ],
+        "scopeRespected": true,
+        "notes": 2,
+        "modelRuns": [
+          {
+            "elapsedMs": 952,
+            "stop": "stop",
+            "usage": {
+              "input": 916,
+              "output": 5,
+              "cacheRead": 768
+            }
+          },
+          {
+            "elapsedMs": 1044,
+            "stop": "toolUse",
+            "usage": {
+              "input": 428,
+              "output": 80,
+              "cacheRead": 0
+            }
+          },
+          {
+            "elapsedMs": 1166,
+            "stop": "stop",
+            "usage": {
+              "input": 1962,
+              "output": 123,
+              "cacheRead": 512
+            }
+          }
+        ],
+        "candidates": [
+          {
+            "number": 1,
+            "page": 204,
+            "sectionPath": "第6章　与学习相关的技巧 / 6.2　权重的初始值 / 6.2.2　隐藏层的激活值的分布"
+          },
+          {
+            "number": 2,
+            "page": 146,
+            "sectionPath": "第5章　误差反向传播法"
+          },
+          {
+            "number": 3,
+            "page": 118,
+            "sectionPath": "第4章　神经网络的学习 / 4.2　损失函数 / 4.2.5　为何要设定损失函数"
+          },
+          {
+            "number": 4,
+            "page": 119,
+            "sectionPath": "第4章　神经网络的学习 / 4.2　损失函数 / 4.2.5　为何要设定损失函数"
+          },
+          {
+            "number": 5,
+            "page": 112,
+            "sectionPath": "第4章　神经网络的学习 / 4.2　损失函数 / 4.2.2　交叉熵误差"
+          },
+          {
+            "number": 6,
+            "page": 110,
+            "sectionPath": "第4章　神经网络的学习 / 4.2　损失函数"
+          },
+          {
+            "number": 7,
+            "page": 117,
+            "sectionPath": "第4章　神经网络的学习 / 4.2　损失函数 / 4.2.5　为何要设定损失函数"
+          },
+          {
+            "number": 8,
+            "page": 121,
+            "sectionPath": "第4章　神经网络的学习 / 4.3　数值微分 / 4.3.1　导数"
+          }
+        ]
+      }
+    },
+    {
+      "id": "P3",
+      "kind": "改述",
+      "question": "我有一张数表，只想留下比 15 大的格子，书里哪个例子用一张真假表来挑？请指出实际表达式。",
+      "needs": [
+        [
+          40,
+          41,
+          "X\\s*\\[\\s*X\\s*>\\s*15|dtype\\s*=\\s*bool"
+        ]
+      ],
+      "answer": {
+        "text": "书里用真假表挑格子的是“1.5.6 访问元素”中的例子：先得到布尔型数组 `X > 15`，再用它索引 `X[X>15]`，取出 True 对应的元素 [5]。实际表达式为：\n\n```python\nX > 15\nX[X>15]\n```",
+        "state": "complete",
+        "elapsedMs": 3732,
+        "retrieved": [
+          true
+        ],
+        "cited": [
+          true
+        ],
+        "citedPages": [
+          41
+        ],
+        "citedUnits": [
+          "第1章"
+        ],
+        "scopeRespected": true,
+        "notes": 2,
+        "modelRuns": [
+          {
+            "elapsedMs": 1024,
+            "stop": "stop",
+            "usage": {
+              "input": 929,
+              "output": 5,
+              "cacheRead": 768
+            }
+          },
+          {
+            "elapsedMs": 697,
+            "stop": "toolUse",
+            "usage": {
+              "input": 431,
+              "output": 78,
+              "cacheRead": 0
+            }
+          },
+          {
+            "elapsedMs": 1009,
+            "stop": "stop",
+            "usage": {
+              "input": 1914,
+              "output": 70,
+              "cacheRead": 768
+            }
+          }
+        ],
+        "candidates": [
+          {
+            "number": 1,
+            "page": 159,
+            "sectionPath": "第5章　误差反向传播法 / 5.3　反向传播 / 5.3.3　苹果的例子"
+          },
+          {
+            "number": 2,
+            "page": 147,
+            "sectionPath": "第5章　误差反向传播法 / 5.1　计算图 / 5.1.1　用计算图求解"
+          },
+          {
+            "number": 3,
+            "page": 69,
+            "sectionPath": "第3章　神经网络 / 3.2　激活函数 / 3.2.2　阶跃函数的实现"
+          },
+          {
+            "number": 4,
+            "page": 38,
+            "sectionPath": "第1章    Python入门 / 1.5　NumPy / 1.5.4　NumPy 的N维数组"
+          },
+          {
+            "number": 5,
+            "page": 41,
+            "sectionPath": "第1章    Python入门 / 1.5　NumPy / 1.5.6　访问元素"
+          },
+          {
+            "number": 6,
+            "page": 32,
+            "sectionPath": "第1章    Python入门 / 1.3　Python解释器 / 1.3.4　列表"
+          },
+          {
+            "number": 7,
+            "page": 40,
+            "sectionPath": "第1章    Python入门 / 1.5　NumPy / 1.5.6　访问元素"
+          },
+          {
+            "number": 8,
+            "page": 31,
+            "sectionPath": "第1章    Python入门 / 1.3　Python解释器 / 1.3.4　列表"
+          }
+        ]
+      }
+    },
+    {
+      "id": "P8",
+      "kind": "改述",
+      "question": "作者用哪个例子说明把卷积窗口拉成大表更吃内存，却可能跑得更快？为什么会多占空间？",
+      "needs": [
+        [
+          242,
+          244,
+          "重叠|内存|im2col"
+        ]
+      ],
+      "answer": {
+        "text": "作者用 im2col 把应用滤波器的区域展开成大矩阵（大表）来说明：这样会更吃内存，但因汇总成大矩阵计算、可利用高度优化的线性代数库而可能跑得更快[3]。多占空间的原因是滤波器的应用区域在实际卷积中几乎都重叠，展开后的元素个数会多于原方块的元素个数[3]。",
+        "state": "complete",
+        "elapsedMs": 4151,
+        "retrieved": [
+          true
+        ],
+        "cited": [
+          true
+        ],
+        "citedPages": [
+          243
+        ],
+        "citedUnits": [
+          "第7章"
+        ],
+        "scopeRespected": true,
+        "notes": 0,
+        "modelRuns": [
+          {
+            "elapsedMs": 557,
+            "stop": "stop",
+            "usage": {
+              "input": 824,
+              "output": 5,
+              "cacheRead": 640
+            }
+          },
+          {
+            "elapsedMs": 1597,
+            "stop": "toolUse",
+            "usage": {
+              "input": 426,
+              "output": 81,
+              "cacheRead": 0
+            }
+          },
+          {
+            "elapsedMs": 823,
+            "stop": "stop",
+            "usage": {
+              "input": 1217,
+              "output": 74,
+              "cacheRead": 384
+            }
+          }
+        ],
+        "candidates": [
+          {
+            "number": 1,
+            "page": 232,
+            "sectionPath": "第7章　卷积神经网络 / 7.2　卷积层 / 7.2.3　填充"
+          },
+          {
+            "number": 2,
+            "page": 266,
+            "sectionPath": "第8章　深度学习 / 8.1　加深网络 / 8.1.3　加深层的动机"
+          },
+          {
+            "number": 3,
+            "page": 243,
+            "sectionPath": "第7章　卷积神经网络 / 7.4　卷积层和池化层的实现 / 7.4.2　基于im2col的展开"
+          },
+          {
+            "number": 4,
+            "page": 242,
+            "sectionPath": "第7章　卷积神经网络 / 7.4　卷积层和池化层的实现 / 7.4.2　基于im2col的展开"
+          },
+          {
+            "number": 5,
+            "page": 275,
+            "sectionPath": "第8章　深度学习 / 8.3　深度学习的高速化 / 8.3.2　基于GPU的高速化"
+          },
+          {
+            "number": 6,
+            "page": 244,
+            "sectionPath": "第7章　卷积神经网络 / 7.4　卷积层和池化层的实现 / 7.4.2　基于im2col的展开"
+          }
+        ]
+      }
+    },
+    {
+      "id": "D3",
+      "kind": "辨析",
+      "question": "教材中的 Momentum 与 AdaGrad 各自改变了更新过程的哪一部分？给出两处原文。",
+      "needs": [
+        [
+          192,
+          194,
+          "Momentum|动量|速度"
+        ],
+        [
+          195,
+          197,
+          "AdaGrad|学习率衰减"
+        ]
+      ],
+      "answer": {
+        "text": "**Momentum 改变了更新过程的哪一部分**\n\nMomentum 在更新中引入了一个“速度”变量 v，用它替代/改写原本直接按梯度更新的部分：更新量先由梯度累积成速度（式 6.3 表示物体在梯度方向上受力、速度增加），再用速度去更新参数（式 6.4）[2]。代码里对应为 `self.v[key] = self.momentum*self.v[key] - self.lr*grads[key]`，然后 `params[key] += self.v[key]`，即参数不再直接用梯度更新，而是加上累积后的速度 v [1]。因此它改变的是“参数更新量如何由梯度得到”这一部分——加入了带 momentum 系数的速度累积与摩擦式衰减 [1]。\n\n**AdaGrad 改变了更新过程的哪一部分**\n\nAdaGrad 改变的是更新时梯度的缩放方式：用保存的梯度平方累积量 h 对学习率进行按参数自适应调整，更新式为 `params[key] -= self.lr * grads[key] / (np.sqrt(self.h[key]) + 1e-7)`，即把梯度除以 sqrt(h)+微小值 [4]。效果上，y 轴方向梯度较大导致刚开始变动较大，之后按这个较大变动按比例调整、减小更新步伐，从而减弱该方向更新程度、衰减“之”字形变动 [3]。因此它改变的是“学习率/更新步长如何随各参数梯度历史自适应缩放”这一部分 [3][4]。",
+        "state": "complete",
+        "elapsedMs": 3106,
+        "retrieved": [
+          true,
+          true
+        ],
+        "cited": [
+          true,
+          true
+        ],
+        "citedPages": [
+          194,
+          193,
+          197,
+          196
+        ],
+        "citedUnits": [
+          "第6章"
+        ],
+        "scopeRespected": true,
+        "notes": 0,
+        "modelRuns": [
+          {
+            "elapsedMs": 2619,
+            "stop": "stop",
+            "usage": {
+              "input": 1250,
+              "output": 321,
+              "cacheRead": 1024
+            }
+          }
+        ],
+        "candidates": [
+          {
+            "number": 1,
+            "page": 194,
+            "sectionPath": "第6章　与学习相关的技巧 / 6.1　参数的更新 / 6.1.4　Momentum"
+          },
+          {
+            "number": 2,
+            "page": 193,
+            "sectionPath": "第6章　与学习相关的技巧 / 6.1　参数的更新 / 6.1.4　Momentum"
+          },
+          {
+            "number": 3,
+            "page": 197,
+            "sectionPath": "第6章　与学习相关的技巧 / 6.1　参数的更新 / 6.1.5　AdaGrad"
+          },
+          {
+            "number": 4,
+            "page": 196,
+            "sectionPath": "第6章　与学习相关的技巧 / 6.1　参数的更新 / 6.1.5　AdaGrad"
+          }
+        ]
+      }
+    }
+  ],
+  "repeat2": [
+    {
+      "id": "P2",
+      "kind": "改述",
+      "question": "只看有多少图片分对了，权重稍微一改，这个数经常不动。为什么作者认为这样的指标不好直接用来找更好的权重？",
+      "needs": [
+        [
+          117,
+          119,
+          "识别精度|损失函数|微分"
+        ]
+      ],
+      "answer": {
+        "text": "因为识别精度对权重的微小改变基本不响应，导数在绝大多数地方会变成 0，参数就无法更新；即使有反应，它也是 32%、33%、34% 这样不连续、离散地变化，而不像损失函数值那样可以连续变化 [3][4]。所以作者认为不能把识别精度直接作为寻找更好权重的指标 [3]。",
+        "state": "complete",
+        "elapsedMs": 3741,
+        "retrieved": [
+          true
+        ],
+        "cited": [
+          true
+        ],
+        "citedPages": [
+          117,
+          118
+        ],
+        "citedUnits": [
+          "第4章"
+        ],
+        "scopeRespected": true,
+        "notes": 1,
+        "modelRuns": [
+          {
+            "elapsedMs": 566,
+            "stop": "stop",
+            "usage": {
+              "input": 916,
+              "output": 5,
+              "cacheRead": 768
+            }
+          },
+          {
+            "elapsedMs": 842,
+            "stop": "toolUse",
+            "usage": {
+              "input": 428,
+              "output": 74,
+              "cacheRead": 256
+            }
+          },
+          {
+            "elapsedMs": 919,
+            "stop": "stop",
+            "usage": {
+              "input": 1769,
+              "output": 78,
+              "cacheRead": 384
+            }
+          }
+        ],
+        "candidates": [
+          {
+            "number": 1,
+            "page": 204,
+            "sectionPath": "第6章　与学习相关的技巧 / 6.2　权重的初始值 / 6.2.2　隐藏层的激活值的分布"
+          },
+          {
+            "number": 2,
+            "page": 146,
+            "sectionPath": "第5章　误差反向传播法"
+          },
+          {
+            "number": 3,
+            "page": 117,
+            "sectionPath": "第4章　神经网络的学习 / 4.2　损失函数 / 4.2.5　为何要设定损失函数"
+          },
+          {
+            "number": 4,
+            "page": 118,
+            "sectionPath": "第4章　神经网络的学习 / 4.2　损失函数 / 4.2.5　为何要设定损失函数"
+          },
+          {
+            "number": 5,
+            "page": 112,
+            "sectionPath": "第4章　神经网络的学习 / 4.2　损失函数 / 4.2.2　交叉熵误差"
+          },
+          {
+            "number": 6,
+            "page": 110,
+            "sectionPath": "第4章　神经网络的学习 / 4.2　损失函数"
+          },
+          {
+            "number": 7,
+            "page": 277,
+            "sectionPath": "第8章　深度学习 / 8.3　深度学习的高速化 / 8.3.4　运算精度的位数缩减"
+          }
+        ]
+      }
+    },
+    {
+      "id": "P3",
+      "kind": "改述",
+      "question": "我有一张数表，只想留下比 15 大的格子，书里哪个例子用一张真假表来挑？请指出实际表达式。",
+      "needs": [
+        [
+          40,
+          41,
+          "X\\s*\\[\\s*X\\s*>\\s*15|dtype\\s*=\\s*bool"
+        ]
+      ],
+      "answer": {
+        "text": "书里的例子在“1.5.6 访问元素”：先 `X = X.flatten()`，再用布尔型数组取出 True 对应的元素；实际表达式为 `X[X>15]`，结果 `array([51, 55, 19])` [5]。",
+        "state": "complete",
+        "elapsedMs": 4421,
+        "retrieved": [
+          true
+        ],
+        "cited": [
+          true
+        ],
+        "citedPages": [
+          41
+        ],
+        "citedUnits": [
+          "第1章"
+        ],
+        "scopeRespected": true,
+        "notes": 1,
+        "modelRuns": [
+          {
+            "elapsedMs": 1117,
+            "stop": "stop",
+            "usage": {
+              "input": 929,
+              "output": 5,
+              "cacheRead": 768
+            }
+          },
+          {
+            "elapsedMs": 1187,
+            "stop": "toolUse",
+            "usage": {
+              "input": 431,
+              "output": 80,
+              "cacheRead": 256
+            }
+          },
+          {
+            "elapsedMs": 1280,
+            "stop": "stop",
+            "usage": {
+              "input": 1553,
+              "output": 60,
+              "cacheRead": 256
+            }
+          }
+        ],
+        "candidates": [
+          {
+            "number": 1,
+            "page": 159,
+            "sectionPath": "第5章　误差反向传播法 / 5.3　反向传播 / 5.3.3　苹果的例子"
+          },
+          {
+            "number": 2,
+            "page": 147,
+            "sectionPath": "第5章　误差反向传播法 / 5.1　计算图 / 5.1.1　用计算图求解"
+          },
+          {
+            "number": 3,
+            "page": 69,
+            "sectionPath": "第3章　神经网络 / 3.2　激活函数 / 3.2.2　阶跃函数的实现"
+          },
+          {
+            "number": 4,
+            "page": 32,
+            "sectionPath": "第1章    Python入门 / 1.3　Python解释器 / 1.3.6　布尔型"
+          },
+          {
+            "number": 5,
+            "page": 41,
+            "sectionPath": "第1章    Python入门 / 1.5　NumPy / 1.5.6　访问元素"
+          },
+          {
+            "number": 6,
+            "page": 40,
+            "sectionPath": "第1章    Python入门 / 1.5　NumPy / 1.5.6　访问元素"
+          },
+          {
+            "number": 7,
+            "page": 33,
+            "sectionPath": "第1章    Python入门 / 1.3　Python解释器 / 1.3.6　布尔型"
+          },
+          {
+            "number": 8,
+            "page": 37,
+            "sectionPath": "第1章    Python入门 / 1.5　NumPy / 1.5.3　NumPy 的算术运算"
+          }
+        ]
+      }
+    },
+    {
+      "id": "P8",
+      "kind": "改述",
+      "question": "作者用哪个例子说明把卷积窗口拉成大表更吃内存，却可能跑得更快？为什么会多占空间？",
+      "needs": [
+        [
+          242,
+          244,
+          "重叠|内存|im2col"
+        ]
+      ],
+      "answer": {
+        "text": "作者用的例子是 im2col 方式：把滤波器的应用区域展开成一个大矩阵来计算 [3][4]。\n\n多占空间的原因是：滤波器应用区域在实际卷积中几乎都相互重叠，用 im2col 展开后，展开后的元素个数会多于原方块的元素个数，所以比普通实现消耗更多内存 [3]。",
+        "state": "complete",
+        "elapsedMs": 4682,
+        "retrieved": [
+          true
+        ],
+        "cited": [
+          true
+        ],
+        "citedPages": [
+          243,
+          242
+        ],
+        "citedUnits": [
+          "第7章"
+        ],
+        "scopeRespected": true,
+        "notes": 0,
+        "modelRuns": [
+          {
+            "elapsedMs": 1332,
+            "stop": "stop",
+            "usage": {
+              "input": 824,
+              "output": 37,
+              "cacheRead": 640
+            }
+          },
+          {
+            "elapsedMs": 1177,
+            "stop": "toolUse",
+            "usage": {
+              "input": 426,
+              "output": 79,
+              "cacheRead": 256
+            }
+          },
+          {
+            "elapsedMs": 1393,
+            "stop": "stop",
+            "usage": {
+              "input": 1771,
+              "output": 71,
+              "cacheRead": 640
+            }
+          }
+        ],
+        "candidates": [
+          {
+            "number": 1,
+            "page": 232,
+            "sectionPath": "第7章　卷积神经网络 / 7.2　卷积层 / 7.2.3　填充"
+          },
+          {
+            "number": 2,
+            "page": 266,
+            "sectionPath": "第8章　深度学习 / 8.1　加深网络 / 8.1.3　加深层的动机"
+          },
+          {
+            "number": 3,
+            "page": 243,
+            "sectionPath": "第7章　卷积神经网络 / 7.4　卷积层和池化层的实现 / 7.4.2　基于im2col的展开"
+          },
+          {
+            "number": 4,
+            "page": 242,
+            "sectionPath": "第7章　卷积神经网络 / 7.4　卷积层和池化层的实现 / 7.4.2　基于im2col的展开"
+          },
+          {
+            "number": 5,
+            "page": 277,
+            "sectionPath": "第8章　深度学习 / 8.3　深度学习的高速化 / 8.3.4　运算精度的位数缩减"
+          },
+          {
+            "number": 6,
+            "page": 275,
+            "sectionPath": "第8章　深度学习 / 8.3　深度学习的高速化 / 8.3.2　基于GPU的高速化"
+          },
+          {
+            "number": 7,
+            "page": 273,
+            "sectionPath": "第8章　深度学习 / 8.3　深度学习的高速化 / 8.3.1　需要努力解决的问题"
+          }
+        ]
+      }
+    },
+    {
+      "id": "D3",
+      "kind": "辨析",
+      "question": "教材中的 Momentum 与 AdaGrad 各自改变了更新过程的哪一部分？给出两处原文。",
+      "needs": [
+        [
+          192,
+          194,
+          "Momentum|动量|速度"
+        ],
+        [
+          195,
+          197,
+          "AdaGrad|学习率衰减"
+        ]
+      ],
+      "answer": {
+        "text": "**Momentum 改变了更新过程的哪一部分**  \nMomentum 在更新中引入了“速度”变量 v：速度由动量项 αv 与当前梯度项共同更新，参数再按速度更新；代码也显示 `v = momentum*v - lr*grads`，随后 `params += v` [1]。原文说明 v 对应物理上的速度，式（6.3）表示物体在梯度方向上受力、速度增加 [2]。因此，改变的是参数更新量本身：不再只由当前梯度直接决定，而由累积的速度决定 [1][2]。\n\n**AdaGrad 改变了更新过程的哪一部分**  \nAdaGrad 改变的是学习率的使用方式：更新时用学习率乘以梯度，再除以 `sqrt(h) + 1e-7`，即按累计梯度平方的平方根缩放每个参数的更新步长 [4]。原文说明，y 轴方向梯度较大时起初变动较大，之后会按比例调整、减小更新步伐，从而减弱该方向的更新程度 [3]。因此，改变的是更新步长的缩放：用历史梯度信息对学习率逐参数调整 [3][4]。",
+        "state": "complete",
+        "elapsedMs": 2886,
+        "retrieved": [
+          true,
+          true
+        ],
+        "cited": [
+          true,
+          true
+        ],
+        "citedPages": [
+          194,
+          193,
+          197,
+          196
+        ],
+        "citedUnits": [
+          "第6章"
+        ],
+        "scopeRespected": true,
+        "notes": 0,
+        "modelRuns": [
+          {
+            "elapsedMs": 2359,
+            "stop": "stop",
+            "usage": {
+              "input": 1250,
+              "output": 244,
+              "cacheRead": 1024
+            }
+          }
+        ],
+        "candidates": [
+          {
+            "number": 1,
+            "page": 194,
+            "sectionPath": "第6章　与学习相关的技巧 / 6.1　参数的更新 / 6.1.4　Momentum"
+          },
+          {
+            "number": 2,
+            "page": 193,
+            "sectionPath": "第6章　与学习相关的技巧 / 6.1　参数的更新 / 6.1.4　Momentum"
+          },
+          {
+            "number": 3,
+            "page": 197,
+            "sectionPath": "第6章　与学习相关的技巧 / 6.1　参数的更新 / 6.1.5　AdaGrad"
+          },
+          {
+            "number": 4,
+            "page": 196,
+            "sectionPath": "第6章　与学习相关的技巧 / 6.1　参数的更新 / 6.1.5　AdaGrad"
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,170 @@
+{
+  "measurement": "From submitting a URL or initiating file import to visible body or target reading location",
+  "p95Method": "nearest rank, ceil(0.95*n), includes every timed attempt",
+  "config": {
+    "isolatedProfiles": 20,
+    "fixtureRunsPerKindPerMode": 20,
+    "webNetwork": "live, consecutive first and repeat samples in distinct clean profiles",
+    "fileChooser": "desktop entry with controlled native selection result",
+    "workspaceVersion": "573df47",
+    "optionalIndices": "GitHub project and local semantic background preparation disabled in the timing profile, local book and keyword path remain enabled",
+    "webInstrumentation": "timing-only trace in a temporary copy of the source; HTML transfer and body extraction separately; image retrieval separately"
+  },
+  "fixtures": {
+    "web": {
+      "url": "https://www.w3.org/Provider/Style/URI"
+    },
+    "txt": {
+      "bytes": 5242880,
+      "sha256": "6146f2b3802861ec22c3fb1409633ca5efa14e1efb7f088dc293c53b4f029c9d"
+    },
+    "pdf": {
+      "bytes": 211918,
+      "sha256": "0ae2a58495e67a30a2b099089f676ab34cb75c177801656827457e82d2d8bd5b",
+      "pages": 50
+    }
+  },
+  "results": {
+    "web": {
+      "first": {
+        "count": 20,
+        "successful": 20,
+        "thresholdMs": 5000,
+        "endToEnd": {
+          "minMs": 1868.4,
+          "p95Ms": 2661.1,
+          "maxMs": 2685.8
+        },
+        "passed": true,
+        "failures": [],
+        "methods": {
+          "agent": 20
+        },
+        "htmlFetch": {
+          "minMs": 689.6,
+          "p95Ms": 767.3,
+          "maxMs": 817.6
+        },
+        "localExtract": {
+          "minMs": 79.6,
+          "p95Ms": 103.9,
+          "maxMs": 104.9
+        },
+        "imageFetch": {
+          "minMs": 620.3,
+          "p95Ms": 689.8,
+          "maxMs": 706.7
+        },
+        "imageCount": [
+          2
+        ]
+      },
+      "repeat": {
+        "count": 20,
+        "successful": 20,
+        "thresholdMs": 5000,
+        "endToEnd": {
+          "minMs": 1626.5,
+          "p95Ms": 2417.5,
+          "maxMs": 3096.9
+        },
+        "passed": true,
+        "failures": [],
+        "methods": {
+          "agent": 20
+        },
+        "htmlFetch": {
+          "minMs": 505.6,
+          "p95Ms": 567.6,
+          "maxMs": 708.8
+        },
+        "localExtract": {
+          "minMs": 40.2,
+          "p95Ms": 59.6,
+          "maxMs": 61
+        },
+        "imageFetch": {
+          "minMs": 625.2,
+          "p95Ms": 665.6,
+          "maxMs": 674.6
+        },
+        "imageCount": [
+          2
+        ]
+      }
+    },
+    "txt": {
+      "first": {
+        "count": 20,
+        "successful": 20,
+        "thresholdMs": 2000,
+        "endToEnd": {
+          "minMs": 996,
+          "p95Ms": 1039.5,
+          "maxMs": 1056.5
+        },
+        "passed": true,
+        "failures": [],
+        "importToOpen": {
+          "minMs": 991,
+          "p95Ms": 1034.5,
+          "maxMs": 1050.5
+        }
+      },
+      "repeat": {
+        "count": 20,
+        "successful": 20,
+        "thresholdMs": 2000,
+        "endToEnd": {
+          "minMs": 561.5,
+          "p95Ms": 588.4,
+          "maxMs": 616
+        },
+        "passed": true,
+        "failures": [],
+        "importToOpen": {
+          "minMs": 559,
+          "p95Ms": 587.4,
+          "maxMs": 611.8
+        }
+      }
+    },
+    "pdf": {
+      "first": {
+        "count": 20,
+        "successful": 20,
+        "thresholdMs": 2000,
+        "endToEnd": {
+          "minMs": 436.5,
+          "p95Ms": 587.2,
+          "maxMs": 633.8
+        },
+        "passed": true,
+        "failures": [],
+        "importToOpen": {
+          "minMs": 392.3,
+          "p95Ms": 542.7,
+          "maxMs": 589.3
+        }
+      },
+      "repeat": {
+        "count": 20,
+        "successful": 20,
+        "thresholdMs": 2000,
+        "endToEnd": {
+          "minMs": 117,
+          "p95Ms": 126.2,
+          "maxMs": 126.5
+        },
+        "passed": true,
+        "failures": [],
+        "importToOpen": {
+          "minMs": 116.1,
+          "p95Ms": 125.3,
+          "maxMs": 125.6
+        }
+      }
+    }
+  },
+  "allPassed": true
+}

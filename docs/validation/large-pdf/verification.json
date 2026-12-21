@@ -1,0 +1,111 @@
+{
+  "build": "20261207.3",
+  "app": "/Users/leo/Applications/阅读助理.app",
+  "codeCommit": "883df53eae31d11dab934673afe39a56ac57e20c",
+  "import": {
+    "id": "9ace5bfa756e99c4700e697d3f5f955b5fb317cdfaf82b793320c6d0ef602694",
+    "pages": 441,
+    "recognizedPages": 425,
+    "ocrProcessedPages": 441,
+    "originalSHA256": "0494a1f48ca67c4ab8b5d486fe9a3252db7a182b0f82938b216b4a7c359a0369"
+  },
+  "reader": {
+    "id": "9ace5bfa756e99c4700e697d3f5f955b5fb317cdfaf82b793320c6d0ef602694",
+    "pages": [
+      {
+        "number": 1,
+        "width": 495,
+        "height": 658,
+        "textLines": 14,
+        "total": "/ 441"
+      },
+      {
+        "number": 221,
+        "width": 495,
+        "height": 658,
+        "textLines": 26,
+        "total": "/ 441"
+      },
+      {
+        "number": 441,
+        "width": 495,
+        "height": 658,
+        "textLines": 20,
+        "total": "/ 441"
+      }
+    ],
+    "duplicate": true
+  },
+  "sync": {
+    "commit": "e2bee0c66c132aface3007893d0e1e0d3eec2d2b",
+    "url": "https://github.com/LionelHao/dev-brain/blob/e2bee0c66c132aface3007893d0e1e0d3eec2d2b/20-Areas/%E9%98%85%E8%AF%BB/%E4%B9%A6%E7%B1%8D/%E4%BA%BA%E7%B1%BB%E7%AE%80%E5%8F%B2%20%20%E4%BB%8E%E5%8A%A8%E7%89%A9%E5%88%B0%E4%B8%8A%E5%B8%9D-9ace5bfa756e/%E5%85%A8%E6%96%87.txt",
+    "readbackBytes": 862670,
+    "textSHA256": "1f0029d4931be9f981b128f4f26560aaeaba1e331654f1f44a5ecc03e300a3a2"
+  },
+  "testsPassed": 36,
+  "inventory": [
+    {
+      "root": "/Users/leo/code/reading-assistant",
+      "archives": 0,
+      "candidates": []
+    },
+    {
+      "root": "/Users/leo/Applications",
+      "archives": 0,
+      "candidates": [
+        "/Users/leo/Applications/阅读助理.app"
+      ]
+    },
+    {
+      "root": "/Users/leo/backups",
+      "archives": 0,
+      "candidates": []
+    },
+    {
+      "root": "/Users/leo/Downloads",
+      "archives": 5,
+      "candidates": []
+    },
+    {
+      "root": "/Users/leo/Desktop",
+      "archives": 1,
+      "candidates": []
+    },
+    {
+      "root": "/private/tmp",
+      "archives": 0,
+      "candidates": [
+        "/private/tmp/reading-assistant-large-pdf.RERRWxeT"
+      ]
+    },
+    {
+      "root": "/var/folders/mz/s9p7cckx751ff_lpj9ppps440000gn/T",
+      "archives": 0,
+      "candidates": []
+    },
+    {
+      "root": "/Users/leo/.codex/worktrees",
+      "archives": 0,
+      "candidates": []
+    },
+    {
+      "root": "/Applications",
+      "archives": 0,
+      "candidates": []
+    },
+    {
+      "root": "/Volumes",
+      "archives": 0,
+      "candidates": []
+    }
+  ],
+  "cleanup": {
+    "replacedAppBuild": "20261207.2",
+    "replacedAppsRemoved": 1,
+    "verificationProfilesRemoved": 1,
+    "availableBytesBefore": 517312053248,
+    "availableBytesAfter": 517336866816,
+    "availableBytesChange": 24813568
+  },
+  "signedCodeDirectorySHA256": "00e6767343d23a00422feebef6ef7d3a1034d76b9b7b99ba80819d0dab88f5c2"
+}

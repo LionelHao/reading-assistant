@@ -1,0 +1,35 @@
+{
+  "at": "2026-12-07T06:23:35.185Z",
+  "channel": "Launch Services + Chromium renderer UI",
+  "url": "reader://app/index.html",
+  "emptyShelf": true,
+  "modelConfigured": false,
+  "modelSource": "none",
+  "visible": true,
+  "passwordInputEmpty": true,
+  "connectionTestDisabled": true,
+  "imported": "已导入 2 份资料",
+  "txt": {
+    "paragraphs": 4,
+    "sections": 3,
+    "characters": 170
+  },
+  "pdf": [
+    {
+      "page": 1,
+      "width": 746,
+      "height": 1056,
+      "textSpans": 18,
+      "readerStatus": "第 1 页，共 2 页"
+    },
+    {
+      "page": 2,
+      "width": 746,
+      "height": 1056,
+      "textSpans": 20,
+      "readerStatus": "第 2 页，共 2 页"
+    }
+  ],
+  "githubSyncEnabled": false,
+  "rendererExceptions": []
+}

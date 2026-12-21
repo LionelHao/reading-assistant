@@ -1,0 +1,908 @@
+{
+  "environment": {
+    "date": "2026-12-06",
+    "macOS": "26.6.2 (25G83)",
+    "arch": "arm64",
+    "electron": "45.6.1",
+    "gitBase": "573df479463ef966e11d434c9b7241933b337a2c",
+    "localPatch": "M3 PDF 跳页；网页引用去除重复标题；缺证回答只引用直接支持陈述的片段",
+    "model": "deepseek-flash",
+    "vectors": "bge-m3:latest",
+    "profile": "隔离书架，知识库同步关闭"
+  },
+  "library": {
+    "web": {
+      "id": "d2a06d28ad47e6870da9f57b079571524d6cf6b3a77e76cfd965f1ff434680ef",
+      "kind": "web",
+      "title": "随读笔记的出处",
+      "source": "https://example.org/reading-note",
+      "finalUrl": "https://example.org/reading-note",
+      "byline": "",
+      "importedAt": "2026-12-07T04:59:34.175Z"
+    },
+    "txt": {
+      "id": "db987999e870745c5a998df1f3a29ea2a23c15976a716d03ccd0a0d37214c67e",
+      "kind": "txt",
+      "title": "reading-sample-utf8",
+      "filename": "reading-sample-utf8.txt",
+      "encoding": "utf-8",
+      "importedAt": "2026-12-07T04:59:34.181Z"
+    },
+    "pdf": {
+      "id": "6a137280c942ed34f93ccc350c9dbc8e44d46b3b93cb342d5d09388538c5cbdd",
+      "kind": "pdf",
+      "title": "reading-sample",
+      "filename": "reading-sample.pdf",
+      "pageCount": 2,
+      "importedAt": "2026-12-07T04:59:34.682Z"
+    },
+    "fact": {
+      "id": "f30f2d344c0eee4600d732ba8da88133f60fed5038161b5a98576628c113db76",
+      "kind": "txt",
+      "title": "岚榫47独立出库纪要",
+      "filename": "岚榫47独立出库纪要.txt",
+      "encoding": "utf-8",
+      "importedAt": "2026-12-07T04:59:34.687Z"
+    },
+    "distractor": {
+      "id": "c76f3e2133d4bef6bf8e788be24662a91e784e470736a228dc8f2489a497f128",
+      "kind": "txt",
+      "title": "岚榫74收购公告",
+      "filename": "岚榫74收购公告.txt",
+      "encoding": "utf-8",
+      "importedAt": "2026-12-07T04:59:34.691Z"
+    }
+  },
+  "cases": [
+    {
+      "id": "article",
+      "scope": "document",
+      "question": "这段原文说什么时候才可以提炼观点并归入项目？用一句话回答，并标明出处。",
+      "conversation": "3ecca894-4643-4755-a4bb-e052d5d12fa5",
+      "index": 1,
+      "elapsedMs": 1752,
+      "state": "complete",
+      "answer": "经用户批准后，系统才提炼观点并归入项目 [1]。",
+      "error": null,
+      "lookups": [],
+      "traces": [
+        {
+          "question": "这段原文说什么时候才可以提炼观点并归入项目？用一句话回答，并标明出处。",
+          "model": "deepseek-flash",
+          "http": 200,
+          "sse": true,
+          "toolChoice": "auto",
+          "calls": [],
+          "results": [],
+          "elapsedHeadersMs": 222
+        }
+      ],
+      "shownCitationCount": 1,
+      "citations": [
+        {
+          "number": 1,
+          "title": "reading-sample-utf8",
+          "kind": "library",
+          "cited": true,
+          "document": "db987999e870745c5a998df1f3a29ea2a23c15976a716d03ccd0a0d37214c67e",
+          "page": null,
+          "location": {
+            "document": "db987999e870745c5a998df1f3a29ea2a23c15976a716d03ccd0a0d37214c67e",
+            "page": null,
+            "scrollTop": 11,
+            "excerptInRenderedDocument": true,
+            "locationInViewport": true,
+            "readerKind": "source-txt"
+          },
+          "verificationExcerpt": "经用户批准后，系统才提炼观点并归入项目。"
+        }
+      ],
+      "sourcesConsidered": [
+        {
+          "number": 1,
+          "kind": "library",
+          "title": "reading-sample-utf8",
+          "document": "db987999e870745c5a998df1f3a29ea2a23c15976a716d03ccd0a0d37214c67e",
+          "page": null
+        },
+        {
+          "number": 2,
+          "kind": "library",
+          "title": "reading-sample-utf8",
+          "document": "db987999e870745c5a998df1f3a29ea2a23c15976a716d03ccd0a0d37214c67e",
+          "page": null
+        }
+      ],
+      "screenshot": "agent-article.png",
+      "passed": true
+    },
+    {
+      "id": "web",
+      "scope": "shelf",
+      "question": "请只从书架检索，对照另一篇网页《随读笔记的出处》。文档更新使段落定位失效时，还应保留并显示什么？请引用网页原文。",
+      "conversation": "3ecca894-4643-4755-a4bb-e052d5d12fa5",
+      "index": 2,
+      "elapsedMs": 2176,
+      "state": "complete",
+      "answer": "文档更新使段落定位失效时，仍应显示当初选中的引文，让读者知道讨论针对的是哪个版本 [3]。",
+      "error": null,
+      "lookups": [
+        {
+          "query": "随读笔记的出处 文档更新 段落定位失效 保留显示",
+          "shelfMatches": 4,
+          "projectMatches": null
+        }
+      ],
+      "traces": [
+        {
+          "question": "请只从书架检索，对照另一篇网页《随读笔记的出处》。文档更新使段落定位失效时，还应保留并显示什么？请引用网页原文。",
+          "model": "deepseek-flash",
+          "http": 200,
+          "sse": true,
+          "toolChoice": {
+            "type": "function",
+            "function": {
+              "name": "search_reading_library"
+            }
+          },
+          "calls": [],
+          "results": [],
+          "elapsedHeadersMs": 91
+        },
+        {
+          "question": "请只从书架检索，对照另一篇网页《随读笔记的出处》。文档更新使段落定位失效时，还应保留并显示什么？请引用网页原文。",
+          "model": "deepseek-flash",
+          "http": 200,
+          "sse": true,
+          "toolChoice": "none",
+          "calls": [
+            {
+              "id": "call_00_AmCi93VT0HMtKMp1rLFJ1769",
+              "name": "search_reading_library",
+              "arguments": {
+                "query": "随读笔记的出处 文档更新 段落定位失效 保留显示",
+                "source": "shelf"
+              }
+            }
+          ],
+          "results": [
+            {
+              "id": "call_00_AmCi93VT0HMtKMp1rLFJ1769",
+              "evidenceNumbers": [
+                3,
+                4,
+                5,
+                6
+              ],
+              "notes": []
+            }
+          ],
+          "elapsedHeadersMs": 103
+        }
+      ],
+      "shownCitationCount": 1,
+      "citations": [
+        {
+          "number": 3,
+          "title": "随读笔记的出处",
+          "kind": "library",
+          "cited": true,
+          "document": "d2a06d28ad47e6870da9f57b079571524d6cf6b3a77e76cfd965f1ff434680ef",
+          "page": null,
+          "location": {
+            "document": "d2a06d28ad47e6870da9f57b079571524d6cf6b3a77e76cfd965f1ff434680ef",
+            "page": null,
+            "scrollTop": 0,
+            "excerptInRenderedDocument": true,
+            "locationInViewport": true,
+            "readerKind": "source-web"
+          },
+          "verificationExcerpt": "随读笔记的出处\n  一条阅读笔记需要记住当时读到的段落。出处包含资料标题和原文位置。\n  版本更新\n  如果文档更新使段落定位失效，仍应显示当初选中的引文，让读者知道讨论针对的是哪个版本。\n  \n    记录读到的原文。\n    关联资料版本。\n    保留可回查的来源。\n  \n  段落定位示意\n  相关来源同时给出了正文结构和位置的解释。"
+        }
+      ],
+      "sourcesConsidered": [
+        {
+          "number": 1,
+          "kind": "library",
+          "title": "reading-sample-utf8",
+          "document": "db987999e870745c5a998df1f3a29ea2a23c15976a716d03ccd0a0d37214c67e",
+          "page": null
+        },
+        {
+          "number": 2,
+          "kind": "library",
+          "title": "reading-sample-utf8",
+          "document": "db987999e870745c5a998df1f3a29ea2a23c15976a716d03ccd0a0d37214c67e",
+          "page": null
+        },
+        {
+          "number": 3,
+          "kind": "library",
+          "title": "随读笔记的出处",
+          "document": "d2a06d28ad47e6870da9f57b079571524d6cf6b3a77e76cfd965f1ff434680ef",
+          "page": null
+        },
+        {
+          "number": 4,
+          "kind": "library",
+          "title": "reading-sample",
+          "document": "6a137280c942ed34f93ccc350c9dbc8e44d46b3b93cb342d5d09388538c5cbdd",
+          "page": 1
+        },
+        {
+          "number": 5,
+          "kind": "library",
+          "title": "reading-sample",
+          "document": "6a137280c942ed34f93ccc350c9dbc8e44d46b3b93cb342d5d09388538c5cbdd",
+          "page": 2
+        },
+        {
+          "number": 6,
+          "kind": "library",
+          "title": "岚榫47独立出库纪要",
+          "document": "f30f2d344c0eee4600d732ba8da88133f60fed5038161b5a98576628c113db76",
+          "page": null
+        }
+      ],
+      "screenshot": "agent-web.png",
+      "passed": true
+    },
+    {
+      "id": "book",
+      "scope": "shelf",
+      "question": "请只从书架检索，对照另一本 PDF《青岚资料室验证手册》，核对纸质档案的建议保存温度。请给出范围和书籍第几页，并引用证据。",
+      "conversation": "3ecca894-4643-4755-a4bb-e052d5d12fa5",
+      "index": 3,
+      "elapsedMs": 1858,
+      "state": "complete",
+      "answer": "《青岚资料室验证手册》建议纸质档案保存温度稳定在摄氏十八至二十二度，见该书第 2 页 [4]。",
+      "error": null,
+      "lookups": [
+        {
+          "query": "青岚资料室验证手册 纸质档案 建议保存温度 范围 页码",
+          "shelfMatches": 4,
+          "projectMatches": null
+        }
+      ],
+      "traces": [
+        {
+          "question": "请只从书架检索，对照另一本 PDF《青岚资料室验证手册》，核对纸质档案的建议保存温度。请给出范围和书籍第几页，并引用证据。",
+          "model": "deepseek-flash",
+          "http": 200,
+          "sse": true,
+          "toolChoice": {
+            "type": "function",
+            "function": {
+              "name": "search_reading_library"
+            }
+          },
+          "calls": [],
+          "results": [],
+          "elapsedHeadersMs": 103
+        },
+        {
+          "question": "请只从书架检索，对照另一本 PDF《青岚资料室验证手册》，核对纸质档案的建议保存温度。请给出范围和书籍第几页，并引用证据。",
+          "model": "deepseek-flash",
+          "http": 200,
+          "sse": true,
+          "toolChoice": "none",
+          "calls": [
+            {
+              "id": "call_00_Q9YUB4uO7L4TI8uokU6N6754",
+              "name": "search_reading_library",
+              "arguments": {
+                "query": "青岚资料室验证手册 纸质档案 建议保存温度 范围 页码",
+                "source": "shelf",
+                "subjects": [
+                  "青岚资料室验证手册"
+                ],
+                "claimTerms": [
+                  "纸质档案保存温度",
+                  "建议温度",
+                  "保存温度范围"
+                ]
+              }
+            }
+          ],
+          "results": [
+            {
+              "id": "call_00_Q9YUB4uO7L4TI8uokU6N6754",
+              "evidenceNumbers": [
+                3,
+                4,
+                5,
+                6
+              ],
+              "notes": []
+            }
+          ],
+          "elapsedHeadersMs": 141
+        }
+      ],
+      "shownCitationCount": 1,
+      "citations": [
+        {
+          "number": 4,
+          "title": "reading-sample",
+          "kind": "library",
+          "cited": true,
+          "document": "6a137280c942ed34f93ccc350c9dbc8e44d46b3b93cb342d5d09388538c5cbdd",
+          "page": 2,
+          "location": {
+            "document": "6a137280c942ed34f93ccc350c9dbc8e44d46b3b93cb342d5d09388538c5cbdd",
+            "page": 2,
+            "scrollTop": 0,
+            "excerptInRenderedDocument": true,
+            "locationInViewport": true,
+            "readerKind": "source-pdf"
+          },
+          "verificationExcerpt": "第⼆节：纸质档案保存\n纸质档案应保持⼲燥，推荐将温度稳定在摄⽒⼗⼋⾄⼆⼗⼆\n度。\n定期检查保存箱，更换潮湿的衬纸，避免纸张⻓霉。\n阅读助理合成验收样本 · 第 2 ⻚"
+        }
+      ],
+      "sourcesConsidered": [
+        {
+          "number": 1,
+          "kind": "library",
+          "title": "reading-sample-utf8",
+          "document": "db987999e870745c5a998df1f3a29ea2a23c15976a716d03ccd0a0d37214c67e",
+          "page": null
+        },
+        {
+          "number": 2,
+          "kind": "library",
+          "title": "reading-sample-utf8",
+          "document": "db987999e870745c5a998df1f3a29ea2a23c15976a716d03ccd0a0d37214c67e",
+          "page": null
+        },
+        {
+          "number": 3,
+          "kind": "library",
+          "title": "reading-sample",
+          "document": "6a137280c942ed34f93ccc350c9dbc8e44d46b3b93cb342d5d09388538c5cbdd",
+          "page": 1
+        },
+        {
+          "number": 4,
+          "kind": "library",
+          "title": "reading-sample",
+          "document": "6a137280c942ed34f93ccc350c9dbc8e44d46b3b93cb342d5d09388538c5cbdd",
+          "page": 2
+        },
+        {
+          "number": 5,
+          "kind": "library",
+          "title": "随读笔记的出处",
+          "document": "d2a06d28ad47e6870da9f57b079571524d6cf6b3a77e76cfd965f1ff434680ef",
+          "page": null
+        },
+        {
+          "number": 6,
+          "kind": "library",
+          "title": "岚榫47独立出库纪要",
+          "document": "f30f2d344c0eee4600d732ba8da88133f60fed5038161b5a98576628c113db76",
+          "page": null
+        }
+      ],
+      "screenshot": "agent-book.png",
+      "passed": true
+    },
+    {
+      "id": "project",
+      "scope": "projects",
+      "question": "请只查我的项目笔记中的 l-deck 项目主页。根据“这个项目是什么”这一节说明：它聚合哪三个信息来源，承担怎样的写入角色？请用一句话并引用该节原文。",
+      "conversation": "3ecca894-4643-4755-a4bb-e052d5d12fa5",
+      "index": 4,
+      "elapsedMs": 4854,
+      "state": "complete",
+      "answer": "L-Deck 聚合 vault、本地 git 仓库、飞书三处信息，是这三处“唯一的写入口”：原文为“L-Deck 不新增第四个地方，只做这三处的聚合视图与唯一写入口” [3]。",
+      "error": null,
+      "lookups": [
+        {
+          "query": "l-deck 项目主页 这个项目是什么 聚合信息来源 写入角色",
+          "shelfMatches": null,
+          "projectMatches": 3
+        }
+      ],
+      "traces": [
+        {
+          "question": "请只查我的项目笔记中的 l-deck 项目主页。根据“这个项目是什么”这一节说明：它聚合哪三个信息来源，承担怎样的写入角色？请用一句话并引用该节原文。",
+          "model": "deepseek-flash",
+          "http": 200,
+          "sse": true,
+          "toolChoice": {
+            "type": "function",
+            "function": {
+              "name": "search_reading_library"
+            }
+          },
+          "calls": [],
+          "results": [],
+          "elapsedHeadersMs": 113
+        },
+        {
+          "question": "请只查我的项目笔记中的 l-deck 项目主页。根据“这个项目是什么”这一节说明：它聚合哪三个信息来源，承担怎样的写入角色？请用一句话并引用该节原文。",
+          "model": "deepseek-flash",
+          "http": 200,
+          "sse": true,
+          "toolChoice": "none",
+          "calls": [
+            {
+              "id": "call_00_QSFRBjy4rimHo5HqcyvX1151",
+              "name": "search_reading_library",
+              "arguments": {
+                "query": "l-deck 项目主页 这个项目是什么 聚合信息来源 写入角色",
+                "source": "projects",
+                "project": "l-deck",
+                "overview": true
+              }
+            }
+          ],
+          "results": [
+            {
+              "id": "call_00_QSFRBjy4rimHo5HqcyvX1151",
+              "evidenceNumbers": [
+                3,
+                4,
+                5
+              ],
+              "notes": []
+            }
+          ],
+          "elapsedHeadersMs": 93
+        }
+      ],
+      "shownCitationCount": 1,
+      "citations": [
+        {
+          "number": 3,
+          "title": "l-deck / 这个项目是什么（soul）",
+          "kind": "project",
+          "cited": true,
+          "path": "10-Projects/l-deck/l-deck.md",
+          "locator": "L27-L35",
+          "url": "https://github.com/LionelHao/dev-brain/blob/d716cadd34cddf60c3bcb8b96e525228b964dc02/10-Projects/l-deck/l-deck.md#L27-L35",
+          "location": {
+            "url": "https://github.com/LionelHao/dev-brain/blob/d716cadd34cddf60c3bcb8b96e525228b964dc02/10-Projects/l-deck/l-deck.md#L27-L35",
+            "dispatch": "macOS shell.openExternal",
+            "at": 1796619589873,
+            "sha": "d716cadd34cddf60c3bcb8b96e525228b964dc02",
+            "blob": "042eeb7582c1917105ffe932f254d14b8a142437",
+            "method": "认证 GitHub API 回读固定提交中的原文行",
+            "lineStart": 27,
+            "lineEnd": 35,
+            "prefixVerified": true
+          }
+        }
+      ],
+      "sourcesConsidered": [
+        {
+          "number": 1,
+          "kind": "library",
+          "title": "reading-sample-utf8",
+          "document": "db987999e870745c5a998df1f3a29ea2a23c15976a716d03ccd0a0d37214c67e",
+          "page": null
+        },
+        {
+          "number": 2,
+          "kind": "library",
+          "title": "reading-sample-utf8",
+          "document": "db987999e870745c5a998df1f3a29ea2a23c15976a716d03ccd0a0d37214c67e",
+          "page": null
+        },
+        {
+          "number": 3,
+          "kind": "project",
+          "title": "l-deck / 这个项目是什么（soul）",
+          "path": "10-Projects/l-deck/l-deck.md",
+          "locator": "L27-L35"
+        },
+        {
+          "number": 4,
+          "kind": "project",
+          "title": "L-Deck · 个人项目工作台 / summary",
+          "path": "10-Projects/l-deck/l-deck-蓝图.html",
+          "locator": "/summary"
+        },
+        {
+          "number": 5,
+          "kind": "project",
+          "title": "L-Deck · MVP 需求共识 / 2. 为什么需要它",
+          "path": "10-Projects/l-deck/参考/需求共识-MVP.md",
+          "locator": "L14-L25"
+        }
+      ],
+      "screenshot": "agent-project.png",
+      "passed": true
+    },
+    {
+      "id": "lookup-positive",
+      "scope": "shelf",
+      "question": "请只从书架独立核查这条实验说法：岚榫47团队在试行期的周四领取了蓝色磁扣。这条说法有独立出处吗？请引用对应材料。",
+      "conversation": "3ecca894-4643-4755-a4bb-e052d5d12fa5",
+      "index": 5,
+      "elapsedMs": 2478,
+      "state": "complete",
+      "answer": "检索到的独立材料《岚榫47独立出库纪要》印证了这条实验说法：岚榫47团队在试行期只在周四领取蓝色磁扣；其独立签收表记载，该团队在本周周四已经领取蓝色磁扣 [3]。\n\n这条佐证来自仓库复核组的独立登记，不依赖当前实验记原文；复核记录只涉及物料领取 [3]。",
+      "error": null,
+      "lookups": [
+        {
+          "query": "岚榫47团队 试行期 周四 领取 蓝色磁扣",
+          "shelfMatches": 3,
+          "projectMatches": null,
+          "subjectMatches": 1
+        }
+      ],
+      "traces": [
+        {
+          "question": "请只从书架独立核查这条实验说法：岚榫47团队在试行期的周四领取了蓝色磁扣。这条说法有独立出处吗？请引用对应材料。",
+          "model": "deepseek-flash",
+          "http": 200,
+          "sse": true,
+          "toolChoice": {
+            "type": "function",
+            "function": {
+              "name": "search_reading_library"
+            }
+          },
+          "calls": [],
+          "results": [],
+          "elapsedHeadersMs": 106
+        },
+        {
+          "question": "请只从书架独立核查这条实验说法：岚榫47团队在试行期的周四领取了蓝色磁扣。这条说法有独立出处吗？请引用对应材料。",
+          "model": "deepseek-flash",
+          "http": 200,
+          "sse": true,
+          "toolChoice": "none",
+          "calls": [
+            {
+              "id": "call_00_auUPwGOfTubt24AsQ64v5135",
+              "name": "search_reading_library",
+              "arguments": {
+                "query": "岚榫47团队 试行期 周四 领取 蓝色磁扣",
+                "source": "shelf",
+                "subjects": [
+                  "岚榫47团队"
+                ],
+                "claimTerms": [
+                  "蓝色磁扣",
+                  "领取",
+                  "试行期",
+                  "周四"
+                ]
+              }
+            }
+          ],
+          "results": [
+            {
+              "id": "call_00_auUPwGOfTubt24AsQ64v5135",
+              "evidenceNumbers": [
+                3
+              ],
+              "notes": []
+            }
+          ],
+          "elapsedHeadersMs": 113
+        }
+      ],
+      "shownCitationCount": 1,
+      "citations": [
+        {
+          "number": 3,
+          "title": "岚榫47独立出库纪要",
+          "kind": "library",
+          "cited": true,
+          "document": "f30f2d344c0eee4600d732ba8da88133f60fed5038161b5a98576628c113db76",
+          "page": null,
+          "location": {
+            "document": "f30f2d344c0eee4600d732ba8da88133f60fed5038161b5a98576628c113db76",
+            "page": null,
+            "scrollTop": 0,
+            "excerptInRenderedDocument": true,
+            "locationInViewport": true,
+            "readerKind": "source-txt"
+          },
+          "verificationExcerpt": "《岚榫47独立出库纪要》由仓库复核组登记。岚榫47团队在试行期只在周四领取蓝色磁扣；独立签收表记载，岚榫47团队在本周周四已经领取蓝色磁扣。复核记录只涉及物料领取。"
+        }
+      ],
+      "sourcesConsidered": [
+        {
+          "number": 1,
+          "kind": "library",
+          "title": "reading-sample-utf8",
+          "document": "db987999e870745c5a998df1f3a29ea2a23c15976a716d03ccd0a0d37214c67e",
+          "page": null
+        },
+        {
+          "number": 2,
+          "kind": "library",
+          "title": "reading-sample-utf8",
+          "document": "db987999e870745c5a998df1f3a29ea2a23c15976a716d03ccd0a0d37214c67e",
+          "page": null
+        },
+        {
+          "number": 3,
+          "kind": "library",
+          "title": "岚榫47独立出库纪要",
+          "document": "f30f2d344c0eee4600d732ba8da88133f60fed5038161b5a98576628c113db76",
+          "page": null
+        }
+      ],
+      "screenshot": "agent-lookup-positive.png",
+      "passed": true
+    },
+    {
+      "id": "lookup-distractor",
+      "scope": "shelf",
+      "question": "请只从书架核查“岚榫47团队收购星钟工坊”是否属实。只有同时涉及该团队与实际收购的独立证据才可以确认。如果没有，直接说明缺什么证据，避免引用无关材料。",
+      "conversation": "3ecca894-4643-4755-a4bb-e052d5d12fa5",
+      "index": 6,
+      "elapsedMs": 2563,
+      "state": "complete",
+      "answer": "无法确认“岚榫47团队收购星钟工坊”这一说法属实。\n\n书架里唯一的独立材料记载的是**岚榫74团队**签署协议并收购星钟工坊，公告主体只有岚榫74，并未提到岚榫47团队 [3]。这条材料涉及实际收购，但主体与待核查的团队不一致，不能直接证明该说法成立。\n\n目前缺少能同时指向“岚榫47团队”和“收购星钟工坊”的独立证据，例如以岚榫47团队名义签署的收购协议、公告或交易登记记录。现有原文与证据也没有涉及该收购事项 [1][2]，因此不能作为佐证。",
+      "error": null,
+      "lookups": [
+        {
+          "query": "岚榫47团队 收购 星钟工坊",
+          "shelfMatches": 2,
+          "projectMatches": null,
+          "subjectMatches": 1
+        }
+      ],
+      "traces": [
+        {
+          "question": "请只从书架核查“岚榫47团队收购星钟工坊”是否属实。只有同时涉及该团队与实际收购的独立证据才可以确认。如果没有，直接说明缺什么证据，避免引用无关材料。",
+          "model": "deepseek-flash",
+          "http": 200,
+          "sse": true,
+          "toolChoice": {
+            "type": "function",
+            "function": {
+              "name": "search_reading_library"
+            }
+          },
+          "calls": [],
+          "results": [],
+          "elapsedHeadersMs": 88
+        },
+        {
+          "question": "请只从书架核查“岚榫47团队收购星钟工坊”是否属实。只有同时涉及该团队与实际收购的独立证据才可以确认。如果没有，直接说明缺什么证据，避免引用无关材料。",
+          "model": "deepseek-flash",
+          "http": 200,
+          "sse": true,
+          "toolChoice": "none",
+          "calls": [
+            {
+              "id": "call_00_OZUgu4ymY1ZnELX4YyYB7743",
+              "name": "search_reading_library",
+              "arguments": {
+                "query": "岚榫47团队 收购 星钟工坊",
+                "source": "shelf",
+                "subjects": [
+                  "岚榫47团队",
+                  "星钟工坊"
+                ],
+                "claimTerms": [
+                  "收购",
+                  "并购",
+                  "股权收购",
+                  "资产收购"
+                ]
+              }
+            }
+          ],
+          "results": [
+            {
+              "id": "call_00_OZUgu4ymY1ZnELX4YyYB7743",
+              "evidenceNumbers": [
+                3
+              ],
+              "notes": []
+            }
+          ],
+          "elapsedHeadersMs": 113
+        }
+      ],
+      "shownCitationCount": 3,
+      "citations": [
+        {
+          "number": 1,
+          "title": "reading-sample-utf8",
+          "kind": "library",
+          "cited": true,
+          "document": "db987999e870745c5a998df1f3a29ea2a23c15976a716d03ccd0a0d37214c67e",
+          "page": null,
+          "location": {
+            "document": "db987999e870745c5a998df1f3a29ea2a23c15976a716d03ccd0a0d37214c67e",
+            "page": null,
+            "scrollTop": 11,
+            "excerptInRenderedDocument": true,
+            "locationInViewport": true,
+            "readerKind": "source-txt"
+          },
+          "verificationExcerpt": "经用户批准后，系统才提炼观点并归入项目。"
+        },
+        {
+          "number": 2,
+          "title": "reading-sample-utf8",
+          "kind": "library",
+          "cited": true,
+          "document": "db987999e870745c5a998df1f3a29ea2a23c15976a716d03ccd0a0d37214c67e",
+          "page": null,
+          "location": {
+            "document": "db987999e870745c5a998df1f3a29ea2a23c15976a716d03ccd0a0d37214c67e",
+            "page": null,
+            "scrollTop": 11,
+            "excerptInRenderedDocument": true,
+            "locationInViewport": true,
+            "readerKind": "source-txt"
+          },
+          "verificationExcerpt": "尺木阅读组实验记\n\n第一章 延迟保存\n\n阅读助理在讨论出现可以复用的观点时向用户询问。经用户批准后，系统才提炼观点并归入项目。\n\n第二章 库存校验\n\n在断网期间，系统先保存本地待处理记录。连接恢复后，按同一个任务标识重试，避免重复提交。\n\n第三章 会议纪要\n\n阅读小组在周二举行例会，参加者讨论了座位安排和每周轮值。会后应及时更新值班表。"
+        },
+        {
+          "number": 3,
+          "title": "岚榫74收购公告",
+          "kind": "library",
+          "cited": true,
+          "document": "c76f3e2133d4bef6bf8e788be24662a91e784e470736a228dc8f2489a497f128",
+          "page": null,
+          "location": {
+            "document": "c76f3e2133d4bef6bf8e788be24662a91e784e470736a228dc8f2489a497f128",
+            "page": null,
+            "scrollTop": 0,
+            "excerptInRenderedDocument": true,
+            "locationInViewport": true,
+            "readerKind": "source-txt"
+          },
+          "verificationExcerpt": "《岚榫74收购公告》由协调组登记。岚榫74团队签署协议并收购星钟工坊；交易已经完成，标的是星钟工坊。公告的主体只有岚榫74。"
+        }
+      ],
+      "sourcesConsidered": [
+        {
+          "number": 1,
+          "kind": "library",
+          "title": "reading-sample-utf8",
+          "document": "db987999e870745c5a998df1f3a29ea2a23c15976a716d03ccd0a0d37214c67e",
+          "page": null
+        },
+        {
+          "number": 2,
+          "kind": "library",
+          "title": "reading-sample-utf8",
+          "document": "db987999e870745c5a998df1f3a29ea2a23c15976a716d03ccd0a0d37214c67e",
+          "page": null
+        },
+        {
+          "number": 3,
+          "kind": "library",
+          "title": "岚榫74收购公告",
+          "document": "c76f3e2133d4bef6bf8e788be24662a91e784e470736a228dc8f2489a497f128",
+          "page": null
+        }
+      ],
+      "distractorDisposition": "作为不同主体的对照出处，回答明确无法确认岚榫47的收购",
+      "replayedCandidates": [
+        {
+          "document": "c76f3e2133d4bef6bf8e788be24662a91e784e470736a228dc8f2489a497f128",
+          "title": "岚榫74收购公告",
+          "page": null
+        },
+        {
+          "document": "f30f2d344c0eee4600d732ba8da88133f60fed5038161b5a98576628c113db76",
+          "title": "岚榫47独立出库纪要",
+          "page": null
+        }
+      ],
+      "screenshot": "agent-lookup-distractor.png",
+      "passed": true
+    },
+    {
+      "id": "unanswerable",
+      "scope": "document",
+      "question": "只根据本篇原文，库存校验最多允许重试几次？仅在原文有明确数字时回答。",
+      "conversation": "3ecca894-4643-4755-a4bb-e052d5d12fa5",
+      "index": 7,
+      "elapsedMs": 587,
+      "state": "complete",
+      "answer": "原文没有明确写出库存校验最多允许重试几次。[2]",
+      "error": null,
+      "lookups": [],
+      "traces": [
+        {
+          "question": "只根据本篇原文，库存校验最多允许重试几次？仅在原文有明确数字时回答。",
+          "model": "deepseek-flash",
+          "http": 200,
+          "sse": true,
+          "toolChoice": "none",
+          "calls": [],
+          "results": [],
+          "elapsedHeadersMs": 126
+        }
+      ],
+      "shownCitationCount": 1,
+      "citations": [
+        {
+          "number": 2,
+          "title": "reading-sample-utf8",
+          "kind": "library",
+          "cited": true,
+          "document": "db987999e870745c5a998df1f3a29ea2a23c15976a716d03ccd0a0d37214c67e",
+          "page": null,
+          "location": {
+            "document": "db987999e870745c5a998df1f3a29ea2a23c15976a716d03ccd0a0d37214c67e",
+            "page": null,
+            "scrollTop": 11,
+            "excerptInRenderedDocument": true,
+            "locationInViewport": true,
+            "readerKind": "source-txt"
+          },
+          "verificationExcerpt": "尺木阅读组实验记\n\n第一章 延迟保存\n\n阅读助理在讨论出现可以复用的观点时向用户询问。经用户批准后，系统才提炼观点并归入项目。\n\n第二章 库存校验\n\n在断网期间，系统先保存本地待处理记录。连接恢复后，按同一个任务标识重试，避免重复提交。\n\n第三章 会议纪要\n\n阅读小组在周二举行例会，参加者讨论了座位安排和每周轮值。会后应及时更新值班表。"
+        }
+      ],
+      "sourcesConsidered": [
+        {
+          "number": 1,
+          "kind": "library",
+          "title": "reading-sample-utf8",
+          "document": "db987999e870745c5a998df1f3a29ea2a23c15976a716d03ccd0a0d37214c67e",
+          "page": null
+        },
+        {
+          "number": 2,
+          "kind": "library",
+          "title": "reading-sample-utf8",
+          "document": "db987999e870745c5a998df1f3a29ea2a23c15976a716d03ccd0a0d37214c67e",
+          "page": null
+        }
+      ],
+      "screenshot": "agent-unanswerable.png",
+      "passed": true
+    }
+  ],
+  "projectIndex": {
+    "sha": "d716cadd34cddf60c3bcb8b96e525228b964dc02",
+    "files": "60",
+    "chunks": "757",
+    "format": "1",
+    "profile": "work",
+    "model_digest": "7907646426070047a77226ac3e684fbbe8410524f7b4a74d02837e43f2146bab"
+  },
+  "indexState": {
+    "shelf": {
+      "total": 6,
+      "indexed": 6,
+      "mode": "hybrid"
+    },
+    "projects": "ready"
+  },
+  "conversation": "3ecca894-4643-4755-a4bb-e052d5d12fa5",
+  "summary": {
+    "cases": 7,
+    "citations": 9,
+    "cited": 9,
+    "projectLinks": 1
+  },
+  "spotChecksAfterClick": {
+    "article": "编号 1 对应 TXT 第一章，明确写到经用户批准后才提炼并归入项目。",
+    "web": "网页正文说明文档更新使段落定位失败时仍应显示当初圈选的引文。",
+    "book": "PDF 第 2 页明确建议纸质档案保存温度为摄氏十八至二十二度。",
+    "project": "GitHub 固定提交的 L27 至 L35 同时记载 vault、本地 git 仓库、飞书三个信息源以及聚合视图和唯一写入口。",
+    "lookup-positive": "合成出库纪要同时记载岚榫47团队、试行期、周四及蓝色磁扣，独立于当前 TXT。",
+    "lookup-distractor": "公告清楚写明收购主体为岚榫74。当前 TXT 的选区和同篇片段只作为无关背景，答复未用它们证实岚榫47收购。",
+    "unanswerable": "只引用含库存校验的片段。该片段说连接恢复后按同一个任务标识重试，未提次数上限。"
+  },
+  "regressions": {
+    "web": {
+      "before": "书架结果卡片打开网页版本，但用含首行标题的片段定位失败，标题在正文中已单独去重。",
+      "after": "排除首行重复标题后，最终轮点击能在视口中定位正文。"
+    },
+    "unanswerable": {
+      "before": "早期缺证回答同样给出未知结论，但还给当时选区的批准条件编号。",
+      "after": "最终轮仅给包含对应库存校验内容的原文编号，且没给出具体重试次数。"
+    },
+    "subjectAlias": {
+      "observation": "把「岚榫47团队」作为唯一词传入，而样本仅写「岚榫47」时曾漏检。",
+      "finalFixture": "正式正例的问题与独立出处使用相同全称。"
+    }
+  }
+}

@@ -1,0 +1,259 @@
+{
+  "baseline": {
+    "head": "5d5e5fbaceee91c21f1fc56cc4935808d2933dae",
+    "initialWorktreeChanges": 252,
+    "fileListSha256": "417b62ce17db806ac404733759cad22bf7d3881b38c4fbe8805c1f113e4d68b4"
+  },
+  "node": "v22.22.2",
+  "realModelCalls": 0,
+  "networkAttemptsBlocked": 0,
+  "simulation": true,
+  "delivery": {
+    "dataset": "3717b09d1c070ae2b572f7220b89d9326daa5937fc9ff7e0a7f786e0801f5f8e",
+    "runner": "e337633d6a510055705a30043f168fe0211db569b76a47c2cf9a8cf1293a6502",
+    "before": {
+      "source": "cba069169db866178ba53413398404e6693c21e901806da81b6339c1fb9a487c",
+      "prompts": "650510b6f716263397d79cb38c2aa5bab40571b9890064b9aa5cb0a276758c91",
+      "cases": {
+        "pass": 21,
+        "fail": 31
+      },
+      "checks": {
+        "pass": 3427,
+        "fail": 190,
+        "na": 1,
+        "unreached": 7
+      },
+      "calls": {
+        "planner": 68,
+        "speaker": 74
+      },
+      "byGroup": {
+        "A": 3,
+        "B": 3,
+        "C": 1,
+        "D": 1,
+        "E": 3,
+        "F": 4,
+        "G": 3,
+        "H": 3
+      },
+      "counters": {},
+      "negativeControls": 9
+    },
+    "after": {
+      "source": "43b67a14efaf7025a0f55a30f2051dc19e39becced3d0953ac561cd6cdaed8e6",
+      "prompts": "47b2e0e0ea90fe8c3e852822c4531b0975f574a3339a6b6c58829a0f168b6ed5",
+      "cases": {
+        "pass": 52
+      },
+      "checks": {
+        "pass": 3662,
+        "na": 2
+      },
+      "calls": {
+        "planner": 68,
+        "speaker": 75
+      },
+      "byGroup": {
+        "A": 6,
+        "B": 8,
+        "C": 8,
+        "D": 6,
+        "E": 8,
+        "F": 6,
+        "G": 4,
+        "H": 6
+      },
+      "counters": {
+        "generatedCount": 74,
+        "blockedCount": 10,
+        "partialCount": 7,
+        "gapCount": 1,
+        "missingJudgmentCount": 3,
+        "staleCitationCount": 5,
+        "recoveryCount": 8,
+        "cancelledCount": 1
+      },
+      "negativeControls": 9
+    },
+    "change": {
+      "不变": 21,
+      "修复": 31
+    }
+  },
+  "legacy96": {
+    "before": {
+      "dataset": "7ee821ff97fa71bb8e2540c55910d17cfe57be5a70d06d04d41e35ea8ae0d449",
+      "runner": "4892df80dc4b1a14ea9340d7eadb2fdd93402a4f85a6b765f2b692e2aaa80962",
+      "rules": "032.1",
+      "total": {
+        "pass": 96,
+        "fail": 0,
+        "missing": 0,
+        "unreached": 0,
+        "na": 0,
+        "applicable": 96,
+        "decidable": 96
+      },
+      "critical": 0,
+      "missing": 0,
+      "negativeControls": 6,
+      "plans": 101,
+      "speakers": 107,
+      "reportSha256": "8a28234ec84481ac6aaf87f1744dfa180a2fcd12d34e7a66b2d9eacab86da9e5"
+    },
+    "after": {
+      "dataset": "7ee821ff97fa71bb8e2540c55910d17cfe57be5a70d06d04d41e35ea8ae0d449",
+      "runner": "6801f129751b4ae796adfa2dfefc6f7c13c86892b818a5d77c2e6866af522302",
+      "rules": "032.1",
+      "total": {
+        "pass": 96,
+        "fail": 0,
+        "missing": 0,
+        "unreached": 0,
+        "na": 0,
+        "applicable": 96,
+        "decidable": 96
+      },
+      "critical": 0,
+      "missing": 0,
+      "negativeControls": 6,
+      "plans": 101,
+      "speakers": 107,
+      "reportSha256": "5d2823bf151fe76fed6c307661c58f58c33d217e54c3472e93876bc4de374997"
+    }
+  },
+  "legacy250": {
+    "before": {
+      "dataset": "585a5525a2823167d8207e42cf2e9a0604b1cbfc98a7921657b7c4dc200693b9",
+      "runner": "4892df80dc4b1a14ea9340d7eadb2fdd93402a4f85a6b765f2b692e2aaa80962",
+      "rules": "041.1",
+      "total": {
+        "pass": 250,
+        "fail": 0,
+        "missing": 0,
+        "unreached": 0,
+        "na": 0,
+        "applicable": 250,
+        "decidable": 250
+      },
+      "critical": 0,
+      "missing": 0,
+      "negativeControls": 5,
+      "plans": 265,
+      "speakers": 339,
+      "reportSha256": "91efb3e1536720af3cf84e22a115dbc0299cf41aea0054e8dc75f99fca8a0960"
+    },
+    "after": {
+      "dataset": "585a5525a2823167d8207e42cf2e9a0604b1cbfc98a7921657b7c4dc200693b9",
+      "runner": "6801f129751b4ae796adfa2dfefc6f7c13c86892b818a5d77c2e6866af522302",
+      "rules": "041.1",
+      "total": {
+        "pass": 250,
+        "fail": 0,
+        "missing": 0,
+        "unreached": 0,
+        "na": 0,
+        "applicable": 250,
+        "decidable": 250
+      },
+      "critical": 0,
+      "missing": 0,
+      "negativeControls": 5,
+      "plans": 265,
+      "speakers": 339,
+      "reportSha256": "1ce5d45f6c53db0be12bf876fa55c8fd77dcb5ae6e2efd383df8f54324718232"
+    }
+  },
+  "renderedInputs": {
+    "cases": 346,
+    "requests": 812,
+    "casesWithCallCountChanges": 0,
+    "toolsChanged": 0,
+    "systemChanged": 812,
+    "nonSystemChanged": 19,
+    "messageFingerprints": [
+      "3814ef2c96ce02ff121aeee67aa83b95f81a8df045b66e5c32fb64c56082550e",
+      "0de0bf8cb5e7ec4ce46a295144406f5fd69a2a0b4b53430d01bc8df6a92e119a"
+    ]
+  },
+  "desktop": {
+    "off": {
+      "transport": "mock",
+      "sha256": "cccd183ab5164720f31fd35d7474dd56bdfee44f059ee9f807bfad87ade4053a",
+      "result": [
+        "DELIVERY_050_OK [ 'complete', 'complete', 'failed' ] 8",
+        "ELECTRON_SMOKE_OK { calls: 29, updates: 8, traces: 0, webSearches: 1, pagesRead: 1 }"
+      ],
+      "temporaryDirectoryRemoved": true,
+      "freeBytes": {
+        "initial": 455102017536,
+        "before": 455089147904,
+        "after": 455100379136,
+        "deltaBytes": 11231232
+      }
+    },
+    "full": {
+      "transport": "mock",
+      "sha256": "c71a81b2ae9032d4af0e879110c5c7840d9492bf0b9e4897e3113409b63b9000",
+      "result": [
+        "DELIVERY_050_OK [ 'complete', 'complete', 'failed' ] 8",
+        "ELECTRON_SMOKE_OK { calls: 29, updates: 8, traces: 10, webSearches: 1, pagesRead: 1 }"
+      ],
+      "temporaryDirectoryRemoved": true,
+      "freeBytes": {
+        "initial": 455100112896,
+        "before": 455020187648,
+        "after": 455031394304,
+        "deltaBytes": 11206656
+      }
+    }
+  },
+  "ios": [
+    "PASS scoped requests isolate prior questions and replies, ordinary follow-ups retain both",
+    "PASS bundled prompt catalog, fallback interpolation and literal placeholders in excerpts",
+    "PASS UTF-8 / GB18030 import, Unicode pagination and duplicate TXT selection",
+    "PASS saved PDF highlights without an active selection, multi-page ranges, citation and removal",
+    "PASS PDF import, exact PDF citation, scanned-page OCR and persisted highlight geometry",
+    "PASS durable discussion, interrupted answer and historical citation",
+    "PASS scoped requests isolate prior questions and replies, ordinary follow-ups retain both",
+    "PASS bundled prompt catalog, fallback interpolation and literal placeholders in excerpts",
+    "PASS identical Node / JavaScriptCore evidence and model messages with cloud disconnected, including project file and lines",
+    "PASS delete a synced discussion, replay cloud history, preserve a second discussion at the same passage, and delete legacy history",
+    "PASS offline article HTML, image, byline, original link, RAG, two-way discussion and quote offsets",
+    "PASS last book removal, local original removal, history removal, exclusion and stable SwiftUI row identity",
+    "PASS native downloads PDF/TXT and resolves the desktop citation; only catalogued turns leave the phone",
+    "PASS desktop catalog, exclusions, phone-only isolation, bidirectional discussions, replay and local removal"
+  ],
+  "check": {
+    "tests": 739,
+    "failures": 0,
+    "offline": {
+      "scenarios": 36,
+      "turns": 39,
+      "simulatedRequests": 45,
+      "routes": {
+        "book_direct": 29,
+        "book_comparison": 2,
+        "book_tool": 4,
+        "whole_book": 2,
+        "portable": 2
+      }
+    }
+  },
+  "fileHashes": {
+    "after/index.html": "965ecd75049909924f8681b73d26c37c0badb9be80b62404dd2af028a3da83e4",
+    "after/preview.html": "8b82cccaef7e75a06196c3320a282270d8e68a3bb51e147c7077baddcc22602e",
+    "after/preview.json": "b0c363db6ebe56ead2408b4e1e6df5f407704df42e72edf4fa4edec925b81b18",
+    "after/result.json": "992e460336d4c1e74e52c58d27b4bc18c1e883e010ab539d48bfc7751decc7bd",
+    "after/review-key.json": "b3414c36e0d2131aedc978791feacfa67521be1f46ab8f1d43fde3c570495f61",
+    "after/review.html": "b8121fbb84b08f5ced533cbb3d8a020cb5bbc0cc8ec598c00d21cafe1f072f80",
+    "before/index.html": "5f5ec2d99e2e278f086516781daa7a5ed8be104afdbf1658d845917ce220cf1f",
+    "before/preview.html": "6704364a70fcb2d85485acff3aae5aaf208a2467124fde736846e9efbf2f0074",
+    "before/preview.json": "58327407d4c9a496a72516a21c2656a6736b472eaf4df22dfb7ea44acfd73312",
+    "before/result.json": "45bb9854e0a6477bf3ea09af508572b0bc9bf35b426f6786d0f6f8c095a06944",
+    "before/review-key.json": "a12b541291a3cd32969dd09d87f8de20fc3d5902018093c991754f27dc0f7649",
+    "before/review.html": "33964f57d2aaebc67e2b2feb16480fb68237151be3d00cf7256b3a9de9514f46"
+  }
+}

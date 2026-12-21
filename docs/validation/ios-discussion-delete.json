@@ -1,0 +1,26 @@
+{
+  "version": "0.3.4 (11)",
+  "device": "iPhone 12 Pro Max",
+  "installed_version_verified": true,
+  "device_launch": "用户确认从主屏正常打开。",
+  "deletion_scope": "当前 iPhone 上选中的讨论记录。",
+  "checks": [
+    "iPhone 模拟器 XCUITest 使用合成 PDF 和讨论，点标注、取消、重新确认、回到正文、再次点原位置、确认历史为空。",
+    "原生数据库重载保留同段另一条讨论，成功删除旧格式讨论。",
+    "隔离书架双向同步及删除后重放云盘事件通过。",
+    "本地原生阅读、PDF 高亮和引用回归通过。"
+  ],
+  "package": "ios/build/iphoneos/ReadingAssistant.app",
+  "tree_sha256": "06a44125de244a5ae64b2ba132ec30d523b0d71a10be41ae183d80b77ec4467b",
+  "hash_method": "SHA-256 over each sorted relative path (UTF-8 + NUL) followed by its raw SHA-256 digest.",
+  "cleanup": {
+    "removed_previous": "0.3.3 (10)",
+    "previous_tree_sha256": "8ea6763b460a125a3a138ca21b2bdf6349e9f2f5a64bf158b87e440ff783fc45",
+    "removed_old_formal_bundles": 1,
+    "removed_temporary_validation_simulators": 1,
+    "temporary_build_and_validation_directories_removed": true,
+    "free_kib_before": 467086848,
+    "free_kib_after": 469550568,
+    "difference_kib": 2463720
+  }
+}

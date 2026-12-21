@@ -1,0 +1,158 @@
+{
+  "records": {
+    "web": {
+      "id": "76868ed92d33911e697ba4d1187d0c471ee49583c6ce6fc19474e15d3c4aac16",
+      "originalSelection": "There is a crazy notion that",
+      "selectedRects": 1,
+      "selectedLines": 1,
+      "selectionGeometry": [
+        350,
+        343,
+        192,
+        19
+      ],
+      "entryQuote": "There is a crazy notion that",
+      "discussionId": "c989780a-006e-411c-96f0-e6d94da0690d",
+      "discussionAnchor": {
+        "text": "There is a crazy notion that",
+        "page": null,
+        "scroll": 1025
+      },
+      "beforeRestart": {
+        "page": 1,
+        "scroll": 1025,
+        "selection": "There is a crazy notion that"
+      },
+      "afterRestart": {
+        "savedPage": 1,
+        "actualScroll": 1025,
+        "storedQuote": "There is a crazy notion that",
+        "reopenedDiscussionQuote": "There is a crazy notion that",
+        "keptDiscussionId": true
+      }
+    },
+    "txt": {
+      "id": "8dee328e1930ebfe6d05979fccc0e14931b27e6e6dbf5ba42cf3a5b55b525717",
+      "originalSelection": "连接恢复后",
+      "selectedRects": 1,
+      "selectedLines": 1,
+      "selectionGeometry": [
+        654,
+        425,
+        80,
+        19
+      ],
+      "entryQuote": "连接恢复后",
+      "discussionId": "b4d7e1e2-24b9-406f-b752-bc5cd8195b0c",
+      "discussionAnchor": {
+        "text": "连接恢复后",
+        "page": null,
+        "scroll": 1938
+      },
+      "beforeRestart": {
+        "page": 1,
+        "scroll": 1938,
+        "selection": "连接恢复后"
+      },
+      "afterRestart": {
+        "savedPage": 1,
+        "actualScroll": 1938,
+        "storedQuote": "连接恢复后",
+        "reopenedDiscussionQuote": "连接恢复后",
+        "keptDiscussionId": true
+      }
+    },
+    "pdf": {
+      "id": "6a137280c942ed34f93ccc350c9dbc8e44d46b3b93cb342d5d09388538c5cbdd",
+      "originalSelection": "摄⽒⼗⼋⾄⼆⼗⼆\n度",
+      "selectedRects": 16,
+      "selectedLines": 3,
+      "selectionGeometry": [
+        791,
+        371,
+        20,
+        24
+      ],
+      "entryQuote": "摄⽒⼗⼋⾄⼆⼗⼆\n度",
+      "discussionId": "5ff77e96-ab34-470a-9e2b-19cfeec7ad6a",
+      "discussionAnchor": {
+        "text": "摄⽒⼗⼋⾄⼆⼗⼆\n度",
+        "page": 2,
+        "scroll": 12
+      },
+      "beforeRestart": {
+        "page": 2,
+        "scroll": 12,
+        "selection": "摄⽒⼗⼋⾄⼆⼗⼆\n度"
+      },
+      "afterRestart": {
+        "savedPage": 2,
+        "actualScroll": 12,
+        "storedQuote": "摄⽒⼗⼋⾄⼆⼗⼆\n度",
+        "reopenedDiscussionQuote": "摄⽒⼗⼋⾄⼆⼗⼆\n度",
+        "keptDiscussionId": true,
+        "jumpFromPage1ToPage2": true
+      }
+    },
+    "complex-pdf": {
+      "id": "b193b1f15fbf9930be47ca16da92e26831ff97175fc8ccd0e5a85cfc874f3c93",
+      "originalSelection": "Right column anchor remains searchable.",
+      "selectedRects": 1,
+      "selectedLines": 1,
+      "selectionGeometry": [
+        733,
+        372,
+        247,
+        19
+      ],
+      "entryQuote": "Right column anchor remains searchable.",
+      "discussionId": "e2890d9f-09b9-4f8b-924b-3be0d59b4a61",
+      "discussionAnchor": {
+        "text": "Right column anchor remains searchable.",
+        "page": 2,
+        "scroll": 38
+      },
+      "beforeRestart": {
+        "page": 2,
+        "scroll": 38,
+        "selection": "Right column anchor remains searchable."
+      },
+      "afterRestart": {
+        "savedPage": 2,
+        "actualScroll": 38,
+        "storedQuote": "Right column anchor remains searchable.",
+        "reopenedDiscussionQuote": "Right column anchor remains searchable.",
+        "keptDiscussionId": true
+      }
+    }
+  },
+  "webFixture": {
+    "url": "https://www.w3.org/Provider/Style/URI",
+    "id": "76868ed92d33911e697ba4d1187d0c471ee49583c6ce6fc19474e15d3c4aac16",
+    "source": "saved from the live paste-entry case"
+  },
+  "complex": {
+    "page": 2,
+    "canvas": [
+      747,
+      966
+    ],
+    "leftX": 405.25,
+    "rightX": 733.125,
+    "pixel": [
+      233,
+      161,
+      74,
+      255
+    ],
+    "hasEmbeddedImageInCanvas": true,
+    "sha256": "084036e4593403b90079048e05287ad2a42767b1269cd0b4529f6843a31d3da3"
+  },
+  "restart": {
+    "oldPid": 5884,
+    "newPid": 5914,
+    "gracefulExitCode": 0,
+    "activePdfPage": 2,
+    "documents": 4
+  }
+}

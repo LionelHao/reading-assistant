@@ -1,0 +1,161 @@
+{
+  "platform": "macOS arm64",
+  "bundle": "/Users/leo/Applications/阅读助理.app",
+  "version": "0.1.0",
+  "build": "20261211.24",
+  "sha256": "467ecc77c712dd07c8a656799492fbf37fe730c6ce8d33ee3c63ec0cd6878e9b",
+  "hashMethod": "SHA-256 over sorted relative paths, octal lstat modes and file digest or symlink target, NUL-separated. Directory payload is empty.",
+  "sealedResourcesSha256": "6c67272802d999d7fcf05df94b5f66dcc156aa52ea774685019f5cc04d27053d",
+  "cdhash": "fb4fb70ce9857759c36c6547f16a52fdfe71068a",
+  "developerID": "Developer ID Application: VATTENTION PRIVATE LIMITED (3V4GMW4UW9)",
+  "versionHistory": [
+    {
+      "build": "20261211.22",
+      "sha256": "d6118feaa6fd15754cf3c87abcce329850e14ab3f85c33addd9824310ccafbfe",
+      "supersededBy": "20261211.23"
+    },
+    {
+      "build": "20261211.23",
+      "sha256": "bdcafeaa5085b4879a35a7fbcfe54dff40d6794a643c3af4bf3fb6d6122b2bf5",
+      "supersededBy": "20261211.24",
+      "experiment": "round-6.jsonl"
+    },
+    {
+      "build": "20261211.24",
+      "sha256": "467ecc77c712dd07c8a656799492fbf37fe730c6ce8d33ee3c63ec0cd6878e9b",
+      "verification": "boundary-equivalence.json"
+    }
+  ],
+  "alsoRetained": {
+    "purpose": "iPhone device",
+    "path": "/Users/leo/code/reading-assistant/ios/build/iphoneos/ReadingAssistant.app",
+    "version": "0.3.4",
+    "build": "11",
+    "sha256": "6d9c00b7e8584afe0aa5b371f5edbd1c935ee269ca37fd4ab7304766972ee7ba",
+    "signatureVerified": true
+  },
+  "checks": {
+    "signature": "Developer ID, timestamp and deep strict verification of both Mac candidates and installed builds. Installed SHA-256 matches the candidate after launch.",
+    "launch": {
+      "binary": "Contents/MacOS/阅读助理",
+      "url": "reader://app/index.html",
+      "isolatedHomeAndProfile": true,
+      "bookCount": 0,
+      "discussionAskExposed": true,
+      "labels": [
+        "书架未查询 · 知识库已查询，未命中"
+      ],
+      "remoteTracing": "off",
+      "modelCalls": 0,
+      "builds": [
+        {
+          "build": "20261211.23",
+          "candidatePid": 79818,
+          "officialPid": 82016,
+          "candidateAndOfficialExitCode": 0
+        },
+        {
+          "build": "20261211.24",
+          "candidatePid": 89677,
+          "officialPid": 90908,
+          "candidateAndOfficialExitCode": 0
+        }
+      ]
+    },
+    "developerWindow": [
+      {
+        "previousPid": 45843,
+        "newPid": 83000,
+        "idleBeforeRefresh": true,
+        "sameBook": true,
+        "samePage": true,
+        "sameDiscussion": true,
+        "page": 28
+      },
+      {
+        "previousPid": 83000,
+        "newPid": 91161,
+        "idleBeforeRefresh": true,
+        "sameBook": true,
+        "samePage": true,
+        "sameDiscussion": true,
+        "page": 28
+      }
+    ],
+    "inspectorPort9229Closed": true,
+    "boundaryComparison": "Offline .23 and .24 routing and planner-input comparison over all 63 original cases. No new model calls for this comparison."
+  },
+  "preCleanupAudit": {
+    "scope": "Workspace, historical validation logs, project archives, backups, worktrees, Xcode build and archive roots, application directories, Desktop, Documents, Downloads and temporary directories. The current staging directory was checked separately.",
+    "archivesVisited": 23,
+    "historicalValidationArchivesWithoutBundles": 3,
+    "limitations": "48 inaccessible temporary directories and two unreadable tirith-aarch64-apple-darwin.tar.gz archives outside the project.",
+    "macAndIOSInUse": false,
+    "supersededBundles": [
+      {
+        "build": "20261211.22",
+        "path": "/private/var/folders/mz/s9p7cckx751ff_lpj9ppps440000gn/T/reading-023.Sc9ykbBr/阅读助理.app",
+        "sha256": "d6118feaa6fd15754cf3c87abcce329850e14ab3f85c33addd9824310ccafbfe",
+        "inUse": false,
+        "signatureVerified": true
+      },
+      {
+        "build": "20261211.23",
+        "path": "/private/var/folders/mz/s9p7cckx751ff_lpj9ppps440000gn/T/reading-023.Sc9ykbBr/patch/阅读助理.app",
+        "sha256": "bdcafeaa5085b4879a35a7fbcfe54dff40d6794a643c3af4bf3fb6d6122b2bf5",
+        "inUse": false,
+        "signatureVerified": true
+      }
+    ],
+    "idleVerificationDirectories": [
+      "/private/var/folders/mz/s9p7cckx751ff_lpj9ppps440000gn/T/reading-023.Sc9ykbBr/ci",
+      "/private/var/folders/mz/s9p7cckx751ff_lpj9ppps440000gn/T/reading-023.Sc9ykbBr/official-smoke-7OWKZD",
+      "/private/var/folders/mz/s9p7cckx751ff_lpj9ppps440000gn/T/reading-023.Sc9ykbBr/candidate-smoke-WJd34P",
+      "/private/var/folders/mz/s9p7cckx751ff_lpj9ppps440000gn/T/reading-023.Sc9ykbBr/patch/candidate-smoke-zhXyZY",
+      "/private/var/folders/mz/s9p7cckx751ff_lpj9ppps440000gn/T/reading-023.Sc9ykbBr/patch/official-smoke-VYUwmz"
+    ],
+    "activeDevelopmentRuntime": {
+      "path": "/Users/leo/code/reading-assistant/node_modules/electron/dist/Electron.app",
+      "pids": [
+        91161,
+        91180,
+        91181,
+        91182
+      ],
+      "purpose": "Current Electron reader and helpers using this checkout. Keep as an active project dependency."
+    }
+  },
+  "cleanup": {
+    "status": "complete",
+    "removedBundles": [
+      "/private/var/folders/mz/s9p7cckx751ff_lpj9ppps440000gn/T/reading-023.Sc9ykbBr/阅读助理.app",
+      "/private/var/folders/mz/s9p7cckx751ff_lpj9ppps440000gn/T/reading-023.Sc9ykbBr/patch/阅读助理.app"
+    ],
+    "removedVerificationDirectories": [
+      "/private/var/folders/mz/s9p7cckx751ff_lpj9ppps440000gn/T/reading-023.Sc9ykbBr/ci",
+      "/private/var/folders/mz/s9p7cckx751ff_lpj9ppps440000gn/T/reading-023.Sc9ykbBr/official-smoke-7OWKZD",
+      "/private/var/folders/mz/s9p7cckx751ff_lpj9ppps440000gn/T/reading-023.Sc9ykbBr/candidate-smoke-WJd34P",
+      "/private/var/folders/mz/s9p7cckx751ff_lpj9ppps440000gn/T/reading-023.Sc9ykbBr/patch/candidate-smoke-zhXyZY",
+      "/private/var/folders/mz/s9p7cckx751ff_lpj9ppps440000gn/T/reading-023.Sc9ykbBr/patch/official-smoke-VYUwmz",
+      "/private/var/folders/mz/s9p7cckx751ff_lpj9ppps440000gn/T/reading-023.Sc9ykbBr/browser"
+    ],
+    "removedStage": "/private/var/folders/mz/s9p7cckx751ff_lpj9ppps440000gn/T/reading-023.Sc9ykbBr",
+    "removedStageVerified": true,
+    "beforeAvailableBytes": 457512824832,
+    "afterAvailableBytes": 457863925760,
+    "measuredChangeBytes": 351100928,
+    "sameVolume": true,
+    "temporaryArtifacts": "Two superseded applications, four isolated test homes, npm ci and browser verification dependencies, temporary automation helpers, captures and intermediates. Reviewed screenshots are embedded in the tutorial.",
+    "otherProjectPackagesFound": 0
+  },
+  "evidence": {
+    "logs": "/Users/leo/Library/Logs/阅读助理/validation/023-local-priority.tgz",
+    "logFiles": 46,
+    "tutorial": "/Users/leo/code/reading-assistant/docs/langsmith-workshop/LangSmith-从建测评集到优化Agent.html",
+    "tutorialSha256": "c2942bd567be17b04216ce44773b634d85a6e4bea72235260c90b5881fbea6ae",
+    "browserCheck": [
+      "ok 1280 6 chapters 21 screenshots 43 markers 3 downloads, zero requests",
+      "ok 390 6 chapters 21 screenshots 43 markers 3 downloads, zero requests"
+    ]
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "version": "0.3.2",
+  "build": 9,
+  "iphone": "iPhone 12 Pro Max",
+  "installed_and_launched": true,
+  "retained_package": "/Users/leo/code/reading-assistant/ios/build/iphoneos/ReadingAssistant.app",
+  "tree_sha256": "dec4ff8823159c27372305a22fb040236740f112d1d60345bf09f898b012f0a8",
+  "hash_method": "SHA-256 over sorted relative paths (UTF-8 + NUL) followed by raw file SHA-256 digests",
+  "verification": [
+    "安装后回读数据库，三条记录保持一致，其中两条为手机已完成讨论。",
+    "手机回读的原始 PDF 和两条历史记录经原生 PDFKit/Vision 恢复，核对第 4 和第 5 页的渲染位置。画面来自本机回归，不是真机截图。",
+    "原生阅读、扫描页定位、多页标注、关闭引用与书架双向同步回归通过。"
+  ],
+  "cleanup": {
+    "retired_ios_bundle": "0.3.1 (8)",
+    "retired_tree_sha256": "03546884f7e15e617171fc41fafbe22f6f7ec5d81f0ccf85bf94f9b2542344bf",
+    "removed_temporary_directory": "/private/var/folders/mz/s9p7cckx751ff_lpj9ppps440000gn/T/reading-discussion-marks.qGc9qVFDOX",
+    "before_kib": 470461536,
+    "after_kib": 470653560,
+    "gain_kib": 192024
+  }
+}

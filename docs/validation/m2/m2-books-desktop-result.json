@@ -1,0 +1,50 @@
+{
+  "txt": [
+    {
+      "filename": "reading-sample-utf8.txt",
+      "encoding": "utf-8",
+      "id": "db987999e870745c5a998df1f3a29ea2a23c15976a716d03ccd0a0d37214c67e",
+      "renderedSha256": "895b077871edb16318706a9f71518ee77620bdb6a4eceb3b384ed47577aa05b6",
+      "inventoryChapterVisible": true
+    },
+    {
+      "filename": "reading-sample-gb18030.txt",
+      "encoding": "gb18030",
+      "id": "550a2ce6beaf857a40a8ad0508b69b60d17c8637aacc11b7bd1de98eb98bf4d8",
+      "renderedSha256": "895b077871edb16318706a9f71518ee77620bdb6a4eceb3b384ed47577aa05b6",
+      "inventoryChapterVisible": true
+    }
+  ],
+  "pdf": {
+    "pages": 2,
+    "displayedPage": 2,
+    "temperatureTextVisible": true,
+    "canvas": [
+      [
+        746,
+        1056
+      ]
+    ]
+  },
+  "failures": [
+    {
+      "filename": "bad-encoding.txt",
+      "message": "无法识别 TXT 编码或文件为空。请使用 UTF-8 或 GB18030 文本。",
+      "shelfEntries": 3,
+      "keptPdfOpen": true
+    },
+    {
+      "filename": "broken.pdf",
+      "message": "PDF 无法读取，文件可能已损坏。",
+      "shelfEntries": 3,
+      "keptPdfOpen": true
+    },
+    {
+      "filename": "image-only.pdf",
+      "message": "该 PDF 没有可用的文字层。当前可导入可选中文字的 PDF。",
+      "shelfEntries": 3,
+      "keptPdfOpen": true
+    }
+  ],
+  "validRetryRecognizedDuplicate": true
+}
