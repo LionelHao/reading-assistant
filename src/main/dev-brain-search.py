@@ -11,6 +11,7 @@ import sqlite3
 import sys
 
 from brainrag import index
+import dev_brain_browse as browse
 from dev_brain_query_vector import local_query
 from dev_brain_questions import EXCERPT_LIMIT, INTERVIEW_REQUEST, question_excerpt, ranked_questions
 
@@ -288,17 +289,44 @@ def mobile_view(conn, projects):
 
 
 @contextmanager
-def mobile_snapshot(db, projects):
+def current_snapshot(db, sources):
     # An open connection can still see a replaced file, including after a
     # model-only update with the same Git revision. Never publish that result.
     before = db.stat()
-    with local_snapshot(db, MOBILE_WORK, require_current=True) as (conn, meta, _, _, _):
-        mobile_view(conn, projects)
-        yield conn, meta
+    with local_snapshot(db, sources, require_current=True) as (conn, meta, scope, _, _):
+        yield conn, meta, scope
     after = db.stat()
     if (db.with_suffix(".error").exists() or not os.path.samestat(before, after)
             or before.st_mtime_ns != after.st_mtime_ns or before.st_size != after.st_size):
         raise SnapshotUnavailable("项目索引已更新。")
+
+
+@contextmanager
+def mobile_snapshot(db, projects):
+    with current_snapshot(db, MOBILE_WORK) as (conn, meta, _):
+        mobile_view(conn, projects)
+        yield conn, meta
+
+
+def snapshot_browse(db, sources, request):
+    browse.validate(request, sources)
+    with current_snapshot(db, sources) as (conn, meta, scope):
+        revision = meta["sha"]
+        if request.get("revision", revision) != revision:
+            raise SnapshotUnavailable("知识库目录已变化，请重新查阅。")
+        restrict_snapshot(conn, scope)
+        query = request["query"].strip().casefold()
+        if request["op"] == "folders":
+            return dict(revision=revision, **browse.folders(conn, query, request["offset"]))
+        if request["op"] in ("documents", "names"):
+            return dict(revision=revision, **browse.documents(conn, request["folder"], query, request["offset"],
+                                                              names_only=request["op"] == "names"))
+        rows = browse.select_chunks(conn, request["path"], query)
+        # Keep the entire indexed window, including matches in its last 200 characters.
+        hits = [reading_evidence(row, revision, 1200) for row in rows]
+        for hit in hits:
+            hit["title"] = project_title(hit["path"], hit["title"])
+        return dict(revision=revision, hits=hits)
 
 
 def mobile_search(db, request):
@@ -381,6 +409,8 @@ def main(operation, path, *args):
         return recall(database, query, session, explicit == "true", bool(paths), paths, options)
     if operation == "project-inventory" and len(args) == 1:
         return project_inventory(database, args[0])
+    if operation == "snapshot-browse" and len(args) == 2:
+        return snapshot_browse(database, validate_sources(json.loads(args[0])), json.loads(args[1]))
     if operation == "snapshot-search" and len(args) == 6:
         query, project, overview, sources, inventory, embedding = args
         if any(flag not in ("true", "false") for flag in [overview, inventory, embedding]):

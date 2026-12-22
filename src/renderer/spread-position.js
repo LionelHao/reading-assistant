@@ -57,6 +57,19 @@ export function indexSpread(body) {
     const run = runs[index];
     return lowerBound(run.first, run.last, (at) => accept(rect(run, at)));
   }
+  // 端点留在文字节点，不把插图占的排版位置写入个人摘录。
+  function textBoundary(accept, tail) {
+    let i = lowerBound(0, runs.length, (i) => accept(rect(runs[i], runs[i].last)));
+    const run = runs[i];
+    if (run && !run.image) {
+      const offset = lowerBound(run.first, run.last, (at) => accept(rect(run, at)));
+      if (!tail || offset !== run.first) return { node: run.node, offset: offset - run.start };
+    }
+    if (tail) i--;
+    while (runs[i]?.image) i += tail ? -1 : 1;
+    const text = runs[i];
+    if (text) return { node: text.node, offset: (tail ? text.last + 1 : text.first) - text.start };
+  }
   function locate(offset) {
     if (!runs.length || offset <= 0) return null;
     const run = runs[lowerBound(0, runs.length - 1, (i) => runs[i].last >= offset)];
@@ -80,7 +93,7 @@ export function indexSpread(body) {
   }
 
   const openingImage = runs[0]?.image ? runs[0].node : null;
-  return { length, firstWhere, locate, offsetOf, openingImage };
+  return { length, firstWhere, textBoundary, locate, offsetOf, openingImage };
 }
 
 export function spreadMetrics(available, size, preferDouble) {

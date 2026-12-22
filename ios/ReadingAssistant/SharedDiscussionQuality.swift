@@ -77,12 +77,20 @@ struct SharedQualityView: View {
                                 Text("上次评至第 \(scope.round) 轮。改评后将包含新增的 \(rows.count - scope.replies) 条回复。")
                                     .font(.footnote)
                             }
-                            NavigationLink("勾选预览 · 已标注 \(snapshot.entries.count) 处") {
-                                preview(snapshot, rows)
-                            }.disabled(snapshot.entries.isEmpty)
+                            if !snapshot.entries.isEmpty {
+                                NavigationLink {
+                                    preview(snapshot, rows)
+                                } label: {
+                                    Label("反馈预览 · \(snapshot.entries.count) 处", systemImage: "checklist")
+                                        .font(.subheadline).foregroundStyle(ReadingStyle.accent)
+                                }
+                            }
                         } footer: { Text("标注仅保存到 Mac，不参与提问和同步。") }
+                        .listRowBackground(ReadingStyle.surface)
                         Section("单条回复") { ForEach(rows) { row($0, snapshot) } }
+                            .listRowBackground(ReadingStyle.surface)
                     }
+                    .scrollContentBackground(.hidden)
                     .sheet(item: $editing) { target in
                         SharedRatingEditor(target: target, snapshot: snapshot) { rating, reasons, note, remove in
                             let command = try snapshot.command(target, rows: rows, rating: rating, reasons: reasons,
@@ -92,12 +100,17 @@ struct SharedQualityView: View {
                             editing = nil
                         }
                     }
-                } else if let error { Text(error).padding() }
+                } else if let error {
+                    ContentUnavailableView("暂时无法读取标注", systemImage: "tag", description: Text(error))
+                }
                 else { ProgressView("正在读取 Mac 上的标注…") }
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(ReadingStyle.paper)
             .navigationTitle("质量标注").navigationBarTitleDisplayMode(.inline)
             .toolbar { Button("关闭") { dismiss() } }
         }
+        .tint(ReadingStyle.accent)
         .task {
             do { snapshot = try await client.quality(owner) }
             catch { self.error = error.localizedDescription }
@@ -105,33 +118,46 @@ struct SharedQualityView: View {
     }
 
     private func row(_ target: SharedQuality.Target, _ snapshot: SharedQuality) -> some View {
-        Button { editing = target } label: {
+        let entry = snapshot.entry(target.id)
+        return Button { editing = target } label: {
             VStack(alignment: .leading, spacing: 6) {
-                Text(target.label).font(.subheadline.bold())
-                Text(target.excerpt).lineLimit(3).foregroundStyle(.primary)
-                Text(snapshot.entry(target.id).map { "✓ " + $0.rating + " · 修改" } ?? "添加标注").font(.footnote)
-            }.multilineTextAlignment(.leading)
-        }
+                HStack {
+                    Text(target.label).font(.subheadline.bold()).foregroundStyle(ReadingStyle.ink)
+                    Spacer()
+                    if let entry {
+                        Label(entry.rating, systemImage: "checkmark.circle.fill").font(.footnote)
+                    } else {
+                        Image(systemName: "plus.circle").accessibilityHidden(true)
+                    }
+                }.foregroundStyle(ReadingStyle.accent)
+                if !target.excerpt.isEmpty {
+                    Text(target.excerpt).font(.subheadline).lineLimit(2).foregroundStyle(ReadingStyle.muted)
+                }
+            }.multilineTextAlignment(.leading).frame(minHeight: 44).padding(.vertical, 4)
+        }.accessibilityHint(entry == nil ? "添加标注" : "修改标注")
     }
 
     private func preview(_ data: SharedQuality, _ rows: [SharedQuality.Target]) -> some View {
         List {
-            Text("勾选仅影响预览。不会发送或修改 Mac 上的标注，不附原文和问答。").font(.footnote)
+            Text("勾选仅影响预览，不发送或修改 Mac 上的标注，不附原文和问答。")
+                .font(.footnote).foregroundStyle(ReadingStyle.muted).listRowBackground(Color.clear)
             ForEach(data.entries, id: \.target) { entry in
                 let name = rows.first { $0.id == entry.target }?.label ?? "整场讨论"
                 let included = !excluded.contains(entry.target)
                 VStack(alignment: .leading, spacing: 6) {
                     Toggle(name, isOn: Binding(get: { !excluded.contains(entry.target) }, set: { value in
                         if value { excluded.remove(entry.target) } else { excluded.insert(entry.target) }
-                    }))
+                    })).font(.subheadline.weight(.semibold))
                     if included {
                         if let scope = entry.scope { Text("截至第 \(scope.round) 轮 · \(scope.replies) 条回复").font(.caption) }
                         Text(([entry.rating] + entry.reasons).joined(separator: " · ")).font(.subheadline)
                         if !entry.note.isEmpty { Text(entry.note) }
                     }
-                }
+                }.padding(.vertical, 4).listRowBackground(ReadingStyle.surface)
             }
-        }.navigationTitle("反馈预览 · \(data.entries.count - excluded.count) 处")
+        }.scrollContentBackground(.hidden).background(ReadingStyle.paper)
+            .navigationTitle("反馈预览 · \(data.entries.count - excluded.count) 处")
+            .navigationBarTitleDisplayMode(.inline)
     }
 }
 
@@ -156,24 +182,43 @@ private struct SharedRatingEditor: View {
         let choices = (target.failed ? ["生成失败"] : []) + (target.id == "all" ? snapshot.overallReasons : snapshot.singleReasons)
         NavigationStack {
             Form {
-                Text(target.excerpt.isEmpty ? "这次发言生成失败，没有可展示的回复。" : target.excerpt)
-                Picker("评价", selection: $rating) {
-                    Text("请选择").tag("")
-                    ForEach(snapshot.ratings, id: \.self) { Text($0).tag($0) }
+                Section {
+                    if target.excerpt.count > 160 {
+                        DisclosureGroup("查看完整回复") {
+                            ReplyMarkdown(source: target.excerpt)
+                        }
+                    } else if target.id != "all", !target.excerpt.isEmpty {
+                        ReplyMarkdown(source: target.excerpt)
+                    } else {
+                        Text(target.excerpt.isEmpty ? "生成失败，未保存回复。" : target.excerpt)
+                            .font(.subheadline).foregroundStyle(ReadingStyle.muted).textSelection(.enabled)
+                    }
+                    Picker("评价", selection: $rating) {
+                        Text("请选择").tag("")
+                        ForEach(snapshot.ratings, id: \.self) { Text($0).tag($0) }
+                    }
                 }
+                .listRowBackground(ReadingStyle.surface)
                 Section("原因 · 可多选") {
                     ForEach(choices, id: \.self) { reason in
                         Button {
                             if !reasons.insert(reason).inserted { reasons.remove(reason) }
-                        } label: { Label(reason, systemImage: reasons.contains(reason) ? "checkmark.circle.fill" : "circle") }
+                        } label: {
+                            Label(reason, systemImage: reasons.contains(reason) ? "checkmark.circle.fill" : "circle")
+                                .foregroundStyle(reasons.contains(reason) ? ReadingStyle.accent : ReadingStyle.ink)
+                        }.accessibilityAddTraits(reasons.contains(reason) ? .isSelected : [])
                     }
                 }
+                .listRowBackground(ReadingStyle.surface)
                 Section("补充说明 · \(note.utf16.count)/300") {
                     TextField("可选", text: $note, axis: .vertical).lineLimit(2...6)
                 }
+                .listRowBackground(ReadingStyle.surface)
                 if let error { Text(error).foregroundStyle(.red) }
                 if entry != nil { Button("移除标注", role: .destructive) { removing = true } }
             }
+            .scrollContentBackground(.hidden).background(ReadingStyle.paper)
+            .scrollDismissesKeyboard(.interactively)
             .navigationTitle(target.label).navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -191,6 +236,7 @@ private struct SharedRatingEditor: View {
                 Button("放弃修改", role: .destructive) { dismiss() }
             }
         }
+        .tint(ReadingStyle.accent)
         .interactiveDismissDisabled(busy || changed)
         .onAppear {
             rating = entry?.rating ?? ""

@@ -40,9 +40,10 @@ export async function runWriting(input: WritingRun): Promise<WritingResult> {
     const ids = new Set<string>();
     const lookups = calls.map((call) => {
       const args = parseToolArguments(call, tool);
-      if (!call.id || ids.has(call.id) || !args || !allowed.has(args.source)) {
-        throw new Error('本轮写作查阅超出授权范围或参数无效。');
-      }
+      if (!call.id || ids.has(call.id)) throw new Error('本次写作无法执行这个工具，调用编号无效或重复。');
+      if (call.name !== tool.name) throw new Error('本轮写作查阅超出授权范围，工具不可用。');
+      if (!args) throw new Error('本次写作无法执行这个工具，参数无效，请检查来源和查询字段。');
+      if (!allowed.has(args.source)) throw new Error('本轮写作查阅超出授权范围，未授权该来源。');
       ids.add(call.id);
       return { id: call.id, ...args };
     });

@@ -23,10 +23,36 @@ struct ReaderLayout: Equatable {
         return (0..<count).contains(target) ? target : nil
     }
 
+    // A drag is measured from the original endpoint, even when the
+    // displayed spread has advanced repeatedly or has just turned back.
+    static func pdfRange(from start: Passage.Span, through end: Passage.Span,
+                         document: PDFDocument) -> Passage? {
+        guard start.page >= 0, end.page >= start.page, end.page < document.pageCount else { return nil }
+        var spans: [Passage.Span] = []
+        var lines: [String] = []
+        for page in start.page...end.page {
+            guard let leaf = document.page(at: page), let raw = leaf.string else { return nil }
+            let length = min(raw.utf16.count, leaf.numberOfCharacters)
+            let left = page == start.page ? start.range.location : 0
+            guard left >= 0, left < length, page != end.page || end.fits(length) else { return nil }
+            let right = page == end.page ? NSMaxRange(end.range) : length
+            guard right > left else { return nil }
+            let range = NSRange(location: left, length: right - left)
+            guard let text = Range(range, in: raw),
+                  text.lowerBound.samePosition(in: raw) != nil, text.upperBound.samePosition(in: raw) != nil,
+                  !raw[text].trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return nil }
+            spans.append(.init(page: page, range: range))
+            lines.append(String(raw[text]))
+        }
+        var joined = Passage(kind: .pdf, spans: spans, quote: lines.joined(separator: "\n"))
+        joined.regions = Passage.regions(of: joined.pdfSelection(in: document), in: document)
+        return joined
+    }
+
     // Only let continued selections consume adjacent verified text layers.
     static func pdfTail(_ passage: Passage, document: PDFDocument) -> Bool {
         guard passage.kind == .pdf, let first = passage.spans.first, let last = passage.spans.last,
-              first.page == last.page, last.page >= 0, last.page < document.pageCount - 1,
+              first.page <= last.page, last.page >= 0, last.page < document.pageCount - 1,
               let body = document.page(at: last.page)?.string as NSString?,
               last.fits(body.length),
               let next = document.page(at: last.page + 1)?.string,
@@ -36,18 +62,9 @@ struct ReaderLayout: Equatable {
 
     static func joinPDF(_ start: Passage, _ end: Passage, document: PDFDocument) -> Passage? {
         guard pdfTail(start, document: document), end.kind == .pdf,
-              let last = end.spans.last, end.page == start.page + 1, last.page == end.page,
-              let a = document.page(at: start.page), let b = document.page(at: end.page),
-              let left = a.string, let right = b.string, last.fits(min(right.utf16.count, b.numberOfCharacters)),
-              start.spans.allSatisfy({ $0.page == start.page && $0.fits(a.numberOfCharacters) }) else { return nil }
-        let prefix = NSRange(location: 0, length: NSMaxRange(last.range))
-        guard let range = Range(prefix, in: right),
-              !right[range].trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return nil }
-        var joined = Passage(kind: .pdf, spans: start.spans + [.init(page: end.page, range: prefix)],
-                             quote: start.quote + "\n" + right[range])
-        joined.regions = Passage.regions(of: joined.pdfSelection(in: document), in: document)
-        joined.includeNeighbors(firstText: left, lastText: right)
-        return joined
+              let left = start.spans.first, let tail = start.spans.last,
+              let right = end.spans.last, end.page == tail.page + 1, right.page == end.page else { return nil }
+        return pdfRange(from: left, through: right, document: document)
     }
 }
 

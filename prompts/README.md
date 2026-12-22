@@ -4,7 +4,9 @@
 
 | 目录 | 负责的内容 |
 | --- | --- |
-| [discussion](discussion/) | 普通讨论、教材定位、检索改写、比较、补答和整书概览 |
+| [agent](agent/) | Mac 和共用工作区的普通阅读讨论、多人共同查阅、本场历史压缩 |
+| [writing](writing/) | 写作讨论、起草、建议与改写，共用写作边界 |
+| [discussion](discussion/) | 兼容讨论、教材定位、检索改写、比较、补答和整书概览 |
 | [companions](companions/) | 阅读伙伴名册、每位伙伴的 `SOUL.md` 以及共用的发言、建议和回顾规则 |
 | [delivery](delivery/) | 独立判断、限定选段、查证与评价并存时的发言要求和本轮证据标识 |
 | [chapter](chapter/) | 章节提取、合并、配额和纠错 |
@@ -13,7 +15,9 @@
 | [tools](tools/) | 工具及参数的模型可见说明 |
 | [portable](portable/) | 桌面与 iPhone 共享的回答模板、手机回退消息和连接测试 |
 
-桌面伙伴请求中，`goal` 表达回答目的，`discussion` 只取 `reflect` 或 `explore`。证据的 `number` 与分组的 `sources` 使用同一格式，例如 `[本轮1]`。发言原样引用这个标识，宿主核验后才显示为 `[1]`。历史副本中的 `〔旧引1〕` 不可复用。变更格式时同步核对[渲染测试](../tests/citations-052.test.js)和[发言校验](../tests/mixed-052.test.js)。
+普通阅读的[伙伴回答](agent/answer.md)和[共同查阅](agent/shared.md)都注入[资料范围与查阅规则](agent/rules.md)。每次输入里的 `sources` 由宿主动态生成。`list` 的 `vault` 入口只列仍可用的个人资料。目录和文档的 `ref` 仅在这次提问内有效，引用须用实际证据的 `number`。写作讨论采用 [common](writing/common.md) 与 [discuss](writing/discuss.md)，另用 `writing_search` 选择资料。见[规格 099](../specs/099-vault-list/spec.md)。
+
+旧版桌面伙伴协议中，`goal` 表达回答目的，`discussion` 只取 `reflect` 或 `explore`。证据的 `number` 与分组的 `sources` 使用同一格式，例如 `[本轮1]`。发言原样引用这个标识，宿主核验后才显示为 `[1]`。历史副本中的 `〔旧引1〕` 不可复用。变更格式时同步核对[渲染测试](../tests/citations-052.test.js)和[发言校验](../tests/mixed-052.test.js)。
 
 ## 维护阅读伙伴的人格
 

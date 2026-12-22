@@ -143,8 +143,13 @@ export function createQualityPanel(panel, messages, api, prefix = '') {
 
   function update(next, rows) {
     if (!api) return;
-    const ready = Boolean((next.session || next.work) && rows.length);
-    if (owner?.session !== next.session || owner?.document !== next.document || owner?.work !== next.work)
+    const ready = Boolean((next.session || next.work || next.highlight) && rows.length);
+    if (
+      owner?.session !== next.session ||
+      owner?.document !== next.document ||
+      owner?.work !== next.work ||
+      owner?.highlight !== next.highlight
+    )
       reset();
     owner = next;
     replies = new Map(rows.map((row) => [row.speech ? row.turn.id + '/' + row.speech.id : row.turn.id, row]));

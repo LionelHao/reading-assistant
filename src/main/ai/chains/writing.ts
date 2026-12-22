@@ -47,10 +47,26 @@ export async function writingCompletion(
   await validateWritingAccess(input);
   const controller = new AbortController();
   const signal = AbortSignal.any([input.signal, controller.signal]);
+  const system = messages[0];
+  const context =
+    input.action === 'discuss' && input.sources.length && system?.role === 'system'
+      ? [
+          {
+            role: 'system' as const,
+            content:
+              system.content +
+              '\n' +
+              (tools.length
+                ? prompt('writing.access', { sources: JSON.stringify(input.sources) })
+                : prompt('agent.finish')),
+          },
+          ...messages.slice(1),
+        ]
+      : messages;
   const events = streamModel({
     phase: 'writing_' + input.action,
     promptId: 'writing.' + input.action,
-    messages,
+    messages: context,
     signal,
     tools,
     toolChoice: tools.length ? 'auto' : 'none',

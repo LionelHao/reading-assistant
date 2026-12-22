@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'none'; img-src 'self'; style-src 'unsafe-inline'"
+  />
+  <title>阅读助理 · iPhone 与 iPad 书页实拍</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      font:
+        16px/1.6 -apple-system,
+        sans-serif;
+      color: #242d28;
+      background: #fbfaf5;
+    }
+    main {
+      width: min(1160px, 92%);
+      margin: 42px auto;
+    }
+    h1,
+    h2 {
+      font-family: 'Songti SC', STSong, serif;
+      margin: 0 0 10px;
+    }
+    h1 {
+      font-size: clamp(29px, 4vw, 46px);
+    }
+    h2 {
+      font-size: 26px;
+      margin-top: 48px;
+      border-top: 1px solid #dfdfd5;
+      padding-top: 24px;
+    }
+    p {
+      margin: 4px 0 24px;
+      color: #626c63;
+    }
+    section {
+      display: grid;
+      gap: clamp(14px, 3vw, 36px);
+      grid-template-columns: repeat(3, 1fr);
+    }
+    .pad {
+      grid-template-columns: repeat(2, 1fr);
+    }
+    a {
+      text-decoration: none;
+      color: #20604b;
+      font-weight: 550;
+      text-align: center;
+    }
+    a:focus-visible {
+      outline: 2px solid #20604b;
+      outline-offset: 5px;
+    }
+    img {
+      display: block;
+      width: 100%;
+      border-radius: 8px;
+      margin: 0 0 12px;
+      box-shadow:
+        0 1px 2px #3f372928,
+        0 8px 22px #493e2712;
+      outline: 1px solid #5f573615;
+    }
+    @media (max-width: 670px) {
+      section,
+      .pad {
+        grid-template-columns: 1fr;
+        gap: 26px;
+      }
+      section:not(.pad) a {
+        width: min(100%, 390px);
+        margin-inline: auto;
+      }
+    }
+  </style>
+  <main>
+    <h1>阅读助理 · 手机与平板</h1>
+    <p>合成书架与文稿，点击画面查看大图。</p>
+    <h2>iPhone · 从书架读到选段</h2>
+    <p>金色摘录对应原文里的高亮。打开讨论后，原文仍在上方。</p>
+    <section>
+      <a href="evidence/iphone-shelf.png"><img src="evidence/iphone-shelf.png" alt="书架和接读入口" />书架</a>
+      <a href="evidence/iphone-reader.png"
+        ><img src="evidence/iphone-reader.png" alt="暖白叠页与高亮原文" />单页阅读</a
+      >
+      <a href="evidence/iphone-discussion.png"
+        ><img src="evidence/iphone-discussion.png" alt="原文、摘录与问答" />选段讨论</a
+      >
+    </section>
+    <h2>iPad · 双页和夜读</h2>
+    <p>左图选用双页翻纸。滑动翻页时，两栏之间保留自然留白。</p>
+    <section class="pad">
+      <a href="evidence/ipad-spread.png"
+        ><img src="evidence/ipad-spread.png" alt="两栏之间的书心和页码" />双页翻纸</a
+      >
+      <a href="evidence/ipad-dark.png"
+        ><img src="evidence/ipad-dark.png" alt="暗色纸面与浅色正文" />深色单页</a
+      >
+    </section>
+    <h2>iPad · 找书与查笔记</h2>
+    <section class="pad">
+      <a href="evidence/ipad-shelf.png"><img src="evidence/ipad-shelf.png" alt="平板上的四列封面" />书架</a>
+      <a href="evidence/ipad-vault.png"
+        ><img src="evidence/ipad-vault.png" alt="目录、分类与最近的日记" />个人知识库</a
+      >
+    </section>
+    <h2>移动工作区 · 创作与笔记</h2>
+    <p>以下为 390 × 844 的本地 WebKit 视口，其余画面来自 iPhone 和 iPad 模拟器。</p>
+    <section>
+      <a href="evidence/writing.png"><img src="evidence/writing.png" alt="作品列表与状态" />我的创作</a>
+      <a href="evidence/manuscript-dark.png"
+        ><img src="evidence/manuscript-dark.png" alt="深色文稿预览" />稿件预览</a
+      >
+      <a href="evidence/note.png"><img src="evidence/note.png" alt="笔记标题与正文" />笔记</a>
+    </section>
+  </main>
+</html>

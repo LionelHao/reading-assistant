@@ -1,4 +1,5 @@
 import { allowedNote } from '../../domain/companion-context.ts';
+import { noteBrowser } from '../../application/note-browser.ts';
 import { publicQueryGuards } from '../../domain/companion-turn.ts';
 import { addSources } from '../../domain/evidence.ts';
 import type { prepareHistory, HistoryDependency } from '../../domain/agent-history.ts';
@@ -6,7 +7,14 @@ import type { CompanionSources } from '../../domain/companions.ts';
 import type { Source } from '../../domain/reading.ts';
 import { isSafePublicQuery } from '../../domain/web-intent.ts';
 import type { ToolCall, ToolResultMessage } from '../../types.ts';
-import { agentTools, parseToolArguments, readingSearchTool, type ToolSpec } from '../tools/registry.ts';
+import {
+  agentTools,
+  parseToolArguments,
+  readingListTool,
+  readingSearchTool,
+  type ListSource,
+  type ToolSpec,
+} from '../tools/registry.ts';
 import type { DiscussionRun } from './ports.ts';
 import { agentAccess } from './agent-access.ts';
 
@@ -32,10 +40,30 @@ export function readingTools(
   const limits = agentAccess(turn.question, run.history, item.id === run.selectionOnlyDocument);
   const approved = companions?.approvedQuery;
   const refs = new Map<string, Reference>();
+  const latestDocuments = new Set<string>();
   const queries = new Set<string>();
   const privateContext: string[] = [];
   let deadline: AbortSignal | undefined;
-  const available = (source: Local) => permissions[source] && limits.local(source) && !approved;
+  const available = (source: Local) =>
+    (source !== 'current' || !run.noCurrentDocument) &&
+    permissions[source] &&
+    limits.local(source) &&
+    !approved;
+  const notes = noteBrowser(
+    limits.project ? undefined : run.projects?.browseNotes,
+    {
+      current: false,
+      shelf: false,
+      work: available('work'),
+      viewpoints: available('viewpoints'),
+      daily: available('daily'),
+      inbox: available('inbox'),
+    },
+    signal,
+    (key) => {
+      if (!dependencies.includes(key)) dependencies.push(key);
+    },
+  );
   const canReadDiscussions = Boolean(run.pastDiscussions && limits.local('discussions') && !approved);
   function allowedSources(): (Local | 'discussions')[] {
     const sources = scopes.filter(available);
@@ -47,11 +75,22 @@ export function readingTools(
   function tools(): ToolSpec[] {
     const result: ToolSpec[] = [];
     const sources = allowedSources();
-    if (sources.length) result.push(readingSearchTool(sources));
-    if (available('work') || available('current') || available('shelf')) result.push(agentTools.list);
-    if ([...refs.values()].some((entry) => available(entry.source))) result.push(agentTools.read);
-    if (history.context !== '[]' && !approved) result.push(agentTools.recall);
+    if (sources.length && !limits.namesOnly) result.push(readingSearchTool(sources));
+    const lists: ListSource[] = [];
+    if (available('current') && !limits.namesOnly) lists.push('current');
+    if (available('shelf') && !limits.foldersOnly) lists.push('shelf');
+    if (available('work') && !limits.namesOnly) lists.push('work');
+    if (notes) lists.push('vault');
+    if (lists.length) result.push(readingListTool(lists, limits.foldersOnly));
     if (
+      !limits.namesOnly &&
+      (notes?.canRead() || [...refs.values()].some((entry) => available(entry.source)))
+    )
+      result.push(agentTools.read);
+    if (history.context !== '[]' && !approved && !limits.project && !limits.namesOnly)
+      result.push(agentTools.recall);
+    if (
+      !limits.namesOnly &&
       limits.web &&
       limits.requested &&
       publicWeb &&
@@ -68,7 +107,7 @@ export function readingTools(
     refs.set(key, { source, id });
     return key;
   }
-  function material(hits: Source[], note?: string, projectCount?: number) {
+  function material(hits: Source[], note?: string, projectCount?: number, documentRef?: string) {
     const evidence = addSources(turn, hits).map(
       ({
         kind,
@@ -92,11 +131,13 @@ export function readingTools(
           )
             ? path.split('/')[1]
             : undefined;
-        const key = project
-          ? ref('work', project)
-          : kind === 'library' && document
-            ? ref(document === item.id ? 'current' : 'shelf', document)
-            : undefined;
+        const key =
+          documentRef ??
+          (project
+            ? ref('work', project)
+            : kind === 'library' && document
+              ? ref(document === item.id ? 'current' : 'shelf', document)
+              : undefined);
         return {
           number,
           kind,
@@ -202,12 +243,32 @@ export function readingTools(
       inbox: false,
       [source]: true,
     };
-    const found = await run.projects.search(query, target, undefined, signal, '', chosen, list, {
-      allowStale: true,
-    });
-    const hits = found.hits.filter(
-      (h) => allowedNote(h, chosen) && (!target || h.path?.split('/')[1] === target),
+    const project = limits.project ?? target;
+    if (limits.project && target && target !== limits.project) return denied;
+    const found = await run.projects.search(
+      query || project || '',
+      project,
+      undefined,
+      signal,
+      '',
+      chosen,
+      list && !project,
+      {
+        allowStale: true,
+      },
     );
+    const hits = found.hits.filter(
+      (h) => allowedNote(h, chosen) && (!project || h.path?.startsWith('10-Projects/' + project + '/')),
+    );
+    if (limits.project) {
+      const result = material(
+        hits,
+        found.note ? '只查阅指定项目的本地副本，未能核对最新资料，可能过时。' : undefined,
+      );
+      return list
+        ? { ...result, projects: hits.length ? [{ project, ref: ref('work', limits.project) }] : [] }
+        : result;
+    }
     const result = material(hits, found.note, found.projectCount);
     return list && found.projectIds
       ? { ...result, projects: found.projectIds.map((project) => ({ project, ref: ref('work', project) })) }
@@ -219,7 +280,7 @@ export function readingTools(
     for (let i = 1; i <= run.history.length; i++)
       for (const s of history.sources(i)) guards.push(s.text, s.title);
     guards.push(history.context, ...privateContext);
-    return isSafePublicQuery(query, guards, turn.question);
+    return isSafePublicQuery(query, guards, turn.question, notes?.privateFields);
   }
 
   async function web(query: string) {
@@ -247,6 +308,7 @@ export function readingTools(
       case 'search': {
         const args = parseToolArguments(call, agentTools.search);
         if (!args) return invalid;
+        if (limits.namesOnly) return denied;
         if (args.source !== 'discussions') return local(args.source, args.query);
         if (!canReadDiscussions || !run.pastDiscussions) return denied;
         run.progress('正在回看过往讨论…');
@@ -262,10 +324,28 @@ export function readingTools(
       }
       case 'list': {
         const args = parseToolArguments(call, agentTools.list);
-        return args ? local(args.source, args.query ?? '', true) : invalid;
+        if (!args) return invalid;
+        if (args.source === 'vault') {
+          if (!notes || (limits.foldersOnly && args.ref)) return denied;
+          run.progress(args.ref ? '正在查看知识库文档清单…' : '正在查看知识库目录…');
+          const page = await notes.list(args.ref, args.query, args.offset, limits.namesOnly);
+          if ('documents' in page && page.documents)
+            for (const doc of page.documents)
+              if ('ref' in doc && typeof doc.ref === 'string') latestDocuments.add(doc.ref);
+          return page;
+        }
+        if (limits.namesOnly && args.source !== 'shelf') return denied;
+        if (args.ref !== undefined || args.offset !== undefined) return invalid;
+        return local(args.source, args.query ?? '', true);
       }
       case 'read': {
         const args = parseToolArguments(call, agentTools.read);
+        if (args?.ref.startsWith('d')) {
+          if (!notes) return denied;
+          run.progress('正在查阅选定的知识库文档…');
+          const result = await notes.read(args.ref, args.query);
+          return 'hits' in result ? material(result.hits, undefined, undefined, args.ref) : result;
+        }
         const entry = args && refs.get(args.ref);
         return args && entry ? local(entry.source, args.query, false, entry.id) : invalid;
       }
@@ -287,20 +367,23 @@ export function readingTools(
     }
   }
 
-  async function execute(call: ToolCall, allowed: ToolSpec[]): Promise<ToolResultMessage> {
+  async function execute(call: ToolCall, allowed: ToolSpec[], readOnly = false): Promise<ToolResultMessage> {
     await validate();
     signal.throwIfAborted();
     const start = turn.sources.length;
-    const result = allowed.some((spec) => spec.name === call.name)
-      ? await run.tracing.stage('reading.retrieval', { phase: 'tool', scope: call.name }, async () => {
-          try {
-            return await lookup(call);
-          } catch {
-            signal.throwIfAborted();
-            return { status: 'unavailable', note: '本次查阅未完成，无法核对最新资料。' };
-          }
-        })
-      : denied;
+    const args = readOnly ? parseToolArguments(call, agentTools.read) : null;
+    const result =
+      (!readOnly || (args && latestDocuments.has(args.ref))) &&
+      allowed.some((spec) => spec.name === call.name)
+        ? await run.tracing.stage('reading.retrieval', { phase: 'tool', scope: call.name }, async () => {
+            try {
+              return await lookup(call);
+            } catch {
+              signal.throwIfAborted();
+              return { status: 'unavailable', note: '本次查阅未完成，无法核对最新资料。' };
+            }
+          })
+        : denied;
     signal.throwIfAborted();
     await validate();
     run.tracing.event('reading.retrieval_result', {
@@ -317,5 +400,5 @@ export function readingTools(
       isError: 'status' in result && ['invalid', 'denied', 'unavailable'].includes(result.status),
     };
   }
-  return { describe, tools, execute, safeQuery, limits };
+  return { describe, tools, execute, safeQuery, limits, latestDocuments };
 }

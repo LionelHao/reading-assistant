@@ -55,9 +55,9 @@ export function createDiscussionStore(root, { removeQuality } = {}) {
   }
 
   /** 创建绑定到固定资料版本与选区的讨论。 */
-  async function create(document, anchor) {
+  async function create(document, anchor, highlight) {
     const now = new Date().toISOString();
-    const session = { id: randomUUID(), document, anchor, createdAt: now, updatedAt: now, turns: [] };
+    const session = { id: randomUUID(), document, anchor, ...(highlight && {highlight}), createdAt: now, updatedAt: now, turns: [] };
     await write(session);
     return session;
   }
@@ -80,7 +80,7 @@ export function createDiscussionStore(root, { removeQuality } = {}) {
 
   /** 返回某篇资料的讨论列表，选择原文后可继续已有讨论。 */
   async function list(document) {
-    return (await all()).filter(session => session.document === document)
+    return (await all()).filter(session => !session.highlight && session.document === document)
       .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
       .map(({ id, anchor, updatedAt, turns }) => ({ id, anchor, updatedAt, turns: turns.length }));
   }

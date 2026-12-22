@@ -1,5 +1,9 @@
 # 087 · iPhone 与 iPad 通用阅读器
 
+> 2026-12-22 起见 [101](../101-highlights/spec.md)。更新移动端边缘续选、移书和划线面板。
+
+> 2026-12-21 [093](../093-epub-cloud/spec.md) 更新 EPUB 仅本机的限制，原件与图文同步到既有 iCloud 书架，讨论与知识库范围不变。
+
 > 2026-12-21 后续范围见[三端共用个人工作区](../091-personal-workspace/spec.md)。扩展书架入口和共用讨论，保留现有资料格式、独立阅读和同步边界。
 
 落实[产品确认](../../PRODUCT.md#iphone-与-ipad-共用阅读体验)和 [086 设计](../../docs/design/mobile-interaction.md)。目标是同一 iOS 应用在不同宽度下读同一份资料。

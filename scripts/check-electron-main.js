@@ -836,7 +836,11 @@ async function check(contents) {
   const discussionCalls = calls
     .slice(start)
     .filter((item) => !JSON.parse(item.messages.at(-1).content).shared);
-  assert(discussionCalls.every((item) => item.messages[0].content.includes('这次标注讨论中的一位阅读伙伴')));
+  assert(
+    discussionCalls.every((item) =>
+      item.messages[0].content.includes('你是「阅读助理」应用中的一位阅读伙伴'),
+    ),
+  );
   assert.equal(discussionCalls.length, 4);
   assert.deepEqual(
     discussionCalls.map((call) => JSON.parse(call.messages.at(-1).content).firstRound?.length ?? 0),
@@ -1162,7 +1166,36 @@ async function check(contents) {
     card.click();
     await waitFor(() => find('.source-epub img')?.complete && !find('#open-discussion').disabled);
     const { body } = await api.library.get(id);
+    const code = find('.source-epub pre > code');
+    if (!code || !globalThis.getComputedStyle(code).fontFamily.includes('monospace'))
+      throw Error('EPUB 代码没有使用等宽字体');
+    const walker = globalThis.document.createTreeWalker(code, 4);
+    const starts = [];
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      if (!node.data.trim()) continue;
+      const point = globalThis.document.createRange();
+      point.setStart(node, 0);
+      point.setEnd(node, 1);
+      starts.push(point.getBoundingClientRect());
+    }
+    if (!(
+      starts[0].left < starts[1].left &&
+      starts[1].left < starts[2].left &&
+      starts[0].top < starts[1].top &&
+      starts[1].top < starts[2].top
+    ))
+      throw Error('EPUB 分支缩进或换行丢失');
+    if (code.parentNode.getClientRects().length < 2) throw Error('长代码未跨页');
     const range = globalThis.document.createRange();
+    range.selectNodeContents(code);
+    globalThis.getSelection().removeAllRanges();
+    globalThis.getSelection().addRange(range);
+    const data = new globalThis.DataTransfer();
+    code.dispatchEvent(
+      new globalThis.ClipboardEvent('copy', { clipboardData: data, bubbles: true, cancelable: true }),
+    );
+    if (!data.getData('text/plain').startsWith('def choose():\n    if ok:\n        return 1\n'))
+      throw Error('复制代码没有保留换行或缩进');
     range.selectNodeContents(find('.source-epub p'));
     globalThis.getSelection().removeAllRanges();
     globalThis.getSelection().addRange(range);

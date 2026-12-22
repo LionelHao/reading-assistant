@@ -12,6 +12,11 @@ async function libraryCall(channel, ...args) {
 }
 
 contextBridge.exposeInMainWorld('readingAssistant', {
+  highlights: {
+    read: () => libraryCall('highlights:read'),
+    change: command => libraryCall('highlights:change',command),
+    ask: draft => libraryCall('highlights:ask',draft),
+  },
   vaultOpen: () => libraryCall('vault:open'),
   vaultDraft: draft => libraryCall('vault:draft', draft),
   vaultPreview: draft => libraryCall('vault:preview', draft),
@@ -152,7 +157,7 @@ contextBridge.exposeInMainWorld('readingAssistant', {
     },
     saveLocation: (id, location) => libraryCall('library:save', id, location),
     setStarred: (id, starred) => libraryCall('library:star', id, starred),
-    remove: id => libraryCall('library:remove', id),
+    remove: (id, options) => libraryCall('library:remove', id, options),
     addWeb: url => ipcRenderer.invoke('library:web', url),
     verifyWeChat: url => ipcRenderer.invoke('library:wechat', url),
     chooseFiles: () => libraryCall('library:choose'),

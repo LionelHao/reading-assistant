@@ -45,8 +45,14 @@ struct ShelfLayout {
 struct ShelfMetadata {
     let byline: String
     let isArticle: Bool
+    var isEpub = false
 
     static func read(_ id: UUID) -> Self {
+        if EpubSnapshot.exists(id) {
+            let data = try? Data(contentsOf: EpubSnapshot.metadataFile(id))
+            let meta = data.flatMap { try? JSONDecoder().decode(EpubMetadata.self, from: $0) }
+            return Self(byline: meta?.byline ?? "", isArticle: false, isEpub: true)
+        }
         let exists = FileManager.default.fileExists(atPath: ArticleSnapshot.metadataFile(id).path)
         let author = exists ? (try? ArticleSnapshot.metadata(id).byline) : nil
         return Self(byline: author?.trimmingCharacters(in: .whitespacesAndNewlines) ?? "", isArticle: exists)
@@ -64,8 +70,9 @@ struct ShelfItem: Identifiable {
     let progress: Int
     let recent: Int
 
-    var format: String { isPDF ? "PDF" : metadata.isArticle ? "网页" : "TXT" }
+    var format: String { isPDF ? "PDF" : metadata.isArticle ? "网页" : metadata.isEpub ? "EPUB" : "TXT" }
     var location: String {
+        if metadata.isEpub { return metadata.byline.isEmpty ? "EPUB" : metadata.byline }
         if metadata.isArticle { return metadata.byline.isEmpty ? "网页文章" : metadata.byline }
         return "第 \(page + 1) \(isPDF ? "页" : "节")"
     }
@@ -80,6 +87,12 @@ struct ShelfItem: Identifiable {
         case .articles: metadata.isArticle
         case .stars: starred
         }
+    }
+
+    static func resumeItem(_ books: [Self], scope: ShelfScope, query: String, searching: Bool) -> Self? {
+        guard scope == .all, query.isEmpty, !searching,
+              let latest = books.min(by: { $0.recent < $1.recent }), latest.recent != .max else { return nil }
+        return latest
     }
 
     static func matching(_ books: [Self], scope: ShelfScope, query: String, order: ShelfSort) -> [Self] {
@@ -199,6 +212,8 @@ private struct ShelfCover: View {
     }
 
     var body: some View {
+        let cover = UnevenRoundedRectangle(topLeadingRadius: 3, bottomLeadingRadius: 3,
+                                           bottomTrailingRadius: 7, topTrailingRadius: 7)
         Color.white.aspectRatio(200 / 257, contentMode: .fit)
             .overlay {
                 GeometryReader { proxy in
@@ -217,8 +232,8 @@ private struct ShelfCover: View {
                         Image(String(format: "ShelfCover%02d", index + 1)).resizable()
                         VStack(spacing: width * 0.04) {
                             Text(item.title)
-                                .font(.custom("SongtiSC-Bold", fixedSize: width * 0.12))
-                                .fontWeight(.bold).tracking(width * 0.004)
+                                .font(ReadingStyle.printFont(width * 0.12, bold: true))
+                                .tracking(width * 0.004)
                                 .multilineTextAlignment(.center)
                                 .lineLimit(2).minimumScaleFactor(0.65)
                             if !item.metadata.byline.isEmpty {
@@ -230,9 +245,13 @@ private struct ShelfCover: View {
                         .frame(width: width * 0.81, height: width * 0.36)
                         .position(x: width * 0.51, y: width * 0.28)
                     }
-                    LinearGradient(colors: [.black.opacity(0.12), .clear, .black.opacity(0.08), .clear],
-                                   startPoint: .leading, endPoint: .trailing)
-                        .frame(width: width * 0.06)
+                    LinearGradient(stops: [
+                        .init(color: .black.opacity(0.13), location: 0),
+                        .init(color: .clear, location: 0.02),
+                        .init(color: .black.opacity(0.07), location: 0.036),
+                        .init(color: .white.opacity(0.13), location: 0.042),
+                        .init(color: .clear, location: 0.07)
+                    ], startPoint: .leading, endPoint: .trailing)
                     if item.starred {
                         Image(systemName: "bookmark.fill").resizable()
                             .foregroundStyle(Color(red: 0.89, green: 0.68, blue: 0.23))
@@ -245,9 +264,10 @@ private struct ShelfCover: View {
                     }
                 }
             }
-            .clipShape(UnevenRoundedRectangle(topLeadingRadius: 3, bottomLeadingRadius: 3,
-                                              bottomTrailingRadius: 7, topTrailingRadius: 7))
-            .shadow(color: .black.opacity(0.14), radius: 4, y: 3)
+            .clipShape(cover)
+            .overlay { cover.strokeBorder(ReadingStyle.shadow.opacity(0.09)) }
+            .shadow(color: ReadingStyle.shadow.opacity(0.10), radius: 2, y: 2)
+            .shadow(color: ReadingStyle.shadow.opacity(0.06), radius: 5, y: 5)
             .accessibilityHidden(true)
             .task(id: item.format) {
                 guard item.isPDF || item.metadata.isArticle else { return }
@@ -258,58 +278,51 @@ private struct ShelfCover: View {
 }
 
 
-struct ReadingHero: View {
-    let item: ShelfItem?
+private struct ReadingHero: View {
+    let item: ShelfItem
     let compact: Bool
     @Environment(\.dynamicTypeSize) private var textSize
-    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
-        HStack(spacing: 8) {
-            VStack(alignment: .leading, spacing: 7) {
-                HStack(spacing: 7) {
-                    ReadingStyle.icon("book", size: 16)
-                    Text(item == nil ? "我的书架" : item?.recent == .max ? "最近导入" : "继续阅读")
-                        .font(.subheadline.weight(.medium))
-                    if compact { ReadingStyle.icon("arrow", size: 15) }
-                }.foregroundStyle(ReadingStyle.accent)
-                Text(item?.title ?? "导入第一本文档")
-                    .font(ReadingStyle.heading(compact ? 23 : 29))
-                    .lineLimit(textSize.isAccessibilitySize ? 3 : 2)
-                    .minimumScaleFactor(0.75)
+        HStack(spacing: compact ? 8 : 24) {
+            if !compact {
+                ShelfCover(item: item).frame(width: 94)
+            }
+            VStack(alignment: .leading, spacing: compact ? 7 : 10) {
                 HStack(spacing: 6) {
-                    Text(item?.location ?? "支持 TXT 与 PDF").lineLimit(1)
-                    if let item, item.progress > 0 {
-                        Text("·  " + item.progressLabel).fixedSize()
+                    Text("继续阅读").font(.subheadline.weight(.medium))
+                    ReadingStyle.icon("arrow", size: 16)
+                }.foregroundStyle(ReadingStyle.accent)
+                Text(item.title)
+                    .font(ReadingStyle.heading(compact ? 22 : 28))
+                    .lineLimit(textSize.isAccessibilitySize ? 3 : 2)
+                    .multilineTextAlignment(.leading)
+                HStack(spacing: 10) {
+                    if item.progress > 0 {
+                        ProgressView(value: Double(item.progress), total: 100)
+                            .tint(ReadingStyle.accent).frame(maxWidth: compact ? 96 : 160)
+                            .accessibilityHidden(true)
+                        Text(item.progressLabel).monospacedDigit().fixedSize()
+                    } else {
+                        Text(item.location).lineLimit(1)
                     }
                 }.font(.footnote).foregroundStyle(ReadingStyle.muted)
-                if !compact {
-                    HStack(spacing: 7) {
-                        Text(item == nil ? "选择文件" : item?.recent == .max ? "开始阅读" : "接着读")
-                        ReadingStyle.icon("arrow", size: 16)
-                    }
-                    .foregroundStyle(ReadingStyle.onAccent).font(.subheadline.weight(.medium))
-                    .padding(.vertical, 7).padding(.horizontal, 14)
-                    .background(ReadingStyle.accent, in: RoundedRectangle(cornerRadius: 8))
-                    .padding(.top, 7)
-                }
-            }
+            }.layoutPriority(1)
             Spacer(minLength: 0)
             if !textSize.isAccessibilitySize {
                 Image("ShelfBook").resizable().scaledToFit()
-                    .frame(maxWidth: compact ? 158 : 285, maxHeight: compact ? 99 : 164)
-                    .padding(.trailing, compact ? 0 : 30)
-                    .brightness(colorScheme == .dark ? 0.19 : 0)
+                    .frame(maxWidth: compact ? 144 : 222, maxHeight: compact ? 94 : 126)
                     .accessibilityHidden(true)
             }
         }
         .foregroundStyle(ReadingStyle.ink)
-        .padding(.leading, compact ? 18 : 30)
-        .padding(.trailing, compact ? 6 : 24)
-        .padding(.vertical, compact ? 16 : 12)
-        .frame(maxWidth: .infinity, minHeight: compact ? 132 : 182, alignment: .leading)
-        .background(ReadingStyle.hero, in: RoundedRectangle(cornerRadius: 16))
-        .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(ReadingStyle.rule))
+        .padding(.leading, compact ? 18 : 24)
+        .padding(.trailing, compact ? 10 : 24)
+        .padding(.vertical, compact ? 16 : 24)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background { PaperStock(color: ReadingStyle.hero).clipShape(RoundedRectangle(cornerRadius: 14)) }
+        .overlay { RoundedRectangle(cornerRadius: 14).strokeBorder(ReadingStyle.heroRule) }
+        .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
     }
 }
@@ -324,16 +337,16 @@ struct ShelfTile: View {
             Text(item.title)
                 .font(compact ? .subheadline.weight(.semibold) : .body.weight(.semibold))
                 .lineLimit(1).foregroundStyle(ReadingStyle.ink)
-            HStack(spacing: 5) {
-                Text(item.format)
-                    .font(.caption2.weight(.medium)).padding(.horizontal, 4).padding(.vertical, 1)
-                    .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(ReadingStyle.rule))
-                if !compact { Text(item.metadata.byline).lineLimit(1) }
-                Spacer(minLength: 0)
-                Text(item.progressLabel).monospacedDigit().fixedSize()
-            }.font(.caption).foregroundStyle(ReadingStyle.muted)
-            ProgressView(value: Double(item.progress), total: 100)
-                .tint(ReadingStyle.accent.opacity(0.78)).scaleEffect(x: 1, y: compact ? 0.6 : 0.8)
+            if item.progress > 0 {
+                HStack(spacing: 6) {
+                    ProgressView(value: Double(item.progress), total: 100)
+                        .tint(ReadingStyle.accent)
+                    Text(item.progressLabel).font(.caption.monospacedDigit())
+                        .foregroundStyle(ReadingStyle.muted)
+                }
+            } else if !item.metadata.byline.isEmpty {
+                Text(item.metadata.byline).font(.caption).foregroundStyle(ReadingStyle.muted).lineLimit(1)
+            }
         }
         .contentShape(Rectangle())
         .accessibilityElement(children: .ignore)
@@ -361,16 +374,20 @@ struct ShelfDetail: View {
                         .enumerated().compactMap { $0.offset == 1 && item.metadata.isArticle ? nil : $0.element }
                         .joined(separator: "  ·  "))
                         .font(.subheadline).foregroundStyle(ReadingStyle.muted)
-                    Button(action: toggleStar) {
-                        Label(item.starred ? "取消星标" : "加星标", systemImage: item.starred ? "star.fill" : "star")
-                    }.frame(minHeight: 44)
                     Button(item.recent == .max ? "开始阅读" : "继续阅读", action: open)
                         .buttonStyle(ReadingAction())
                 }.padding(20).frame(maxWidth: .infinity)
             }
             .background(ReadingStyle.paper)
             .navigationTitle("资料详情").navigationBarTitleDisplayMode(.inline)
-            .toolbar { Button("关闭") { dismiss() } }
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("关闭") { dismiss() } }
+                ToolbarItem(placement: .primaryAction) {
+                    Button(action: toggleStar) {
+                        Label(item.starred ? "取消星标" : "加星标", systemImage: item.starred ? "star.fill" : "star")
+                    }
+                }
+            }
         }
         .presentationDetents([.fraction(0.75), .large])
     }
@@ -389,6 +406,9 @@ struct ShelfBrowser: View {
     let detail: (UUID) -> Void
     let star: (UUID) -> Void
     let remove: (UUID) -> Void
+    let removeShared: (UUID) -> Void
+    let showMarks: (String) -> Void
+    let restore: () -> Void
 
     @State private var scope = ShelfScope.all
     @State private var order = ShelfSort.recent
@@ -397,17 +417,15 @@ struct ShelfBrowser: View {
     @FocusState private var focused: Bool
     @Environment(\.dynamicTypeSize) private var textSize
 
-    private var featured: ShelfItem? { items.min { $0.recent < $1.recent } }
     private var matches: [ShelfItem] { ShelfItem.matching(items, scope: scope, query: query, order: order) }
 
     var body: some View {
         GeometryReader { proxy in
             let layout = ShelfLayout(width: proxy.size.width, height: proxy.size.height, textSize: textSize)
             HStack(spacing: 0) {
-                if layout.sidebar { sidebar }
+                if layout.sidebar { sidebar.frame(width: 224) }
                 VStack(spacing: 0) {
                     titleBar(layout)
-                    if !layout.sidebar { shortcuts(layout) }
                     library(layout)
                 }
             }
@@ -420,92 +438,78 @@ struct ShelfBrowser: View {
         }
     }
 
-    private func shortcut(_ screen: WorkspaceScreen, _ text: String, _ symbol: String) -> some View {
-        Button { workspace(screen) } label: {
-            Label(text, systemImage: symbol)
-                .font(.subheadline.weight(.medium)).foregroundStyle(ReadingStyle.accent)
-                .padding(.horizontal, 11).frame(minHeight: 44)
-                .background(ReadingStyle.wash, in: RoundedRectangle(cornerRadius: 10))
-                .contentShape(Rectangle())
+    private var destinations: some View {
+        Group {
+            Button("我的划线", systemImage: "highlighter") { showMarks("list") }
+            if WorkspaceClient.enabled {
+                Button("搜索全部划线", systemImage: "magnifyingglass") { showMarks("search") }
+                Button("讨论草稿", systemImage: "square.and.pencil") { showMarks("drafts") }
+                Button("本机划线", systemImage: "iphone") { showMarks("local") }
+            }
+            Button("我的创作", systemImage: "doc.text") { workspace(.writing) }
+            Button("个人知识库", systemImage: "books.vertical") { workspace(.vault) }
+            Button("知识检索", systemImage: "safari", action: knowledgeSearch)
         }
     }
 
-    private func shortcuts(_ layout: ShelfLayout) -> some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
-                shortcut(.start, "开始写作", "square.and.pencil")
-                shortcut(.writing, "我的创作", "doc.text")
-                shortcut(.vault, "个人知识库", "folder")
-            }.padding(.horizontal, layout.margin)
-        }.fixedSize(horizontal: false, vertical: true).padding(.bottom, 9)
+    private var preferences: some View {
+        Group {
+            if !ShelfFiles.removedBooks().isEmpty {
+                Button("重新加入本机", systemImage: "arrow.down.circle", action: restore)
+            }
+            Button("iCloud 书架", systemImage: "icloud", action: cloud)
+            Button("设置", systemImage: "gearshape", action: settings)
+        }
     }
 
     private var sidebar: some View {
-        VStack(alignment: .leading, spacing: 5) {
-            HStack {
-                Image("ShelfLogo").resizable().frame(width: 45, height: 45).accessibilityHidden(true)
-                Text("阅读助理").font(ReadingStyle.heading(24))
-            }.padding(.bottom, 16)
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(spacing: 10) {
+                Image("ShelfLogo").resizable().frame(width: 38, height: 38).accessibilityHidden(true)
+                Text("阅读助理").font(ReadingStyle.heading(23))
+            }.padding(.leading, 10).padding(.vertical, 8)
             ScrollView {
-                VStack(alignment: .leading, spacing: 6) {
-                    tab(.all, sidebar: true)
-                    tab(.stars, sidebar: true)
-                    Button(action: knowledgeSearch) {
-                        HStack(spacing: 12) {
-                            ReadingStyle.icon("compass")
-                            Text("知识检索")
-                        }.padding(.horizontal, 14).frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                VStack(alignment: .leading, spacing: 3) {
+                    ForEach(ShelfScope.allCases, id: \.self) { option in
+                        let active = scope == option
+                        Button {
+                            scope = option
+                        } label: {
+                            HStack(spacing: 12) {
+                                ReadingStyle.icon(option.icon, size: 21)
+                                Text(option.title)
+                                Spacer(minLength: 4)
+                                Text(items.filter { $0.inScope(option) }.count, format: .number)
+                                    .font(.footnote.monospacedDigit()).foregroundStyle(ReadingStyle.muted)
+                            }
+                            .fontWeight(active ? .semibold : .regular)
+                            .foregroundStyle(active ? ReadingStyle.accent : ReadingStyle.ink)
+                            .padding(.horizontal, 12).frame(minHeight: 46)
+                            .background(active ? ReadingStyle.wash : .clear, in: RoundedRectangle(cornerRadius: 11))
                             .contentShape(Rectangle())
+                        }.accessibilityAddTraits(active ? .isSelected : [])
                     }
-                    shortcut(.vault, "个人知识库", "folder")
-                    shortcut(.writing, "我的创作", "doc.text")
-                    shortcut(.start, "开始写作", "square.and.pencil")
-                    Text("分类").font(.footnote).foregroundStyle(ReadingStyle.muted)
-                        .padding(.top, 20).padding(.leading, 14).padding(.bottom, 4)
-                    tab(.books, sidebar: true)
-                    tab(.articles, sidebar: true)
+                    Divider().padding(.vertical, 12)
+                    destinations.buttonStyle(ShelfRailAction())
                 }
             }
-            Button(action: cloud) {
-                HStack(spacing: 12) {
-                    ReadingStyle.icon("cloud")
-                    Text("iCloud 书架")
-                }.padding(.horizontal, 14).frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                    .contentShape(Rectangle())
-            }
-            Divider().padding(.vertical, 8)
-            Button(action: settings) {
-                HStack(spacing: 12) {
-                    ReadingStyle.icon("settings")
-                    Text("设置")
-                }.padding(.horizontal, 14).frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                    .contentShape(Rectangle())
-            }
+            Divider()
+            VStack(alignment: .leading, spacing: 3) { preferences.buttonStyle(ShelfRailAction()) }
         }
-        .padding(16).padding(.vertical, 9).frame(width: 220)
-        .background(ReadingStyle.rail.ignoresSafeArea())
+        .padding(14)
+        .background { PaperStock(color: ReadingStyle.rail).ignoresSafeArea() }
         .overlay(alignment: .trailing) { Divider() }
     }
 
-    private func tab(_ candidate: ShelfScope, sidebar: Bool) -> some View {
-        let active = scope == candidate
-        return Button { scope = candidate } label: {
-            HStack(spacing: sidebar ? 12 : 4) {
-                if sidebar || candidate == .stars { ReadingStyle.icon(candidate.icon, size: sidebar ? 21 : 16) }
-                Text(sidebar ? candidate.title : candidate.rawValue)
-                if sidebar {
-                    Spacer()
-                    Text(items.filter { $0.inScope(candidate) }.count, format: .number)
-                        .font(.footnote.monospacedDigit())
-                }
-            }
-            .font(sidebar ? .body : .subheadline).fontWeight(active ? .semibold : .regular)
-            .foregroundStyle(active ? ReadingStyle.accent : ReadingStyle.ink)
-            .padding(.horizontal, sidebar ? 14 : 9)
-            .frame(minHeight: sidebar ? 44 : 34)
-            .background(active ? ReadingStyle.wash : .clear, in: RoundedRectangle(cornerRadius: 9))
-            .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
-        }.accessibilityAddTraits(active ? .isSelected : [])
+    private struct ShelfRailAction: ButtonStyle {
+        func makeBody(configuration: Configuration) -> some View {
+            configuration.label.labelStyle(.titleAndIcon)
+                .foregroundStyle(ReadingStyle.ink)
+                .padding(.horizontal, 12)
+                .frame(maxWidth: .infinity, minHeight: 46, alignment: .leading)
+                .background(configuration.isPressed ? ReadingStyle.wash : .clear, in: RoundedRectangle(cornerRadius: 11))
+                .contentShape(Rectangle())
+        }
     }
 
     private var searchField: some View {
@@ -517,7 +521,7 @@ struct ShelfBrowser: View {
                 .submitLabel(.search)
             if !query.isEmpty {
                 Button { query = "" } label: {
-                    Image(systemName: "xmark.circle.fill").frame(width: 30, height: 44)
+                    Image(systemName: "xmark.circle.fill").frame(width: 44, height: 44).contentShape(Rectangle())
                 }.accessibilityLabel("清空搜索")
             }
         }
@@ -527,134 +531,163 @@ struct ShelfBrowser: View {
         .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(ReadingStyle.rule))
     }
 
+    @ViewBuilder private func heading(_ layout: ShelfLayout) -> some View {
+        let font = ReadingStyle.heading(layout.compact ? 29 : 34, relativeTo: .largeTitle)
+        if layout.sidebar {
+            Text(scope.title).font(font).accessibilityAddTraits(.isHeader)
+        } else {
+            Menu {
+                Section { destinations }
+                Section { preferences }
+            } label: {
+                HStack(spacing: 7) {
+                    Text("书架").font(font).lineLimit(1).minimumScaleFactor(0.7)
+                    Image(systemName: "chevron.down").font(.caption.bold())
+                        .foregroundStyle(ReadingStyle.muted)
+                }.frame(minHeight: 44).contentShape(Rectangle())
+            }
+            .accessibilityLabel("书架，切换工作区与设置")
+            .accessibilityHint("我的创作、个人知识库、知识检索、iCloud 书架和设置")
+        }
+    }
+
     private func titleBar(_ layout: ShelfLayout) -> some View {
-        HStack(spacing: layout.compact ? 2 : 10) {
-            if layout.compact && (searching || !query.isEmpty) {
+        HStack(spacing: layout.compact ? 2 : 12) {
+            if layout.compact && searching {
                 searchField
-                Button("取消") { query = ""; searching = false; focused = false }
-                    .foregroundStyle(ReadingStyle.accent).frame(minWidth: 54, minHeight: 44)
+                Button {
+                    query = ""
+                    searching = false
+                    focused = false
+                } label: {
+                    Image(systemName: "xmark").frame(width: 44, height: 44)
+                }.accessibilityLabel("取消搜索")
             } else {
-                Text(layout.sidebar ? scope.title : ShelfScope.all.title)
-                    .font(ReadingStyle.heading(layout.compact ? 30 : 34, relativeTo: .largeTitle))
-                    .lineLimit(1).minimumScaleFactor(0.65)
-                    .accessibilityAddTraits(.isHeader)
+                heading(layout)
                 Spacer(minLength: 0)
-                if !layout.sidebar {
-                    Button(action: knowledgeSearch) {
-                        HStack(spacing: 5) {
-                            if !layout.compact { ReadingStyle.icon("compass", size: 19) }
-                            Text(layout.compact ? "检索" : "知识检索")
-                                .font(.subheadline.weight(.semibold)).lineLimit(1)
-                        }
-                        .frame(minWidth: 44, minHeight: 44).foregroundStyle(ReadingStyle.accent)
-                        .contentShape(Rectangle())
-                    }.accessibilityLabel("知识检索")
-                }
-                if layout.compact {
-                    Button {
-                        searching = true
-                        focused = true
-                    } label: {
-                        ReadingStyle.icon("search").frame(width: 44, height: 44).contentShape(Rectangle())
-                    }.accessibilityLabel("搜索资料")
-                } else {
-                    searchField.frame(maxWidth: 256)
-                }
-                if !layout.sidebar {
-                    Button(action: settings) {
-                        ReadingStyle.icon("settings").frame(width: 44, height: 44).contentShape(Rectangle())
-                    }.accessibilityLabel("设置")
-                }
-                Button(action: chooseFile) {
-                    HStack(spacing: 7) {
-                        ReadingStyle.icon("plus", size: layout.compact ? 22 : 18)
-                        if !layout.compact { Text("导入资料") }
+                if !items.isEmpty {
+                    if layout.compact {
+                        Button {
+                            searching = true
+                            focused = true
+                        } label: {
+                            ReadingStyle.icon("search").frame(width: 44, height: 44).contentShape(Rectangle())
+                        }.accessibilityLabel("搜索资料")
+                    } else {
+                        searchField.frame(maxWidth: 256)
                     }
-                    .padding(.horizontal, layout.compact ? 0 : 15)
-                    .frame(minWidth: 37, minHeight: layout.compact ? 37 : 44)
-                    .foregroundStyle(ReadingStyle.onAccent)
-                    .background(ReadingStyle.accent, in: RoundedRectangle(cornerRadius: layout.compact ? 20 : 10))
-                    .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
-                }.accessibilityLabel("导入资料").disabled(importing)
+                }
+                Button { workspace(.start) } label: {
+                    ReadingStyle.icon("start-writing").frame(width: 44, height: 44).contentShape(Rectangle())
+                }.accessibilityLabel("开始写作")
+                if !items.isEmpty {
+                    Button(action: chooseFile) {
+                        ReadingStyle.icon("plus", size: 21)
+                            .foregroundStyle(ReadingStyle.onAccent).frame(width: 36, height: 36)
+                            .background(ReadingStyle.accent, in: Circle())
+                            .frame(width: 44, height: 44).contentShape(Rectangle())
+                    }.accessibilityLabel("导入资料").disabled(importing)
+                }
             }
         }
         .padding(.horizontal, layout.margin)
-        .padding(.top, layout.compact ? 7 : 20)
+        .padding(.top, layout.compact ? 8 : 20)
         .padding(.bottom, layout.compact ? 13 : 22)
-    }
-
-    private var sortMenu: some View {
-        Menu {
-            Picker("排序", selection: $order) {
-                ForEach(ShelfSort.allCases, id: \.self) { item in Text(item.rawValue).tag(item) }
-            }
-        } label: {
-            HStack(spacing: 4) {
-                Text(order.rawValue)
-                ReadingStyle.icon("chevron-down", size: 16)
-            }
-            .frame(minHeight: 44)
-            .font(.footnote).foregroundStyle(ReadingStyle.muted)
-        }
-        .accessibilityLabel("排序，" + order.rawValue)
-    }
-
-    @ViewBuilder private func filters(_ layout: ShelfLayout, count: Int) -> some View {
-        if layout.sidebar {
-            HStack {
-                Text("共 \(count) 份资料").font(.subheadline.weight(.semibold))
-                Spacer()
-                sortMenu
-            }
-        } else {
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 4) {
-                    ForEach(ShelfScope.allCases, id: \.self) { tab($0, sidebar: false).fixedSize() }
-                    Spacer(minLength: 3)
-                    sortMenu.fixedSize()
-                }
-                VStack(alignment: .leading, spacing: 0) {
-                    ScrollView(.horizontal) {
-                        HStack(spacing: 4) {
-                            ForEach(ShelfScope.allCases, id: \.self) { tab($0, sidebar: false) }
-                        }
-                    }.scrollIndicators(.hidden)
-                    sortMenu
-                }
-            }
+        .onChange(of: layout.compact) { _, compact in
+            searching = compact && (focused || !query.isEmpty)
         }
     }
 
-    private func library(_ layout: ShelfLayout) -> some View {
-        let filtered = matches
-        let compact = layout.compact
-        let columns = Array(repeating: GridItem(.flexible(minimum: 1), spacing: layout.gap, alignment: .top),
-                            count: layout.columns)
-        return ScrollView {
-            VStack(alignment: .leading, spacing: compact ? 14 : 20) {
-                if items.isEmpty {
-                    Button(action: chooseFile) { ReadingHero(item: nil, compact: compact) }.disabled(importing)
-                    if !connected {
-                        Button(action: cloud) {
-                            HStack { ReadingStyle.icon("cloud"); Text("选择 iCloud 书架") }
-                                .foregroundStyle(ReadingStyle.accent).frame(maxWidth: .infinity, minHeight: 44)
+    private func filters(_ layout: ShelfLayout, count: Int) -> some View {
+        HStack(spacing: 6) {
+            if layout.sidebar {
+                Text("\(count) 份资料").font(.subheadline.monospacedDigit()).foregroundStyle(ReadingStyle.muted)
+            } else {
+                Menu {
+                    Picker("分类", selection: $scope) {
+                        ForEach(ShelfScope.allCases, id: \.self) { item in
+                            Text(item.rawValue).tag(item)
                         }
                     }
-                } else {
-                    if query.isEmpty && !searching, scope == .all, let item = featured {
+                } label: {
+                    HStack(spacing: 6) {
+                        Text(scope.rawValue).font(.headline)
+                        Text("\(count)").font(.subheadline.monospacedDigit()).foregroundStyle(ReadingStyle.muted)
+                        Image(systemName: "chevron.down").font(.caption2.bold())
+                    }.frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
+                }.accessibilityLabel("分类，" + scope.rawValue).accessibilityValue("\(count) 份资料")
+            }
+            Spacer()
+            Menu {
+                Picker("排序", selection: $order) {
+                    ForEach(ShelfSort.allCases, id: \.self) { item in Text(item.rawValue).tag(item) }
+                }
+            } label: {
+                Image(systemName: "arrow.up.arrow.down")
+                    .foregroundStyle(ReadingStyle.accent)
+                    .frame(width: 44, height: 44).contentShape(Rectangle())
+            }.accessibilityLabel("排序，" + order.rawValue)
+        }
+    }
+
+    private var emptyShelf: some View {
+        VStack(spacing: 12) {
+            Image("ShelfBook").resizable().scaledToFit().frame(maxWidth: 220, maxHeight: 142)
+                .accessibilityHidden(true)
+            Button(action: chooseFile) {
+                Label("导入 PDF 或 TXT", systemImage: "plus")
+            }.buttonStyle(ReadingAction()).disabled(importing)
+            if !connected {
+                Button(action: cloud) {
+                    Label("选择 iCloud 书架", systemImage: "icloud")
+                        .foregroundStyle(ReadingStyle.accent).frame(minHeight: 44)
+                }
+            }
+        }
+        .multilineTextAlignment(.center)
+        .padding(.horizontal, 24)
+        .frame(maxWidth: .infinity)
+    }
+
+    private var noMatches: some View {
+        ContentUnavailableView {
+            if query.isEmpty, scope == .stars {
+                Label("还没有星标", systemImage: "star")
+            } else {
+                Label("没有找到资料", systemImage: "magnifyingglass")
+            }
+        } description: {
+            if query.isEmpty, scope == .stars { Text("长按封面可以加星标。") }
+        } actions: {
+            Button("查看全部") {
+                scope = .all
+                query = ""
+                searching = false
+                focused = false
+            }.buttonStyle(ReadingAction())
+        }
+    }
+
+    @ViewBuilder private func library(_ layout: ShelfLayout) -> some View {
+        if items.isEmpty {
+            GeometryReader { bounds in
+                ScrollView {
+                    emptyShelf.frame(minHeight: bounds.size.height * 0.88)
+                }
+            }
+        } else {
+            let filtered = matches
+            let compact = layout.compact
+            let columns = Array(repeating: GridItem(.flexible(minimum: 1), spacing: layout.gap, alignment: .top),
+                                count: layout.columns)
+            ScrollView {
+                VStack(alignment: .leading, spacing: compact ? 10 : 16) {
+                    if let item = ShelfItem.resumeItem(items, scope: scope, query: query, searching: searching) {
                         NavigationLink(value: item.id) { ReadingHero(item: item, compact: compact) }
                     }
                     filters(layout, count: filtered.count)
                     if filtered.isEmpty {
-                        ContentUnavailableView {
-                            Label(scope == .stars && query.isEmpty ? "还没有星标" : "没有找到符合条件的资料",
-                                  systemImage: "books.vertical")
-                        } description: {
-                            Text("长按封面可以标星、查看资料详情。")
-                        } actions: {
-                            Button("查看全部") { scope = .all; query = ""; searching = false }
-                                .buttonStyle(ReadingAction())
-                        }
+                        noMatches
                     } else {
                         LazyVGrid(columns: columns, spacing: compact ? 21 : 26) {
                             ForEach(filtered) { item in
@@ -664,17 +697,17 @@ struct ShelfBrowser: View {
                                         Button(item.starred ? "取消星标" : "加星标", systemImage: item.starred ? "star.slash" : "star") {
                                             star(item.id)
                                         }
+                                        Button("从本机移除", systemImage: "book.closed") { remove(item.id) }
                                         Button("从本机移除并排除同步", systemImage: "trash", role: .destructive) {
-                                            remove(item.id)
+                                            removeShared(item.id)
                                         }
                                     }
                             }
                         }
                     }
-                }
-            }.padding(.horizontal, layout.margin).padding(.bottom, 32)
+                }.padding(.horizontal, layout.margin).padding(.bottom, 32)
+            }
+            .scrollDismissesKeyboard(.interactively)
         }
-        .scrollDismissesKeyboard(.interactively)
     }
 }
-

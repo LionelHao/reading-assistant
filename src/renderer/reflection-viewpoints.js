@@ -1,3 +1,5 @@
+import { bindSource } from './highlights/sources.js';
+import { highlightUI, highlightEntry } from './highlights/workspace.js';
 import { actions, button, dated, element, note } from './reflection-fields.js';
 
 const states = {
@@ -35,11 +37,14 @@ function card(entry, source, openSource, openLink, write) {
     links.append(note(back.title));
   }
   if (entry.url) links.append(button('查看 GitHub 观点', () => openLink(entry.url), 'reflection-link'));
-  item.append(summary, element('p', 'viewpoint-text', entry.markdown), links);
+  const text = element('p', 'viewpoint-text', entry.markdown);
+  bindSource(text, { kind: 'viewpoint', sourceId: entry.id, title: entry.title });
+  if (highlightUI()) links.append(highlightEntry('viewpoint', entry.id));
+  item.append(summary, text, links);
   return item;
 }
 
-export function showViewpoints({ page, dialog, getBooks, read, openSource, openLink, write }) {
+export function showViewpoints({ page, dialog, getBooks, read, openSource, openLink, write, ready }) {
   const status = note('正在读取观点…');
   status.id = 'viewpoints-status';
   status.setAttribute('role', 'status');
@@ -73,7 +78,7 @@ export function showViewpoints({ page, dialog, getBooks, read, openSource, openL
       status.append(button('重新读取', refresh, 'reflection-link'));
     }
   }
-  void refresh();
+  void refresh().then(() => ready?.(active()));
   return (jobs) => {
     if (!active()) return;
     const next = jobs

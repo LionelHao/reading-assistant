@@ -198,6 +198,7 @@ export function isSafePublicQuery(
   query: string,
   privateContext: readonly string[],
   question: string,
+  privateFields: Iterable<string> = [],
 ): boolean {
   const candidate = query.normalize('NFKC').trim();
   if (
@@ -218,6 +219,12 @@ export function isSafePublicQuery(
     .filter((word) => word.length >= 2);
   const phrase = compact(candidate);
   const inQuestion = compact(question);
+  // Short private names and opaque note references fall below the prose-copy limit.
+  for (const value of privateFields) {
+    const field = compact(value);
+    if (field && phrase.includes(field) && !inQuestion.includes(field)) return false;
+    if (words.some((word) => !inQuestion.includes(word) && field.includes(word))) return false;
+  }
   for (const raw of privateContext) {
     if (!raw) continue;
     const context = compact(raw);

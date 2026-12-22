@@ -1,6 +1,7 @@
 import { button, element } from '../reflection-fields.js';
 import { createDialogs } from '../writing/dialogs.js';
 import { mountWriting } from '../writing/workspace.js';
+import { installPickers } from './choices.js';
 
 function chooseViewpoint(dialogs, items, open) {
   if (!items.length) {
@@ -49,43 +50,50 @@ export async function openWriting(api, exit, feedback, start) {
   root.innerHTML = `
     <div id="writing-library">
       <header>
-        <button type="button" class="ui-icon-back-to-library" id="writing-exit">返回书架</button>
-        <button type="button" class="ui-icon-start-writing" id="jump-writing" hidden>我的创作</button>
-        <button type="button" id="writing-viewpoints" aria-haspopup="dialog" hidden>围绕观点写作</button>
+        <button type="button" class="ui-icon-back-to-library" id="writing-exit" aria-label="返回书架">书架</button>
+        <h1><button type="button" id="jump-writing" hidden>我的创作</button></h1>
+        <button type="button" id="writing-viewpoints" class="ui-icon-thought-review" aria-label="围绕观点写作" aria-haspopup="dialog" hidden>观点</button>
       </header>
       <main id="home-scroll" class="home-content">
         <div class="home-inner">
           <p id="writing-connection" role="status">正在读取 Mac 上的作品…</p>
-          <button id="start-writing" type="button" hidden aria-label="开始写作">
-            <strong>从一个念头开始</strong><span>和伙伴聊聊，或直接动笔</span>
-            <b class="ui-icon-start-writing">开始写作</b>
-          </button>
+          <button id="start-writing" type="button" hidden>开始写作</button>
           <section id="writing-home" aria-label="我的创作" hidden></section>
         </div>
       </main>
     </div>
     <main id="writing-view" aria-label="写作" hidden>
       <header class="writing-toolbar">
-        <button class="ui-icon-back-to-library" id="writing-back" type="button">我的创作</button>
+        <button class="ui-icon-back-to-library" id="writing-back" type="button" aria-label="返回我的创作">我的创作</button>
         <div id="writing-context"></div>
         <div id="writing-actions" class="writing-row"></div>
       </header>
       <div id="writing-status" role="status"></div>
       <div id="writing-panes">
         <div id="writing-paper" hidden></div>
-        <aside id="writing-chat" aria-label="共同创作"></aside>
+        <aside id="writing-chat" aria-label="共同创作" data-markdown-partials></aside>
       </div>
       <div id="writing-selection" class="writing-row" hidden></div>
     </main>
     <dialog id="writing-modal" aria-labelledby="writing-modal-title"></dialog>`;
   const library = document.getElementById('writing-library');
+  const home = document.getElementById('writing-home');
   const connection = document.getElementById('writing-connection');
   const viewpoints = document.getElementById('writing-viewpoints');
   const dialogs = createDialogs(document.getElementById('writing-modal'));
-  document.getElementById('writing-exit').onclick = () => exit();
+  const back = document.getElementById('writing-exit');
+  back.onclick = () => exit();
   const active = () => library.isConnected && !library.hidden;
   const reader = {
     ...api,
+    writing: {
+      ...api.writing,
+      async list() {
+        const catalog = await api.writing.list();
+        home.classList.toggle('has-project-works', Boolean(catalog?.works.some((work) => work.projectId)));
+        return catalog;
+      },
+    },
     library: {
       async openLink(url) {
         dialogs.show('链接地址', [
@@ -113,7 +121,12 @@ export async function openWriting(api, exit, feedback, start) {
     connection.after(button('重新连接', () => openWriting(api, exit, feedback, start), 'ui-icon-retry'));
     return;
   }
-  connection.textContent = '作品、讨论和标注都保存在 Mac 上。';
+  connection.hidden = true;
+  const disconnect = installPickers(home, [{ selector: '.shelf-filters', label: '创作分类' }]);
+  back.onclick = () => {
+    disconnect();
+    exit();
+  };
   if (api.sync?.viewpoints) {
     viewpoints.hidden = false;
     async function run(job) {

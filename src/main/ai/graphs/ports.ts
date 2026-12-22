@@ -1,4 +1,5 @@
 import type { SpeechOutcome } from '../../domain/answer-units.ts';
+import type { BrowseNotes } from '../../application/note-browser.ts';
 import type {
   Anchor,
   Body,
@@ -55,6 +56,8 @@ export interface DiscussionRun {
   anchor: Anchor;
   history: PastTurn[];
   selectionOnlyDocument?: string;
+  personalSelection?: string[];
+  noCurrentDocument?: boolean;
   useChapterNotes: boolean;
   turn: Turn;
   signal: AbortSignal;
@@ -64,6 +67,7 @@ export interface DiscussionRun {
   library: { list?(): Promise<{ items: Book[] }> };
   shelf: Shelf;
   projects: {
+    browseNotes?: BrowseNotes;
     search(
       query: string,
       project: string | undefined,

@@ -15,7 +15,13 @@ struct ReaderControls: View {
             HStack(spacing: 6) { directory; previous; slider.frame(minWidth: 65); next; folio }
             VStack(spacing: 0) {
                 slider
-                HStack { directory; Spacer(); previous; folio; next }
+                ViewThatFits(in: .horizontal) {
+                    HStack { directory; Spacer(); previous; folio; next }
+                    VStack(spacing: 0) {
+                        folio
+                        HStack { directory; Spacer(); previous; next }
+                    }
+                }
             }
         }
         .font(.subheadline).foregroundStyle(ReadingStyle.muted)
@@ -29,8 +35,8 @@ struct ReaderControls: View {
                 if !chapter.isEmpty && !type.isAccessibilitySize {
                     Text(chapter).lineLimit(1).frame(maxWidth: 150, alignment: .leading)
                 }
-            }.frame(minWidth: 44, minHeight: 44)
-        }.accessibilityLabel("目录")
+            }.frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
+        }.accessibilityLabel("目录").accessibilityValue(chapter)
     }
 
     private var previous: some View { turn(-1, icon: "previous-page", name: "上一页") }
@@ -66,7 +72,7 @@ struct ReaderControls: View {
         Button(action: pages) {
             HStack(spacing: 4) {
                 Text(scrubbing.map { "第 \(Int($0) * spread.columns + 1) 页" } ?? spread.label)
-                    .monospacedDigit().fixedSize(horizontal: true, vertical: false)
+                    .monospacedDigit().lineLimit(1).minimumScaleFactor(0.65)
                 ReadingStyle.icon("chevron-down", size: 15)
             }.frame(minHeight: 44)
         }.accessibilityLabel("多页浏览，\(spread.label)")
@@ -83,43 +89,48 @@ struct ReaderSettings: View {
     @Environment(\.accessibilityReduceMotion) private var reduced
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 17) {
-            if pdf {
-                Text("缩放")
-                Picker("缩放", selection: $zoom) {
-                    Text("适合页面").tag(1.0)
-                    Text("125%").tag(1.25)
-                    Text("150%").tag(1.5)
+        Form {
+            Section {
+                if pdf {
+                    Picker(selection: $zoom) {
+                        Text("适合页面").tag(1.0)
+                        Text("125%").tag(1.25)
+                        Text("150%").tag(1.5)
+                    } label: { Label("缩放", systemImage: "plus.magnifyingglass") }
+                } else {
+                    Stepper(value: $size, in: 15...32) {
+                        Label("字号 \(size)", systemImage: "textformat.size")
+                    }
                 }
-            } else {
-                Stepper(value: $size, in: 15...32) {
-                    Text("正文字号　\(size)").font(ReadingStyle.heading(19))
+                Picker(selection: $layout) {
+                    Text("自动").tag("auto")
+                    Text("单页").tag("single")
+                    Text("双页").tag("double")
+                } label: { Label("版式", systemImage: "book") }
+                Picker(selection: $motion) {
+                    Text("滑动").tag("slide")
+                    Text("翻纸").tag("curl")
+                    Text("无动效").tag("none")
+                } label: { Label("翻页", systemImage: "rectangle.portrait.on.rectangle.portrait") }
+                    .disabled(reduced)
+            } footer: {
+                if layout == "double" && columns == 1 {
+                    Text("当前宽度只能显示单页。")
                 }
+                if reduced { Text("系统已开启减弱动态效果。") }
             }
-            Text("版式")
-            Picker("版式", selection: $layout) {
-                Text("自动").tag("auto")
-                Text("单页").tag("single")
-                Text("双页").tag("double")
-            }
-            Text(columns == 2 ? "从左读到右，翻一次读下两页。" :
-                    layout == "single" ? "每次向前翻一页。" : "当前宽度适合单页，空间充足时并排显示。")
-                .font(.footnote).foregroundStyle(ReadingStyle.muted)
-            Text("翻页效果")
-            Picker("翻页效果", selection: $motion) {
-                Text("滑动").tag("slide")
-                Text("翻纸").tag("curl")
-                Text("无动效").tag("none")
-            }.disabled(reduced)
-            if reduced { Text("系统已开启减弱动态效果。").font(.footnote) }
+            .listRowBackground(ReadingStyle.surface)
         }
-        .pickerStyle(.segmented)
-        .padding(22)
+        .pickerStyle(.menu)
+        .scrollContentBackground(.hidden)
+        .foregroundStyle(ReadingStyle.ink)
+        .tint(ReadingStyle.accent)
     }
 }
 
 struct ReaderIndex: View {
     let pdf: PDFDocument?
+    let chapters: [EpubSnapshot.Chapter]
     let leaves: [FlowLeaf]
     let spread: ReaderLayout
     let jump: (Int) -> Void
@@ -151,43 +162,69 @@ struct ReaderIndex: View {
     }
 
     var body: some View {
-        VStack(spacing: 0) {
-            Picker("浏览方式", selection: $grid) {
-                Text("目录").tag(false)
-                Text("多页浏览").tag(true)
-            }.pickerStyle(.segmented).padding(.horizontal).padding(.vertical, 8)
-            ScrollViewReader { proxy in
-                ScrollView {
-                    if grid {
-                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 90, maximum: 164), spacing: 14)], spacing: 18) {
-                            ForEach(0..<spread.count, id: \.self) { page in
-                                tile(page).id(page)
+        ScrollViewReader { proxy in
+            ScrollView {
+                if grid {
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 90, maximum: 164), spacing: 14)], spacing: 18) {
+                        ForEach(0..<spread.count, id: \.self) { page in
+                            tile(page).id(page)
+                        }
+                    }.padding()
+                } else if !chapters.isEmpty {
+                    LazyVStack(spacing: 0) {
+                        ForEach(chapters.indices, id: \.self) { index in
+                            let chapter = chapters[index]
+                            let page = leaves.lastIndex { $0.start <= chapter.offset } ?? 0
+                            Button { jump(page) } label: {
+                                HStack {
+                                    Text(chapter.title).multilineTextAlignment(.leading)
+                                    Spacer()
+                                    Text(String(page + 1)).monospacedDigit()
+                                }.padding().contentShape(Rectangle())
                             }
-                        }.padding()
-                    } else {
-                        LazyVStack(spacing: 0) {
-                            ForEach(0..<spread.count, id: \.self) { page in
-                                Button { jump(page) } label: {
-                                    HStack {
-                                        Text(title(page)).lineLimit(2).multilineTextAlignment(.leading)
-                                        Spacer()
+                            .foregroundStyle(selected(page) ? ReadingStyle.accent : ReadingStyle.ink)
+                            .id(index)
+                            Divider()
+                        }
+                    }
+                } else {
+                    LazyVStack(spacing: 0) {
+                        ForEach(0..<spread.count, id: \.self) { page in
+                            Button { jump(page) } label: {
+                                HStack {
+                                    Text(title(page)).lineLimit(2).multilineTextAlignment(.leading)
+                                    Spacer()
+                                    if pdf == nil || headings[page] != nil {
                                         Text(String(page + 1)).monospacedDigit().font(.callout)
-                                    }.padding().contentShape(Rectangle())
-                                }
-                                .foregroundStyle(selected(page) ? ReadingStyle.accent : ReadingStyle.ink)
-                                .background(selected(page) ? ReadingStyle.wash : .clear)
-                                .id(page)
-                                Divider()
+                                            .foregroundStyle(ReadingStyle.muted)
+                                    }
+                                }.padding().contentShape(Rectangle())
                             }
+                            .foregroundStyle(selected(page) ? ReadingStyle.accent : ReadingStyle.ink)
+                            .background(selected(page) ? ReadingStyle.wash : .clear)
+                            .accessibilityAddTraits(selected(page) ? .isSelected : [])
+                            .id(page)
+                            Divider()
                         }
                     }
                 }
-                .task(id: grid) {
-                    await Task.yield()
-                    proxy.scrollTo(spread.first, anchor: .center)
-                }
             }
-        }.onAppear(perform: readOutline)
+            .task(id: grid) {
+                await Task.yield()
+                if !grid, !chapters.isEmpty, leaves.indices.contains(spread.first) {
+                    let offset = leaves[spread.first].start
+                    proxy.scrollTo(chapters.lastIndex { $0.offset <= offset } ?? 0, anchor: .center)
+                } else { proxy.scrollTo(spread.first, anchor: .center) }
+            }
+        }
+        .toolbar {
+            ToolbarItem(placement: .topBarLeading) {
+                Button(grid ? "目录" : "多页浏览", systemImage: grid ? "list.bullet" : "square.grid.2x2") {
+                    grid.toggle()
+                }.labelStyle(.iconOnly)
+            }
+        }
+        .onAppear(perform: readOutline)
     }
 
     private func selected(_ page: Int) -> Bool { page >= spread.first && page <= spread.last }
@@ -195,19 +232,19 @@ struct ReaderIndex: View {
     private func tile(_ page: Int) -> some View {
         Button { jump(page) } label: {
             VStack(spacing: 8) {
-                ReadingStyle.surface.aspectRatio(0.72, contentMode: .fit)
+                Color.clear.aspectRatio(0.72, contentMode: .fit)
                     .overlay {
                         if let source = pdf?.page(at: page) {
                             PDFPreview(page: source).id(page)
                         } else if leaves.indices.contains(page) {
                             Text(leaves[page].preview)
-                                .font(.system(size: 5, design: .serif)).lineSpacing(2)
+                                .font(ReadingStyle.printFont(5)).lineSpacing(2)
                                 .multilineTextAlignment(.leading).foregroundStyle(ReadingStyle.ink)
                                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                                 .padding(9)
                         }
                     }
-                    .clipShape(RoundedRectangle(cornerRadius: 4))
+                    .bookPage()
                     .overlay(RoundedRectangle(cornerRadius: 4)
                         .strokeBorder(selected(page) ? ReadingStyle.accent : ReadingStyle.rule, lineWidth: selected(page) ? 2 : 1))
                 Text(String(page + 1)).monospacedDigit().font(.caption)

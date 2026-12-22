@@ -12,7 +12,11 @@ import {
 const uuid = z.string().regex(/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/u);
 const documentId = z.string().regex(/^[a-f0-9]{64}$/u);
 export const ownerSchema = z.strictObject({ document: documentId, session: uuid });
-const inputSchema = z.union([ownerSchema, z.strictObject({ work: z.uuid() })]);
+const inputSchema = z.union([
+  ownerSchema,
+  z.strictObject({ work: z.uuid() }),
+  z.strictObject({ highlight: z.uuid() }),
+]);
 const writingPrefix = 'writing-';
 export const writingSession = z.templateLiteral([writingPrefix, z.uuid()]);
 export const storedIdentity = {
@@ -21,6 +25,7 @@ export const storedIdentity = {
 };
 export type WritingRounds = (work: string) => Map<string, number>;
 const sessionSchema = z.object({
+  highlight: z.object({ route: z.string() }).optional(),
   id: uuid,
   document: documentId,
   anchor: z.union([
@@ -144,7 +149,14 @@ function checked(owner: Owner, rounds: Map<string, number>) {
 export function checkedDiscussion(raw: unknown, id: string) {
   const parsed = sessionSchema.safeParse(raw);
   if (!parsed.success || parsed.data.id !== id) throw new Error('请在对应的讨论中标注。');
-  return checked({ session: id, document: parsed.data.document }, replyRounds(parsed.data.turns));
+  return checked(
+    { session: id, document: parsed.data.document },
+    replyRounds(
+      parsed.data.highlight
+        ? parsed.data.turns.map(({ id, state, reply }) => ({ id, state, reply }))
+        : parsed.data.turns,
+    ),
+  );
 }
 
 export function checkedWriting(session: string, rounds: WritingRounds) {
@@ -216,6 +228,12 @@ export function createDiscussionQuality(store: Sessions, files: QualityFiles, wr
     const parsed = inputSchema.safeParse(input);
     if (!parsed.success) throw new Error('无效的讨论标识。');
     const owner = parsed.data;
+    if ('highlight' in owner) {
+      return store.withSession(owner.highlight, async (raw) => {
+        if (!sessionSchema.safeParse(raw).data?.highlight) throw Error('请打开对应的划线讨论。');
+        return apply(checkedDiscussion(raw, owner.highlight), await files.read(owner.highlight), command);
+      });
+    }
     if ('work' in owner) {
       if (!writing) throw new Error('本机写作暂不可用。');
       return accessWriting(owner.work, writing, command);

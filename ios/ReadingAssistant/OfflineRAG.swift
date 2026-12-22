@@ -13,6 +13,7 @@ enum OfflineRAG {
         let question, document, title: String
         let anchor: CloudReference
         let endPage: Int?
+        var retrieval: [String: String]?
     }
     struct AnswerContext: Decodable {
         let sources: [CloudReference]
@@ -54,7 +55,7 @@ enum OfflineRAG {
         } else {
             pages = [try String(contentsOf:Documents.directory(book.id).appending(path:"reader.txt"),encoding:.utf8)]
         }
-        let data = try JSONEncoder().encode(BookData(id:key,title:book.title,kind:book.pdf ? "pdf" : FileManager.default.fileExists(atPath:ArticleSnapshot.metadataFile(book.id).path) ? "web" : "txt",pages:pages))
+        let data = try JSONEncoder().encode(BookData(id:key,title:book.title,kind:book.pdf ? "pdf" : EpubSnapshot.exists(book.id) ? "epub" : FileManager.default.fileExists(atPath:ArticleSnapshot.metadataFile(book.id).path) ? "web" : "txt",pages:pages))
         try data.write(to:fallback,options:.atomic)
         return data
     }
@@ -100,8 +101,10 @@ enum OfflineRAG {
 
     static func prepare(question: String, origin: LocalBook, passage: Passage, books:[LocalBook],
                         script: URL? = nil, projectFile: URL = projects, allowProjects: Bool = true,
-                        remote: [CloudReference]? = nil, formats: [String: String] = [:]) throws -> AnswerContext {
-        let (context, core, mode) = try runtime(question: question, script: script)
+                        remote: [CloudReference]? = nil, formats: [String: String] = [:],
+                        selectionOnly: Bool = false) throws -> AnswerContext {
+        let (context, core, inferred) = try runtime(question: question, script: script)
+        let mode = selectionOnly ? "selection" : inferred
         guard let json = context.objectForKeyedSubscript("JSON") else { throw ReadingError.message("无法启动本地检索。") }
         func parse(_ data: Data) throws -> JSValue {
             guard let string = String(data:data,encoding:.utf8),
@@ -112,7 +115,8 @@ enum OfflineRAG {
         }
         let originID = try ShelfFiles.contentID(.init(id:origin.id,pdf:origin.pdf))
         var anchor = CloudReference(text:passage.quote, scope:"selection", page:origin.pdf ? passage.page+1 : nil,
-            sourceStart:0,sourcePrefix:passage.preceding,sourceSuffix:passage.following,pilotCitation:true)
+            sourceStart:0, sourcePrefix: mode == "selection" ? nil : passage.preceding,
+            sourceSuffix: mode == "selection" ? nil : passage.following, pilotCitation:true)
         if !origin.pdf, !passage.spans.isEmpty {
             let text = try String(contentsOf:Documents.directory(origin.id).appending(path:"reader.txt"),encoding:.utf8)
             if let range = ShelfFiles.range(of: passage, in: text) {
@@ -121,7 +125,9 @@ enum OfflineRAG {
             }
         }
         let endPage = origin.pdf ? passage.spans.last.map { $0.page + 1 } : nil
-        let input = try parse(JSONEncoder().encode(Request(question:question,document:originID,title:origin.title,anchor:anchor,endPage:endPage)))
+        let input = try parse(JSONEncoder().encode(Request(question: question, document: originID,
+            title: selectionOnly ? "" : origin.title, anchor: anchor, endPage: endPage,
+            retrieval: selectionOnly ? ["scope": "selection"] : nil)))
         let prompt = try PromptCatalog.answerAsset()
         func render(_ method: String, _ arguments: [Any]) throws -> AnswerContext {
             guard let answer = core.invokeMethod(method,withArguments:arguments),
@@ -130,7 +136,7 @@ enum OfflineRAG {
             }
             return try JSONDecoder().decode(AnswerContext.self,from:Data(encoded.utf8))
         }
-        if let remote {
+        if let remote, mode != "selection" {
             return try render("prepareRemote", [input, try parse(JSONEncoder().encode(remote)), prompt, formats])
         }
         let jsBooks = JSValue(newArrayIn:context)!

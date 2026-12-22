@@ -27,6 +27,7 @@ import {
   webSearchIntent,
   webSearchPermission,
 } from './domain/web-intent.ts';
+import { referenceText } from './domain/highlights.ts';
 import { discussionRecord } from './archive-format.js';
 import { bindReflection, recallAccess } from './bootstrap/reflection.js';
 import { createRecallGate } from './application/discussion-recall.ts';
@@ -35,6 +36,7 @@ import { desktopScope, explicitLocalScope, limitsHistory } from './ai/graphs/int
 /** 组织选区绑定、持久化流式讨论和按意图检索。 */
 export function createDiscussions({
   selectionOnlyDocument,
+  highlightAccess,
   companionSettings,
   observeParagraph,
   authorizeModelInput,
@@ -303,6 +305,8 @@ export function createDiscussions({
     offers.delete(id);
     declined.delete(id);
     try {
+      // A repeated deletion can arrive after the local file was already removed.
+      if (sync.isDiscussionDeleted?.(id)) return await sync.removeDiscussion(id);
       if (reflections) {
         if ((await store.read(id)).id !== id) throw new Error('找不到要删除的讨论。');
         if (!choice) {
@@ -314,6 +318,7 @@ export function createDiscussions({
         reflections.validateForget(id, choice);
       }
       try {
+        if ((await store.read(id)).highlight) return await store.remove(id);
         return await sync.removeDiscussion(id);
       } finally {
         // A queued deletion can survive a failure unlinking the local file.
@@ -331,9 +336,11 @@ export function createDiscussions({
   /** 新建授权请求，明确归档结束于哪一轮讨论。 */
   async function propose(id, through) {
     return store.update(id, (current) => {
-      if (library?.isLocalOnly?.(current.document)) throw new Error('EPUB 暂不支持知识库归档。');
       if (current.proposal?.state === 'offered') return;
       const recent = through || current.turns.at(-1)?.id;
+      const throughIndex = current.turns.findIndex((t) => t.id === recent);
+      if (current.highlight || current.turns.slice(0, throughIndex + 1).some((t) => t.personalHighlights))
+        throw Error('私人划线讨论仅保存在个人工作区。');
       const turn = current.turns.find((item) => item.id === recent);
       if (!turn || turn.state === 'streaming') throw new Error('讨论还没有可供保存的回复。');
       current.proposal = { id: randomUUID(), through: recent, state: 'offered' };
@@ -369,7 +376,7 @@ export function createDiscussions({
   }
 
   /** 在确定用户消息已保存后开始模型请求，每段回复和引用先存后显。 */
-  async function ask(id, prompt, retryOf, send, windowSignal, options) {
+  async function ask(id, prompt, retryOf, send, windowSignal, options, personal) {
     if (active.has(id)) throw new Error('这段讨论正在生成回复。');
     if (removing.has(id)) throw new Error('正在删除这段讨论。');
     let text = typeof prompt === 'string' ? prompt.trim() : '';
@@ -495,7 +502,7 @@ export function createDiscussions({
       notify({ type: 'turn', turn: visible });
       if (turn.state !== 'streaming') {
         try {
-          sync?.enqueueDiscussion?.(session, visible);
+          if (!visible.personalHighlights) sync?.enqueueDiscussion?.(session, visible);
         } catch {
           // 本地会话已经保存，启动时会重新补入同步队列。
         }
@@ -510,10 +517,10 @@ export function createDiscussions({
       if (final.stopReason === 'length') turn.truncated = true;
       const saved = await publish();
       if (
+        turn.personalHighlights ||
         turn.action === 'recall' ||
         delivery.some((result) => result.status === 'gap') ||
         !suggestArchive ||
-        library?.isLocalOnly?.(saved.document) ||
         saved.proposal?.state === 'offered' ||
         signal.aborted
       )
@@ -550,7 +557,37 @@ export function createDiscussions({
           throw new Error('这条回复已经不能重试。');
         turn.retryOf = retry.id;
       }
-      let history = prior.turns;
+      if (retry?.personalHighlights) personal = retry.personalHighlights;
+      const handoff = personal || prior.highlight || prior.turns.some((t) => t.personalHighlights);
+      if (handoff && !highlightAccess) throw Error('个人划线服务不可用。');
+      if (handoff && !personal)
+        personal = {
+          refs: [],
+          scope: prior.highlight?.isolated ? 'selection' : 'normal',
+          draftId: randomUUID(),
+        };
+      if (personal) {
+        turn.personalHighlights = personal;
+        turn.requiresLocalReview = true;
+        await highlightAccess.verify(personal.refs);
+      }
+      const strict = personal?.scope === 'only';
+      let history = strict ? [] : prior.turns;
+      if (personal && !strict) {
+        history = await highlightAccess.allowedHistory(history);
+      }
+      if (personal)
+        turn.personalHighlights = {
+          ...personal,
+          prior: history.filter((t) => t.personalHighlights).map((t) => t.id),
+        };
+      const relevant = history.flatMap((t) => t.personalHighlights?.refs ?? []);
+      const selected = personal?.refs.map((r) => referenceText(r, strict));
+      const selectionText = selected?.join('\n');
+      const limited = personal && (personal.scope !== 'normal' || prior.highlight?.isolated);
+      const noBook = Boolean(
+        personal && (prior.highlight?.virtual || !(await highlightAccess.hasBook(prior.document))),
+      );
       if (companionSettings) {
         const webRequested = webSearchPermission(text).requested;
         if (retry && webRequested !== Boolean(request?.retryWeb))
@@ -561,8 +598,8 @@ export function createDiscussions({
           : await preferencesForTurn();
         if (usesReadingAgent) {
           memory = (await store.memory?.(id)) ?? {};
-          if (past) {
-            for (const previous of prior.turns) {
+          if (past && !strict) {
+            for (const previous of history) {
               const snapshot = memory[previous.id];
               if (!Array.isArray(snapshot)) continue;
               for (const source of snapshot) {
@@ -644,6 +681,7 @@ export function createDiscussions({
             companions.mode = request.mode;
           }
           companions.suggest =
+            !personal &&
             !retry &&
             ids.length === 1 &&
             prior.document !== selectionOnlyDocument &&
@@ -706,7 +744,7 @@ export function createDiscussions({
         if (request?.recall) throw new Error('这次回看已失效，请重新提问。');
       }
       if (usesReadingAgent && !approvedRecall && !unavailable) turn.agentVersion = 1;
-      tracing = telemetry?.start(Boolean(retryOf)) ?? noDiscussionTrace;
+      tracing = personal ? noDiscussionTrace : (telemetry?.start(Boolean(retryOf)) ?? noDiscussionTrace);
       const session = await publish();
       signal.throwIfAborted();
       if (unavailable) {
@@ -730,17 +768,23 @@ export function createDiscussions({
         planIntent ||
         scope !== 'current' ||
         (webIntent?.kind === 'search' && webIntent.onlyWeb);
-      const { item, body } =
-        library.info && metadataOnly
+      const { item, body } = noBook
+        ? { item: { id: session.document, title: '个人划线', kind: 'txt' }, body: {} }
+        : library.info && metadataOnly
           ? { item: await library.info(session.document), body: {} }
           : await library.text(session.document);
       const run = {
         item,
         body,
-        anchor: session.anchor,
+        anchor:
+          personal && (strict || selected.length || prior.highlight)
+            ? { scope: 'selection', page: null, text: selectionText ?? '' }
+            : session.anchor,
+        personalSelection: selected,
+        noCurrentDocument: noBook,
         history,
         companions,
-        selectionOnlyDocument,
+        selectionOnlyDocument: limited ? session.document : selectionOnlyDocument,
         ...(approvedRecall && {
           recall: {
             explicit: approvedRecall.explicit,
@@ -779,15 +823,17 @@ export function createDiscussions({
             permissions: initial,
             validMemory,
             validDependency,
-            pastDiscussions: past
-              ? async (query, permissions) => {
-                  const found = await past.search({ session: prior, permissions, query, signal }, queried);
-                  queried.push(...found);
-                  return found;
-                }
-              : undefined,
+            pastDiscussions:
+              !limited && past
+                ? async (query, permissions) => {
+                    const found = await past.search({ session: prior, permissions, query, signal }, queried);
+                    queried.push(...found);
+                    return found;
+                  }
+                : undefined,
             async validate() {
               signal.throwIfAborted();
+              if (personal) await highlightAccess.verify([...relevant, ...personal.refs]);
               const current = readableSources();
               const changed = '资料权限已变化，请重新提问。';
               if (past) {

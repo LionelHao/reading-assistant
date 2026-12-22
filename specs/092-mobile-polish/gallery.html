@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="zh-Hans">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>阅读助理 · 移动界面对照</title>
+    <style>
+      * { box-sizing: border-box }
+      body { margin: 0; color: #203a33; background: #f5f4ee; font: 16px/1.6 system-ui, sans-serif }
+      main { width: min(93%, 1580px); margin: 0 auto; padding: 2vh 0 4vh }
+      header, footer, nav { display: flex; align-items: center; gap: 12px; flex-wrap: wrap }
+      header, footer { justify-content: space-between; padding: 12px 0 }
+      header { border-bottom: 1px solid #ced7cd }
+      select, button { font: inherit; color: inherit; background: #fffdf8; border: 1px solid #cad0c8; border-radius: 12px; min-height: 44px; padding: 0 12px; cursor: pointer }
+      button { min-width: 44px; font-size: 20px }
+      button:hover { background: #e7efe2 }
+      select { max-width: 60vw }
+      section { text-align: center; margin: 2vh auto }
+      h1 { font: 600 clamp(24px, 3vw, 34px)/1.4 "Songti SC", serif; margin: 0 0 6px }
+      p { margin: 0; text-wrap: balance }
+      article { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(16px, 3vw, 42px); justify-items: center; max-width: 870px; margin: auto }
+      article.wide { max-width: 100% }
+      figure { margin: 0; text-align: center }
+      img { display: block; width: auto; max-height: 69vh; max-width: 100%; border-radius: 14px; box-shadow: 0 2px 4px #162e2412, 0 10px 32px #162e2410 }
+      figcaption { margin-bottom: 10px; color: #58605b; font-weight: 500 }
+      figure:last-child figcaption, a { color: #096447 }
+      footer { margin-top: 2vh; font-size: 13px; color: #596c61 }
+      @media (max-width: 720px) {
+        article { grid-template-columns: 1fr }
+        figure:last-child { grid-row: 1 }
+        img { max-height: none }
+        header, nav { justify-content: center; gap: 8px }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <strong>阅读助理　/　移动界面对照</strong>
+        <nav aria-label="选择对照页面">
+          <button id="prev" aria-label="上一组">←</button>
+          <select id="screen" aria-label="选择页面"></select>
+          <button id="next" aria-label="下一组">→</button>
+        </nav>
+      </header>
+      <section aria-live="polite">
+        <h1></h1>
+        <p></p>
+      </section>
+      <article aria-label="同一组样例数据的界面对照">
+        <figure><figcaption>改版前</figcaption><a><img alt=""></a></figure>
+        <figure><figcaption>改版后</figcaption><a><img alt=""></a></figure>
+      </article>
+      <footer>
+        <span id="context"></span>
+        <span>基线 2ea2805 · 同一组合成资料 · 点图查看原图</span>
+      </footer>
+    </main>
+    <script>
+      const scenes = [
+        ['library-390', '我的创作', '保留一个新建入口。点「全部作品」可切换到个人创作、系列项目或灵感。'],
+        ['vault-390', '个人知识库', '常用的搜索和随手记放在手边。点「概览」可切换到目录、最近、今日日记或图谱。'],
+        ['shelf', '开屏书架', '点「书架」进入我的创作和个人知识库。右上角的笔可以直接开稿，加号用于导入。'],
+        ['library-1180', '我的创作', '作品按标题和摘要排列，状态与时间分列对齐。'],
+        ['vault-1180', '个人知识库', '左侧找笔记，中间看内容，右侧看关联。日记和图谱收在「前往」里。'],
+        ['discuss-1180', '稿件与讨论', '稿件和讨论并排，常用工具收成一行，定稿单独突出。'],
+        ['note-390', '笔记正文', '标题和正文上移，历史前进与返回移到底部。'],
+        ['graph-390', '关系图谱', '筛选分类改用菜单，画布保留缩放、居中和范围切换。'],
+      ];
+      const screenPicker = document.querySelector('select');
+      const wide = key => key.endsWith('1180');
+      for (const [key, name] of scenes) {
+        screenPicker.add(new Option((wide(key) ? 'iPad' : 'iPhone') + ' · ' + name, key));
+      }
+      function show() {
+        const i = Math.max(0, scenes.findIndex(([key]) => key === location.hash.slice(1)));
+        const [key, name, description] = scenes[i];
+        screenPicker.selectedIndex = i;
+        document.querySelector('h1').textContent = name;
+        document.querySelector('p').textContent = description;
+        document.querySelector('article').classList.toggle('wide', wide(key));
+        document.querySelectorAll('figure').forEach((figure, index) => {
+          const src = 'evidence/' + key + (index ? '-after.png' : '-before.png');
+          figure.querySelector('a').href = src;
+          const img = figure.querySelector('img');
+          img.alt = name + figure.querySelector('figcaption').textContent;
+          img.src = src;
+        });
+        document.querySelector('#context').textContent = key === 'shelf'
+          ? 'iPhone 17 模拟器 · 原生书架'
+          : '移动端工作区 · WebKit 视口 ' + (wide(key) ? '1180 × 820' : '390 × 844');
+      }
+      const move = step => {
+        location.hash = scenes[(screenPicker.selectedIndex + step + scenes.length) % scenes.length][0];
+      };
+      document.querySelector('#prev').onclick = () => move(-1);
+      document.querySelector('#next').onclick = () => move(1);
+      screenPicker.onchange = () => { location.hash = screenPicker.value };
+      window.addEventListener('hashchange', show);
+      show();
+    </script>
+  </body>
+</html>

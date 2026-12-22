@@ -8,6 +8,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { startPersonalRag } from '../../src/main/bootstrap/personal-rag.js';
 import { hash } from '../../src/main/infrastructure/rag-catalog.ts';
+import { highlightService, sourceAccess } from '../../src/main/bootstrap/highlights.js';
 import { connectWorkspace } from '../../src/main/bootstrap/workspace.js';
 import { createDiscussionStore } from '../../src/main/discussion-store.js';
 import { createDiscussionQuality } from '../../src/main/application/discussion-quality.ts';
@@ -21,6 +22,9 @@ const cloudRoot = join(home, 'cloud');
 const manifest = JSON.parse(await readFile(join(cloudRoot, 'books-v1/catalog.json'), 'utf8'));
 const documents = manifest.books.map(({ id }) => id);
 assert.equal(documents.length, 3);
+const epub = JSON.parse(await readFile(join(cloudRoot, 'books-v1/epubs-v1.json'), 'utf8')).books[0];
+assert.equal(epub.kind, 'epub');
+documents.push(epub.id);
 const token = randomBytes(32).toString('base64url');
 const personal = randomBytes(32).toString('base64url');
 const file = join(home, 'server.json');
@@ -66,8 +70,26 @@ const companionSettings = {
     preferences: { defaultId: 'wenchuan' },
   }),
 };
-const discussions = createDiscussions({ store, companionSettings, library: createLibrary(join(home, 'library')) });
+const library = createLibrary(join(home, 'library'));
+const access = sourceAccess({ store, library, getWriting: () => null });
+const discussions = createDiscussions({ store, companionSettings, library, highlightAccess: access });
+const highlights = highlightService({ home, store, discussions, access, companionSettings, library });
+const { body } = await library.text(epub.id);
+const start = body.text.indexOf('云雀归巢');
+assert.ok(start >= 0);
+await highlights.change({
+  type: 'mark',
+  mark: {
+    sourceId: epub.id,
+    title: epub.title,
+    kind: 'book',
+    color: 'yellow',
+    parts: [{ start, end: start + 4, text: '云雀归巢' }],
+  },
+});
+
 const closeWorkspace = await connectWorkspace(file, home, {
+  highlights,
   discussions,
   quality: createDiscussionQuality(store, createQualityFiles(join(home, 'quality-test'))),
   companionSettings,
@@ -93,8 +115,14 @@ try {
   const [code] = await once(child, 'exit');
   assert.equal(code, 0);
   assert.deepEqual(calls, []);
-  assert.deepEqual(synthetic, ['reply']);
-  assert.equal((await store.all()).length, 1);
+  assert.deepEqual(synthetic, ['reply', 'reply', 'reply']);
+  const records = await store.all();
+  assert.equal(records.length, 3);
+  assert.equal(records.filter((s) => !s.highlight).length, 2);
+  assert.equal(records.find((s) => s.highlight)?.turns[0].personalHighlights.refs.length, 2);
+  const reopened = await highlights.read();
+  assert.equal(reopened.drafts.length, 1);
+  assert.equal(reopened.drafts[0].question, '等回到桌面继续');
 } finally {
   closeWorkspace();
   await server.close();

@@ -1,3 +1,4 @@
+import type { Reference } from './highlight-input.ts';
 import type { WritingRun, WritingSource } from '../domain/writing.ts';
 import type { Work, Revision, Turn, Excerpt } from './writing-input.ts';
 
@@ -27,6 +28,10 @@ export interface WritingStore {
 }
 
 export interface WritingPorts {
+  highlightAccess?: {
+    verify(refs: Reference[]): Promise<void>;
+    allowedHistory(turns: Turn[]): Promise<Turn[]>;
+  };
   store: WritingStore;
   generate(input: WritingRun): Promise<{ text: string; truncated: boolean }>;
   partner(id: string): { name: string; version: number; soul: string } | undefined;

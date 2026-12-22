@@ -1,5 +1,9 @@
 # 阅读问答评测
 
+## 最新日常集 · 自然问法 60 题
+
+运行 `npm run eval` 打开本机题册路径。`npm run eval -- dry-run` 使用模拟模型联调。真实运行、独立复判、争议回填和校准见[使用说明](natural/README.md)。私有题目和原文在本机，旧综合卷和专项入口保留。
+
 ## 讨论交付专项
 
 运行 `npm run eval:companions:delivery -- --strict`。52 道合成题比较请求、取证、逐单元校验、可见内容与终态。详见[执行、基线和盲评方法](delivery/README.md)及[模拟对照](../docs/validation/discussion-delivery/after/index.html)。

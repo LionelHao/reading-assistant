@@ -3,21 +3,17 @@ import SwiftUI
 struct SharedHistoryView: View {
     let client: SharedDiscussion
     let book: Book
+    let local: Bool
     let goBack: (Passage) -> Void
     let didRemove: (Passage?) -> Void
     let onLoad: ([SharedDiscussion.Summary]) -> Void
     let open: (String?) -> Void
 
     @State private var records: [SharedDiscussion.Summary]?
-    @State private var local = false
     @State private var error: String?
 
     var body: some View {
         VStack(spacing: 0) {
-            Picker("讨论记录", selection: $local) {
-                Text("共用讨论").tag(false)
-                Text("本机记录").tag(true)
-            }.pickerStyle(.segmented).padding(12)
             if local {
                 HistoryView(book: book, goBack: goBack, didRemove: didRemove)
             } else if let records {
@@ -38,12 +34,12 @@ struct SharedHistoryView: View {
                                         Text(time.formatted(date: .abbreviated, time: .shortened))
                                     }
                                     Spacer()
-                                    Image(systemName: "chevron.right")
+                                    Image(systemName: "chevron.right").accessibilityHidden(true)
                                 }.font(.caption).foregroundStyle(ReadingStyle.muted)
                             }.padding(.vertical, 5)
-                        }.listRowBackground(ReadingStyle.surface)
+                        }.listRowBackground(Color.clear)
                     }
-                }.scrollContentBackground(.hidden).refreshable { await load() }
+                }.listStyle(.plain).scrollContentBackground(.hidden).refreshable { await load() }
             } else if let error {
                 ContentUnavailableView {
                     Label("未能打开共用讨论", systemImage: "text.bubble")
@@ -83,6 +79,8 @@ struct SharedDiscussionView: View {
     }
 
     let client: SharedDiscussion
+    @ObservedObject var highlights: ReaderHighlights
+    @State private var selection: HighlightLaunch?
     let initialID: String?
     let passage: Passage?
     let goBack: (Passage) -> Void
@@ -112,8 +110,11 @@ struct SharedDiscussionView: View {
                 LazyVStack(alignment: .leading, spacing: 20) {
                     if let passage { ExcerptCard(passage: passage, goBack: goBack) }
                     else if let anchor = session?.anchor, !anchor.text.isEmpty {
-                        Text(anchor.text).textSelection(.enabled).padding().background(ReadingStyle.wash)
-                    } else { Label("全文讨论", systemImage: "book") }
+                        Text(anchor.text).font(ReadingStyle.prose(18)).lineSpacing(5)
+                            .textSelection(.enabled).padding().excerptPaper()
+                    } else {
+                        Label("全文讨论", systemImage: "book").font(.subheadline).foregroundStyle(ReadingStyle.muted)
+                    }
                     ForEach(session?.turns ?? []) { row in turnView(row) }
                     if let session, let roster, let last = session.turns.last, last.state != "streaming", progress == nil {
                         if offerID == last.id, let suggestion = last.suggestion {
@@ -125,7 +126,13 @@ struct SharedDiscussionView: View {
                         }
                         archive(session)
                     }
-                    if let error { Text(error).foregroundStyle(.red).font(.footnote) }
+                    if let error {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(error).foregroundStyle(.red).font(.footnote)
+                            Button("刷新讨论", systemImage: "arrow.clockwise") { Task { await refresh() } }
+                                .frame(minHeight: 44).disabled(work != nil || progress != nil)
+                        }
+                    }
                     if resolving { ProgressView("正在核对引用…") }
                     Color.clear.frame(height: 1).id("latest")
                 }.padding(18)
@@ -142,9 +149,11 @@ struct SharedDiscussionView: View {
                 HStack {
                     ProgressView(progress)
                     Spacer()
-                    if work != nil { Button("停止") { work?.cancel() }.frame(minHeight: 44) }
+                    if let work {
+                        Button { work.cancel() } label: { Text("停止").frame(minWidth: 44, minHeight: 44) }
+                    }
                 }.padding(.horizontal, 16).padding(.vertical, 8).background(ReadingStyle.surface)
-            } else { composer }
+            } else if roster != nil || session != nil { composer }
         }
         .task { await refresh() }
         .onDisappear { work?.cancel() }
@@ -158,6 +167,10 @@ struct SharedDiscussionView: View {
                 }
             }
         }
+        .sheet(item: $selection, onDismiss: { Task { await highlights.sync() } }) { launch in
+            WorkspaceView(screen: .highlights, launch: launch)
+                .presentationDetents([.medium, .large])
+        }
         .fullScreenCover(isPresented: $writing) { WorkspaceView(screen: .writing) }
         .confirmationDialog("重试时允许本轮联网查证？", isPresented: Binding(
             get: { retryWeb != nil }, set: { if !$0 { retryWeb = nil } }
@@ -168,7 +181,11 @@ struct SharedDiscussionView: View {
     }
 
     @ViewBuilder private func turnView(_ turn: Turn) -> some View {
-        Text(turn.question).textSelection(.enabled).lineSpacing(4).padding(13)
+        Group {
+            if let context = ink(turn, mine: true) {
+                InkText(AttributedString(turn.question), base: 0, ink: context)
+            } else { Text(turn.question).textSelection(.enabled).lineSpacing(4) }
+        }.padding(13)
             .background(ReadingStyle.wash, in: RoundedRectangle(cornerRadius: 14))
             .frame(maxWidth: .infinity, alignment: .trailing)
         if let speeches = turn.speeches, !speeches.isEmpty {
@@ -177,6 +194,25 @@ struct SharedDiscussionView: View {
             }
         } else { reply(turn, speech: nil) }
         if turn.truncated == true { Text("回复达到了长度上限。").font(.caption).foregroundStyle(ReadingStyle.muted) }
+    }
+
+    private func ink(_ turn: Turn, mine: Bool, speech: Speech? = nil) -> SpeechHighlight? {
+        guard let session, turn.state != "streaming", turn.state != "pending" else { return nil }
+        let kind = mine ? "mine" : "reply"
+        let marks = highlights.items.filter {
+            $0.kind == kind && $0.sourceId == session.id && $0.turnId == turn.id && $0.version == speech?.id
+        }
+        return SpeechHighlight(marks: marks, palette: highlights.palette, save: { part in
+            let item = ReaderHighlight(id: UUID().uuidString.lowercased(), kind: kind, sourceId: session.id,
+                                       title: session.documentTitle ?? "阅读讨论", parts: [part], color: highlights.recent,
+                                       author: mine ? "我" : speech?.name ?? "伙伴", turnId: turn.id, version: speech?.id)
+            Task {
+                do { try await highlights.recordSpeech(item) }
+                catch { self.error = error.localizedDescription }
+            }
+        }, open: { mark in
+            selection = HighlightLaunch(mode: "tools", marks: [mark.id])
+        })
     }
 
     private func reply(_ turn: Turn, speech: Speech?) -> some View {
@@ -192,18 +228,14 @@ struct SharedDiscussionView: View {
                 Spacer()
                 if let status { Text(status).font(.caption).foregroundStyle(ReadingStyle.muted) }
             }
-            Text(AnswerView.linkedAnswer(speech?.text ?? turn.reply)).textSelection(.enabled).lineSpacing(5)
-                .environment(\.openURL, OpenURLAction { url in
-                    guard url.scheme == "reading-source", let number = Int(url.lastPathComponent) else { return .discarded }
-                    resolve(turn, speech: speech, number: number)
-                    return .handled
-                })
-            ForEach(numbers, id: \.self) { number in
-                let title = turn.sources?.first { $0.number == number }?.title ?? "原文"
-                Button { resolve(turn, speech: speech, number: number) } label: {
-                    Label("引用 [\(number)] · " + title, systemImage: "arrow.up.left").font(.footnote)
-                }.disabled(resolving)
+            ReplyMarkdown(source: speech?.text ?? turn.reply) { number in
+                resolve(turn, speech: speech, number: number)
             }
+            .environment(\.speechHighlight, ink(turn, mine: false, speech: speech))
+            CitationLinks(numbers: numbers, sources: turn.sources ?? []) { number in
+                resolve(turn, speech: speech, number: number)
+            }
+            .disabled(resolving)
             if session?.canRetry(turn, speech) == true {
                 Button("重试这条回复", systemImage: "arrow.clockwise") {
                     if turn.webRequested == true { retryWeb = (turn, speech) }
@@ -225,9 +257,9 @@ struct SharedDiscussionView: View {
         } else {
             if current.proposal?.state == "approved" {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("提炼任务已交给 Mac。生成后，可在「我的创作」里选择「围绕观点写作」。")
+                    Text("已交给 Mac 提炼。完成后可围绕观点写作。")
                         .font(.footnote).foregroundStyle(ReadingStyle.muted)
-                    Button("打开我的创作", systemImage: "square.and.pencil") { writing = true }
+                    Button("我的创作", systemImage: "square.and.pencil") { writing = true }.frame(minHeight: 44)
                 }
             }
             if current.proposal?.state != "approved" || current.proposal?.through != current.turns.last?.id {
@@ -254,36 +286,29 @@ struct SharedDiscussionView: View {
     }
 
     private var composer: some View {
-        VStack(spacing: 6) {
+        VStack(spacing: 0) {
             Divider()
-            HStack {
+            HStack(spacing: 6) {
                 if let roster { partnerSelector(roster) }
-                Spacer()
-                Button("质量标注", systemImage: "tag") { marking = session }
-                    .labelStyle(.iconOnly).frame(width: 44, height: 44)
-                    .disabled(session?.rateable.isEmpty != false)
-                Button("刷新讨论", systemImage: "arrow.clockwise") { Task { await refresh() } }
-                    .labelStyle(.iconOnly).frame(width: 44, height: 44)
+                Spacer(minLength: 0)
+                Menu {
+                    let canMark = session?.rateable.isEmpty == false
+                    Button { marking = session } label: {
+                        Label("质量标注", systemImage: "tag")
+                        if !canMark { Text("有完整回复或生成失败的发言后可标注") }
+                    }.disabled(!canMark)
+                    Button("刷新讨论", systemImage: "arrow.clockwise") { Task { await refresh() } }
+                } label: {
+                    ReadingStyle.icon("more").frame(width: 44, height: 44).contentShape(Rectangle())
+                }.accessibilityLabel("讨论工具")
             }.font(.subheadline)
-            if session?.rateable.isEmpty != false {
-                Text("有完整回复或生成失败的发言后，可打开质量标注。").font(.caption).foregroundStyle(ReadingStyle.muted)
-            }
             if roster != nil {
-                HStack(alignment: .bottom) {
-                    TextField(passage == nil ? "继续讨论…" : "就这段原文提问…", text: $question, axis: .vertical)
-                        .lineLimit(1...5).focused($editing).padding(12)
-                        .background(ReadingStyle.paper, in: RoundedRectangle(cornerRadius: 15))
-                        .overlay(RoundedRectangle(cornerRadius: 15).strokeBorder(ReadingStyle.rule))
-                    Button { send() } label: {
-                        ReadingStyle.icon("send", size: 21).frame(width: 44, height: 44)
-                            .background(ready ? ReadingStyle.accent : ReadingStyle.wash, in: Circle())
-                            .foregroundStyle(ready ? ReadingStyle.onAccent : ReadingStyle.muted)
-                    }.disabled(!ready).accessibilityLabel("发送问题")
-                }
+                DiscussionInput(placeholder: passage == nil ? "继续讨论…" : "就这段原文提问…",
+                                question: $question, editing: $editing, ready: ready) { send() }
             }
         }
         .padding(.horizontal, 16).padding(.bottom, 10)
-        .background(ReadingStyle.surface)
+        .background(ReadingStyle.paper)
         .disabled(work != nil || progress != nil)
     }
 
@@ -294,35 +319,44 @@ struct SharedDiscussionView: View {
 
     private func partnerSelector(_ roster: SharedDiscussion.Roster) -> some View {
         let names = partners.compactMap { id in roster.profiles.first { $0.id == id }?.name }
-        return HStack {
-            Menu {
-                Section("切换伙伴") {
-                    ForEach(roster.profiles) { profile in
-                        Button { partners = [profile.id]; exchange = false } label: {
-                            Text(profile.name)
-                            Text(profile.description)
-                        }
-                    }
-                }
-                Section("邀请或移除伙伴") {
-                    ForEach(roster.profiles) { profile in
-                        Button {
-                            if partners.contains(profile.id) { partners.removeAll { $0 == profile.id } }
-                            else { partners.append(profile.id) }
-                            exchange = false
-                        } label: {
-                            Label(profile.name, systemImage: partners.contains(profile.id) ? "checkmark" : "plus")
-                        }.disabled(partners == [profile.id])
-                    }
-                }
-            } label: { Label(names.isEmpty ? "选择伙伴" : names.joined(separator: "、"), systemImage: "at").lineLimit(1) }
+        let title = names.count > 2 ? (names.first ?? "") + "等 \(names.count) 人" : names.joined(separator: "、")
+        let limit = exchange ? "互相回应 · 最多 4 条" : "最多 \(partners.count) 条"
+        return Menu {
             if partners.count == 2 {
-                Toggle("互相回应", isOn: $exchange).toggleStyle(.button).font(.footnote).fixedSize()
+                Toggle("互相回应", isOn: $exchange)
             }
-            if partners.count > 1 {
-                Text("最多 \(exchange ? 4 : names.count) 条").font(.caption).foregroundStyle(ReadingStyle.muted).fixedSize()
+            Menu("邀请或移除伙伴", systemImage: "person.2") {
+                ForEach(roster.profiles) { profile in
+                    Button {
+                        if partners.contains(profile.id) { partners.removeAll { $0 == profile.id } }
+                        else { partners.append(profile.id) }
+                        exchange = false
+                    } label: {
+                        Label(profile.name, systemImage: partners.contains(profile.id) ? "checkmark" : "plus")
+                    }.disabled(partners == [profile.id])
+                }
             }
-        }
+            Section("切换伙伴") {
+                ForEach(roster.profiles) { profile in
+                    Button { partners = [profile.id]; exchange = false } label: {
+                        Text(profile.name)
+                        Text(profile.description)
+                    }
+                }
+            }
+        } label: {
+            HStack(spacing: 5) {
+                Image(systemName: "at")
+                Text(names.isEmpty ? "选择伙伴" : title).lineLimit(1)
+                Image(systemName: "chevron.down").font(.caption2)
+                if partners.count > 1 {
+                    Text(limit)
+                        .font(.caption).foregroundStyle(ReadingStyle.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }.frame(minHeight: 44).contentShape(Rectangle())
+        }.accessibilityLabel("选择伙伴")
+            .accessibilityValue((partners.count > 1 ? names + [limit] : names).joined(separator: "、"))
     }
 
     @MainActor private func refresh() async {
@@ -413,21 +447,33 @@ private struct SharedSuggestion: View {
         let web = suggestion.kind == "web"
         let words = edited ?? suggestion.query ?? ""
         VStack(alignment: .leading, spacing: 10) {
-            Text(suggestion.reason).font(.subheadline)
+            Label(web ? "联网建议" : "邀请伙伴", systemImage: web ? "globe" : "person.badge.plus")
+                .font(.subheadline.weight(.semibold)).foregroundStyle(ReadingStyle.accent)
+            Text(suggestion.reason).font(.subheadline).lineSpacing(3)
             if web {
-                Text("发给 DeepSeek 的公开搜索词，可修改").font(.caption)
+                Text("本轮发给 DeepSeek 的公开搜索词").font(.caption).foregroundStyle(ReadingStyle.muted)
                 TextField("公开搜索词", text: Binding(get: { words }, set: { edited = $0 }), axis: .vertical)
                     .lineLimit(1...5).textFieldStyle(.roundedBorder)
-                Button("同意本轮联网查证") { accept(words) }
-                    .disabled(!(1...128).contains(words.trimmingCharacters(in: .whitespacesAndNewlines).utf16.count))
-            } else if suggestion.kind == "invite", let partner = roster.profiles.first(where: { $0.id == suggestion.partnerId }) {
-                Button("请\(partner.name)回应一次") { accept(nil) }
             }
-            Button(web ? "不联网" : "先不请", action: decline)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 16) { choices(web, words) }
+                VStack(alignment: .leading) { choices(web, words) }
+            }
         }
-        .buttonStyle(.bordered)
         .padding(14).frame(maxWidth: .infinity, alignment: .leading)
         .background(ReadingStyle.wash, in: RoundedRectangle(cornerRadius: 14))
+    }
+
+    @ViewBuilder private func choices(_ web: Bool, _ words: String) -> some View {
+        if web {
+            Button("同意本轮联网查证") { accept(words) }.buttonStyle(ReadingAction())
+                .disabled(!(1...128).contains(words.trimmingCharacters(in: .whitespacesAndNewlines).utf16.count))
+        } else if suggestion.kind == "invite", let partner = roster.profiles.first(where: { $0.id == suggestion.partnerId }) {
+            Button("请\(partner.name)回应一次") { accept(nil) }.buttonStyle(ReadingAction())
+        }
+        Button(action: decline) {
+            Text(web ? "不联网" : "先不请").font(.subheadline).frame(minWidth: 44, minHeight: 44)
+        }
     }
 }
 
@@ -441,26 +487,38 @@ private struct SharedArchiveReview: View {
             ScrollView {
                 if let turns = snapshot.reviewTurns, let proposal = snapshot.proposal, let title = snapshot.documentTitle {
                     LazyVStack(alignment: .leading, spacing: 16) {
-                        Text(title).font(ReadingStyle.heading(22))
-                        Text(turns.count == 1 ? "第 1 轮" : "第 1 至第 \(turns.count) 轮").font(.headline)
-                        Text("同意后，Mac 会用所配模型根据下列讨论和可归档的引用信息提炼观点。之后的问答不在本次范围内。")
-                        Text("观点写入私人知识库「\(proposal.folder)」，获批讨论存入本书的「讨论」目录。")
+                        Text(title).font(ReadingStyle.heading(22)).accessibilityAddTraits(.isHeader)
+                        VStack(alignment: .leading, spacing: 8) {
+                            Label(turns.count == 1 ? "第 1 轮" : "第 1 至第 \(turns.count) 轮", systemImage: "checklist")
+                                .font(.headline).foregroundStyle(ReadingStyle.accent)
+                            Text("同意后，Mac 会用所配模型根据下列讨论和可归档的引用信息提炼观点。之后的问答不在本次范围内。")
+                            Text("观点写入私人知识库「\(proposal.folder)」，获批讨论存入本书的「讨论」目录。")
+                        }.font(.subheadline).lineSpacing(3).padding(14)
+                            .background(ReadingStyle.surface, in: RoundedRectangle(cornerRadius: 12))
                         if !snapshot.anchor.text.isEmpty {
                             Text("原文选段").font(.headline)
-                            Text(snapshot.anchor.text).font(.body.italic())
+                            Text(snapshot.anchor.text).font(ReadingStyle.prose()).lineSpacing(5)
+                                .padding(14).excerptPaper()
                         }
                         ForEach(turns.indices, id: \.self) { index in
                             Divider()
                             Text("第 \(index + 1) 轮").font(.headline)
                             Text(turns[index].question).padding(12).background(ReadingStyle.wash, in: RoundedRectangle(cornerRadius: 10))
-                            Text(turns[index].reply.isEmpty ? "没有保存的回复。" : turns[index].reply)
+                            if turns[index].reply.isEmpty {
+                                Text("没有保存的回复。")
+                            } else {
+                                ReplyMarkdown(source: turns[index].reply)
+                                DisclosureGroup("核对回复原文") {
+                                    Text(turns[index].reply).lineSpacing(5)
+                                }.font(.footnote)
+                            }
                         }
                         Divider()
                         if !proposal.enabled { Text("请先在 Mac 上启用知识库同步。").font(.footnote) }
                         Button("同意提炼并归档") { decide(true) }.buttonStyle(ReadingAction()).disabled(!proposal.enabled)
                         Button("这次不提炼") { decide(false) }.frame(minHeight: 44)
                     }
-                    .textSelection(.enabled).padding(20)
+                    .textSelection(.enabled).frame(maxWidth: 680, alignment: .leading).padding(20)
                 }
             }
             .background(ReadingStyle.paper).foregroundStyle(ReadingStyle.ink)

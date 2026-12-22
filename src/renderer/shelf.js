@@ -1,9 +1,10 @@
 import { createDiscussionPanel } from './discussion-panel.js';
 import { createShelfHome } from './shelf-home.js';
-import { createReadingMarks } from './reading-marks.js';
+import { createReadingMarks, pdfBookOffsets } from './reading-marks.js';
 import { createChapterStudyPanel } from './chapter-study-panel.js';
 import { mountSpread } from './spread.js';
 import { mountPdfSpread } from './pdf-spread.js';
+import { highlightUI } from './highlights/workspace.js';
 
 const library = window.readingAssistant.library;
 const inbox = window.readingAssistant.inbox;
@@ -44,6 +45,7 @@ const labels = { web: '网页文章', txt: 'TXT', epub: 'EPUB', pdf: 'PDF' };
 let items = [];
 let current;
 let pdf;
+let bookOffsets;
 let documentRequest = 0;
 let savingTimer;
 let importing = false;
@@ -57,12 +59,14 @@ const home = createShelfHome({
   open: openDocument,
   update: showLibrary,
   report: feedback,
+  onRemoved: () => highlightUI()?.refresh(),
 });
 // 写作自行装配。关闭功能或载入失败时，原阅读、提炼和同步仍可独立使用。
 const writing = {};
 const discussion = createDiscussionPanel({
   writing,
   getBooks: () => items,
+  getBookOffsets: id => current?.id === id ? bookOffsets : undefined,
   openSource: jumpToSource,
   onVisibility(visible) {
     if (visible) {
@@ -92,6 +96,17 @@ const study = createChapterStudyPanel({
 const marks = createReadingMarks({
   body, pane, layer: $('#discussion-marks'),
   getPager: () => pager,
+  getPersonal(id) {
+    const ui = highlightUI();
+    const visible = bookHighlights(id);
+    const mapped = bookOffsets ? visible.map(bookOffsets.toLayer).filter(Boolean) : visible;
+    return mapped.map(mark => ({...mark, hex: ui.color(mark.color)}));
+  },
+  onSave: window.readingAssistant.highlights && saveParts,
+  onPersonal(ids, from, page) {
+    pdf?.focusPage(page);
+    highlightUI()?.show(ids, from);
+  },
   onCrossPage: message => feedback(message),
   onOpen: (ids, from, page) => {
     pdf?.focusPage(page);
@@ -118,6 +133,79 @@ const marks = createReadingMarks({
     bubble.style.top = Math.max(bounds.top + 4, Math.min(bounds.bottom - 40, top)) + 'px';
   },
 });
+
+function bookHighlights(id) {
+  return (highlightUI()?.current().marks || []).filter(mark =>
+    mark.kind === 'book' && mark.sourceId === id && !mark.thoughtOnly && !mark.unavailable && !mark.retired);
+}
+
+function saveParts(parts) {
+  if (!current || transitioning || pane.inert) return;
+  void savePersonal(parts).catch(error => feedback(error.message, true));
+}
+
+async function savePersonal(parts) {
+  const ui = highlightUI();
+  if (!ui) throw Error('个人划线暂不可用，请稍后重试。');
+  const { id: sourceId, title } = current;
+  if (bookOffsets) parts = parts.map(bookOffsets.fromLayer);
+  if (parts.some(part => !part)) throw Error('无法核对原页文字，未保存划线。');
+  pdf?.focusPage(parts[0].page);
+  await ui.add({kind: 'book', sourceId, title, parts});
+}
+
+function updateBookHighlights() {
+  const button = workspace.querySelector('.book-highlights');
+  if (!button || !current) return;
+  button.textContent = '本书划线 ' + bookHighlights(current.id).length;
+}
+
+function bookContext(id) {
+  if (!window.readingAssistant.highlights) return;
+  document.dispatchEvent(new window.CustomEvent('highlight-context', {detail: {kind: 'book', id}}));
+  if (!id) return;
+  void highlightUI()?.refresh();
+  const footer = workspace.querySelector('.spread-footer');
+  if (!footer) return;
+  const button = document.createElement('button');
+  button.className = 'book-highlights';
+  button.type = 'button';
+  button.title = '查看本书划线 · 按住 Option 拖选可手动续选';
+  button.addEventListener('click', () => highlightUI()?.list('book', id));
+  footer.querySelector('.spread-progress').append(button);
+  updateBookHighlights();
+}
+
+document.addEventListener('highlights-changed', () => {
+  if (!current) return;
+  updateBookHighlights();
+  marks.reflow();
+});
+document.addEventListener('highlight-return', event => {
+  if (current && !workspace.hidden) event.detail.promise = returnToShelf();
+});
+document.addEventListener('highlight-locate', event => {
+  if (event.detail?.kind === 'book') event.finished = locateBook(event.detail);
+  if (event.detail?.kind === 'reply' && event.detail.sourceId.startsWith('chapter:'))
+    event.finished = locateBook(event.detail, event.detail.sourceId.slice('chapter:'.length));
+});
+async function locateBook(mark, id = mark.sourceId) {
+  if (mark.unavailable || !mark.parts.length || !items.some(item => item.id === id)) return false;
+  if ((!$('#writing-view').hidden || !vaultRoot.hidden) && !await highlightUI().leaveScene()) return false;
+  if (discussion.visible) discussion.close(false);
+  if (study.visible) study.close(false);
+  await openDocument(id);
+  if (current?.id !== id || transitioning) return false;
+  if (mark.kind === 'reply') {
+    if (!pdf) return false;
+    await study.open(id, current.page, mark.version);
+    return !!highlightUI()?.sources.locate(mark);
+  }
+  const page = mark.parts[0].page;
+  if (page && (!pdf || !await pdf.show(page))) return false;
+  const mapped = bookOffsets ? bookOffsets.toLayer(mark) : mark;
+  return !!mapped && marks.revealPersonal(mapped);
+}
 
 function feedback(message, error = false) {
   const toast = $('#app-feedback');
@@ -212,7 +300,9 @@ async function returnToShelf() {
   pager?.destroy();
   pager = undefined;
   current = undefined;
+  bookOffsets = undefined;
   workspace.hidden = true;
+  bookContext();
   const closing = pdf;
   pdf = null;
   home.show(true);
@@ -435,15 +525,19 @@ async function showEpub({ text, blocks, images }) {
       node.src = images[block.image];
       decoding.push(node.decode().catch(() => { node.hidden = true; }));
     } else {
-      node = document.createElement(block.heading ? 'h3' : 'p');
-      node.textContent = text.slice(offset, block.end);
+      const value = text.slice(offset, block.end);
       offset = block.end;
+      node = globalThis.ReadingArticle.appendCode(fragment, value, block.code);
+      if (!node) {
+        node = document.createElement(block.heading ? 'h3' : 'p');
+        node.textContent = value;
+      }
     }
     if (block.label) {
       node.dataset.chapterLabel = block.label;
       headings.push(node);
     }
-    fragment.append(node);
+    if (!node.parentNode) fragment.append(node);
   }
   body.replaceChildren(fragment);
   showChapters(headings);
@@ -488,6 +582,7 @@ async function openDocument(id, { keepDiscussion = false } = {}) {
     });
     if (request !== documentRequest) return;
     const { item, location } = contents;
+    bookOffsets = item.kind === 'pdf' ? pdfBookOffsets(contents.body) : undefined;
     current = { ...item, page: location?.page || 1 };
     selection = location?.selection || '';
     reader.hidden = false;
@@ -523,7 +618,7 @@ async function openDocument(id, { keepDiscussion = false } = {}) {
         return image.decode();
       }));
     } else if (item.kind === 'epub') {
-      source.textContent = [item.byline, 'EPUB · 仅本机'].filter(Boolean).join(' · ');
+      source.textContent = [item.byline, 'EPUB'].filter(Boolean).join(' · ');
       await showEpub(contents.body);
     } else if (item.kind === 'txt') {
       source.textContent = `${item.filename} · ${item.encoding.toUpperCase()}`;
@@ -541,6 +636,7 @@ async function openDocument(id, { keepDiscussion = false } = {}) {
       pdfControls.hidden = false;
       pdf = mountPdfSpread({
         renderer: candidate, pane, body, marks, current, savePosition, saveHighlight, feedback,
+        saveParts: window.readingAssistant.highlights && saveParts,
       });
       await pdf.show(current.page, location?.scroll || 0, location?.scrollLeft || 0);
     }
@@ -560,6 +656,7 @@ async function openDocument(id, { keepDiscussion = false } = {}) {
     studyToggle.hidden = item.kind !== 'pdf';
     discussion.setDocument(item, keepDiscussion);
     if (!pdf) marks.setContext(id);
+    bookContext(id);
     void refreshMarks(id);
     if (!keepDiscussion) (pdf ? pane : $('#document-title')).focus({ preventScroll: true });
     await savePosition();
@@ -572,6 +669,7 @@ async function openDocument(id, { keepDiscussion = false } = {}) {
     pdf = null;
     pdfControls.hidden = true;
     current = undefined;
+    bookOffsets = undefined;
     discussion.setDocument(undefined);
     marks.setContext(undefined);
     toolbarTitle.textContent = toolbarTitle.title = '';
@@ -694,6 +792,13 @@ continueSelection.addEventListener('click', () => {
   }
 });
 async function saveHighlight(id, anchor) {
+  if (current?.id !== id) return;
+  const parts = marks.manualParts(anchor);
+  if (parts) {
+    await savePersonal(parts);
+    if (current?.id === id) window.getSelection()?.removeAllRanges();
+    return;
+  }
   await window.readingAssistant.discussion.create(id, { ...anchor, highlighted: true });
   if (current?.id !== id) return;
   window.getSelection()?.removeAllRanges();

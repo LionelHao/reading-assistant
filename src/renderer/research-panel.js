@@ -1,3 +1,5 @@
+import { bindSource } from './highlights/sources.js';
+import { highlightUI, highlightEntry } from './highlights/workspace.js';
 import { actions, button, dated, element, field, note, section } from './reflection-fields.js';
 
 const statuses = { waiting: '等待新材料', settled: '已有阶段性认识', paused: '暂时搁置', archived: '已归档' };
@@ -206,6 +208,16 @@ export function createResearchPanel({ snapshot, page, research, compose, showQue
       ['留给你的问题', edition.followUp],
     ]) {
       if (value) detail.append(element('dt', '', label), element('dd', '', value));
+    }
+    if (valid(review) && !question.invalid.length) {
+      bindSource(detail, {
+        kind: 'research',
+        sourceId: project.questionId,
+        version: edition.reviewId,
+        title: question.title,
+        author: dated(edition.createdAt) + ' · ' + (last ? choices[last] : '待核对'),
+      });
+      if (highlightUI()) item.append(highlightEntry('research', project.questionId));
     }
     item.append(detail);
     for (const response of edition.responses ?? []) {

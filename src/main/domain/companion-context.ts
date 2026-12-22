@@ -9,23 +9,33 @@ export function hasNotes(sources: CompanionSources) {
 
 /** Mirror the host's pre-query filter at the evidence and old-message boundaries. */
 export function allowedNote(source: Source, sources: CompanionSources) {
-  const path = source.path;
+  if (source.memory || source.kind !== 'project' || !source.path) return false;
+  const scope = noteScope(source.path);
+  return scope !== undefined && sources[scope];
+}
+
+export type NoteScope = Exclude<keyof CompanionSources, 'current' | 'shelf'>;
+
+/** Listings and excerpts must classify a note with the same rules. */
+export function noteScope(path: string): NoteScope | undefined {
   if (
-    source.memory ||
-    source.kind !== 'project' ||
-    !path ||
     !path.includes('/') ||
     path.includes('\\') ||
     path.split('/').some((part) => !part || part === '.' || part === '..')
   )
-    return false;
-  if (path.startsWith('Daily/')) return sources.daily;
-  if (path.startsWith('00-Inbox/')) return sources.inbox;
-  if (path.startsWith('20-Areas/个人作品/')) return false;
-  if (/^(?:20-Areas|10-Projects\/[^/]+)\/观点\//u.test(path)) return sources.viewpoints;
+    return;
+  return noteFolderScope(path.slice(0, path.lastIndexOf('/')));
+}
+
+export function noteFolderScope(folder: string): NoteScope | undefined {
+  const path = folder + '/';
+  if (path.startsWith('Daily/')) return 'daily';
+  if (path.startsWith('00-Inbox/')) return 'inbox';
+  if (path.startsWith('20-Areas/个人作品/')) return;
+  if (/^(?:20-Areas|10-Projects\/[^/]+)\/观点\//u.test(path)) return 'viewpoints';
   // Work notes do not grant access to a second copy of the shelf or another discussion.
-  if (/^(?:20-Areas\/阅读\/(?:书籍|长期问题|思想回顾)|10-Projects\/[^/]+\/讨论)\//u.test(path)) return false;
-  return sources.work;
+  if (/^(?:20-Areas\/阅读\/(?:书籍|长期问题|思想回顾)|10-Projects\/[^/]+\/讨论)\//u.test(path)) return;
+  return 'work';
 }
 
 /** A planner can narrow automatic access, never turn a disabled source back on. */

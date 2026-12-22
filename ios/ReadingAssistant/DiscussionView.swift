@@ -13,33 +13,11 @@ struct SourceDetails: View {
     var body: some View {
         NavigationStack {
             Group {
-                if let target { ReaderView(book:target, initialReference:source) }
-                else if loaded {
-                    ScrollView {
-                        VStack(alignment:.leading, spacing:12) {
-                            Text(source.title ?? "引用原文").font(.headline)
-                            if source.kind == "library" {
-                                Text(unresolved ? "未能定位这段原文，以下为当时的摘录。" :
-                                     "本机没有对应版本，以下为当时的摘录。").foregroundStyle(.secondary)
-                            }
-                            if let page = source.page {
-                                if let pageTarget {
-                                    NavigationLink("打开第 \(page) 页") {
-                                        ReaderView(book: pageTarget, initialReference: source)
-                                    }
-                                } else { Text("第 \(page) 页") }
-                            }
-                            if let section = source.sectionPath { Text(section) }
-                            if let path = source.path { Text(path + (source.locator.map { " · " + $0 } ?? "")).font(.caption).textSelection(.enabled) }
-                            if let version = source.version { Text("版本 " + version).font(.caption.monospaced()).textSelection(.enabled) }
-                            Text(source.text ?? "这条来源没有保存摘录。").textSelection(.enabled)
-                            if let link = source.url.flatMap(URL.init(string:)), ["https","http"].contains(link.scheme?.lowercased()) {
-                                Link("打开原始来源", destination:link)
-                            }
-                        }.padding()
-                    }
-                } else { ProgressView() }
+                if let target { ReaderView(book: target, initialReference: source) }
+                else if loaded { excerpt }
+                else { ProgressView() }
             }
+            .background(ReadingStyle.paper)
             .toolbar { ToolbarItem(placement:.cancellationAction) { Button("关闭") { dismiss() } } }
             .task {
                 let books = (try? db.fetch(NSFetchRequest<Book>(entityName:"Book"))) ?? []
@@ -58,6 +36,72 @@ struct SourceDetails: View {
                     }
                 }
                 loaded = true
+            }
+        }
+    }
+
+    private var excerpt: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                Text(source.title ?? "引用原文").font(ReadingStyle.heading(23))
+                    .accessibilityAddTraits(.isHeader)
+                if source.kind == "library" {
+                    Text(unresolved ? "未能定位原文，已显示当时的摘录。" : "本机没有对应版本，已显示当时的摘录。")
+                        .font(.footnote).foregroundStyle(ReadingStyle.muted)
+                }
+                if let page = source.page {
+                    if let pageTarget {
+                        NavigationLink("打开第 \(page) 页") {
+                            ReaderView(book: pageTarget, initialReference: source)
+                        }
+                    } else { Text("第 \(page) 页").font(.subheadline) }
+                }
+                if let section = source.sectionPath { Text(section).font(.subheadline).textSelection(.enabled) }
+                Text(source.text ?? "这条来源没有保存摘录。")
+                    .font(ReadingStyle.prose()).lineSpacing(6).textSelection(.enabled)
+                if source.path != nil || source.version != nil {
+                    Divider()
+                    DisclosureGroup("来源详情") {
+                        VStack(alignment: .leading, spacing: 8) {
+                            if let path = source.path { Text(path + (source.locator.map { " · " + $0 } ?? "")) }
+                            if let version = source.version { Text("版本 " + version).font(.caption.monospaced()) }
+                        }.frame(maxWidth: .infinity, alignment: .leading).textSelection(.enabled)
+                    }.font(.footnote).foregroundStyle(ReadingStyle.muted)
+                }
+                if let link = source.url.flatMap(URL.init(string:)), ["https", "http"].contains(link.scheme?.lowercased()) {
+                    Link(destination: link) { Label("打开原始来源", systemImage: "arrow.up.right").frame(minHeight: 44) }
+                }
+            }
+            .frame(maxWidth: 680, alignment: .leading).padding(22)
+        }.frame(maxWidth: .infinity).foregroundStyle(ReadingStyle.ink).tint(ReadingStyle.accent)
+    }
+}
+
+struct CitationLinks: View {
+    let numbers: [Int]
+    let sources: [CloudReference]
+    var fallback: String = "原文"
+    let open: (Int) -> Void
+
+    private func title(_ number: Int) -> String {
+        let source = sources.first { $0.number == number }
+        return "引用 [\(number)] · " + (source?.title ?? fallback) + (source?.page.map { " · 第 \($0) 页" } ?? "")
+    }
+
+    var body: some View {
+        if numbers.count == 1, let number = numbers.first {
+            Button { open(number) } label: {
+                Label(title(number), systemImage: "arrow.up.left").lineLimit(2)
+                    .multilineTextAlignment(.leading).frame(minHeight: 44)
+            }.font(.footnote).buttonStyle(.borderless)
+        } else if !numbers.isEmpty {
+            Menu {
+                ForEach(numbers, id: \.self) { number in
+                    Button(title(number)) { open(number) }
+                }
+            } label: {
+                Label("引用 · \(numbers.count)", systemImage: "text.quote")
+                    .font(.footnote.weight(.semibold)).frame(minHeight: 44)
             }
         }
     }
@@ -92,44 +136,18 @@ struct AnswerView: View {
                     Image("ShelfLogo").resizable().scaledToFit().frame(width: 23, height: 23)
                     Text("阅读助理").font(.subheadline.weight(.semibold)).foregroundStyle(ReadingStyle.accent)
                 }
-                Text(Self.linkedAnswer(item.answer)).lineSpacing(5).foregroundStyle(ReadingStyle.ink)
-                    .environment(\.openURL, OpenURLAction { url in
-                        guard url.scheme == "reading-source", let number = Int(url.lastPathComponent) else { return .discarded }
-                        open(number); return .handled
-                    })
+                ReplyMarkdown(source: item.answer, openCitation: open)
             }
             if references.isEmpty, (try? JSONDecoder().decode(SavedTurn.self, from:item.passageData))?.sources == nil, let passage = item.passage {
-                Button { goBack(passage) } label: { Label("引用 [1] · " + passage.label, systemImage:"arrow.up.left") }
+                CitationLinks(numbers: [1], sources: [], fallback: passage.label, open: open)
             } else {
-                ForEach(references) { source in
-                    if let number = source.number {
-                        Button { open(number) } label: {
-                            Label("引用 [\(number)] · " + (source.title ?? "原文") + (source.page.map { " · 第 \($0) 页" } ?? ""), systemImage:"arrow.up.left")
-                        }
-                    }
-                }
+                CitationLinks(numbers: references.compactMap(\.number), sources: references, open: open)
             }
         }.frame(maxWidth:.infinity, alignment:.leading)
         .sheet(item:$reference) { SourceDetails(source:$0) }
         .readingAlert($missing)
     }
-
-    static func linkedAnswer(_ answer: String) -> AttributedString {
-        let raw = answer as NSString
-        let matches = Self.citation.matches(in:answer,range:NSRange(location:0,length:raw.length))
-        var result = AttributedString(), cursor = 0
-        for match in matches {
-            result.append(AttributedString(raw.substring(with:NSRange(location:cursor,length:match.range.location-cursor))))
-            var token = AttributedString(raw.substring(with:match.range))
-            token.link = URL(string:"reading-source://selection/" + raw.substring(with:match.range(at:1)).precomposedStringWithCompatibilityMapping)
-            result.append(token); cursor = NSMaxRange(match.range)
-        }
-        result.append(AttributedString(raw.substring(from:cursor)))
-        return result
-    }
-    private static let citation = try! NSRegularExpression(pattern:#"[\[［【]([1-9１-９][0-9０-９]*)[\]］】]"#)
 }
-
 
 struct ExcerptCard: View {
     let passage: Passage
@@ -140,11 +158,12 @@ struct ExcerptCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 6) {
-                Text("选段 · \(passage.quote.count) 字")
-                    .font(.caption.weight(.semibold)).foregroundStyle(ReadingStyle.muted)
+                Text(passage.label)
+                    .font(.caption.weight(.semibold)).foregroundStyle(ReadingStyle.ochre)
+                    .accessibilityValue("\(passage.quote.count) 字")
                 Spacer(minLength: 2)
                 Button { enlarged = true } label: {
-                    ReadingStyle.icon("zoom-in", size: 18).frame(width: 44, height: 44)
+                    ReadingStyle.icon("zoom-in", size: 18).frame(width: 44, height: 44).contentShape(Rectangle())
                 }.accessibilityLabel("放大摘录")
                 Button { goBack(passage) } label: {
                     HStack(spacing: 4) {
@@ -153,18 +172,18 @@ struct ExcerptCard: View {
                     }.frame(minWidth: 54, minHeight: 44)
                 }.accessibilityLabel("回到原文，" + passage.label)
             }
-            Text(passage.quote).font(.system(.body, design: .serif)).lineSpacing(5)
-                .lineLimit(5).padding(.bottom, 14)
+            Text(passage.quote).font(ReadingStyle.heading(19, relativeTo: .body)).lineSpacing(5)
+                .lineLimit(3).padding(.bottom, 14)
         }
         .padding(.horizontal, 14)
-        .background(Color.yellow.opacity(0.105), in: RoundedRectangle(cornerRadius: 10))
-        .overlay(alignment: .leading) { Capsule().fill(.yellow.opacity(0.7)).frame(width: 3) }
+        .excerptPaper()
         .tint(ReadingStyle.accent)
         .sheet(isPresented: $enlarged) {
             NavigationStack {
                 ScrollView {
                     Text(passage.quote).textSelection(.enabled)
-                        .font(.system(size: CGFloat(size), design: .serif)).lineSpacing(8)
+                        .font(ReadingStyle.printFont(CGFloat(size))).lineSpacing(8)
+                        .foregroundStyle(Color(uiColor: ReadingStyle.typeColor))
                         .frame(maxWidth: 680, alignment: .leading).padding(22)
                 }
                 .frame(maxWidth: .infinity)
@@ -173,9 +192,33 @@ struct ExcerptCard: View {
                         .padding().background(ReadingStyle.surface)
                 }
                 .background(ReadingStyle.paper)
-                .navigationTitle(passage.label + " · 摘录").navigationBarTitleDisplayMode(.inline)
+                .navigationTitle(passage.label + " · \(passage.quote.count) 字").navigationBarTitleDisplayMode(.inline)
                 .toolbar { Button("完成") { enlarged = false } }
             }
+        }
+    }
+}
+
+struct DiscussionInput: View {
+    let placeholder: String
+    @Binding var question: String
+    let editing: FocusState<Bool>.Binding
+    let ready: Bool
+    let send: () -> Void
+    @Environment(\.dynamicTypeSize) private var type
+
+    var body: some View {
+        HStack(alignment: .bottom, spacing: 10) {
+            TextField(placeholder, text: $question, axis: .vertical)
+                .lineLimit(1...(type.isAccessibilitySize ? 2 : 5)).focused(editing)
+                .padding(.horizontal, 14).padding(.vertical, 12)
+                .background(ReadingStyle.surface, in: RoundedRectangle(cornerRadius: 15))
+                .overlay(RoundedRectangle(cornerRadius: 15).strokeBorder(ReadingStyle.rule))
+            Button(action: send) {
+                ReadingStyle.icon("send", size: 21).frame(width: 44, height: 44)
+                    .background(ready ? ReadingStyle.accent : ReadingStyle.wash, in: Circle())
+                    .foregroundStyle(ready ? ReadingStyle.onAccent : ReadingStyle.muted)
+            }.disabled(!ready).accessibilityLabel("发送问题")
         }
     }
 }
@@ -188,10 +231,13 @@ struct QuestionView: View {
     @Environment(\.managedObjectContext) private var db
     @Environment(\.scenePhase) private var phase
     @State private var question = ""
+    @State private var onlySelection = false
     @State private var item: Discussion?
     @State private var work: Task<Void, Never>?
     @State private var phaseLabel = ""
+    @State private var route = ""
     @State private var timing = ""
+    @State private var showingTiming = false
     @State private var error: String?
     @FocusState private var editing: Bool
 
@@ -200,42 +246,39 @@ struct QuestionView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     ExcerptCard(passage: passage, goBack: goBack)
+                    Toggle("仅这几段", isOn: $onlySelection).disabled(work != nil)
+                        .font(.footnote).accessibilityHint("仅带选中的摘录和本轮问题，不附上下文、历史或其他资料")
                     if let prior, !prior.isDeleted {
                         if !prior.completed { Text("回复未完成").font(.caption).foregroundStyle(.secondary) }
                         AnswerView(item: prior, goBack: goBack)
                     }
                     if let item { AnswerView(item: item, goBack: goBack) }
-                    if work != nil {
-                        HStack {
-                            ProgressView(phaseLabel)
-                            Spacer()
-                            Button("停止") { work?.cancel() }
-                        }
+                    if !route.isEmpty {
+                        DisclosureGroup(isExpanded: $showingTiming) {
+                            Text(timing).frame(maxWidth: .infinity, alignment: .leading)
+                        } label: {
+                            Text(showingTiming ? "检索与耗时" : route).frame(minHeight: 44)
+                        }.font(.caption).foregroundStyle(ReadingStyle.muted)
                     }
-                    if !timing.isEmpty { Text(timing).font(.caption).foregroundStyle(.secondary) }
                     if let error { Text(error).foregroundStyle(.red) }
                 }.padding(20)
             }
+            .scrollDismissesKeyboard(.interactively)
             .background(ReadingStyle.paper).foregroundStyle(ReadingStyle.ink)
             .safeAreaInset(edge: .bottom, spacing: 0) {
-                if work == nil {
-                    HStack(alignment: .bottom, spacing: 10) {
-                        TextField("就这段原文提问…", text: $question, axis: .vertical)
-                            .lineLimit(1...5).focused($editing)
-                            .padding(.horizontal, 14).padding(.vertical, 12)
-                            .background(ReadingStyle.surface, in: RoundedRectangle(cornerRadius: 15))
-                            .overlay(RoundedRectangle(cornerRadius: 15).strokeBorder(ReadingStyle.rule))
-                        Button {
-                            guard work == nil else { return }
-                            editing = false
-                            phaseLabel = "正在查阅资料…"
-                            work = Task { await send() }
-                        } label: {
-                            ReadingStyle.icon("send", size: 21)
-                                .frame(width: 44, height: 44)
-                                .background(readyToSend ? ReadingStyle.accent : ReadingStyle.wash, in: Circle())
-                                .foregroundStyle(readyToSend ? ReadingStyle.onAccent : ReadingStyle.muted)
-                        }.disabled(!readyToSend).accessibilityLabel("发送问题")
+                if let work {
+                    HStack {
+                        ProgressView(phaseLabel)
+                        Spacer()
+                        Button { work.cancel() } label: { Text("停止").frame(minWidth: 44, minHeight: 44) }
+                    }.padding(.horizontal, 16).padding(.vertical, 8).background(ReadingStyle.surface)
+                } else {
+                    DiscussionInput(placeholder: "就这段原文提问…", question: $question,
+                                    editing: $editing, ready: readyToSend) {
+                        guard work == nil else { return }
+                        editing = false
+                        phaseLabel = "正在查阅资料…"
+                        work = Task { await send() }
                     }.padding(.horizontal, 16).padding(.vertical, 10).background(ReadingStyle.paper)
                 }
             }
@@ -256,7 +299,9 @@ struct QuestionView: View {
     @MainActor private func send() async {
         defer { work = nil }
         error = nil
+        route = ""
         timing = ""
+        showingTiming = false
         do {
             let start = ProcessInfo.processInfo.systemUptime
             let config = try PersonalRAG.load()
@@ -275,11 +320,15 @@ struct QuestionView: View {
             let books = try db.fetch(NSFetchRequest<Book>(entityName:"Book")).map { OfflineRAG.LocalBook(id:$0.id,title:$0.title,pdf:$0.isPDF) }
             let prompt = question.trimmingCharacters(in:.whitespacesAndNewlines)
             let retrieval = MobileRetrieval(settings: routing, modelURL: settings.baseURL)
-            let outcome = try await retrieval.prepare(question: prompt, origin: origin, passage: passage, books: books)
+            let outcome = try await retrieval.prepare(question: prompt, origin: origin, passage: passage, books: books,
+                                                      selectionOnly: onlySelection)
             try Task.checkCancellation()
             guard !book.isDeleted, book.managedObjectContext != nil, try PersonalRAG.load() == config,
                   try Credentials.load().validated().baseURL == settings.baseURL else { throw PersonalRAGError.revoked }
             phaseLabel = "正在回答…"
+            route = onlySelection ? "仅这几段" : outcome.route.rawValue
+            if outcome.degraded { route += " · 部分能力不可用" }
+            if outcome.localOnly { route += " · 仅存本机" }
             timing = outcome.label
             let context = outcome.context
             let encoded = try JSONEncoder().encode(SavedTurn(turn:key, session:key, fromMac:false,
@@ -337,27 +386,10 @@ struct HistoryView: View {
     var body: some View {
         Group {
             List(items) { item in
-                VStack(alignment: .leading, spacing: 8) {
-                    HStack {
-                        Text(item.created.formatted(date: .abbreviated, time: .shortened))
-                            .font(.caption.monospacedDigit()).foregroundStyle(ReadingStyle.muted)
-                        Spacer()
-                        Button("删除讨论", systemImage: "trash", role: .destructive) { removal = item }
-                            .buttonStyle(.borderless)
-                    }
-                    if let passage = item.passage, !passage.spans.isEmpty {
-                        Button { goBack(passage) } label: {
-                            VStack(alignment: .leading, spacing: 4) {
-                                Label("回到选段 · " + passage.label, systemImage: "arrow.up.left")
-                                    .font(.caption.weight(.semibold))
-                                Text(passage.quote).lineLimit(2).multilineTextAlignment(.leading)
-                            }
-                        }.buttonStyle(.borderless)
-                    }
-                    if !item.completed { Text("回复未完成").font(.caption).foregroundStyle(.secondary) }
-                    AnswerView(item: item, goBack: goBack)
-                }.padding(.vertical, 10).listRowBackground(ReadingStyle.surface)
+                LocalDiscussionRow(item: item, goBack: goBack, remove: { removal = item })
+                    .listRowBackground(Color.clear)
             }
+            .listStyle(.plain)
             .scrollContentBackground(.hidden).background(ReadingStyle.paper).tint(ReadingStyle.accent)
             .overlay { if items.isEmpty { ContentUnavailableView("暂无讨论", systemImage: "text.bubble") } }
             .confirmationDialog("从此设备删除这条讨论？", isPresented: Binding(
@@ -374,5 +406,42 @@ struct HistoryView: View {
             } message: { item in Text(item.question) }
             .readingAlert($error)
         }
+    }
+}
+
+private struct LocalDiscussionRow: View {
+    @ObservedObject var item: Discussion
+    let goBack: (Passage) -> Void
+    let remove: () -> Void
+    @State private var expanded = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Button { expanded.toggle() } label: {
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack {
+                        Text(item.created.formatted(date: .abbreviated, time: .shortened))
+                        if !item.completed { Text("回复未完成") }
+                        Spacer()
+                        Image(systemName: expanded ? "chevron.up" : "chevron.down")
+                    }.font(.caption.monospacedDigit()).foregroundStyle(ReadingStyle.muted)
+                    if !expanded {
+                        Text(item.question).lineLimit(2).multilineTextAlignment(.leading)
+                            .foregroundStyle(ReadingStyle.ink)
+                    }
+                }.frame(minHeight: 44).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint(expanded ? "收起回答" : "展开回答")
+            if expanded {
+                if let passage = item.passage, !passage.spans.isEmpty {
+                    ExcerptCard(passage: passage, goBack: goBack)
+                }
+                AnswerView(item: item, goBack: goBack)
+                Button(role: .destructive, action: remove) {
+                    Label("删除讨论", systemImage: "trash").font(.footnote).frame(minHeight: 44)
+                }
+            }
+        }.buttonStyle(.borderless).padding(.vertical, 6)
     }
 }

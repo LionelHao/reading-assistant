@@ -4,6 +4,7 @@ import { bindSpreadInput } from './spread-input.js';
 import { animateTurn, slideLayers } from './spread-motion.js';
 import { spreadStart } from './spread-position.js';
 import { createPdfContinuation } from './reading-continuation.js';
+import { bindReadingEdge } from './reading-edge.js';
 
 // 书架、讨论和页码框始终用从 1 开始的物理页。只有滑块以幅为单位。
 export function pdfLayout(width, count, target, double) {
@@ -84,6 +85,7 @@ export function mountPdfSpread({
   current,
   savePosition,
   saveHighlight,
+  saveParts,
   feedback,
 }) {
   const controller = new AbortController();
@@ -146,6 +148,28 @@ export function mountPdfSpread({
   });
 
   const plan = (target) => pdfLayout(shell.clientWidth, count, target, preferences.double);
+  if (saveParts)
+    bindReadingEdge({
+      body,
+      paper,
+      marks,
+      signal,
+      feedback,
+      canTurn: (direction) =>
+        shown &&
+        !pending &&
+        !continuation.active &&
+        pane.scrollWidth <= pane.clientWidth + 1 &&
+        (direction > 0 ? shown.start + shown.columns < count : shown.start > 0),
+      turn: (direction) =>
+        render(shown.start + 1 + direction * shown.columns, 0, 0, null, {
+          direction,
+          progress: 0,
+          commit: true,
+          extending: true,
+        }),
+      save: saveParts,
+    });
   function update(info) {
     const { columns, start, page, percent, rendered, numbers } = info;
     controls.update({ ...info, chapter: -1 });
@@ -260,7 +284,9 @@ export function mountPdfSpread({
       if (preview) marks.preview(preview);
       pending = undefined;
       shell.removeAttribute('aria-busy');
-      await savePosition();
+      // 新幅的字层已可见。续选端点必须立即跟随鼠标，不等待阅读进度写盘。
+      if (gesture?.extending) void savePosition();
+      else await savePosition();
       return !signal.aborted && current.page === page;
     } catch (error) {
       if (pending !== request) return false;

@@ -76,6 +76,64 @@ function cloudTurn(turn, sources) {
   return { id, question, reply, state, createdAt, sources, ...(retryOf && { retryOf }), ...(truncated && { truncated }) };
 }
 
+// Older phones validate the entire v1 manifest, so retain the separate EPUB catalog.
+async function publishEpubs(root, library, items, blocked, notes, exchange, retained) {
+  const path = join(root, 'epubs-v1.json');
+  const previous = await json(path).catch(error => {
+    if (error.code === 'ENOENT') return null;
+    throw error;
+  });
+  if (previous && (previous.version !== 1 || !Array.isArray(previous.books))) {
+    throw new Error('EPUB 书架清单版本不符。');
+  }
+  const books = (previous?.books ?? []).filter(retained);
+  for (const item of items) {
+    if (item.kind !== 'epub' || blocked.has(item.id) || !digest.test(item.id)) continue;
+    const old = previous?.books.find(book => book.id === item.id);
+    try {
+      const dir = join(root, item.id);
+      await mkdir(dir, {recursive:true});
+      if (!(await lstat(dir)).isDirectory()) throw new Error('EPUB 云盘目录无效。');
+      const original = library.originalPath(item.id);
+      const body = library.bodyPath(item.id);
+      const source = await lstat(original), snapshot = await lstat(body);
+      if (!source.isFile() || !snapshot.isFile() || !source.size || !snapshot.size ||
+          source.size > 128 * 1024 ** 2 || snapshot.size > 256 * 1024 ** 2) {
+        throw new Error('EPUB 原件或正文大小无效。');
+      }
+      const complete = async (name, size) => {
+        if (await exists(join(dir, '.' + name + '.icloud'))) return true;
+        const file = join(dir, name);
+        return await exists(file) && (await lstat(file)).size === size;
+      };
+      const ready = old?.size === source.size && old.epub?.size === snapshot.size &&
+        digest.test(old.epub.digest) && await complete('original.epub', source.size) &&
+        await complete('epub-v1.json', snapshot.size);
+      let hash = old?.epub?.digest;
+      if (!ready) {
+        const bytes = await readFile(original);
+        if (createHash('sha256').update('epub\0').update(bytes).digest('hex') !== item.id) {
+          throw new Error('EPUB 原件校验失败。');
+        }
+        const data = await readFile(body);
+        hash = createHash('sha256').update(data).digest('hex');
+        await atomic(join(dir, 'original.epub'), temp => writeFile(temp, bytes, {mode:0o600}));
+        await atomic(join(dir, 'epub-v1.json'), temp => writeFile(temp, data, {mode:0o600}));
+      }
+      const book = {id:item.id, kind:'epub', title:item.title, created:item.importedAt, size:source.size,
+        marks:[], epub:{digest:hash, size:snapshot.size, byline:item.byline || ''}};
+      await exchange(item, dir, book, old);
+      books.push(book);
+    } catch (error) {
+      notes.push(item.title + '：' + error.message);
+      if (old) books.push(old);
+    }
+  }
+  const manifest = {version:1, books:books.sort(sorted)};
+  if ((books.length || previous) && !sameJSON(previous, manifest)) await writeJSON(path, manifest);
+  return books;
+}
+
 // Only the Mac publishes the catalog. Phones publish turns for catalogued books.
 // A missing mount or incomplete download must never turn into an empty catalog.
 export function createCloudShelf(folder, library, store, onChange = () => {}, portable) {
@@ -98,7 +156,58 @@ export function createCloudShelf(folder, library, store, onChange = () => {}, po
     const sessions = await store.all();
     const local = new Map(sessions.map(s => [s.id, s]));
     const previous = await json(join(root, 'catalog.json')).catch(e => { if (e.code === 'ENOENT') return { books: [] }; throw e; });
-    const { items } = await library.list();
+    const { items,localRemovals=[] } = await library.list();
+    // A Mac-only removal leaves the already published cloud book intact.
+    const removed = new Set(localRemovals);
+    for(const item of items) removed.delete(item.id);
+    const retained = book=>removed.has(book.id) && !blocked.has(book.id);
+    catalog.push(...previous.books.filter(retained));
+    async function exchange(item, dir, meta, previousBook) {
+      if (portable) {
+        const old = previousBook?.rag;
+        try { meta.rag = await publishSnapshot(dir, await portable.book(item), old); }
+        catch (error) { if (old) meta.rag = old; notes.push(item.title + '：' + error.message); }
+      }
+      const files = new Set(await readdir(dir));
+      for (const session of sessions.filter(s => s.document === item.id)) {
+        if (item.kind === 'epub' && session.anchor?.highlighted && !session.turns.length && uuid.test(session.id)) {
+          (meta.marks ??= []).push({session:session.id, anchor:session.anchor});
+        }
+        for (const turn of session.turns) {
+          if (session.highlight || turn.personalHighlights || turn.state === 'streaming' || !uuid.test(turn.id)) continue;
+          if (turn.sources?.some(source => source.kind === 'library' && blocked.has(source.document))) continue;
+          const name = turn.id + '.json';
+          if (files.has(name) || files.has('.' + name + '.icloud')) continue;
+          await writeJSON(join(dir, name), { version: 1, document: item.id, session: session.id,
+            author: turn.pilotAuthor === 'iphone' ? 'iphone' : 'mac', anchor: session.anchor,
+            turn: cloudTurn(turn, Array.isArray(turn.sources) ? sourcesForTransfer(turn) : phoneSources(turn, session.anchor, item)) });
+        }
+      }
+      for (const name of files) {
+        const id = name.slice(0, -5);
+        if (!name.endsWith('.json') || !uuid.test(id) || receipts.has(item.id + id)) continue;
+        try {
+          const event = await json(join(dir, name));
+          if (event.version !== 1 || event.document !== item.id || !uuid.test(event.session) || event.turn?.id !== id) {
+            throw new Error('讨论标识不匹配。');
+          }
+          if (event.author === 'mac') { receipts.add(item.id + id); continue; }
+          if (event.author !== 'iphone') throw new Error('讨论来源不符。');
+          const { anchor, turn } = event;
+          if (!anchor || typeof anchor.text !== 'string' || !['complete','interrupted','failed','cancelled'].includes(turn.state) ||
+              typeof turn.question !== 'string' || typeof turn.reply !== 'string' || !Number.isFinite(Date.parse(turn.createdAt))) {
+            throw new Error('讨论内容不完整。');
+          }
+          if (!local.get(event.session)?.turns.some(t => t.id === id)) {
+            // A deleted desktop discussion has a durable local receipt; cloud history is append-only.
+            if (await store.wasRemoved(event.session)) continue;
+            const imported = { ...cloudTurn(turn, phoneSources(turn, anchor, item)), pilotAuthor: 'iphone' };
+            if (await store.mergeCloudTurn(item.id, event.session, anchor, imported)) received++;
+          }
+          receipts.add(item.id + id);
+        } catch (e) { notes.push(item.title + '：' + e.message); }
+      }
+    }
     for (const item of items) {
       if (!['pdf', 'txt', 'web'].includes(item.kind) || blocked.has(item.id)) continue;
       const dir = join(root, item.id);
@@ -107,46 +216,7 @@ export function createCloudShelf(folder, library, store, onChange = () => {}, po
         const previousBook = previous.books.find(book => book.id === item.id);
         const original = await publishOriginal(dir, item, library, previousBook);
         catalog.push({id:item.id, kind:item.kind, title:item.title, created:item.importedAt, ...original});
-        if (portable) {
-          const meta = catalog.at(-1), old = previousBook?.rag;
-          try { meta.rag = await publishSnapshot(dir, await portable.book(item), old); }
-          catch (error) { if (old) meta.rag = old; notes.push(item.title + '：' + error.message); }
-        }
-        const files = new Set(await readdir(dir));
-        for (const session of sessions.filter(s => s.document === item.id)) {
-          for (const turn of session.turns) {
-            if (turn.state === 'streaming' || !uuid.test(turn.id)) continue;
-            const name = turn.id + '.json';
-            if (files.has(name) || files.has('.' + name + '.icloud')) continue;
-            await writeJSON(join(dir, name), { version: 1, document: item.id, session: session.id,
-              author: turn.pilotAuthor === 'iphone' ? 'iphone' : 'mac', anchor: session.anchor,
-              turn: cloudTurn(turn, Array.isArray(turn.sources) ? sourcesForTransfer(turn) : phoneSources(turn, session.anchor, item)) });
-          }
-        }
-        for (const name of files) {
-          const id = name.slice(0, -5);
-          if (!name.endsWith('.json') || !uuid.test(id) || receipts.has(item.id + id)) continue;
-          try {
-            const event = await json(join(dir, name));
-            if (event.version !== 1 || event.document !== item.id || !uuid.test(event.session) || event.turn?.id !== id) {
-              throw new Error('讨论标识不匹配。');
-            }
-            if (event.author === 'mac') { receipts.add(item.id + id); continue; }
-            if (event.author !== 'iphone') throw new Error('讨论来源不符。');
-            const { anchor, turn } = event;
-            if (!anchor || typeof anchor.text !== 'string' || !['complete','interrupted','failed','cancelled'].includes(turn.state) ||
-                typeof turn.question !== 'string' || typeof turn.reply !== 'string' || !Number.isFinite(Date.parse(turn.createdAt))) {
-              throw new Error('讨论内容不完整。');
-            }
-            if (!local.get(event.session)?.turns.some(t => t.id === id)) {
-              // A deleted desktop discussion has a durable local receipt; cloud history is append-only.
-              if (await store.wasRemoved(event.session)) continue;
-              const imported = { ...cloudTurn(turn, phoneSources(turn, anchor, item)), pilotAuthor: 'iphone' };
-              if (await store.mergeCloudTurn(item.id, event.session, anchor, imported)) received++;
-            }
-            receipts.add(item.id + id);
-          } catch (e) { notes.push(item.title + '：' + e.message); }
-        }
+        await exchange(item, dir, catalog.at(-1), previousBook);
       } catch (e) {
         notes.push(item.title + '：' + e.message);
         const old = previous.books.find(book => book.id === item.id);
@@ -154,7 +224,10 @@ export function createCloudShelf(folder, library, store, onChange = () => {}, po
       }
     }
     catalog.sort(sorted);
-    portable?.setCatalog(catalog);
+    let epubs = [];
+    try { epubs = await publishEpubs(root, library, items, blocked, notes, exchange,retained); }
+    catch (error) { notes.push(error.message); }
+    portable?.setCatalog([...catalog, ...epubs]);
     // Keep the previous bytes for recovery, but only advertise a snapshot
     // that still has a verified, current project source on this sync.
     let projects;
@@ -168,7 +241,7 @@ export function createCloudShelf(folder, library, store, onChange = () => {}, po
     if (!sameJSON(manifest, previous)) await writeJSON(join(root, 'catalog.json'), manifest);
     publishedArticles = new Set(catalog.filter(book => book.article?.digest).map(book => book.id));
     if (received) onChange();
-    return { changed: received > 0, message: '已纳入 ' + catalog.length + ' 份资料。' + (notes.length ? '待重试：' + notes[0] : '资料和讨论自动同步。') };
+    return { changed: received > 0, message: '已纳入 ' + (catalog.length + epubs.length) + ' 份资料。' + (notes.length ? '待重试：' + notes[0] : '资料和讨论自动同步。') };
   }
   return {
     hasArticle: id => publishedArticles?.has(id) ?? false,

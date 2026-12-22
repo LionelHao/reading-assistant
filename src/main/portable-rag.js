@@ -44,8 +44,8 @@ export function createPortableRag(library, projects) {
   }
   // The shared catalogue bounds cross-document access before either ranker sees a passage.
   function allowsDocument(origin, document) {
-    // A synced discussion must not carry a local EPUB excerpt, even before iCloud mounts.
-    if (library.isLocalOnly?.(document) && !library.isLocalOnly(origin)) return false;
+    // Before the first verified catalog, a shared session cannot quote an EPUB.
+    if (origin !== document && library.isEpub?.(document) && !catalog?.has(document)) return false;
     return !catalog?.has(origin) || catalog.has(document);
   }
   async function prepare(request, signal) {

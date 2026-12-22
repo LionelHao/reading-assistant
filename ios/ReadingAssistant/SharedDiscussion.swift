@@ -114,7 +114,7 @@ struct SharedDiscussion {
     @MainActor static func connected(to book: Book) throws -> Self? {
         guard WorkspaceClient.enabled, let id = ShelfFiles.cachedID(book.id),
               PersonalRAGClient.Evidence.digest(id) else { return nil }
-        let format = book.isPDF ? "pdf" : book.isWeb ? "web" : "txt"
+        let format = book.isPDF ? "pdf" : book.isWeb ? "web" : book.isEpub ? "epub" : "txt"
         let catalog = try MobileCatalog.load()
         guard catalog.permitsLocal(id) else { throw PersonalRAGError.revoked }
         guard catalog.formats[id] == format else {

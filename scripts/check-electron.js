@@ -73,7 +73,9 @@ try {
   ];
   await writeEpub(join(root, 'fixture.epub'), {
     'OPS/cover.jpg': await readFile(join(project, 'src/renderer/assets/reading-hero.jpg')),
-    'OPS/b.xhtml': `<html><body><p>${trail.join('</p><p>')}</p><h2>黄昏</h2><p>云雀归巢。</p></body></html>`,
+    'OPS/b.xhtml': `<html><body><p>${trail.join('</p><p>')}</p><h2>黄昏</h2><p>云雀归巢。</p>
+      <pre><code>def choose():<br/>    if ok:<br/>        return 1<br/>${'a'.repeat(180)}
+${'    call()\n'.repeat(48)}</code></pre></body></html>`,
   });
   if (!ragLoad) await prepareReaderSpreads(root, project);
   const client = ragLoad && (await import('./fixtures/rag-electron-client.js'));

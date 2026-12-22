@@ -5,6 +5,7 @@ import { mkdtemp, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
+import { noteBrowser } from '../src/main/application/note-browser.ts';
 import { createRagProjects } from '../src/main/infrastructure/rag-projects.ts';
 import { createProjectSearch } from '../src/main/project-search.js';
 import { createPortableRag } from '../src/main/portable-rag.js';
@@ -14,6 +15,45 @@ const root = process.env.DEVBRAIN_RAG_PATH || join(homedir(), 'vaults/dev-brain-
 const python = join(root, '.venv/bin/python');
 const skip = existsSync(python) ? false : 'requires the dev-brain-rag virtual environment';
 const signal = new AbortController().signal;
+
+test('099 目录、文档和原文通过真实只读索引衔接，不读取同目录其他文档', { skip }, async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), 'reading-note-directory-'));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  execFileSync(python, ['-B', 'tests/rag-project-fixture.py', dir], {
+    env: { PATH: '/usr/bin:/bin', PYTHONPATH: root },
+  });
+  const database = join(dir, 'home/indexes/dev-brain.sqlite3');
+  const previous = process.env;
+  process.env = { ...previous, DEVBRAIN_MIRROR_PATH: join(dir, 'mirror') };
+  const projects = createProjectSearch(database);
+  process.env = previous;
+  t.after(projects.close);
+  const source = { current: false, shelf: false, work: true, viewpoints: false, daily: false, inbox: false };
+  const seen = new Set();
+  const browser = noteBrowser(projects.browseNotes, source, signal, (scope) => seen.add(scope));
+  const before = await readFile(database);
+  const result = await browser.list(undefined, '项目 · Orbit');
+  const directory = result.folders.find((f) => f.name === '项目 · Orbit');
+  assert.equal(directory.count, 2);
+  assert.doesNotMatch(JSON.stringify(result), /10-Projects|thread.md|讨论/u);
+  const page = await browser.list(directory.ref);
+  assert.equal(page.documents.length, 2);
+  const note = page.documents.find((d) => d.title === 'Nearby');
+  assert.ok(note);
+  const { hits } = await browser.read(note.ref, 'semantic');
+  assert.deepEqual(
+    hits.map((h) => h.path),
+    ['10-Projects/Orbit/near.md'],
+  );
+  assert.equal(hits[0].locator, 'L1-L2');
+  assert.match(hits[0].url, /\/blob\/[a-f0-9]{40}\/10-Projects\/Orbit\/near\.md#L1-L2$/u);
+  assert.match(hits[0].text, /semantic neighbor/u);
+  assert.deepEqual([...seen], ['work']);
+  assert.deepEqual(await readFile(database), before);
+  await writeFile(join(dir, 'home/indexes/dev-brain.error'), 'source');
+  await assert.rejects(browser.read(note.ref, 'semantic'), /无法核实知识库/u);
+  assert.equal(projects.forWriting.browseNotes, undefined);
+});
 
 test(
   'iCloud omits stale releases even on a cache hit and retains the last project file',

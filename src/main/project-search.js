@@ -1,5 +1,6 @@
 import { childEnvironment } from './infrastructure/child-environment.ts';
 import { preferencesSchema } from './application/companion-input.ts';
+import { browseRequest } from './application/note-browser.ts';
 import { hasNotes } from './domain/companion-context.ts';
 import { execFile } from 'node:child_process';
 import { readFile, stat } from 'node:fs/promises';
@@ -239,6 +240,26 @@ export function createProjectSearch(database, { queryEmbedding = true } = {}) {
     }
   }
 
+  // 目录只从已发布的本机索引读取。调用方按操作校验返回值，再分配临时引用。
+  async function browseNotes(request, sources, signal) {
+    signal.throwIfAborted();
+    const scope = preferencesSchema.shape.sources.parse(sources);
+    const input = browseRequest.parse(request);
+    if (!connected() || !hasNotes(scope) || scope.current || scope.shelf)
+      throw new Error('本次无法浏览个人知识库。');
+    try {
+      const result = await execute('snapshot-browse', [JSON.stringify(scope), JSON.stringify(input)], {
+        timeout: 20_000, signal,
+      });
+      signal.throwIfAborted();
+      if (!connected()) throw new Error('个人知识库已断开。');
+      return result;
+    } catch {
+      signal.throwIfAborted();
+      throw new Error('本次无法核实知识库目录或文档版本。');
+    }
+  }
+
   /** 检查 Python 和检索模块，不查询资料或等待全库索引。 */
   async function checkDependency() {
     if (process.env.DEVBRAIN_RAG_ENABLED === '0') return { state: 'disabled', index: state };
@@ -287,7 +308,7 @@ export function createProjectSearch(database, { queryEmbedding = true } = {}) {
     throw new Error('项目知识库快照已更新，稍后重试。');
   }
   return {
-    start, refresh, search, connected, recall, verifyReview, snapshotVersion, exportSnapshot, vaultStatus, readPreferences, status: () => state,
+    start, refresh, search, browseNotes, connected, recall, verifyReview, snapshotVersion, exportSnapshot, vaultStatus, readPreferences, status: () => state,
     forWriting: { search: writingSearch, vaultStatus: writingVaultStatus },
     checkDependency, close() { clearInterval(timer); shutdown.abort(); },
   };

@@ -134,7 +134,7 @@ test('065 AC-1/2 书架白名单先于召回，结果再次核对可见性和导
     { ...entry, document: txt, page: null, text: '无对应正文' },
   ];
   const found = await f.find('shelf');
-  assert.deepEqual(f.state.calls[1][1].allowedDocuments, [id, txt]);
+  assert.deepEqual(f.state.calls[1][1].allowedDocuments, [id, txt, 'e'.repeat(64)]);
   assert.ok(
     f.state.calls
       .filter(Array.isArray)

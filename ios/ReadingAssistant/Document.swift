@@ -28,6 +28,16 @@ struct Passage: Codable, Equatable {
     var preceding: String?
     var following: String?
     var regions: [Region]?
+    // Display metadata stays in the personal archive. Existing SavedTurn and
+    // CloudEvent payloads retain their original keys and never include mark IDs.
+    enum CodingKeys: String, CodingKey { case kind, spans, quote, preceding, following, regions }
+    var highlightID, highlightHex: String?
+    var unmarked: Passage {
+        var result = self
+        result.highlightID = nil
+        result.highlightHex = nil
+        return result
+    }
     var page: Int { spans.first?.page ?? 0 }
     var label: String { kind == .web ? "网页原文" : kind == .text ? "第 \(page + 1) 节" : "第 \(page + 1) 页" }
 
@@ -47,7 +57,8 @@ final class Book: NSManagedObject, Identifiable {
     @NSManaged var title: String
     @NSManaged var isPDF: Bool
     var isWeb: Bool { !isPDF && FileManager.default.fileExists(atPath:ArticleSnapshot.metadataFile(id).path) }
-    var formatLabel: String { isPDF ? "PDF" : isWeb ? "网页文章" : "TXT" }
+    var isEpub: Bool { !isPDF && EpubSnapshot.exists(id) }
+    var formatLabel: String { isPDF ? "PDF" : isWeb ? "网页文章" : isEpub ? "EPUB" : "TXT" }
     @NSManaged var added: Date
     @NSManaged var page: Int64
 }

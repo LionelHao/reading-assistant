@@ -1,3 +1,4 @@
+import { highlightUI, highlightEntry } from '../highlights/workspace.js';
 import { button, element } from '../reflection-fields.js';
 
 const labels = { idea: '构思中', draft: '初稿', editing: '修改中', final: '已定稿', published: '已发布' };
@@ -106,6 +107,7 @@ export function createWritingHome({ initial, open, dialogs, writing, report }) {
     title.tabIndex = -1;
     title.append(element('small', '', works.length + ' 篇作品'));
     heading.append(title);
+    if (highlightUI()) heading.append(highlightEntry('work'));
     if (active === 3) heading.append(button('＋ 记录灵感', () => add('灵感'), 'primary'));
     else if (active === 2 && !project) heading.append(button('＋ 新建项目', () => add('项目'), 'primary'));
     else

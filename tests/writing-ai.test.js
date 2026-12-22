@@ -284,8 +284,9 @@ test('065 AC-1 旧讨论、未授权资料、联网和非法参数都不能触�
     t,
     invalid.map((call) => ({ calls: [search('shelf', '信'), call] })),
   );
+  const reasons = [/未授权该来源/, /参数无效/, /工具不可用/, /参数无效/, /工具不可用/, /工具不可用/];
   for (let i = 0; i < invalid.length; i++) {
-    await assert.rejects(runWriting({ ...f.input, sources: ['shelf'] }), /超出授权范围/);
+    await assert.rejects(runWriting({ ...f.input, sources: ['shelf'] }), reasons[i]);
   }
   assert.equal(f.requests.length, invalid.length);
   assert.deepEqual(f.calls, []);
@@ -425,4 +426,16 @@ test('063/065 从写作服务到模拟 SSE，先保存再通知，按篇审批�
     app?.close();
     await rm(home, { recursive: true, force: true });
   }
+});
+
+test('102 AC-4 仅授权工作笔记时写作请求明确单一来源，流式协议不进入草稿', async (t) => {
+  const f = fixture(t, [
+    { calls: [search('work', '合成项目 设计')] },
+    { text: ['可用。<｜', '｜DSML｜｜ calls>private</｜｜DSML｜｜ calls>', '但需核实。'] },
+  ]);
+  const result = await runWriting({ ...f.input, sources: ['work'] });
+  assert.match(f.requests[0].messages[0].content, /只允许以下 source 值：\["work"\]/u);
+  assert.deepEqual(f.calls, [['work', '合成项目 设计']]);
+  assert.equal(result.text, '可用。但需核实。');
+  assert.equal(f.deltas.join(''), result.text);
 });

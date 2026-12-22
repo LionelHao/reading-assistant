@@ -85,7 +85,7 @@ function makeCard(item, location, starred, coverIndex, fileCovers) {
   return tile;
 }
 
-export function createShelfHome({ open, update, report }) {
+export function createShelfHome({ open, update, report, onRemoved }) {
   let state = { items: [], locations: {}, starred: [] };
   let covers = new Map();
   const fileCovers = library.cover && createFileCovers(library.cover);
@@ -304,15 +304,60 @@ export function createShelfHome({ open, update, report }) {
       busy = false;
     }
   });
-  $('#delete-book').addEventListener('click', () => {
+  const highlights = window.readingAssistant.highlights;
+  const keep = element('input', 'keep-highlights');
+  const keepLabel = element('label', 'keep-label');
+  const summary = $('#delete-description');
+  let markCount = 0;
+  let removalRequest = 0;
+  function describeRemoval() {
+    summary.textContent = [
+      '只移除本机书架副本和阅读位置，保留讨论和桌面原件，不影响其他设备的书架。',
+      markCount && (keep.checked
+        ? '保留摘录、颜色和想法。重新加入同一版本后可回到原文。'
+        : '同时取消三端的 ' + markCount + ' 条个人划线，想法单独保留，重新加入不会恢复划线。'),
+    ].filter(Boolean).join('');
+  }
+  if (highlights) {
+    $('#delete-book').textContent = '从本机移除…';
+    $('#delete-title').textContent = '从本机移除';
+    confirm.textContent = '移除';
+    keep.type = 'checkbox';
+    keep.addEventListener('change', describeRemoval);
+    summary.before(keepLabel);
+  }
+  $('#delete-book').addEventListener('click', async () => {
     if (!trigger || busy) return;
     const item = state.items.find(({ id }) => id === trigger.dataset.options);
     deletingId = item.id;
     $('#delete-name').textContent = item.title;
     removeError.hidden = true;
     closeMenu(true);
+    if (highlights) {
+      keep.checked = true;
+      keepLabel.hidden = true;
+      summary.textContent = '正在核对个人划线…';
+      confirm.disabled = true;
+    }
     removal.showModal();
     cancel.focus();
+    if (!highlights) return;
+    const request = ++removalRequest;
+    try {
+      const snapshot = await highlights.read();
+      if (request !== removalRequest || !removal.open) return;
+      markCount = snapshot.marks.filter(mark =>
+        mark.kind === 'book' && mark.sourceId === item.id && !mark.thoughtOnly && !mark.unavailable && !mark.retired).length;
+      keepLabel.replaceChildren(keep, '保留个人划线（' + markCount + ' 条）');
+      keepLabel.hidden = markCount === 0;
+      describeRemoval();
+      confirm.disabled = false;
+    } catch (error) {
+      if (request !== removalRequest || !removal.open) return;
+      summary.textContent = '未能核对划线，请稍后再试。';
+      removeError.textContent = error.message;
+      removeError.hidden = false;
+    }
   });
   cancel.addEventListener('click', () => removal.close());
   removal.addEventListener('cancel', event => {
@@ -321,19 +366,20 @@ export function createShelfHome({ open, update, report }) {
   confirm.addEventListener('click', async () => {
     if (busy || !deletingId) return;
     busy = true;
-    confirm.disabled = cancel.disabled = true;
+    confirm.disabled = cancel.disabled = keep.disabled = true;
     removeError.hidden = true;
     try {
-      update(await library.remove(deletingId));
+      update(await library.remove(deletingId, highlights ? {keepHighlights: keep.checked} : undefined));
       removal.close();
       focusOptions(deletingId);
-      report('已从书架删除资料');
+      report('已从本机书架移除资料');
+      void onRemoved?.();
     } catch (error) {
       removeError.textContent = error.message;
       removeError.hidden = false;
     } finally {
       busy = false;
-      confirm.disabled = cancel.disabled = false;
+      confirm.disabled = cancel.disabled = keep.disabled = false;
     }
   });
 

@@ -76,11 +76,8 @@ function parse(xml: string, handlers: Handlers) {
   parser.write(xml).close();
 }
 
-const clean = (value: string) =>
-  value
-    .replace(/[\u200b-\u200d\ufeff]{4,}|[\u200b\ufeff]/gu, '')
-    .replace(/\s+/gu, ' ')
-    .trim();
+const visible = (value: string) => value.replace(/[\u200b-\u200d\ufeff]{4,}|[\u200b\ufeff]/gu, '');
+const clean = (value: string) => visible(value).replace(/\s+/gu, ' ').trim();
 
 async function readPackage(files: Archive) {
   if ((await files.read('mimetype', 128)).toString().trim() !== 'application/epub+zip')
@@ -168,7 +165,23 @@ const breaks = new Set([
   'h6',
 ]);
 const heading = /^h[1-4]$/u;
-type Paragraph = { text: string; heading: boolean } | { image: string; alt: string };
+type CodeLayout = { continued: boolean; gaps: { at: number; space: string }[] };
+type Paragraph = { text: string; heading: boolean; code?: CodeLayout } | { image: string; alt: string };
+
+// Preserve the original UTF-16 offsets used by search and saved selections. Only
+// whitespace lost when folding a paragraph needs a separate representation.
+function codeLayout(raw: string, continued: boolean): CodeLayout {
+  const gaps: CodeLayout['gaps'] = [];
+  let removed = 0;
+  for (const match of visible(raw).trimEnd().matchAll(/\s+/gu)) {
+    const at = match.index - removed;
+    const space = match[0].replace(/[^\t\n ]/gu, ' ');
+    if (!at || space !== ' ') gaps.push({ at, space });
+    removed += space.length - (at ? 1 : 0);
+    if (gaps.length > 50000) throw new BookError(tooLarge);
+  }
+  return { continued, gaps };
+}
 
 function readChapter(xml: string, path: string) {
   const parts: Paragraph[] = [];
@@ -178,9 +191,25 @@ function readChapter(xml: string, path: string) {
   let inHeading = false;
   let title = '';
   let pending = '';
-  function flush() {
+  let pre = false;
+  let continued = false;
+  let blankLines = 0;
+  function flush(lineBreak = false) {
     const text = clean(pending);
-    if (text) parts.push({ text, heading: inHeading });
+    if (pre && lineBreak && !text) {
+      blankLines++;
+      pending = '';
+      return;
+    }
+    if (text) {
+      const part: Paragraph = { text, heading: inHeading };
+      if (pre) {
+        part.code = codeLayout('\n'.repeat(blankLines) + pending, continued);
+        continued = true;
+      }
+      parts.push(part);
+    }
+    blankLines = 0;
     pending = '';
   }
   parse(xml, {
@@ -193,7 +222,11 @@ function readChapter(xml: string, path: string) {
       if (name === 'body') body = true;
       if (!body) return;
       if (parts.length >= 50000) throw new BookError(tooLarge);
-      if (breaks.has(name) || heading.test(name) || name === 'br') flush();
+      if (breaks.has(name) || heading.test(name) || name === 'br') flush(name === 'br');
+      if (name === 'pre') {
+        pre = true;
+        continued = false;
+      }
       if (heading.test(name)) inHeading = true;
       if (name === 'td' || name === 'th') pending += ' ';
       if (name === 'img' || name === 'image') {
@@ -202,6 +235,7 @@ function readChapter(xml: string, path: string) {
         if (image && /\.(?:jpe?g|png|gif|webp)$/iu.test(image)) {
           flush();
           parts.push({ image, alt: clean(attrs.alt ?? '').slice(0, 256) });
+          continued = false;
         }
       }
     },
@@ -217,6 +251,7 @@ function readChapter(xml: string, path: string) {
       }
       if (name === 'title') inTitle = false;
       if (body && (breaks.has(name) || heading.test(name) || name === 'body')) flush();
+      if (name === 'pre') pre = false;
       if (heading.test(name)) inHeading = false;
       if (name === 'body') body = false;
     },
@@ -225,13 +260,15 @@ function readChapter(xml: string, path: string) {
 }
 
 type Block =
-  { end: number; heading: boolean; label?: string } | { image: number; alt: string; label?: string };
+  | { end: number; heading: boolean; label?: string; code?: CodeLayout }
+  | { image: number; alt: string; label?: string };
 
 async function extract(files: Archive) {
   const { title, byline, chapters } = await readPackage(files);
   const blocks: Block[] = [];
   const images: string[] = [];
   const imageIds = new Map<string, number>();
+  let remainingGaps = 100000;
   let text = '';
   for (const path of chapters) {
     const chapter = readChapter(await files.xml(path), path);
@@ -250,11 +287,14 @@ async function extract(files: Archive) {
         }
         blocks.push({ image, alt: part.alt });
       } else {
+        remainingGaps -= part.code?.gaps.length ?? 0;
+        if (remainingGaps < 0) throw new BookError(tooLarge);
         text += (text ? '\n\n' : '') + part.text;
         const isHeading = part.heading || (blocks.length === start && part.text === chapter.title);
         blocks.push({
           end: text.length,
           heading: isHeading,
+          ...(part.code && { code: part.code }),
           ...(isHeading && { label: part.text.slice(0, 128) }),
         });
       }

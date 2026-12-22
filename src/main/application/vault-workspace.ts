@@ -138,6 +138,8 @@ function buildChange(draft: Draft, rows: VaultRow[], now: Date): Change {
 
 export function createVaultWorkspace(ports: Ports) {
   let owner: string | undefined;
+  let verified = false;
+  let commit = '';
   let rows: VaultRow[] = [];
   let busy = false;
   let locked = false;
@@ -165,8 +167,14 @@ export function createVaultWorkspace(ports: Ports) {
     savedDraft = draft;
   }
   return {
+    // Only consult the already opened catalogue. Marking never opens the vault over the network.
+    noteForHighlight(path: string) {
+      const row = !busy && verified && rows.find((r) => r.path === path);
+      if (row) return { ...row, sha: commit };
+    },
     async open(id: string) {
       if (busy) throw new Error('正在核对知识库，请稍后重试。');
+      verified = false;
       busy = true;
       preview = undefined;
       try {
@@ -184,6 +192,8 @@ export function createVaultWorkspace(ports: Ports) {
         }
         savedDraft = draft;
         rows = result.rows;
+        commit = sha;
+        verified = true;
         owner = id;
         return {
           ...result,
@@ -222,6 +232,7 @@ export function createVaultWorkspace(ports: Ports) {
       busy = true;
       try {
         const result = await ports.publish(change);
+        if (!result.unchanged) verified = false;
         let message =
           (result.unchanged ? '远端已是相同内容' : '已写入私人库') +
           ' · ' +

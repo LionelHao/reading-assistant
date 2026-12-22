@@ -49,6 +49,7 @@ export function workspaceAPI(call) {
     return call('writing:cancel', id);
   }
   return {
+    highlights: {read: invoke('highlights:read'), change: invoke('highlights:change'), ask: invoke('highlights:ask')},
     vaultOpen: invoke('vault:open'),
     vaultDraft: invoke('vault:draft'),
     vaultPreview: invoke('vault:preview'),

@@ -4,6 +4,7 @@ import { pipeline } from 'node:stream/promises';
 import { mkdir, mkdtemp, open, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
 import { basename, extname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { isDeepStrictEqual } from 'node:util';
 import { recognizePage } from './pdf-ocr.js';
 import { importArticle, isWeChatVerificationUrl } from './web-import.js';
 import { readWebCover, saveWebCover } from './infrastructure/web-cover.ts';
@@ -122,12 +123,12 @@ export function createLibrary(root, { desktop } = {}) {
 
   // Older versions enumerate only bare hashes and would try to publish unknown formats on startup.
   const epubDirectory = id => join(documents, 'epub-' + id);
-  const isLocalOnly = id => documentId.test(id) && existsSync(epubDirectory(id));
+  const isEpub = id => documentId.test(id) && existsSync(epubDirectory(id));
 
   /** 读取单个资料目录，阻止调用方通过 ID 指定其他路径。 */
   function directory(id) {
     if (typeof id !== 'string' || !documentId.test(id)) throw new Error('资料标识无效。');
-    return isLocalOnly(id) ? epubDirectory(id) : join(documents, id);
+    return isEpub(id) ? epubDirectory(id) : join(documents, id);
   }
 
   /** 读取已经保存的书架状态，首次运行时返回空状态。 */
@@ -204,7 +205,7 @@ export function createLibrary(root, { desktop } = {}) {
     return serialize(async () => {
       const base = directory(id);
       const item = await readJson(join(base, 'info.json'));
-      if (item.id !== id || item.kind !== 'web' || isLocalOnly(id)) throw new Error('网页版本不匹配。');
+      if (item.id !== id || item.kind !== 'web' || isEpub(id)) throw new Error('网页版本不匹配。');
       return saveWebCover(base, bytes);
     });
   }
@@ -272,9 +273,14 @@ export function createLibrary(root, { desktop } = {}) {
   }
 
   const upgrading = new Map();
+  const checkedLayout = new Set();
 
   async function upgradeScannedPages(base, previous, onProgress) {
     const body = await readPdfText(join(base, 'original'), onProgress, previous);
+    return replaceBody(base, body);
+  }
+
+  function replaceBody(base, body) {
     return serialize(async () => {
       const temp = join(base, '.body-' + randomUUID());
       try {
@@ -285,6 +291,30 @@ export function createLibrary(root, { desktop } = {}) {
       }
       return body;
     });
+  }
+
+  // Older EPUBs contain the same indexed text but no information about preformatted
+  // runs. Rebuild only when the user opens a book, never during a background scan.
+  async function restoreCodeLayout(id, base, previous) {
+    const path = join(base, 'original');
+    const original = await open(path, 'r');
+    try {
+      const stat = await original.stat();
+      if (!stat.isFile() || stat.size > fileLimitMiB.epub * 1024 ** 2) return previous;
+      const hash = createHash('sha256').update('epub\0');
+      for await (const chunk of original.createReadStream({ autoClose: false })) hash.update(chunk);
+      if (hash.digest('hex') !== id) return previous;
+    } finally {
+      await original.close();
+    }
+    const { body } = await readEpub(path);
+    if (body.text !== previous.text ||
+        !isDeepStrictEqual(body.blocks.map(({ code, ...block }) => block), previous.blocks)) return previous;
+    if (!body.blocks.some(block => block.code)) {
+      checkedLayout.add(id);
+      return previous;
+    }
+    return replaceBody(base, { ...previous, blocks: body.blocks });
   }
 
   /** 读取规范化正文，用于上下文和索引，避免同时加载 PDF 原件。 */
@@ -325,6 +355,16 @@ export function createLibrary(root, { desktop } = {}) {
   async function get(id, onProgress, { includePdfBytes = true } = {}) {
     const base = directory(id);
     const [{ item, body }, state] = await Promise.all([text(id, onProgress), readingState()]);
+    if (item.kind === 'epub' && !checkedLayout.has(id) && !body.blocks.some(block => block.code)) {
+      if (!upgrading.has(id)) {
+        const result = restoreCodeLayout(id, base, body).catch(() => {
+          console.warn('EPUB 代码排版暂时无法恢复，沿用原有正文。');
+          return body;
+        }).finally(() => upgrading.delete(id));
+        upgrading.set(id, { result });
+      }
+      return { item, body: await upgrading.get(id).result, bytes: null, location: state.locations[id] };
+    }
     const bytes = includePdfBytes && item.kind === 'pdf' ? await readFile(join(base, 'original')) : null;
     return { item, body, bytes, location: state.locations[id] };
   }
@@ -392,7 +432,7 @@ export function createLibrary(root, { desktop } = {}) {
     });
   }
 
-  function remove(id) {
+  function remove(id, keepCloudCopy=false) {
     const base = directory(id);
     return serialize(async () => {
       const removed = join(documents, `.removed-${randomUUID()}`);
@@ -404,6 +444,8 @@ export function createLibrary(root, { desktop } = {}) {
         return;
       }
       delete state.locations[id];
+      if(keepCloudCopy) state.localRemovals=[...new Set([...(state.localRemovals||[]),id])];
+      else if(state.localRemovals) state.localRemovals=state.localRemovals.filter(key=>key!==id);
       state.starred = (state.starred || []).filter(star => star !== id);
       if (state.active === id) {
         state.active = Object.keys(state.locations).reverse().sort((a, b) =>
@@ -430,7 +472,7 @@ export function createLibrary(root, { desktop } = {}) {
     if (item.kind === 'pdf' && base !== epubDirectory(id)) return readPdfCover(path);
     return null;
   }
-  return { list, info, cover, isLocalOnly, addWeb, addArticle, addWebCover, addFile, get, text, original, originalPath: id => join(directory(id), 'original'),
+  return { list, info, cover, isEpub, addWeb, addArticle, addWebCover, addFile, get, text, original, originalPath: id => join(directory(id), 'original'),
     bodyPath: id => join(directory(id), 'body.json'),
     saveLocation, setStarred, remove };
 }

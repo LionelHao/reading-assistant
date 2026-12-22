@@ -1,3 +1,4 @@
+import { highlightEnvelope } from './highlight-input.ts';
 import { z } from 'zod';
 import { actions, phases, writingSources } from '../domain/writing.ts';
 
@@ -60,6 +61,7 @@ export const excerptSchema = z.strictObject({
 });
 const material = excerptSchema.extend({ id, approved: z.boolean() });
 export const turnSchema = z.strictObject({
+  personalHighlights: highlightEnvelope.optional(),
   ...turnInput,
   id,
   name: z.string(),

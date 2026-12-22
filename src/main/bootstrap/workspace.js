@@ -82,6 +82,12 @@ export function workspaceActions(services, checkBook) {
   async function run(owner, { method, args }, signal) {
     const [first, second, third, fourth] = args;
     switch (method) {
+      case 'highlights:read':
+        return services.highlights.read(checkBook);
+      case 'highlights:change':
+        return services.highlights.change(first, owner, checkBook);
+      case 'highlights:ask':
+        return services.highlights.ask(first, owner, signal, checkBook);
       case 'workspace:status':
         return { ready: true };
       case 'settings:companions': {
@@ -225,6 +231,12 @@ export async function connectWorkspace(file, home, services) {
     const book = books.find((b) => b.id === document);
     if (!book) throw new RagError('forbidden');
     return book;
+  };
+  // The highlights panel can contain many books. Use one current catalogue
+  // per read, without retaining a permission decision between requests.
+  checkBook.allowed = async (documents) => {
+    const { books } = await catalog.load({ documents });
+    return new Set(books.map((book) => book.id));
   };
   return hostWorkspace(
     file,

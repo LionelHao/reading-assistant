@@ -18,7 +18,10 @@ const page = readFileSync(new URL('../src/renderer/index.html', import.meta.url)
 const templates = page.match(/<template[\s\S]*?<\/template>/gu).join('\n');
 const viewpoint = { id: 'e'.repeat(64), title: '<img src=x>笔记', documentTitle: '散文集' };
 
-async function fixture(t, { start = false, fail = false, body, streaming = false } = {}) {
+async function fixture(
+  t,
+  { start = false, fail = false, body, streaming = false, partial = '半段文字' } = {},
+) {
   const folder = mkdtempSync(join(tmpdir(), 'mobile-writing-'));
   const store = openWritingDatabase(join(folder, 'writing.sqlite3'));
   const commits = [];
@@ -45,7 +48,7 @@ async function fixture(t, { start = false, fail = false, body, streaming = false
     async generate({ action, question, selection, onText, signal }) {
       models.push({ action, question, selection });
       if (streaming) {
-        await onText('半段文字');
+        await onText(partial);
         await new Promise((resolve) => signal.addEventListener('abort', resolve, { once: true }));
       }
       return { text: action === 'draft' ? '初稿。' : '晨光', truncated: false };
@@ -136,6 +139,53 @@ test('091 AC-3 · 连接失败仍能返回。手动重连可从空书架开始�
   await click('#writing-exit');
   assert.deepEqual(events, ['exit']);
   assert.deepEqual(writing.list().works, []);
+});
+
+test('092 AC-5 · 创作分类单个菜单保留焦点，项目与灵感仍使用各自的新建操作', async (t) => {
+  const { $, click, input, requests, models } = await fixture(t, { body: '在桥边' });
+  const picker = () => $('.shelf-filters select');
+  assert.equal(picker().getAttribute('aria-label'), '创作分类');
+  assert.equal(picker().options.length, 4);
+  assert.equal($('[data-writing-tab]:not([hidden])'), null);
+  assert.equal($('#writing-home').classList.contains('has-project-works'), false);
+  async function choose(value) {
+    picker().value = value;
+    picker().dispatchEvent(new window.Event('change', { bubbles: true }));
+    await settle();
+    assert.equal(picker().value, value);
+    assert.equal(document.activeElement, picker());
+  }
+  await choose('2');
+  await click('#writing-home .primary');
+  input('#writing-modal input', '旅行随笔');
+  await click('#writing-modal .primary');
+  assert.match($('.writing-grid').textContent, /旅行随笔/u);
+  await click('.writing-card');
+  assert.equal(picker().value, '2');
+  assert.match($('#writing-home .primary').textContent, /项目文章/u);
+  await click('#writing-home .primary');
+  await click('#writing-edit');
+  input('#writing-body', '从夜色里出发');
+  await click('#writing-save');
+  await click('#writing-back');
+  assert.equal($('#writing-home').classList.contains('has-project-works'), true);
+  await choose('0');
+  assert.equal(document.querySelectorAll('.writing-item').length, 2);
+  assert.match($('.writing-list').textContent, /旅行随笔/u);
+  await choose('3');
+  await click('#writing-home .primary');
+  input('#writing-modal textarea', '山里的雨');
+  await click('#writing-modal .primary');
+  assert.match($('.writing-grid').textContent, /山里的雨/u);
+  await choose('1');
+  await click('.writing-item');
+  await click('#writing-back');
+  assert.equal(picker().value, '1');
+  assert.deepEqual(
+    requests.filter((key) => key === 'writing:project' || key === 'writing:idea'),
+    ['writing:project', 'writing:idea'],
+  );
+  assert.deepEqual(models, []);
 });
 
 test('091 AC-3 · 选择观点才预填，起稿、定稿、预览及确认使用同一篇 Mac 作品', async (t) => {
@@ -308,6 +358,39 @@ test('091 AC-3 · 仅发起页面可见落盘片段，主动停止保留未完�
   assert.equal(work.turns[0].reply, '半段文字');
   assert.equal(requests.filter((name) => name === 'writing:progress').length, 1);
   assert.equal(models.length, 1);
+});
+
+test('098 AC-3 · 移动写作讨论在接收和停止后排版，保留原始片段', async (t) => {
+  const partial =
+    '## 回信\n\n1. **第一句**\n2. `[1]`\n\n**提醒：**引用**《论语》**时，保留 `**示例：**原文`。\n\n![图示](https://example.invalid/p) **未完';
+  const { $, click, input, writing } = await fixture(t, { start: true, streaming: true, partial });
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  input('#writing-question', '怎样写好**开头**？');
+  await click('#writing-send');
+  t.mock.timers.tick(2500);
+  await settle();
+  function checkReply() {
+    const reply = $('#writing-messages .writing-turn:not([hidden]) .discussion-reply');
+    assert.equal(reply.querySelector('h2').textContent, '回信');
+    assert.equal(reply.querySelector('ol li strong').textContent, '第一句');
+    assert.equal(reply.querySelector('code').textContent, '[1]');
+    assert.equal(reply.querySelector('img'), null);
+    assert.deepEqual(
+      [...reply.querySelectorAll('strong')].map((node) => node.textContent),
+      ['第一句', '提醒：', '《论语》'],
+    );
+    assert.match(reply.textContent, /保留 \*\*示例：\*\*原文/u);
+    assert.match(reply.textContent, /图示 \*\*未完/u);
+    assert.equal($('#writing-messages .writing-author').textContent, '怎样写好**开头**？');
+  }
+  checkReply();
+  await click('#writing-stop');
+  t.mock.timers.tick(5000);
+  await settle();
+  checkReply();
+  const [{ id }] = writing.list().works;
+  assert.equal(writing.get(id).turns[0].state, 'cancelled');
+  assert.equal(writing.get(id).turns[0].reply, partial);
 });
 
 test('091 AC-3 · 移动端合并输入间隔内的修改，完成编辑立即保存最后一句', async (t) => {

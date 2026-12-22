@@ -109,6 +109,7 @@ function localHit(
   const turn = session.turns[round - 1];
   if (
     !turn?.id ||
+    'personalHighlights' in turn ||
     turn.truncated ||
     turn.state !== 'complete' ||
     turn.action ||

@@ -5,6 +5,7 @@
   --ui: -apple-system, 'PingFang SC', sans-serif;
 }
 #vaultWorkspace .vault-window {
+  color-scheme: only light;
   font-size: 16px;
   --body-size: 18px;
   -webkit-text-size-adjust: 100%;
@@ -12,7 +13,6 @@
 /* Earlier iOS 17 WebViews do not understand light-dark(). */
 @supports not (color: light-dark(black, white)) {
   #vaultWorkspace .vault-window {
-    color-scheme: light;
     --ink: #262f2a;
     --dim: #667369;
     --green: #1c614b;
@@ -55,15 +55,142 @@
   grid-template-columns: clamp(236px, 25%, 330px) minmax(0, 1fr) clamp(200px, 25%, 320px);
 }
 #vaultWorkspace .vault-window .legend {
-  flex-wrap: nowrap;
-  overflow-x: auto;
   flex-shrink: 0;
-}
-#vaultWorkspace .vault-window .net .legend {
-  gap: 6px;
   padding: 3px 10px;
+  justify-content: center;
 }
-#vaultWorkspace .vault-window .net .legend button {
+#mobile-root #vaultWorkspace .mobile-picker {
+  color: var(--green);
+}
+#vaultWorkspace .vault-window .line-tabs {
+  border: 0;
+}
+#vaultWorkspace .vault-window .tbl:has(.entries) > [data-a^='open:'] {
+  float: right;
+  margin-top: -5px;
+  border: none;
+  color: var(--green);
+  font-size: 15px;
+}
+#vaultWorkspace .vault-window .tbl .entries {
+  clear: both;
+}
+#vaultWorkspace .vault-window .tbl:has(> .empty) > .entries {
+  display: none;
+}
+#vaultWorkspace .vault-window .tbl > .empty {
+  margin-top: 10dvh;
+  padding: 136px 18px 24px;
+  color: var(--dim);
+  font-size: 16px;
+  background: url('../assets/book.svg') center top / 144px 112px no-repeat;
+  text-align: center;
+  text-wrap: balance;
+}
+#vaultWorkspace .vault-window .tbl:has(> .chips) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-content: start;
+  align-items: center;
+}
+#vaultWorkspace .vault-window .tbl > .chips {
+  margin: 0 0 7px;
+  max-width: min(38cqw, 190px);
+  justify-self: end;
+  min-width: 0;
+}
+#vaultWorkspace .vault-window .tbl:has(> .chips) > :not(h1, .chips) {
+  grid-column: 1 / -1;
+}
+#vaultWorkspace .vault-window .tbl:has(.entries) > .muted,
+#vaultWorkspace .vault-window .entries .ref > span,
+#vaultWorkspace .vault-window .entries .ref .loc,
+#vaultWorkspace .vault-window .net .rail .empty {
+  display: none;
+}
+#vaultWorkspace .vault-window .entries .ref {
+  padding: 16px 4px;
+}
+#vaultWorkspace .vault-window .entries .ref b {
+  font-size: 17px;
+  gap: 12px;
+}
+#vaultWorkspace .vault-window .entries .ref .ic {
+  height: 21px;
+  width: 21px;
+}
+#vaultWorkspace .vault-window .entries .ref strong {
+  color: var(--dim);
+  font-size: 15px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+#vaultWorkspace .vault-window .rail .ref + :is(.quick-add, .daily-add),
+#vaultWorkspace .vault-window .rail .quick-count:has(+ .quick-add) {
+  display: none;
+}
+#vaultWorkspace .vault-window .rail h3:not(:first-child) {
+  margin-top: 24px;
+}
+#vaultWorkspace .vault-window .rail h3 {
+  font: 600 19px/1.5 var(--font);
+}
+#vaultWorkspace .vault-window .side .wide,
+#vaultWorkspace .vault-window .rail .ref b,
+#vaultWorkspace .vault-window .bar {
+  font-size: 15px;
+}
+#vaultWorkspace .vault-window .side .group,
+#vaultWorkspace .vault-window .ref > span,
+#vaultWorkspace .vault-window .muted {
+  font-size: 14px;
+}
+#vaultWorkspace .vault-window .topline button {
+  font-size: 15px;
+}
+#vaultWorkspace .vault-window .topline nav {
+  flex-wrap: nowrap;
+}
+#vaultWorkspace .vault-window .topline nav .mobile-picker {
+  width: 64px;
+  margin-inline: 8px 12px;
+}
+#vaultWorkspace .vault-window .topline button.main {
+  border-radius: 12px;
+}
+#vaultWorkspace .vault-window .bar:not(:has(button)),
+#vaultWorkspace .vault-window .work:has(.tbl) .bar .crumb {
+  display: none;
+}
+#vaultWorkspace
+  .vault-window
+  .status:has([data-a='back']:disabled):has([data-a='forward']:disabled)
+  :is([data-a='back'], [data-a='forward']) {
+  display: none;
+}
+#vaultWorkspace .vault-window .status > .ic {
+  display: none;
+}
+@container (min-width: 761px) {
+  #vaultWorkspace .vault-window .shell:not(.diary) {
+    grid-template-columns: clamp(188px, 21%, 266px) minmax(0, 1fr) clamp(206px, 27%, 350px);
+  }
+  #vaultWorkspace .vault-window .shell:has(.entries) .side > :is(.group, [data-a^='list:'], [data-a='home']),
+  #vaultWorkspace .vault-window .shell:has(.entries) .side .recent [data-a^='open:'],
+  #vaultWorkspace
+    .vault-window
+    .journal
+    .bar:has([data-a='search']):not(:has(button:not([data-a='search']))) {
+    display: none;
+  }
+  #vaultWorkspace .vault-window .shell:has(.entries) .side .recent .group {
+    display: none;
+  }
+  #vaultWorkspace .vault-window .shell:has(.entries) .side .wide {
+    margin-bottom: 5px;
+  }
+}
+#vaultWorkspace .vault-window .dialog :is(.meta, .draft-state, .muted) {
   font-size: 14px;
 }
 #vaultWorkspace .vault-window .dialog {
@@ -97,9 +224,19 @@
   max-width: 48%;
 }
 #vaultWorkspace .vault-window .status [data-a='revision'] {
-  padding-inline: 2px;
-  text-decoration: underline dotted;
-  text-underline-offset: 4px;
+  color: var(--green);
+  font-size: 0;
+  gap: 0;
+}
+#vaultWorkspace .vault-window .status [data-a='revision']::before {
+  content: '版本';
+  font-size: 14px;
+}
+#vaultWorkspace .vault-window .status [data-a='refresh'] {
+  font-size: 14px;
+  background: transparent;
+  border-color: transparent;
+  color: var(--green);
 }
 @container (max-width: 500px) {
   #vaultWorkspace .vault-window .current-path {
@@ -135,42 +272,64 @@
     font-size: 14px;
   }
   #vaultWorkspace .vault-window .topline {
-    gap: 2px;
-    padding: 3px 5px;
-    justify-content: space-between;
-    font-size: 14px;
+    flex-wrap: nowrap;
+    gap: 4px;
+    padding: 4px 8px;
   }
-  #vaultWorkspace .vault-window .topline > .push {
-    display: none;
+  #vaultWorkspace .vault-window .topline .exit {
+    color: var(--green);
+    gap: 3px;
   }
-  #vaultWorkspace .vault-window .topline :is(.pane-switch, [data-a='search']) {
+  #vaultWorkspace .vault-window .topline .pane-switch {
     display: flex;
+    min-width: 0;
+    max-width: 76px;
+    margin-left: 4px;
+    margin-right: auto;
   }
-  #vaultWorkspace .vault-window .topline :is(.exit, [data-a='resume']) {
-    min-width: 44px;
-    gap: 2px;
+  #vaultWorkspace .vault-window .topline .pane-switch .mobile-picker {
+    width: 100%;
+    padding-inline: 5px 24px;
   }
-  #vaultWorkspace .vault-window .topline [data-a='resume'] .ic {
+  #vaultWorkspace .vault-window .topline nav .mobile-picker,
+  #vaultWorkspace .vault-window .topline > .push,
+  #vaultWorkspace .vault-window .topline [data-a='resume'] .ic,
+  #vaultWorkspace .vault-window .side .search {
     display: none;
+  }
+  #vaultWorkspace .vault-window .topline [data-a='resume'] {
+    min-width: 44px;
+    border: 0;
+    color: var(--green);
+    background: none;
+  }
+  #vaultWorkspace .vault-window .topline nav {
+    flex-shrink: 0;
+  }
+  #vaultWorkspace .vault-window .topline .main {
+    padding-inline: 10px;
+  }
+  #vaultWorkspace .vault-window .topline > [data-a='search'] {
+    display: flex;
   }
   #vaultWorkspace .vault-window .topline > button .ic {
     width: 21px;
     height: 21px;
   }
-  #vaultWorkspace .vault-window .pane-switch {
+  #vaultWorkspace .vault-window .tbl {
+    padding: 22px 5%;
+  }
+  #vaultWorkspace .vault-window :is(.side, .rail) {
+    padding: 16px 5%;
+  }
+  #vaultWorkspace .vault-window .side .wide {
+    font-size: 16px;
+    padding-block: 11px;
+  }
+  #vaultWorkspace .vault-window .side .dates {
+    max-width: 410px;
     margin-inline: auto;
-  }
-  #vaultWorkspace .vault-window .pane-switch button {
-    width: clamp(44px, 15cqw, 72px);
-  }
-  #vaultWorkspace .vault-window .topline nav {
-    width: 100%;
     gap: 0;
-    flex-wrap: nowrap;
-  }
-  #vaultWorkspace .vault-window .topline nav button {
-    flex: 1 0 auto;
-    padding-inline: 4px;
   }
   #vaultWorkspace .vault-window .bar {
     padding: 2px 5px;
@@ -178,10 +337,11 @@
     font-size: 14px;
   }
   #vaultWorkspace .vault-window .bar .crumb {
-    margin: 0;
-    flex: 1;
+    font-size: 14px;
+    margin-left: 14px;
   }
-  #vaultWorkspace .vault-window .bar [data-a='search'] {
+  #vaultWorkspace .vault-window .bar [data-a='search'],
+  #vaultWorkspace .vault-window .bar:has([data-a='search']):not(:has(button:not([data-a='search']))) {
     display: none;
   }
   #vaultWorkspace .vault-window .net .bar {
@@ -194,32 +354,27 @@
     padding-inline: 6px;
     min-width: 44px;
   }
-  #vaultWorkspace .vault-window .net .bar :is([data-a='back'], [data-a='forward']) .ic {
-    display: block;
-  }
   #vaultWorkspace .vault-window .net .bar [data-a='files'] {
     margin-left: auto;
   }
-  #vaultWorkspace .vault-window .status .ic {
-    display: none;
+  #vaultWorkspace .vault-window .status {
+    gap: 2px;
+    padding: 2px 6px;
   }
   #vaultWorkspace .vault-window .dialog :is(.row, .editbar) {
     gap: 5px;
     font-size: 14px;
   }
   #vaultWorkspace .vault-window .dialog button {
-    padding-inline: 6px;
+    padding-inline: 8px;
+  }
+  #vaultWorkspace .vault-window .dialog .editor {
+    height: clamp(124px, 45dvh, 520px);
+  }
+  #vaultWorkspace .vault-window .dialog.quick .editor {
+    height: 26dvh;
   }
   #vaultWorkspace .vault-window .dialog .draft-state {
     flex: 1;
-  }
-}
-@container (min-width: 600px) and (max-width: 760px) {
-  #vaultWorkspace .vault-window .pane-switch button {
-    width: 48px;
-  }
-  #vaultWorkspace .vault-window .topline nav {
-    width: auto;
-    margin-left: auto;
   }
 }

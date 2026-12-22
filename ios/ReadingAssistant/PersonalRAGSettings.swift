@@ -18,6 +18,15 @@ struct PersonalRAGSettings: View {
         !original.token.isEmpty && draft.address == original.address
     }
 
+    private var modeDescription: String {
+        switch draft.mode {
+        case .local: "仅查本机资料。"
+        case .workspace: "共用 Mac 的伙伴与模型，问题和选段由 Mac 处理并保存。可直接读写作品和已接入的个人知识库。未同步资料仍在本机讨论。"
+        case .automatic: "连接失败或超时可改查本机。仅解释选段或查本机独有资料时，始终在本机检索。"
+        case .remote: "连接失败时停止。仅解释选段或查本机独有资料时，仍在本机检索。"
+        }
+    }
+
     var body: some View {
         Form {
             Section {
@@ -27,61 +36,29 @@ struct PersonalRAGSettings: View {
                     Text("自动").tag(PersonalRAG.Mode.automatic)
                     Text("仅远程").tag(PersonalRAG.Mode.remote)
                 }.pickerStyle(.menu)
-            } footer: {
-                Text(draft.mode == .workspace ? "本人设备共用 Mac 的伙伴、模型、写作和个人知识库。请保持 Mac 阅读助理运行。未同步的资料仍在本机讨论。" : "自动模式在无法连接或超时时回退到本地。仅远程模式遇到故障会停止。仅解释选段和手机独有资料始终在本机检索。")
-            }
+            } footer: { Text(modeDescription) }
+            .listRowBackground(ReadingStyle.surface)
             if draft.mode != .local {
-                Section {
-                    TextField("https://私网地址:端口", text: $draft.address).keyboardType(.URL)
-                    SecureField(canReuseToken ? "已保存 · 输入可替换" : "设备令牌", text: $draft.token)
-                    Picker(draft.mode == .workspace ? "独立检索策略" : "检索策略", selection: $draft.ranking) {
-                        Text("关键词").tag(PersonalRAG.Ranking.keyword)
-                        Text("语义").tag(PersonalRAG.Ranking.semantic)
-                        Text("混合").tag(PersonalRAG.Ranking.hybrid)
-                        Text("深度精排").tag(PersonalRAG.Ranking.deep)
-                    }
-                } header: { Text("Mac 私网服务") } footer: {
-                    Text(draft.mode == .workspace ? "问题和选段交给 Mac 按桌面规则检索、生成和保存。打开工作区可读写同一份作品和个人知识库，无需逐项授权。设备令牌保存在本机钥匙串。" : "当前问题、范围和资料标识会发往这台 Mac。不会附上选段、文件或历史。令牌只保存在本机钥匙串，更换地址后请重新输入。深度精排最长等待 50 秒。")
-                }
-                .textInputAutocapitalization(.never).autocorrectionDisabled()
+                service
                 if draft.mode != .workspace {
-                    Section {
-                        Toggle("允许把远程摘录交给当前模型", isOn: $approved).disabled(modelURL.isEmpty)
-                    } footer: {
-                        Text(modelURL.isEmpty ? "书架的「知识检索」可直接查原文，无需模型。需要生成回答时，请先保存模型设置。" :
-                             "「知识检索」只查原文。选段提问生成回答时，摘录会发往 " + modelURL + "。使用远程检索的问答和引用只保存在本机。更换模型地址后需重新授权。")
-                    }
-                }
-                Section("连接状态") {
-                    Button(testing == nil ? "测试连接" : "正在连接…", action: test)
-                    if ready { Label("已连接 Mac 个人工作区", systemImage: "checkmark.circle") }
-                    else if let status {
-                        LabeledContent("服务", value: status.state == .ready ? "已连接" :
-                                        status.state == .stale ? "已连接，索引待更新" : "已连接，检索不可用")
-                        LabeledContent("检索能力", value: status.capabilities.joined(separator: "、"))
-                        LabeledContent("索引更新", value: status.indexedAt.flatMap(ShelfFiles.date)?.formatted() ?? "暂无记录")
-                    } else if message.isEmpty && testing == nil { Text("未测试").foregroundStyle(.secondary) }
-                }
-                if draft.mode != .workspace && suspension.active {
-                    Section("自动回退已暂停") {
-                        if suspension.device {
-                            Text("请在 Mac 上恢复设备授权，再测试已保存的连接，直到服务就绪。更换地址或令牌后，请先保存，再回来测试。")
-                        }
-                        if suspension.access {
-                            Text("请在 Mac 上确认资料权限并同步书架，然后联网回到原文档，按原范围重新发送曾被拒绝或版本过期的问题。每个问题都需检索成功，测试连接无法解除资料限制。")
-                        }
-                    }
+                    approval
+                    if suspension.active { suspended }
                 }
             }
-            if !message.isEmpty { Text(message).foregroundStyle(.red) }
-            Button("保存检索设置") {
-                do {
-                    try Credentials.saveItem(PersonalRAG.account, configuration())
-                    if draft.mode == .workspace, let onConnected { onConnected() }
-                    else { dismiss() }
-                } catch { message = error.localizedDescription }
+            if !message.isEmpty {
+                Label(message, systemImage: "exclamationmark.circle")
+                    .font(.callout).foregroundStyle(.red)
+                    .listRowBackground(ReadingStyle.surface)
             }
+            Button(action: save) {
+                Text("保存检索设置").frame(maxWidth: .infinity)
+            }
+            .buttonStyle(ReadingAction())
+            .listRowInsets(EdgeInsets()).listRowBackground(Color.clear)
         }
+        .scrollContentBackground(.hidden).background(ReadingStyle.paper)
+        .tint(ReadingStyle.accent)
+        .scrollDismissesKeyboard(.interactively)
         .navigationTitle("个人检索服务")
         .navigationBarTitleDisplayMode(.inline)
         .disabled(testing != nil)
@@ -109,6 +86,82 @@ struct PersonalRAGSettings: View {
         .onDisappear { testing?.cancel() }
     }
 
+    private var service: some View {
+        Section {
+            TextField("https://私网地址:端口", text: $draft.address)
+                .keyboardType(.URL).accessibilityLabel("Mac 私网地址")
+            SecureField(canReuseToken ? "已保存 · 输入可替换" : "设备令牌", text: $draft.token)
+                .accessibilityLabel("设备令牌")
+            Picker(draft.mode == .workspace ? "独立检索策略" : "检索策略", selection: $draft.ranking) {
+                Text("关键词").tag(PersonalRAG.Ranking.keyword)
+                Text("语义").tag(PersonalRAG.Ranking.semantic)
+                Text("混合").tag(PersonalRAG.Ranking.hybrid)
+                Text("深度精排").tag(PersonalRAG.Ranking.deep)
+            }.pickerStyle(.menu)
+            Button(action: test) {
+                HStack {
+                    if testing != nil { ProgressView() }
+                    Text(testing == nil ? "测试连接" : "正在连接…")
+                }
+            }
+            if ready {
+                Label("已连接 Mac 个人工作区", systemImage: "checkmark.circle")
+            } else if let status {
+                LabeledContent("服务", value: status.state == .ready ? "已连接" :
+                                status.state == .stale ? "已连接，索引待更新" : "已连接，检索不可用")
+                DisclosureGroup("检索详情") {
+                    LabeledContent("检索能力", value: status.capabilities.joined(separator: "、"))
+                    LabeledContent("索引更新", value: status.indexedAt.flatMap(ShelfFiles.date)?.formatted() ?? "暂无记录")
+                }
+            }
+        } header: { Text("Mac 私网服务").textCase(nil) } footer: {
+            VStack(alignment: .leading, spacing: 4) {
+                if draft.mode == .workspace {
+                    Text("请保持 Mac 上的阅读助理运行。")
+                } else {
+                    Text("向 Mac 发送问题、范围、资料标识和请求标识，不附选段、文件或历史。")
+                }
+                Text("设备令牌存入本机钥匙串，换地址时需重新输入。")
+                if draft.ranking == .deep { Text("深度精排最长等待 50 秒。") }
+            }
+        }
+        .textInputAutocapitalization(.never).autocorrectionDisabled()
+        .listRowBackground(ReadingStyle.surface)
+    }
+
+    private var approval: some View {
+        Section {
+            Toggle("允许将远程摘录发给当前模型", isOn: $approved).disabled(modelURL.isEmpty)
+        } footer: {
+            if modelURL.isEmpty {
+                Text("查原文无需模型。生成回答前，请先保存模型设置。")
+            } else {
+                Text("选段提问时，摘录会发往 " + modelURL + "。更换模型地址需重新授权。使用远程摘录的问答与引用只存本机。")
+            }
+        }
+        .listRowBackground(ReadingStyle.surface)
+    }
+
+    private var suspended: some View {
+        Section("自动回退已暂停") {
+            if suspension.device {
+                Text("请在 Mac 恢复设备授权，再测试已保存的连接，直到服务就绪。换过地址或令牌，请先保存再回来测试。")
+            }
+            if suspension.access {
+                Text("请在 Mac 核对权限并同步书架。联网回到原文档，按原范围重发被拒绝或版本过期的问题。每个问题都需检索成功，测试连接无法解除限制。")
+            }
+        }
+        .font(.callout).listRowBackground(ReadingStyle.surface)
+    }
+
+    private func save() {
+        do {
+            try Credentials.saveItem(PersonalRAG.account, configuration())
+            if draft.mode == .workspace, let onConnected { onConnected() }
+            else { dismiss() }
+        } catch { message = error.localizedDescription }
+    }
+
     private func configuration() throws -> PersonalRAG {
         if draft.mode == .local {
             var disabled = original
@@ -123,6 +176,7 @@ struct PersonalRAGSettings: View {
     }
 
     private func test() {
+        ready = false
         message = ""
         status = nil
         testing = Task {

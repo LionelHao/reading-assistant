@@ -1,3 +1,4 @@
+import { writeEpub } from '../../scripts/fixtures/epub.js';
 import assert from 'node:assert/strict';
 import { readFile, writeFile, mkdir, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -48,6 +49,17 @@ async function checkCompanionRound() {
 }
 if (phase === 'seed') {
   await mkdir(cloud);
+  const epub = join(root, '林间小径.epub');
+  await writeEpub(epub, {
+    'OPS/edition': crypto.randomUUID(),
+    'OPS/b.xhtml': '<html><body><pre><code>if ok:<br/>    return 1</code></pre><h2>黄昏</h2><p>云雀归巢。</p></body></html>',
+  });
+  const {item:novel} = await lib.addFile(epub);
+  await store.create(novel.id, {scope:'selection', text:'清晨', start:0, end:2, highlighted:true});
+  const excerpt = {scope:'selection', text:'一片银杏叶。', start:4, end:10};
+  const previous = await store.create(novel.id, excerpt);
+  await store.update(previous.id, row=>row.turns.push({id:crypto.randomUUID(),createdAt:new Date().toISOString(),
+    state:'complete',question:'EPUB 问题',reply:'银杏叶',sources:[]}));
   const file = join(root,'跨端书.txt'), other = join(root,'排除.txt');
   await writeFile(file,'第一段原文。' + crypto.randomUUID());
   await writeFile(other,'仅供本地保留。' + crypto.randomUUID());
@@ -123,6 +135,6 @@ if (phase === 'seed') {
   await store.remove(s.id);
   await createCloudShelf(cloud,lib,store).refresh();
   assert.ok(!(await store.all()).some(a=>a.id===s.id));
-  assert.equal((await readdir(join(cloud,'books-v1'))).filter(n=>/^[0-9a-f]{64}$/.test(n)).length,3);
+  assert.equal((await readdir(join(cloud,'books-v1'))).filter(n=>/^[0-9a-f]{64}$/.test(n)).length,4);
   console.log('PASS Mac, phone and tablet discussions, exclusions, private isolation, replay and local removal');
 }

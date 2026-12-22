@@ -4,6 +4,7 @@ import { bindSpreadInput } from './spread-input.js';
 import { preferences, spreadControls } from './spread-controls.js';
 import { createFlowContinuation } from './flow-continuation.js';
 import { createMotion } from './spread-motion.js';
+import { bindReadingEdge } from './reading-edge.js';
 
 function edge(direction, label, icon) {
   const node = element('button', 'spread-edge spread-' + direction + ' ui-icon-' + icon);
@@ -72,6 +73,24 @@ export function mountSpread({
     jump: reveal,
     allowFold,
   });
+  function turnSelection(direction) {
+    return new Promise((resolve) => {
+      if (begin(direction, resolve)) motion.finish(true);
+      else resolve(false);
+    });
+  }
+  bindReadingEdge({
+    body,
+    paper,
+    signal,
+    boundary(direction) {
+      const threshold = direction > 0 ? start + metrics.columns : start;
+      return index.textBoundary((box) => box && pageOf(box) >= threshold, direction > 0);
+    },
+    canTurn: (direction) =>
+      !motion && !continuation?.active && (direction > 0 ? start + metrics.columns < pages : start > 0),
+    turn: turnSelection,
+  });
   const continuation =
     selectionTools &&
     createFlowContinuation({
@@ -82,11 +101,7 @@ export function mountSpread({
       signal,
       pageOf,
       lastPage: () => (!motion && start + metrics.columns < pages ? start + metrics.columns : null),
-      turn: () =>
-        new Promise((resolve) => {
-          if (begin(1, resolve)) motion.finish(true);
-          else resolve(false);
-        }),
+      turn: () => turnSelection(1),
       cancelTurn: () => motion?.stop(),
     });
   const chapterOffsets = controls.headings.map((h) => index.offsetOf(h));

@@ -34,6 +34,14 @@ extension ReaderChecks {
             }
         }
         let shared = SharedDiscussion(document: ShelfFiles.cachedID(origin.id)!, current: { true }, call: send)
+        let novel = first.downloads.first { $0.book.kind == "epub" }!
+        let epubClient = SharedDiscussion(document: novel.book.id, current: { true }, call: send)
+        let highlight = try await epubClient.create(["scope": "selection", "text": "清晨", "start": 0, "end": 2, "highlighted": true])
+        let answer = try await epubClient.ask(highlight.id, question: "说一句问候。", partners: ["wenchuan"], exchange: false)
+        let saved = try await epubClient.open(answer.id)
+        precondition(saved.turns.count == 1 && saved.turns.first?.reply == "**问川**\n\n共用回复。" &&
+                     saved.turns.first?.speeches?.first?.text == "共用回复。" && saved.anchor.text == "清晨")
+        print("PASS EPUB shared highlight, companion reply and reopened session")
         let roster = try await shared.companions()
         precondition(roster.profiles.first?.name == "问川")
         let session = try await shared.create(["scope": "document"])
@@ -50,6 +58,37 @@ extension ReaderChecks {
         let rated = try await shared.quality(answered, command: command)
         precondition(rated.revision == 1 && rated.entry(target.id)?.note == "合成标注")
         print("PASS Swift → Mac discussion with one simulated generation and a versioned quality rating")
+        // The desktop already marked the EPUB. Add a reader sentence on the device,
+        // send both once and leave a separate question for the desktop to resume.
+        let markedBook = try await send("highlights:read", [])
+        let initial = try JSONDecoder().decode(HighlightArchive.self, from: markedBook)
+        guard let quote = initial.marks.first, quote.text == "云雀归巢",
+              quote.sourceId == novel.book.id, let turn = answered.turns.first else { throw PersonalRAGError.invalid }
+        let markID = UUID().uuidString.lowercased()
+        let own: [String: Any] = ["kind": "mine", "sourceId": session.id, "turnId": turn.id,
+                                  "id": markID, "title": "我的发言", "color": "green", "author": "我",
+                                  "parts": [["text": "问候", "start": 3, "end": 5]]]
+        let both = try await send("highlights:change", [["type": "mark", "mark": own]])
+        let archive = try JSONDecoder().decode(HighlightArchive.self, from: both)
+        precondition(archive.marks.count == 2)
+        let questionID = UUID().uuidString.lowercased()
+        var draft: [String: Any] = ["id": questionID, "question": "一起看这两处", "scope": "only",
+                                    "route": "auto", "device": "iPhone",
+                                    "refs": [["markId": quote.id], ["markId": markID]]]
+        _ = try await send("highlights:change", [["type": "draft", "draft": draft]])
+        draft["id"] = UUID().uuidString.lowercased()
+        draft["question"] = "等回到桌面继续"
+        draft["device"] = "iPad"
+        _ = try await send("highlights:change", [["type": "draft", "draft": draft]])
+        let mixedResult = try await send("highlights:ask", [["id": questionID, "revision": 1]])
+        guard let object = try JSONSerialization.jsonObject(with: mixedResult) as? [String: Any],
+              let sent = object["sentId"] as? String,
+              let threads = object["threads"] as? [[String: Any]],
+              let mixed = threads.first(where: { $0["id"] as? String == sent }),
+              mixed["route"] as? String == "多来源讨论", mixed["private"] as? Bool == true,
+              let turns = mixed["turns"] as? [[String: Any]], turns.first?["state"] as? String == "complete"
+        else { throw PersonalRAGError.invalid }
+        print("PASS 101 Swift and desktop share book and speech highlights, one private mixed question and an unsent draft")
         let work = try await send("writing:list", [])
         let vault = try await send("vault:open", [])
         precondition(String(decoding: work, as: UTF8.self).contains("items"))
@@ -103,6 +142,11 @@ extension ReaderChecks {
                                       token: endpoint.token)
         let lookup = KnowledgeSearch(settings: { searchConfig }, transport: local, defaults: defaults, script: script)
         let generations = LoopbackModel.generations
+        let novelHits = try await lookup.search("银杏叶", scope: .shelf)
+        let hit = novelHits.sources.first { $0.document == novel.book.id }
+        guard let hit, let location = ShelfFiles.locate(hit, local: novel.id, pdf: false),
+              location.quote.contains("银杏叶") else { throw ReadingError.message("EPUB 检索定位失败") }
+        print("PASS EPUB search from another book, version and location")
         let result = try await lookup.search("石桥", scope: .shelf)
         guard let web = first.downloads.first(where: { $0.book.kind == "web" }),
               let match = result.sources.first(where: { $0.document == web.book.id }),
@@ -348,6 +392,17 @@ extension ReaderChecks {
         }
         let never: PersonalRAGClient.Transport = { _ in fatalError("禁止向服务发送请求") }
         let question = "在书架和项目知识库里核实内容"
+        var limited = passage
+        limited.preceding = "私人上文哨兵"
+        limited.following = "私人下文哨兵"
+        let strictRoute = MobileRetrieval(settings: config, modelURL: model.baseURL, transport: never,
+                                          defaults: defaults, script: script, projects: projects)
+        let excerptOnly = try await strictRoute.prepare(question: question, origin: origin, passage: limited,
+                                                       books: books, selectionOnly: true)
+        let payload = String(decoding: try JSONEncoder().encode(excerptOnly.context.messages), as: UTF8.self)
+        precondition(excerptOnly.localOnly && excerptOnly.context.sources.count == 1)
+        precondition(!payload.contains("哨兵") && excerptOnly.context.sources[0].sourcePrefix == nil)
+        print("PASS 101 forced excerpt excludes neighbouring text and remote search")
         for only in ["仅解释当前选中段落", "只解释这段", "只看划线，书架上有其他资料吗？", "只看选区"] {
             let selected = try await ask(only, config, never)
             precondition(selected.route == .local && selected.context.sources.count == 1)

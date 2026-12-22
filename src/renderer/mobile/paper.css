@@ -1,0 +1,54 @@
+/* Keep the grain behind the content. A transparent overlay would tint the
+   cover art and compete with selection, drag handles and the graph. */
+#mobile-root :is(#writing-library, #writing-chat, #writing-modal, #writing-paper:not(.spread-host)),
+#mobile-root .workspace-unavailable,
+#quality-dialog,
+#vaultWorkspace .vault-window,
+#vaultWorkspace .vault-window :is(.side, .rail, .dialog) {
+  background-image: var(--fibres);
+  background-size: 192px 192px;
+}
+#mobile-root #writing-library,
+#mobile-root #writing-paper:not(.spread-host) {
+  background-color: var(--paper);
+}
+#mobile-root #writing-library > header,
+#mobile-root .writing-toolbar {
+  background-color: var(--book-toolbar);
+}
+#mobile-root #writing-home :is(.writing-item, .writing-card) strong,
+#vaultWorkspace .vault-window .dialog .editor {
+  font-family: var(--song);
+}
+#vaultWorkspace .vault-window {
+  --font: var(--song);
+}
+#mobile-root #writing-paper.spread-host {
+  --sheet: var(--book-sheet);
+  --desk: var(--book-desk);
+}
+#mobile-root #writing-paper .spread-viewport {
+  background-image: var(--page-edge), var(--fibres);
+  background-size:
+    100% 100%,
+    192px 192px;
+}
+#mobile-root #writing-paper .spread-paper::before {
+  background: var(--book-underleaf);
+}
+#mobile-root #writing-paper:not(.spread-slide) .spread-paper[data-columns='2']::after {
+  background-image: var(--book-fold);
+}
+/* On narrow screens keep the measured column width and page turn distance. */
+@container reader (width < 580px) {
+  #mobile-root .spread-stage {
+    padding-top: 8px;
+  }
+  #mobile-root .spread-paper {
+    border-radius: 5px;
+    box-shadow: 0 2px 6px #3f37291a;
+  }
+  #mobile-root .spread-paper::before {
+    display: block;
+  }
+}

@@ -98,3 +98,14 @@
 | [089 · Mac 普通阅读默认查阅与跨场接续](089-natural-reading/spec.md) | 019、024、026、037、059、060、065、085 |
 | [090 · Mac 个人知识库读写与关系图](090-vault-workspace/spec.md) | 006、019、026、060、089 |
 | [091 · 三端共用个人工作区](091-personal-workspace/spec.md) | 060、062 至 068、085、087 至 090 |
+| [092 · iPhone 与 iPad 逐屏精简](092-mobile-polish/spec.md) | 085、087、088、091 |
+| [093 · EPUB 三端书架](093-epub-cloud/spec.md) | 031、083、087、091、092 |
+| [094 · iPhone 与 iPad 延续 Mac 书页质感](094-mobile-paper/spec.md) | 069、074、082、087、091、092、093 |
+| [095 · EPUB 划线、讨论、检索与归档](095-epub-parity/spec.md) | 031、060、085、087、091、093、094 |
+| [096 · EPUB 代码块](096-epub-code/spec.md) | 031、074、087、093、095 |
+| [097 · 三端固定暖白纸面](097-fixed-paper/spec.md) | 087、091、094、095 |
+| [098 · iPhone 与 iPad 伙伴回复的 Markdown 排版](098-mobile-replies/spec.md) | 087、091、094、097 |
+| [099 · 讨论中的资料选择与目录查阅](099-vault-list/spec.md) | 002、060、063、065、089、090、091 |
+| [100 · 自然问法日常评测与裁判校准](100-natural-evaluation/spec.md) | 007、029、041、060、099 |
+| [101 · 三端个人划线与多来源讨论](101-highlights/spec.md) | 060、065、067、077、078、080、087、089–091、095、099 |
+| [102 · 定向查阅与最终作答](102-reading-retrieval/spec.md) | 060、065、099、100 |

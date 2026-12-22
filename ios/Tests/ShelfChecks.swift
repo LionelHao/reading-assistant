@@ -11,6 +11,9 @@ import UIKit
         }
         precondition(ShelfLayout(width: 393, height: 820, textSize: .accessibility2).columns == 1)
         precondition(ShelfLayout(width: 1032, height: 1340, textSize: .large).columns == 4)
+        let enlarged = ShelfLayout(width: 1194, height: 834, textSize: .accessibility2)
+        precondition(enlarged.compact && !enlarged.sidebar && enlarged.columns == 2)
+        precondition(ShelfLayout(width: 507, height: 834, textSize: .large).compact)
         print("PASS adaptive shelf columns at 320 / 393 / 507 / 834 / 1194 and accessibility size")
     }
 
@@ -66,6 +69,18 @@ import UIKit
         precondition(results(.stars, "阿文") == [article.id])
         precondition(results(.articles, "长风").isEmpty)
         precondition(results(.all, " a") == [article.id])
+        let unread = ShelfItem(id: UUID(), title: "刚刚导入", page: 0, isPDF: false,
+                               metadata: ShelfMetadata(byline: "", isArticle: false),
+                               starred: false, progress: 0, recent: .max)
+        func resume(_ items: [ShelfItem], _ scope: ShelfScope = .all, query: String = "", searching: Bool = false) -> UUID? {
+            ShelfItem.resumeItem(items, scope: scope, query: query, searching: searching)?.id
+        }
+        precondition(resume([]) == nil && resume([unread]) == nil)
+        precondition(resume([unread, article, book]) == book.id)
+        precondition(resume([unread, article]) == article.id)
+        precondition(resume([article], .stars) == nil)
+        precondition(resume([book], query: "长风") == nil && resume([book], searching: true) == nil)
+        print("PASS resume a previously opened book only outside filters and search")
         print("PASS sorting, title/byline search, star/article/book filters and empty results")
     }
 }

@@ -1,0 +1,36 @@
+/* Both WKWebViews read these two immutable assets from the app bundle. */
+@font-face {
+  font-family: 'Book Song';
+  font-weight: 200 900;
+  font-display: swap;
+  src: url('book-paper://font/serif.otf') format('opentype');
+}
+:root {
+  color-scheme: only light;
+  --song: 'Songti SC', STSong, 'Book Song', 'Noto Serif CJK SC', serif;
+  --fibres: url('book-paper://texture/fibres.png');
+  --page-edge: linear-gradient(90deg, #6b4a1510, transparent 6px, transparent calc(100% - 6px), #6b4a150d);
+  --book-ink: #27281f;
+  --book-sheet: #fffdf7;
+  --book-desk: #efefe8;
+  --book-underleaf: #f8f5ed;
+  --book-toolbar: #f6f6f1;
+  --book-fold: linear-gradient(
+    to right,
+    transparent,
+    #a1854704 15%,
+    #6449220d 41%,
+    #61461d18 49%,
+    #60421a2d 50%,
+    #fffef9bd 51%,
+    #7456270d 56%,
+    #74562704 78%,
+    transparent
+  );
+}
+@media (prefers-contrast: more) {
+  :root {
+    --fibres: none;
+    --page-edge: none;
+  }
+}

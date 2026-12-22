@@ -32,9 +32,60 @@ import JavaScriptCore
         print("PASS scoped requests isolate prior questions and replies, ordinary follow-ups retain both")
     }
 
+    @MainActor private static func testLocalRemoval() async throws {
+        let suite = UUID().uuidString
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let root = URL.temporaryDirectory.appending(path: suite)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let db = try ShelfDatabase.container(at: root.appending(path: "shelf.sqlite")).viewContext
+        let pilot = CloudShelf(defaults: defaults)
+        let id = UUID(), replacement = UUID()
+        defer {
+            for local in [id, replacement] { try? FileManager.default.removeItem(at: Documents.directory(local)) }
+        }
+        let file = root.appending(path: "fixture.txt")
+        try "本机书籍示例".write(to: file, atomically: true, encoding: .utf8)
+
+        func book(_ id: UUID) throws -> (Book, String) {
+            _ = try Documents.importFile(file, id: id)
+            let content = try ShelfFiles.contentID(.init(id: id, pdf: false))
+            let row = Book(context: db)
+            row.id = id
+            row.title = "示例"
+            row.isPDF = false
+            row.page = 0
+            row.added = .now
+            try pilot.saveBook(row, digest: content, in: db)
+            return (row, content)
+        }
+        let (before, digest) = try book(id)
+        let turn = Discussion(context: db)
+        turn.bookID = id
+        turn.created = .now
+        turn.question = "旧问题"
+        turn.answer = "旧回复"
+        turn.completed = true
+        turn.passageData = Data()
+        try db.save()
+        defaults.set(2, forKey: ReaderPosition.key(id))
+        try await pilot.removeFromPhone(before, db: db, exclude: false)
+        precondition(ShelfFiles.removedBooks(in: defaults)[digest] == "示例")
+        precondition(defaults.stringArray(forKey: ShelfFiles.excludedKey) == nil)
+        precondition(!FileManager.default.fileExists(atPath: Documents.directory(id).path))
+        precondition(defaults.object(forKey: ReaderPosition.key(id)) == nil && !turn.isDeleted)
+        let (after, restored) = try book(replacement)
+        precondition(restored == digest && turn.bookID == after.id && turn.answer == "旧回复")
+        precondition(ShelfFiles.removedBooks(in: defaults).isEmpty)
+        print("PASS 101 local removal preserves discussions, clears position and relinks exact reimports")
+    }
+
     @MainActor static func main() async throws {
         try checkScopedHistory()
+        ReplyMarkdownChecks.run()
         try UniversalReaderChecks.run()
+        try await testLocalRemoval()
         try await SharedDiscussionChecks.run()
         let testPrompt = try PromptCatalog.render("portable.test")
         let sample = Passage(kind: .text, spans: [.init(page: 0, range: NSRange(location: 0, length: 1))],
@@ -217,7 +268,31 @@ import JavaScriptCore
         let projects = temp.appending(path:"offline-projects.json")
         let first = try ShelfFiles.exchange(folder:folder,locals:[own],outgoing:[:],known:[],excluded:[],projectFile:projects)
         defer { for item in first.downloads { try? fm.removeItem(at:Documents.directory(item.id)) } }
-        precondition(first.errors.isEmpty && first.downloads.count == 3 && first.events.count == 2)
+        precondition(first.errors.isEmpty && first.downloads.count == 4 && first.events.count == 3)
+        let epub = first.downloads.first { $0.book.kind == "epub" }!
+        let epubBody = try EpubSnapshot.read(epub.id)
+        precondition(epubBody.chapters.map(\.title) == ["清晨", "黄昏"] && epubBody.images.count == 1)
+        precondition(epubBody.text.hasSuffix("黄昏\n\n云雀归巢。") && !epubBody.text.contains("fetch"))
+        precondition(first.access.formats[epub.book.id] == "epub" && ShelfMetadata.read(epub.id).byline == "林青")
+        let standalone = try ShelfFiles.marks(epub.id)
+        precondition(standalone.count == 1 && standalone.first?.anchor.text == "清晨")
+        let damaged = temp.appending(path: "damaged")
+        try fm.createDirectory(at: damaged, withIntermediateDirectories: true)
+        let local = Documents.directory(epub.id)
+        let layout = epubBody.layout["blocks"] as? [[String: Any]]
+        guard layout?.filter({ $0["code"] != nil }).count == 2 else {
+            throw ReadingError.message("EPUB 代码行没有送到移动阅读器。")
+        }
+        try fm.copyItem(at: local.appending(path: "original.epub"), to: damaged.appending(path: "original.epub"))
+        try Data("bad".utf8).write(to: damaged.appending(path: "epub-v1.json"))
+        do {
+            _ = try ShelfFiles.download(epub.book, from: damaged)
+            preconditionFailure("损坏的快照不能入架")
+        } catch {
+            let intact = try EpubSnapshot.read(epub.id)
+            precondition(intact.text == epubBody.text)
+        }
+        print("PASS EPUB original, chapters, bitmap, corrupt snapshot and retrieval isolation")
         let text = first.downloads.first { $0.book.kind == "txt" }!
         let ref = first.events.first { $0.document == text.book.id }!.turn.sources[0]
         precondition(ShelfFiles.locate(ref,local:text.id,pdf:false)?.quote == "第一段原文。")
@@ -277,9 +352,36 @@ import JavaScriptCore
         let webTurn = CloudTurn(id:webKey,question:"来自手机的文章讨论",reply:"文章回答 [1]，公开观测来源 [4]。",state:"complete",
             createdAt:data.createdAt,sources:[source,online])
         let webEvent = CloudEvent(version:1,document:article.book.id,session:webKey,author:"iphone",anchor:source,turn:webTurn,passage:webPassage)
+        // Simulate an already-downloaded pre-096 book. Preserve reader.txt and all marks.
+        let snapshotFile = local.appending(path: "epub-v1.json")
+        let readerFile = local.appending(path: "reader.txt")
+        let readerBytes = try Data(contentsOf: readerFile)
+        guard var old = try JSONSerialization.jsonObject(with: Data(contentsOf: snapshotFile)) as? [String: Any],
+              var oldParts = old["blocks"] as? [[String: Any]]
+        else { throw ReadingError.message("EPUB 测试快照缺少段落。") }
+        for i in oldParts.indices { oldParts[i].removeValue(forKey: "code") }
+        old["blocks"] = oldParts
+        let oldBytes = try JSONSerialization.data(withJSONObject: old)
+        try oldBytes.write(to: snapshotFile)
+        let oldMeta = EpubMetadata(digest: String(repeating: "0", count: 64), size: Int64(oldBytes.count), byline: "林青")
+        try JSONEncoder().encode(oldMeta).write(to: EpubSnapshot.metadataFile(epub.id))
+        do {
+            try EpubSnapshot.refreshLayout(epub.book, from: damaged, id: epub.id)
+            preconditionFailure("损坏的排版不能覆盖已下载的书")
+        } catch {
+            let intact = try Data(contentsOf: snapshotFile)
+            precondition(intact == oldBytes)
+        }
         let second = try ShelfFiles.exchange(folder:folder,locals:locals,outgoing:[text.id:[event],onlyPhone:[event],article.id:[webEvent]],
             known:Set(first.events.map { $0.turn.id } + [key,webKey]),excluded:[],projectFile:projects)
         precondition(second.errors.isEmpty && second.downloads.isEmpty && second.events.isEmpty)
+        let restoredLayout = try EpubSnapshot.read(epub.id).layout["blocks"] as? [[String: Any]]
+        let unchanged = try Data(contentsOf: readerFile)
+        precondition(restoredLayout?.filter({ $0["code"] != nil }).count == 2 && unchanged == readerBytes)
+        print("PASS EPUB code layout refresh for existing copy, original offsets unchanged")
+        let epubFiles = try ShelfFiles.list(folder.appending(path: "books-v1/" + epub.book.id))
+        let previousID = first.events.first { $0.document == epub.book.id }!.turn.id
+        precondition(epubFiles == ["original.epub", "epub-v1.json", "rag-v1.json", previousID + ".json"])
         // Remove the last local row through the same operation as the shelf menu.
         let db = try ShelfDatabase.container(at:folder.deletingLastPathComponent().appending(path:"removal.sqlite")).viewContext
         let suite = UUID().uuidString
@@ -364,6 +466,11 @@ import JavaScriptCore
         // Reuse the isolated directory to exercise shared exclusions without modifying the Mac fixture.
         let catalog = ShelfFiles.Catalog(version: 1, books: [text.book])
         try JSONEncoder().encode(catalog).write(to: root.appending(path: "catalog.json"))
+        let hidden = try ShelfFiles.exchange(folder: wrong, locals: [], outgoing: [:], known: [],
+                                             excluded: [], projectFile: tabletProjects, localRemovals: [text.book.id])
+        let untouched = try ShelfFiles.list(root.appending(path: "excluded"))
+        precondition(hidden.downloads.isEmpty && untouched.isEmpty && hidden.access.permitsLocal(text.book.id))
+        print("PASS 101 local eviction does not publish an exclusion or remove access")
         let blocked = try ShelfFiles.exchange(folder: wrong, locals: [], outgoing: [:], known: [],
                                               excluded: [text.book.id, independent], projectFile: tabletProjects)
         let other = try ShelfFiles.exchange(folder: wrong, locals: [], outgoing: [:], known: [],
@@ -395,11 +502,14 @@ import JavaScriptCore
         try phoneDB.save()
         let incoming = try ShelfFiles.exchange(folder: folder, locals: [], outgoing: [:], known: [],
                                                excluded: [], projectFile: tabletProjects)
-        precondition(incoming.errors.isEmpty && incoming.downloads.count == 3 && incoming.events.count == 4)
+        precondition(incoming.errors.isEmpty && incoming.downloads.count == 4 && incoming.events.count == 5)
         precondition(incoming.events.contains { $0.author == "iphone" && $0.passage?.kind == .web })
         try tablet.apply(incoming, known: [], in: tabletDB)
         let tabletBooks = try tabletDB.fetch(books)
-        precondition(tabletBooks.count == 3 && tabletBooks.allSatisfy { $0.page == 0 })
+        precondition(tabletBooks.count == 4 && tabletBooks.filter(\.isEpub).count == 1 && tabletBooks.allSatisfy { $0.page == 0 })
+        let restored = try tabletDB.fetch(NSFetchRequest<Discussion>(entityName: "Discussion"))
+        precondition(restored.first { $0.question == "EPUB 问题" }?.passage?.quote == "一片银杏叶。")
+        print("PASS EPUB imported discussion restores its exact selection alongside a standalone highlight")
         let (relay, imported) = try tablet.snapshot(tabletDB, books: tabletBooks)
         precondition(relay.isEmpty && imported == Set(incoming.events.map { $0.turn.id }))
         for localOnly in [false, true] {
@@ -425,7 +535,7 @@ import JavaScriptCore
         precondition(received.events.contains { $0.turn.question == "来自平板的测试问题" && $0.passage == passage })
         try phone.apply(received, known: seen, in: phoneDB)
         let (resend, all) = try phone.snapshot(phoneDB, books: phoneBooks)
-        precondition(resend.isEmpty && all.count == 5 && phoneBooks.first { $0.isPDF }?.page == 1)
+        precondition(resend.isEmpty && all.count == 6 && phoneBooks.first { $0.isPDF }?.page == 1)
         let replay = try ShelfFiles.exchange(folder: folder, locals: locals, outgoing: resend, known: all,
                                              excluded: [], projectFile: temp.appending(path: "offline-projects.json"))
         precondition(replay.errors.isEmpty && replay.events.isEmpty && replay.downloads.isEmpty)

@@ -8,7 +8,7 @@ import type { Source } from '../domain/reading.ts';
 
 export const hash = (data: string | Buffer) => createHash('sha256').update(data).digest('hex');
 const title = z.string().min(1).max(2048);
-const kind = z.enum(['pdf', 'txt', 'web']);
+const kind = z.enum(['pdf', 'txt', 'web', 'epub']);
 const manifest = z.object({
   version: z.literal(1),
   projects: digest.optional(),
@@ -66,6 +66,26 @@ function check(value: unknown): asserts value {
   if (!value) throw new RagError('index_stale');
 }
 
+async function readCatalog(root: string) {
+  const read = async (name: string) =>
+    manifest.parse(JSON.parse((await fileBytes(join(root, name), 16 << 20)).toString()));
+  const data = await read('catalog.json');
+  check(data.books.every((book) => book.kind !== 'epub'));
+  try {
+    const extra = await read('epubs-v1.json');
+    check(extra.books.every((book) => book.kind === 'epub'));
+    data.books.push(...extra.books);
+  } catch (error) {
+    if (!absent(error)) throw error;
+  }
+  check(new Set(data.books.map((b) => b.id)).size === data.books.length);
+  return data;
+}
+
+function bookFolder(documents: string, book: Pick<Book, 'kind' | 'id'>) {
+  return join(documents, book.kind === 'epub' ? 'epub-' + book.id : book.id);
+}
+
 export function createCatalog(home: string, cloudRoot: string, pilot: string) {
   const root = join(cloudRoot, 'books-v1');
   const documents = join(home, 'library', 'documents');
@@ -77,10 +97,7 @@ export function createCatalog(home: string, cloudRoot: string, pilot: string) {
         name.replace(/^\.(.*)\.icloud$/u, '$1').replace(/\.json$/u, ''),
       ),
     );
-    const value = manifest.parse(
-      JSON.parse((await fileBytes(join(root, 'catalog.json'), 16 << 20)).toString()),
-    );
-    check(new Set(value.books.map((b) => b.id)).size === value.books.length);
+    const value = await readCatalog(root);
     const books: Book[] = [];
     for (const b of value.books) {
       if (
@@ -91,7 +108,7 @@ export function createCatalog(home: string, cloudRoot: string, pilot: string) {
         (b.kind === 'web' && !b.article)
       )
         continue;
-      const dir = join(documents, b.id);
+      const dir = bookFolder(documents, b);
       try {
         await directory(dir);
         const local = info.parse(JSON.parse((await fileBytes(join(dir, 'info.json'), 128 << 10)).toString()));
@@ -119,7 +136,16 @@ export function createCatalog(home: string, cloudRoot: string, pilot: string) {
   async function locate(book: Book, hits: Source[]) {
     const body = z
       .object({ pages: z.array(z.string()).optional(), text: z.string().optional() })
-      .parse(JSON.parse((await fileBytes(join(documents, book.id, 'body.json'), 128 << 20)).toString()));
+      .parse(
+        JSON.parse(
+          (
+            await fileBytes(
+              join(bookFolder(documents, book), 'body.json'),
+              book.kind === 'epub' ? 256 << 20 : 128 << 20,
+            )
+          ).toString(),
+        ),
+      );
     const { id, title, kind, rag } = book;
     const pages = body.pages ?? [body.text ?? ''];
     check(hash(JSON.stringify({ id, title, kind, pages })) === rag);
@@ -189,7 +215,7 @@ export async function personalCollections(cloudRoot: string, grant: Device, incl
   if (!grant.personal) return grant;
   const root = join(cloudRoot, 'books-v1');
   await directory(root);
-  const data = manifest.parse(JSON.parse((await fileBytes(join(root, 'catalog.json'), 16 << 20)).toString()));
+  const data = await readCatalog(root);
   let projects: string[] = [];
   if (includeProjects && data.projects) {
     const bytes = await fileBytes(join(root, 'rag-v1.json'), 128 << 20);

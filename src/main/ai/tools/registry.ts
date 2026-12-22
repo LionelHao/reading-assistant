@@ -18,8 +18,19 @@ const schemas = {
     source: z.enum(['current', 'shelf', 'work', 'daily', 'viewpoints', 'inbox', 'discussions']),
     query: query.trim().min(1),
   }),
-  list: z.strictObject({ source: z.enum(['current', 'shelf', 'work']), query: query.optional() }),
-  read: z.strictObject({ ref: z.string().regex(/^r[1-9]\d{0,4}$/), query: query.trim().min(1) }),
+  list: z.strictObject({
+    source: z.enum(['current', 'shelf', 'work', 'vault']),
+    query: z.string().trim().max(500).optional(),
+    ref: z
+      .string()
+      .regex(/^f[a-f0-9]{16}$/)
+      .optional(),
+    offset: z.int().min(0).max(1_000_000).optional(),
+  }),
+  read: z.strictObject({
+    ref: z.string().regex(/^(?:r[1-9]\d{0,4}|d[a-f0-9]{16})$/),
+    query: query.trim().min(1),
+  }),
   recall: z.strictObject({ round: z.number().int().positive() }),
   webSearch: z.strictObject({ query: z.string().trim().min(1).max(128) }),
   search_reading_library: z.strictObject({
@@ -86,6 +97,13 @@ export function writingSearchTool(sources: readonly WritingSource[]) {
 type SearchSource = z.infer<typeof schemas.search>['source'];
 export function readingSearchTool(sources: SearchSource[]) {
   return define('search', schemas.search.extend({ source: z.enum(sources) }));
+}
+
+export type ListSource = z.infer<typeof schemas.list>['source'];
+export function readingListTool(sources: ListSource[], foldersOnly: boolean) {
+  const schema = schemas.list.extend({ source: z.enum(sources) });
+  if (!sources.includes('vault')) return define('list', schema.omit({ ref: true, offset: true }));
+  return define('list', foldersOnly ? schema.omit({ ref: true }) : schema);
 }
 
 export const agentTools = {

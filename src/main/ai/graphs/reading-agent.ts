@@ -57,7 +57,14 @@ async function prepare(run: AgentRun) {
   });
   run.dependencies.push(...history.dependencies);
   const access = readingTools(run, history, run.permissions, validate, run.dependencies);
-  const selection = anchor.text ? addSources(turn, [selectionSource(item, anchor)]) : [];
+  const selection = run.personalSelection?.length
+    ? addSources(
+        turn,
+        run.personalSelection.map((text) => selectionSource(item, { text, page: null })),
+      )
+    : anchor.text
+      ? addSources(turn, [selectionSource(item, anchor)])
+      : [];
   const candidates = companions.suggest
     ? companions.roster
         .filter((p) => p.invite !== false && p.id !== slots[0].profile.id)
@@ -84,7 +91,10 @@ async function prepare(run: AgentRun) {
     question: turn.question,
     selection: anchor.text,
     history: historyData,
-    currentDocument: access.limits.local('current') && run.permissions.current ? item.title : undefined,
+    currentDocument:
+      !run.noCurrentDocument && access.limits.local('current') && run.permissions.current
+        ? item.title
+        : undefined,
     sources: access.describe(),
     evidence: selection.map(({ text, number }) => ({ text, number })),
     firstRound: firstRound(),
@@ -101,6 +111,8 @@ async function prepare(run: AgentRun) {
       new Set(calls.map((c) => c.id)).size !== calls.length
     )
       throw new Error('模型返回的工具调用无法读取。');
+    const readOnly = rounds === maxRounds;
+    if (!readOnly) access.latestDocuments.clear();
     rounds++;
     observations.push(response);
     const cache = new Map<string, Message>();
@@ -110,7 +122,7 @@ async function prepare(run: AgentRun) {
       const repeated = cache.get(key);
       if (repeated?.role === 'toolResult') observations.push({ ...repeated, toolCallId: call.id });
       else {
-        const result = await access.execute(call, advertised);
+        const result = await access.execute(call, advertised, readOnly);
         observations.push(result);
         cache.set(key, result);
       }
@@ -133,7 +145,9 @@ async function prepare(run: AgentRun) {
     signal.throwIfAborted();
     const { profile, speech } = slots[index];
     const coordinating = shared && deciding;
-    advertised = deciding && rounds < maxRounds ? access.tools() : [];
+    const extraRead = rounds === maxRounds && access.latestDocuments.size > 0;
+    advertised = !deciding ? [] : rounds < maxRounds ? access.tools() : extraRead ? [agentTools.read] : [];
+    const answering = !advertised.length;
     if (coordinating && !advertised.length) return 'speaker';
     const data = input();
     const persona =
@@ -142,12 +156,23 @@ async function prepare(run: AgentRun) {
         : prompt('companions.identity', { name: profile.name, soul: JSON.stringify(profile.soul) });
     const promptId = coordinating ? 'agent.shared' : 'agent.answer';
     const speaker = { id: profile.id, name: profile.name };
+    const contextRules =
+      rules +
+      '\n' +
+      JSON.stringify({
+        lookup: {
+          mode: answering ? 'answer' : extraRead ? 'readOnly' : 'lookup',
+          remaining: answering ? 0 : Math.max(0, maxRounds - rounds),
+          ...(!answering && extraRead ? { documentRefs: [...access.latestDocuments] } : {}),
+        },
+      });
+    const system = coordinating
+      ? prompt(promptId, { rules: contextRules })
+      : prompt(promptId, { persona: JSON.stringify(speaker) + '\n' + persona, rules: contextRules });
     const messages: Message[] = [
       {
         role: 'system',
-        content: coordinating
-          ? prompt(promptId, { rules })
-          : prompt(promptId, { persona: JSON.stringify(speaker) + '\n' + persona, rules }),
+        content: answering ? system + '\n' + prompt('agent.finish') : system,
       },
       {
         role: 'user',
@@ -206,7 +231,7 @@ async function prepare(run: AgentRun) {
           mode: coordinating ? 'ignore' : 'buffer',
           tools: advertised,
           choice: advertised.length ? 'auto' : 'none',
-          localMetricsOnly: history.context !== '[]' || observations.length > 0,
+          localMetricsOnly: !!run.personalSelection || history.context !== '[]' || observations.length > 0,
         },
         show,
       );
@@ -252,7 +277,13 @@ async function prepare(run: AgentRun) {
   return {
     model,
     retrieve: async () => {
-      if (!last || last.stopReason !== 'toolUse' || rounds >= maxRounds) throw new Error('检索步骤已结束。');
+      if (
+        !last ||
+        last.stopReason !== 'toolUse' ||
+        rounds > maxRounds ||
+        (rounds === maxRounds && !access.latestDocuments.size)
+      )
+        throw new Error('检索步骤已结束。');
       await lookup(last);
     },
     result: () => last,
@@ -285,7 +316,7 @@ export async function runReadingAgent(run: AgentRun) {
   const agent = await prepare(run);
   await graph.invoke(
     { next: 'decide' },
-    { context: { agent }, recursionLimit: 12 + (run.turn.speeches?.length ?? 1) },
+    { context: { agent }, recursionLimit: 14 + (run.turn.speeches?.length ?? 1) },
   );
   run.signal.throwIfAborted();
   return agent.result() ?? null;

@@ -22,7 +22,10 @@ case "${1:-}" in
     --probe-typecheck) typecheck_probe; exit 0 ;;
     --shelf-roundtrip) typecheck_probe ;;
 esac
+test "$(plutil -extract UIUserInterfaceStyle raw ReadingAssistant/Info.plist)" = Light
+echo "PASS fixed light application appearance"
 node ../scripts/build-mobile.mjs "$build_dir"
+cp -R ReadingAssistant/BookPaper "$build_dir/"
 cp ../prompts/manifest.json "$build_dir/"
 cp -R ../prompts/portable "$build_dir/"
 sdk=$(xcrun --sdk macosx --show-sdk-path)
@@ -35,7 +38,8 @@ compile() {
 compile ReadingAssistant/*.swift -o "$build_dir/ReadingAssistant"
 compile -D READER_CHECKS ReadingAssistant/WorkspaceClient.swift ReadingAssistant/WorkspaceView.swift ReadingAssistant/PersonalRAGSettings.swift \
     ReadingAssistant/SharedDiscussion.swift ReadingAssistant/SharedDiscussionQuality.swift Tests/SharedDiscussionChecks.swift \
-    ReadingAssistant/ReaderLayout.swift ReadingAssistant/PagedArticle.swift ReadingAssistant/ShelfDesign.swift \
+    ReadingAssistant/ReplyMarkdown.swift Tests/ReplyMarkdownChecks.swift \
+    ReadingAssistant/ReaderHighlights.swift ReadingAssistant/ReaderLayout.swift ReadingAssistant/PagedArticle.swift ReadingAssistant/ShelfDesign.swift \
     ReadingAssistant/Document.swift ReadingAssistant/ArticleReader.swift ReadingAssistant/ModelClient.swift ReadingAssistant/PromptCatalog.swift \
     ReadingAssistant/ScannedMarks.swift ReadingAssistant/SelectionViews.swift ReadingAssistant/ReadingStyle.swift ReadingAssistant/CloudPilot.swift ReadingAssistant/CloudShelf.swift ReadingAssistant/OfflineRAG.swift \
     ReadingAssistant/PersonalRAG.swift ReadingAssistant/MobileRetrieval.swift ReadingAssistant/KnowledgeSearch.swift Tests/ReaderChecks.swift Tests/UniversalReaderChecks.swift Tests/ShelfChecks.swift \

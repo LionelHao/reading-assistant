@@ -4,6 +4,7 @@ import { configureModelMetrics } from '../ai/observability/metrics.ts';
 import { pilot } from '../icloud-pilot.js';
 import { createPortableRag } from '../portable-rag.js';
 import { createCloudShelf } from '../icloud-shelf.js';
+import { sourceAccess, highlightService } from './highlights.js';
 import { createVault } from './vault.js';
 import { createWriting } from './writing.js';
 import { createLibrary } from '../library.js';
@@ -64,7 +65,17 @@ export function createServices({ home, desktop, cloudRoot, secureStorage, cloudC
       console.warn('部分删除记录暂时无法核实，关联讨论已暂停回看。');
     });
   const portable = createPortableRag(library, projects);
+  const highlightAccess = sourceAccess({
+    chapterStudy,
+    library,
+    store: discussionStore,
+    reflections,
+    sync,
+    vault,
+    getWriting: () => writing,
+  });
   const writing = createWriting({
+    highlightAccess,
     home,
     library,
     shelf,
@@ -101,6 +112,7 @@ export function createServices({ home, desktop, cloudRoot, secureStorage, cloudC
     }),
   };
   const discussions = createDiscussions({
+    highlightAccess,
     reflections,
     companionSettings,
     publicWeb,
@@ -113,6 +125,15 @@ export function createServices({ home, desktop, cloudRoot, secureStorage, cloudC
     portable,
     telemetry,
     store: discussionStore,
+  });
+  const highlights = highlightService({
+    home,
+    store: discussionStore,
+    discussions,
+    writing,
+    access: highlightAccess,
+    companionSettings,
+    library,
   });
   let closed = false;
   let retrying;
@@ -171,6 +192,7 @@ export function createServices({ home, desktop, cloudRoot, secureStorage, cloudC
   /** 新资料一旦写入书架，就开始更新本机检索索引。 */
   async function indexNew(operation) {
     const result = await operation;
+    if (!result.duplicate) await highlights.restore(result.item.id);
     void refreshShelf();
     sync.enqueueDocument(result.item.id);
     refreshCloud();
@@ -214,6 +236,7 @@ export function createServices({ home, desktop, cloudRoot, secureStorage, cloudC
     projects.close();
   }
   return {
+    highlights,
     vault,
     writing,
     library,

@@ -1,3 +1,6 @@
+import { bindSource } from '../highlights/sources.js';
+import { highlightUI, highlightEntry } from '../highlights/workspace.js';
+import { renderManuscript } from './markdown.js';
 import { button, element } from '../reflection-fields.js';
 import { createDiscussionLayout } from '../discussion-layout.js';
 import { createQualityPanel } from '../discussion-quality.js';
@@ -282,7 +285,18 @@ export async function mountWriting({ api, feedback, enter, leave }) {
       const controls = row(phaseBadge(revision.phase), use('另存为新作', 'branch', String(revision.version)));
       if (!locked() && revision.version !== work.version)
         controls.append(use('恢复此版本', 'restore', String(revision.version)));
-      details.append(summary, element('pre', 'writing-preview', revision.body), controls);
+      const historical = element('div', 'writing-preview');
+      renderManuscript(historical, revision.body);
+      // Omit the renderer's terminal separator so a historical excerpt ends at the last block.
+      if (historical.lastChild?.nodeType === 3 && historical.lastChild.data === '\n')
+        historical.lastChild.remove();
+      bindSource(historical, {
+        kind: 'work',
+        sourceId: work.id,
+        version: String(revision.version),
+        title: revision.title,
+      });
+      details.append(summary, historical, controls);
       items.push(details);
     }
     if (!items.length) items.push(element('p', '', '完成一次编辑即可保留版本。'));
@@ -340,8 +354,9 @@ export async function mountWriting({ api, feedback, enter, leave }) {
         materials(),
       ),
     );
+    if (highlightUI()) actions.prepend(highlightEntry('work', work?.id));
     if (hasBody) {
-      const discuss = command('discuss', side ? '关闭讨论' : '讨论', () =>
+      const discuss = command('discuss', side ? '关闭讨论' : '全文讨论', () =>
         side ? dismiss() : choose(undefined, 'discuss'),
       );
       discuss.setAttribute('aria-controls', chat.id);
@@ -392,6 +407,7 @@ export async function mountWriting({ api, feedback, enter, leave }) {
       locked: locked(),
       active: form.selection,
       tables: position?.tables,
+      reveal: pager && ((range) => pager.reveal(range)),
       choose,
       protect: (text) => change('protect', text),
       notice,
@@ -497,6 +513,30 @@ export async function mountWriting({ api, feedback, enter, leave }) {
     event.preventDefault();
     if (/^https?:\/\//i.test(link.href)) void api.library.openLink(link.href).catch(fail);
   });
+  const ui = highlightUI();
+  if (ui) {
+    const leave = async () => {
+      if (view.hidden) return true;
+      if (!actionable() || editor || (form.text.trim() && form.text !== seed.text)) {
+        notice('请先完成编辑或保存当前问题，再打开其他原文。');
+        return false;
+      }
+      await goHome();
+      return true;
+    };
+    ui.writing = {
+      leave,
+      async open(mark) {
+        if (!actionable() || editor) return false;
+        if (work?.id !== mark.sourceId) {
+          if (!(await leave())) return false;
+          await open({ id: mark.sourceId });
+        }
+        if (String(work?.version) !== mark.version) versions();
+        return true;
+      },
+    };
+  }
   return {
     async fromViewpoint(id, active) {
       if (!actionable() || !view.hidden) return;

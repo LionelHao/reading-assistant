@@ -1,3 +1,4 @@
+import type { Highlights } from './highlight-input.ts';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { requireCurrent, requireEditable } from '../domain/writing.ts';
@@ -115,7 +116,7 @@ export function createWritingService(ports: WritingPorts) {
       active.delete(id);
     }
   }
-  async function ask(value: unknown, update: Update, signal?: AbortSignal) {
+  async function ask(value: unknown, update: Update, signal?: AbortSignal, personal?: Highlights) {
     const request = validated(askInput, value);
     available(request.id);
     const controller = new AbortController();
@@ -123,7 +124,7 @@ export function createWritingService(ports: WritingPorts) {
     if (signal) signals.push(signal);
     active.set(request.id, controller);
     try {
-      return await generateTurn(ports, request, AbortSignal.any(signals), update, () => closed);
+      return await generateTurn(ports, request, AbortSignal.any(signals), update, () => closed, personal);
     } finally {
       active.delete(request.id);
     }

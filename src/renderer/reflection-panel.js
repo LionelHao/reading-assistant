@@ -537,13 +537,14 @@ export function createReflectionPanel(api = window.readingAssistant, { getBooks,
     );
   }
 
-  function viewpoints() {
+  function viewpoints(ready) {
     const version = generation;
     updateViewpoints = showViewpoints({
       page,
       dialog,
       getBooks,
       read: () => api.sync.viewpoints(),
+      ready,
       write: writing?.fromViewpoint && ((id) =>
         task(
           '正在读取这条观点…',
@@ -623,6 +624,25 @@ export function createReflectionPanel(api = window.readingAssistant, { getBooks,
       },
     );
   }
+  document.addEventListener('highlight-reflection', (event) => {
+    const mark = event.detail;
+    event.finished = (async () => {
+      if (!dialog.open) await open();
+      if (!state || busy || deciding) return false;
+      if (mark.kind === 'viewpoint') return new Promise((resolve) => viewpoints(resolve));
+      if (mark.kind === 'review') {
+        const review = state.reviews.find((r) => r.id === mark.sourceId && !r.invalid.length);
+        if (!review) return false;
+        records.showReview(review);
+        return true;
+      }
+      if (mark.kind === 'research' && state.research?.some((r) => r.questionId === mark.sourceId)) {
+        records.showResearch(mark.sourceId, mark.version);
+        return true;
+      }
+      return false;
+    })();
+  });
   const launch = get('open-reflection');
   launch.hidden = false;
   launch.addEventListener('click', () => void open());

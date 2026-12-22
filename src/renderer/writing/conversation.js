@@ -1,3 +1,5 @@
+import { highlightUI, highlightEntry } from '../highlights/workspace.js';
+import { bindSource } from '../highlights/sources.js';
 import { element, button } from '../reflection-fields.js';
 import { renderDiscussionReply } from '../discussion-markdown.js';
 import { protectedSelection } from './editor.js';
@@ -12,20 +14,26 @@ const stateLabel = {
 };
 const actions = { discuss: '讨论', draft: '生成初稿', suggest: '建议改写', rewrite: '直接改写' };
 
-function message(turn, { work, locked, change, ask }) {
+function message(turn, { work, locked, change, ask, markdownPartials }) {
   const section = element('section', 'writing-turn');
   if (turn.selection) section.append(element('blockquote', 'writing-quote', turn.selection.text));
   const question = turn.question || actions[turn.action];
   section.append(element('p', 'writing-author', question));
   const reply = element('div', 'discussion-reply');
-  if (turn.state === 'complete') reply.innerHTML = renderDiscussionReply(turn.reply);
-  else {
+  if (turn.state === 'complete' || markdownPartials) {
+    reply.innerHTML = renderDiscussionReply(turn.reply, { cjkEmphasis: markdownPartials });
+  } else {
     reply.classList.add('writing-partial');
     reply.textContent = turn.reply;
   }
   const speaker = element('strong', 'writing-speaker', turn.name);
   speaker.dataset.speaker = turn.partnerId || '';
   section.append(speaker, reply);
+  const where = { sourceId: work.id, turnId: turn.id, title: work.title };
+  if (turn.question)
+    bindSource(section.querySelector('.writing-author'), { ...where, kind: 'mine', author: '我' });
+  if (turn.reply && turn.state !== 'streaming')
+    bindSource(reply, { ...where, kind: 'reply', author: turn.name || '写作伙伴' });
   const current = turn.version === work.version;
   if (turn.state !== 'complete') {
     section.append(
@@ -75,7 +83,8 @@ export function renderConversation(
   { list, sizeToggle, quality, work, locked, form, roster, choose, close, change, ask, cancel },
 ) {
   const side = Boolean(work?.body.trim());
-  const stream = element('div', 'writing-partial');
+  const markdownPartials = chat.hasAttribute('data-markdown-partials');
+  const stream = element('div', markdownPartials ? 'discussion-reply' : 'writing-partial');
   const indicator = element('strong', 'writing-speaker');
   const live = element('section', 'writing-turn');
   const stop = button('停止生成', () => cancel(), 'ui-icon-stop-generation');
@@ -162,6 +171,11 @@ export function renderConversation(
         : '把一个念头、一个场景，或还没想清楚的问题写在这里……';
   const composer = element('div', 'writing-input');
   composer.append(partner, question, commands);
+  if (work?.id && highlightUI()) {
+    const entry = highlightEntry('discussion', work.id);
+    entry.lastElementChild.before(highlightUI().chat.existing(work.id, question, () => picker.value));
+    actionsPanel.append(entry);
+  }
   actionsPanel.append(composer);
   if (!roster?.profiles.length)
     composer.append(element('small', 'writing-error', '暂时没有可用伙伴。可先直接写，或回到书架检查设置。'));
@@ -204,7 +218,7 @@ export function renderConversation(
   }
   const replies = [];
   for (const [index, turn] of (work?.turns || []).entries()) {
-    const section = message(turn, { work, locked, change, ask });
+    const section = message(turn, { work, locked, change, ask, markdownPartials });
     list.append(section);
     const failed = turn.state === 'failed';
     if (failed || (turn.state === 'complete' && turn.reply?.trim())) {
@@ -234,7 +248,8 @@ export function renderConversation(
       return ({ state, reply, name }) => {
         const follow = list.scrollHeight - list.scrollTop - list.clientHeight < 60;
         indicator.textContent = name + '　' + (stateLabel[state] || '');
-        stream.textContent = reply;
+        if (markdownPartials) stream.innerHTML = renderDiscussionReply(reply, { cjkEmphasis: true });
+        else stream.textContent = reply;
         if (follow) list.scrollTop = list.scrollHeight;
       };
     },

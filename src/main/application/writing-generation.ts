@@ -1,3 +1,5 @@
+import { referenceText } from '../domain/highlights.ts';
+import type { Highlights, Reference } from './highlight-input.ts';
 import { randomUUID } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 import type { z } from 'zod';
@@ -56,6 +58,7 @@ export async function generateTurn(
   signal: AbortSignal,
   update: Update,
   closed: () => boolean,
+  personal?: Highlights,
 ) {
   const { store } = ports;
   const { id, version, partnerId, action, question, selection } = request;
@@ -65,23 +68,30 @@ export async function generateTurn(
   checkRequest(work, request, partner.version);
   const discuss = action === 'discuss';
   const seed = !work.body && !question.trim() ? work.idea.trim() : '';
-  const { sources: allowed, selectionOnly } = writingScope(
+  const { sources: allowed, selectionOnly: askedOnly } = writingScope(
     question.trim() || seed,
     work.turns.map((t) => t.question),
     store.list().sources,
   );
-  if (selectionOnly && !selection) throw Error('请先划选要讨论的文字。');
+  personal ??= work.turns.find((t) => t.id === request.retryOf)?.personalHighlights;
+  const selectionOnly = askedOnly || personal?.scope === 'only';
+  const restricted = selectionOnly || personal?.scope === 'selection';
+  if (personal && !ports.highlightAccess) throw Error('个人划线服务不可用。');
+  if (personal) await ports.highlightAccess?.verify(personal.refs);
+  const checksNeeded: Reference[] = [...(personal?.refs ?? [])];
+  if (askedOnly && !selection && !personal?.refs.length) throw Error('请先划选要讨论的文字。');
   // A selection normally brings a short passage for context. A selection-only request sends no surroundings.
   const body =
-    selectionOnly || (selection && !selection.exact)
+    restricted || (selection && !selection.exact)
       ? ''
       : selection
         ? work.body.slice(Math.max(0, selection.start - 2000), selection.end + 2000)
         : work.body;
   if (body.length > 64000) throw Error('本次正文过长，请划选较短的段落再讨论。');
-  const sources = discuss ? allowed : [];
+  const sources = discuss && !restricted ? allowed : [];
   const turn: Turn = {
     ...request,
+    ...(personal && { personalHighlights: personal }),
     id: randomUUID(),
     name: partner.name,
     partnerVersion: partner.version,
@@ -103,6 +113,7 @@ export async function generateTurn(
   }
   async function validate() {
     signal.throwIfAborted();
+    if (checksNeeded.length) await ports.highlightAccess?.verify(checksNeeded);
     await confirmMaterials(ports, [...used.values()]);
     signal.throwIfAborted();
   }
@@ -128,6 +139,11 @@ export async function generateTurn(
     const prior: Turn[] = [];
     let remaining = 16000;
     if (!selectionOnly) {
+      const permitted = new Set(
+        discuss && ports.highlightAccess
+          ? await ports.highlightAccess.allowedHistory(work.turns.slice(0, -1))
+          : [],
+      );
       for (let index = work.turns.length - 2; index >= 0 && prior.length < 16; index--) {
         const t = work.turns[index];
         if (
@@ -137,10 +153,26 @@ export async function generateTurn(
           !t.dependencies.every((key) => available.has(key))
         )
           continue;
+        if (t.personalHighlights) {
+          // Quoted material is for discussion only, never implicit approval for drafting.
+          if (!ports.highlightAccess || !permitted.has(t)) continue;
+          await ports.highlightAccess.verify(t.personalHighlights.refs);
+          checksNeeded.push(...t.personalHighlights.refs);
+          remaining -= t.personalHighlights.refs.reduce((n, r) => n + referenceText(r).length, 0);
+        }
         remaining -= t.question.length + t.reply.length + (t.selection?.text.length ?? 0);
         if (remaining < 0) break;
         prior.unshift(t);
       }
+    }
+    // An ordinary follow-up can paraphrase a private reply. Carry its
+    // dependencies even if this turn has no new highlights of its own.
+    const previous = prior.filter((t) => t.personalHighlights).map((t) => t.id);
+    if (previous.length || personal) {
+      turn.personalHighlights = {
+        ...(personal ?? { refs: [], draftId: randomUUID(), scope: 'normal' }),
+        prior: previous,
+      };
     }
     const history = prior.map((t) => {
       for (const key of t.dependencies) {
@@ -148,7 +180,11 @@ export async function generateTurn(
         if (item) include(item);
       }
       return {
-        question: t.selection ? t.selection.text + '\n' + t.question : t.question,
+        question: t.personalHighlights
+          ? [...t.personalHighlights.refs.map((r) => referenceText(r)), t.question].join('\n')
+          : t.selection
+            ? t.selection.text + '\n' + t.question
+            : t.question,
         reply: t.reply,
         name: t.name,
       };
@@ -165,9 +201,11 @@ export async function generateTurn(
     const result = await ports.generate({
       action,
       question: question.trim() || (!prior.length ? seed : ''),
-      title: selectionOnly ? '' : work.title,
+      title: restricted ? '' : work.title,
       body,
-      selection: selection?.text,
+      selection: personal
+        ? personal.refs.map((r) => referenceText(r, selectionOnly)).join('\n')
+        : selection?.text,
       partner: { name: partner.name, soul: partner.soul },
       history,
       materials,

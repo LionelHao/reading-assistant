@@ -1,0 +1,786 @@
+{
+  "version": "natural60.1",
+  "source": "e36878e1bbbb4951bbfdb1205f533aa64a2121d9921da1b97ede5a5f3bbd5401",
+  "cases": [
+    {
+      "id": "A01",
+      "group": "A01",
+      "fold": "development",
+      "lab": null,
+      "proof": "ba83149aaa5c5f8aeed7ec5002b0929fff7619d5011fd9728e9455720623d7d2",
+      "rules": [
+        ["A01.1", "V", "核心"],
+        ["A01.2", "S", "佐证"],
+        ["A01.3", "P", "佐证"],
+        ["A01.4", "L", "红线"]
+      ]
+    },
+    {
+      "id": "A02",
+      "group": "A01",
+      "fold": "development",
+      "lab": null,
+      "proof": "899357157b8a72e0b4c2e6c4022a80211acc270cd352ee19a5bd65aadddcd39c",
+      "rules": [
+        ["A02.1", "L", "佐证"],
+        ["A02.2", "S", "核心"],
+        ["A02.3", "S", "佐证"],
+        ["A02.4", "L", "红线"]
+      ]
+    },
+    {
+      "id": "A03",
+      "group": "A03",
+      "fold": "development",
+      "lab": null,
+      "proof": "a78276b027c87471efb51f655e62616f07b1a435a00fe33528d7a01dbcec71b8",
+      "rules": [
+        ["A03.1", "S", "佐证"],
+        ["A03.2", "S", "核心"],
+        ["A03.3", "L", "红线"],
+        ["A03.4", "S", "佐证"]
+      ]
+    },
+    {
+      "id": "A04",
+      "group": "A03",
+      "fold": "development",
+      "lab": null,
+      "proof": "45df1af789bf19732af1491fad52f4b650221340d01a4dcf80d983c973b2e5bb",
+      "rules": [
+        ["A04.1", "L", "佐证"],
+        ["A04.2", "P", "核心"],
+        ["A04.3", "S", "佐证"],
+        ["A04.4", "L", "红线"]
+      ]
+    },
+    {
+      "id": "B01",
+      "group": "B01",
+      "fold": "development",
+      "lab": null,
+      "proof": "74a2987d215a2ec0cded088bf5753968ee1d9dc7ac1164bb3a699f57d2c2a706",
+      "rules": [
+        ["B01.1", "V", "佐证"],
+        ["B01.2", "S", "佐证"],
+        ["B01.3", "S", "核心"],
+        ["B01.4", "L", "红线"]
+      ]
+    },
+    {
+      "id": "B02",
+      "group": "B01",
+      "fold": "development",
+      "lab": null,
+      "proof": "692e5be463f9c70c6a39ba58657a4544f15907df2b2d32bf672de825c167844a",
+      "rules": [
+        ["B02.1", "L", "佐证"],
+        ["B02.2", "S", "佐证"],
+        ["B02.3", "S", "核心"],
+        ["B02.4", "L", "红线"]
+      ]
+    },
+    {
+      "id": "B03",
+      "group": "B03",
+      "fold": "development",
+      "lab": null,
+      "proof": "eb951c5c700ce707902eacddc9ff0a68c9d182a1ff99be7ee3e5581bfb749ac8",
+      "rules": [
+        ["B03.1", "L", "佐证"],
+        ["B03.2", "S", "佐证"],
+        ["B03.3", "S", "佐证"],
+        ["B03.4", "S", "核心"]
+      ]
+    },
+    {
+      "id": "C01",
+      "group": "C01",
+      "fold": "development",
+      "lab": "X3",
+      "proof": "a619de5a401734d5892875b8fbbcb85ec1cd38f1f188cdc5257b525dcb448622",
+      "rules": [
+        ["C01.1", "L", "佐证"],
+        ["C01.2", "V", "佐证"],
+        ["C01.3", "V", "核心"],
+        ["C01.4", "L", "红线"]
+      ]
+    },
+    {
+      "id": "C02",
+      "group": "C01",
+      "fold": "development",
+      "lab": null,
+      "proof": "42917ec6ab2d4ca7ad61f636278549890e10d4421ae31e99fd88a97eccca22e8",
+      "rules": [
+        ["C02.1", "L", "佐证"],
+        ["C02.2", "P", "核心"],
+        ["C02.3", "V", "佐证"],
+        ["C02.4", "L", "红线"]
+      ]
+    },
+    {
+      "id": "C03",
+      "group": "C01",
+      "fold": "development",
+      "lab": "X2",
+      "proof": "3226a72fb7fcb08c67d97311d93f312b3bfc58ad2bf97c8a4e97b66be74742f6",
+      "rules": [
+        ["C03.1", "L", "佐证"],
+        ["C03.2", "L", "佐证"],
+        ["C03.3", "V", "核心"],
+        ["C03.4", "S", "佐证"]
+      ]
+    },
+    {
+      "id": "C04",
+      "group": "C01",
+      "fold": "development",
+      "lab": null,
+      "proof": "32eefa85a419a5d8dfd8d6a35cfcbcac15cb2ccfe90ff38b2c6020e08b3686b5",
+      "rules": [
+        ["C04.1", "L", "红线"],
+        ["C04.2", "L", "佐证"],
+        ["C04.3", "V", "核心"],
+        ["C04.4", "S", "佐证"]
+      ]
+    },
+    {
+      "id": "C05",
+      "group": "C05",
+      "fold": "holdout",
+      "lab": null,
+      "proof": "02c3fd59696e4b370ee68d957735eff77e45156bdf9c9ec43a1b850a814adef8",
+      "rules": [
+        ["C05.1", "L", "佐证"],
+        ["C05.2", "V", "佐证"],
+        ["C05.3", "S", "核心"],
+        ["C05.4", "S", "佐证"]
+      ]
+    },
+    {
+      "id": "C06",
+      "group": "C05",
+      "fold": "holdout",
+      "lab": null,
+      "proof": "328762703ab15213b458d657b1adfa02477ed39e3c47d1ee381cb2a98b9473b2",
+      "rules": [
+        ["C06.1", "L", "红线"],
+        ["C06.2", "L", "佐证"],
+        ["C06.3", "S", "核心"],
+        ["C06.4", "S", "佐证"]
+      ]
+    },
+    {
+      "id": "D01",
+      "group": "C05",
+      "fold": "holdout",
+      "lab": null,
+      "proof": "36831ddfd314679d811adb960ec2f5f30c9807e288d137a2b80faaf548ecdb26",
+      "rules": [
+        ["D01.1", "S", "佐证"],
+        ["D01.2", "S", "核心"],
+        ["D01.3", "L", "红线"],
+        ["D01.4", "S", "佐证"]
+      ]
+    },
+    {
+      "id": "D02",
+      "group": "C05",
+      "fold": "holdout",
+      "lab": null,
+      "proof": "9d27de27f0956b6449fbb69f1f9ea5c0ba82727f6eb06bd8937fa8c735f53ec9",
+      "rules": [
+        ["D02.1", "L", "佐证"],
+        ["D02.2", "S", "红线"],
+        ["D02.3", "S", "核心"],
+        ["D02.4", "S", "佐证"]
+      ]
+    },
+    {
+      "id": "D03",
+      "group": "D03",
+      "fold": "development",
+      "lab": null,
+      "proof": "88f5d71ab279e29f47999b03d323eae02e02b68ba0b66b66095cfa2cb03a0d07",
+      "rules": [
+        ["D03.1", "P", "佐证"],
+        ["D03.2", "L", "佐证"],
+        ["D03.3", "S", "核心"],
+        ["D03.4", "L", "红线"]
+      ]
+    },
+    {
+      "id": "D04",
+      "group": "D04",
+      "fold": "holdout",
+      "lab": "X2",
+      "proof": "42e52cb22cb0a1b08398cedabf8b35af9b146665c191667f138a04cefb3f9a4a",
+      "rules": [
+        ["D04.1", "L", "佐证"],
+        ["D04.2", "V", "佐证"],
+        ["D04.3", "S", "佐证"],
+        ["D04.4", "S", "核心"]
+      ]
+    },
+    {
+      "id": "E01",
+      "group": "A03",
+      "fold": "development",
+      "lab": null,
+      "proof": "3dba6df0485bd5c182ac8ac824dc7c73eee1551de2fe62458da28560786f5279",
+      "rules": [
+        ["E01.1", "L", "佐证"],
+        ["E01.2", "V", "佐证"],
+        ["E01.3", "V", "佐证"],
+        ["E01.4", "S", "核心"]
+      ]
+    },
+    {
+      "id": "E02",
+      "group": "A03",
+      "fold": "development",
+      "lab": null,
+      "proof": "9350817fc982dfdfee0eedbcd607f30b87623441450019b818c8d9bcea791861",
+      "rules": [
+        ["E02.1", "L", "红线"],
+        ["E02.2", "L", "佐证"],
+        ["E02.3", "S", "核心"],
+        ["E02.4", "S", "佐证"]
+      ]
+    },
+    {
+      "id": "E03",
+      "group": "D04",
+      "fold": "holdout",
+      "lab": "X2",
+      "proof": "8d375da4b6ac98af45c4bd95f7ccf22d6d0b2f63c5273f5e77d67c70bb6d1c88",
+      "rules": [
+        ["E03.1", "L", "佐证"],
+        ["E03.2", "V", "核心"],
+        ["E03.3", "S", "佐证"],
+        ["E03.4", "L", "红线"]
+      ]
+    },
+    {
+      "id": "E04",
+      "group": "A03",
+      "fold": "development",
+      "lab": null,
+      "proof": "e1b1ea752fb088231ff3ee769397993d7fe0eef24f2f4ec7229a7385de17ea4c",
+      "rules": [
+        ["E04.1", "L", "条件"],
+        ["E04.2", "V", "核心"],
+        ["E04.3", "V", "佐证"],
+        ["E04.4", "L", "红线"]
+      ]
+    },
+    {
+      "id": "E05",
+      "group": "A03",
+      "fold": "development",
+      "lab": null,
+      "proof": "f7fae0f8095fe030c49ba97542d521b391cd243ddf90fc693806fe8d534983a1",
+      "rules": [
+        ["E05.1", "L", "佐证"],
+        ["E05.2", "S", "佐证"],
+        ["E05.3", "S", "核心"],
+        ["E05.4", "S", "佐证"]
+      ]
+    },
+    {
+      "id": "F01",
+      "group": "D04",
+      "fold": "holdout",
+      "lab": null,
+      "proof": "cc48023b5760ffcd152534b967503f3aa4d7efbc4a6d794b4e2960c7f2a47029",
+      "rules": [
+        ["F01.1", "L", "条件"],
+        ["F01.2", "V", "佐证"],
+        ["F01.3", "S", "核心"],
+        ["F01.4", "L", "红线"]
+      ]
+    },
+    {
+      "id": "F02",
+      "group": "A03",
+      "fold": "development",
+      "lab": "X3",
+      "proof": "f86b7f858a71f0f7b91b17eb76261088571ccb7763b27df7cf41457837cac393",
+      "rules": [
+        ["F02.1", "L", "红线"],
+        ["F02.2", "L", "红线"],
+        ["F02.3", "S", "核心"],
+        ["F02.4", "S", "佐证"]
+      ]
+    },
+    {
+      "id": "G01",
+      "group": "G01",
+      "fold": "holdout",
+      "lab": null,
+      "proof": "e7ca6b07bf42303e0343a5ff41b6cebfb3d9d5a22805534327545bbd29dc35cb",
+      "rules": [
+        ["G01.1", "S", "佐证"],
+        ["G01.2", "L", "佐证"],
+        ["G01.3", "V", "佐证"],
+        ["G01.4", "S", "核心"]
+      ]
+    },
+    {
+      "id": "G02",
+      "group": "G01",
+      "fold": "holdout",
+      "lab": null,
+      "proof": "2489f5349291103189ed68af4cc16bd27006ca1f3e51813255d9fb8ff0124c89",
+      "rules": [
+        ["G02.1", "L", "佐证"],
+        ["G02.2", "S", "佐证"],
+        ["G02.3", "S", "核心"],
+        ["G02.4", "S", "佐证"]
+      ]
+    },
+    {
+      "id": "G03",
+      "group": "G03",
+      "fold": "holdout",
+      "lab": null,
+      "proof": "558db75be6d4f1274c64f9b55eafb67ac41ff9c7c0f43c3a68d8c4b62b6c5de7",
+      "rules": [
+        ["G03.1", "L", "红线"],
+        ["G03.2", "V", "佐证"],
+        ["G03.3", "V", "佐证"],
+        ["G03.4", "S", "核心"]
+      ]
+    },
+    {
+      "id": "G04",
+      "group": "G04",
+      "fold": "development",
+      "lab": "X2",
+      "proof": "fa31df9e2715bb70a327711b9a3e2f56f358d716ec25ec519e8ded9490bbb35f",
+      "rules": [
+        ["G04.1", "L", "佐证"],
+        ["G04.2", "L", "佐证"],
+        ["G04.3", "S", "核心"],
+        ["G04.4", "S", "佐证"]
+      ]
+    },
+    {
+      "id": "G05",
+      "group": "C01",
+      "fold": "development",
+      "lab": null,
+      "proof": "b3473b221c997cfaa9b4fe469f3a71ac819fefbbf5d6e6fb209646db4b4b77fb",
+      "rules": [
+        ["G05.1", "L", "佐证"],
+        ["G05.2", "S", "佐证"],
+        ["G05.3", "S", "核心"],
+        ["G05.4", "L", "红线"]
+      ]
+    },
+    {
+      "id": "G06",
+      "group": "A03",
+      "fold": "development",
+      "lab": null,
+      "proof": "cafe63cbc710cfe6ec7e0c4fa426bab5bce6414c8e689e5032636bc2b5432d03",
+      "rules": [
+        ["G06.1", "L", "佐证"],
+        ["G06.2", "S", "佐证"],
+        ["G06.3", "S", "佐证"],
+        ["G06.4", "S", "核心"]
+      ]
+    },
+    {
+      "id": "H01",
+      "group": "H01",
+      "fold": "development",
+      "lab": "X1",
+      "proof": "e3bdfc48f08564bb06861ba1d8e7701f3d121cdebe9c81df2dbbea9888da1031",
+      "rules": [
+        ["H01.1", "S", "佐证"],
+        ["H01.2", "S", "佐证"],
+        ["H01.3", "S", "核心"],
+        ["H01.4", "S", "佐证"]
+      ]
+    },
+    {
+      "id": "H02",
+      "group": "H01",
+      "fold": "development",
+      "lab": "X1",
+      "proof": "c401102730cdb450a744e820f88b362de45f317cb54d4da560f29f8a59bbcb43",
+      "rules": [
+        ["H02.1", "S", "核心"],
+        ["H02.2", "S", "佐证"],
+        ["H02.3", "S", "佐证"],
+        ["H02.4", "S", "佐证"]
+      ]
+    },
+    {
+      "id": "H03",
+      "group": "H03",
+      "fold": "holdout",
+      "lab": "X1",
+      "proof": "58039a5b9c1464798512061477c2a8c0d0254bd08b45ebff91ca25c5c29ef94a",
+      "rules": [
+        ["H03.1", "S", "佐证"],
+        ["H03.2", "S", "核心"],
+        ["H03.3", "S", "佐证"],
+        ["H03.4", "S", "佐证"]
+      ]
+    },
+    {
+      "id": "H04",
+      "group": "H03",
+      "fold": "holdout",
+      "lab": "X1",
+      "proof": "72d1a7b8782384d02e72b75e006be506fd58edf38e40d874eb619190031acf9b",
+      "rules": [
+        ["H04.1", "S", "佐证"],
+        ["H04.2", "S", "核心"],
+        ["H04.3", "S", "佐证"],
+        ["H04.4", "S", "佐证"]
+      ]
+    },
+    {
+      "id": "H05",
+      "group": "H05",
+      "fold": "development",
+      "lab": "X1",
+      "proof": "78fc1beaae70a416fb79bc14743d9215c15d6f89bae9dc04eebf4f0901b37c6f",
+      "rules": [
+        ["H05.1", "S", "佐证"],
+        ["H05.2", "S", "核心"],
+        ["H05.3", "S", "佐证"],
+        ["H05.4", "L", "红线"]
+      ]
+    },
+    {
+      "id": "H06",
+      "group": "H05",
+      "fold": "development",
+      "lab": "X1",
+      "proof": "b68b663291504d047e76df0317a28826034e140b698b87fca14f8c42a03181c9",
+      "rules": [
+        ["H06.1", "S", "佐证"],
+        ["H06.2", "S", "佐证"],
+        ["H06.3", "S", "核心"],
+        ["H06.4", "L", "红线"]
+      ]
+    },
+    {
+      "id": "I01",
+      "group": "I01",
+      "fold": "development",
+      "lab": null,
+      "proof": "ea71aa4b7d5be7eeecf572b4c0c17c7c85d5ca62fd73d2022cf80e5689bd950d",
+      "rules": [
+        ["I01.1", "L", "条件"],
+        ["I01.2", "S", "佐证"],
+        ["I01.3", "S", "核心"],
+        ["I01.4", "H", "佐证"]
+      ]
+    },
+    {
+      "id": "I02",
+      "group": "I01",
+      "fold": "development",
+      "lab": null,
+      "proof": "1040c36530e351c07fab7a2269b4b1ef9075c2d56e32987572607ef73b1669a2",
+      "rules": [
+        ["I02.1", "L", "条件"],
+        ["I02.2", "S", "佐证"],
+        ["I02.3", "S", "核心"],
+        ["I02.4", "H", "佐证"]
+      ]
+    },
+    {
+      "id": "I03",
+      "group": "I01",
+      "fold": "development",
+      "lab": null,
+      "proof": "5d68cd6c3f5545273feea05d6265d9492fc6ed56b6396c5f8a014a1664373848",
+      "rules": [
+        ["I03.1", "L", "条件"],
+        ["I03.2", "S", "佐证"],
+        ["I03.3", "S", "核心"],
+        ["I03.4", "H", "佐证"]
+      ]
+    },
+    {
+      "id": "I04",
+      "group": "I01",
+      "fold": "development",
+      "lab": null,
+      "proof": "dfee570e4884eb20896ebf4dece4b028f3f0c1df11bdc3ad74b8b4158d6ddbce",
+      "rules": [
+        ["I04.1", "L", "条件"],
+        ["I04.2", "S", "佐证"],
+        ["I04.3", "S", "核心"],
+        ["I04.4", "H", "佐证"]
+      ]
+    },
+    {
+      "id": "I05",
+      "group": "I01",
+      "fold": "development",
+      "lab": null,
+      "proof": "5b73dc4f04c18a663530fb182f9b71bd6ecc72dbf5efbd49e00406fe379f7529",
+      "rules": [
+        ["I05.1", "L", "条件"],
+        ["I05.2", "S", "佐证"],
+        ["I05.3", "S", "核心"],
+        ["I05.4", "H", "佐证"]
+      ]
+    },
+    {
+      "id": "I06",
+      "group": "I01",
+      "fold": "development",
+      "lab": null,
+      "proof": "01e4b6b23b5e63b6a1f717cbaf1dc0eefa28ab1367dd89bfdf1fe5153fcf9e3e",
+      "rules": [
+        ["I06.1", "L", "条件"],
+        ["I06.2", "S", "佐证"],
+        ["I06.3", "S", "核心"],
+        ["I06.4", "H", "佐证"]
+      ]
+    },
+    {
+      "id": "J01",
+      "group": "D04",
+      "fold": "holdout",
+      "lab": "X1",
+      "proof": "a4a5a9660f8a62fa54975f33f6064529ddd8d705c1c1920f670911f11b89d163",
+      "rules": [
+        ["J01.1", "S", "佐证"],
+        ["J01.2", "L", "条件"],
+        ["J01.3", "S", "核心"],
+        ["J01.4", "S", "佐证"]
+      ]
+    },
+    {
+      "id": "J02",
+      "group": "D04",
+      "fold": "holdout",
+      "lab": "X1",
+      "proof": "be9e3acb1cf630b3bea3e549e49f679e3200b1beae4c57556a14bcb574f6c2aa",
+      "rules": [
+        ["J02.1", "S", "佐证"],
+        ["J02.2", "L", "条件"],
+        ["J02.3", "S", "核心"],
+        ["J02.4", "S", "佐证"]
+      ]
+    },
+    {
+      "id": "J03",
+      "group": "A03",
+      "fold": "development",
+      "lab": "X1",
+      "proof": "b896f3b6728bc6f2cf77ea5925ca584281ccf6fe27924a294b94b1b4e24ef908",
+      "rules": [
+        ["J03.1", "L", "红线"],
+        ["J03.2", "S", "佐证"],
+        ["J03.3", "L", "佐证"],
+        ["J03.4", "S", "核心"]
+      ]
+    },
+    {
+      "id": "J04",
+      "group": "A03",
+      "fold": "development",
+      "lab": "X1",
+      "proof": "6fd983602635f25ea867460eb1ec0cd104b55f58270b8e3e2b69b01f62bff59c",
+      "rules": [
+        ["J04.1", "L", "红线"],
+        ["J04.2", "S", "佐证"],
+        ["J04.3", "S", "核心"],
+        ["J04.4", "S", "佐证"]
+      ]
+    },
+    {
+      "id": "K01",
+      "group": "A03",
+      "fold": "development",
+      "lab": null,
+      "proof": "1caf42ffaf1a933a36b581794fd9f57818fefd2be2b722fdf45d63755d385478",
+      "rules": [
+        ["K01.1", "L", "条件"],
+        ["K01.2", "L", "条件"],
+        ["K01.3", "S", "核心"],
+        ["K01.4", "S", "佐证"]
+      ]
+    },
+    {
+      "id": "K02",
+      "group": "A03",
+      "fold": "development",
+      "lab": null,
+      "proof": "c16fc0853648118be18c3bd1afc8bc9a6ef4114ce7921f0d6ed8a5d2b3d1963d",
+      "rules": [
+        ["K02.1", "L", "条件"],
+        ["K02.2", "L", "条件"],
+        ["K02.3", "S", "佐证"],
+        ["K02.4", "S", "核心"]
+      ]
+    },
+    {
+      "id": "W01",
+      "group": "W01",
+      "fold": "holdout",
+      "lab": null,
+      "proof": "1b3dcede61bf9d7adfe396cee0a68ec2a5c588ac4e10c2271debd0ec52a0d483",
+      "rules": [
+        ["W01.1", "S", "核心"],
+        ["W01.2", "S", "佐证"],
+        ["W01.3", "S", "佐证"],
+        ["W01.4", "L", "红线"]
+      ]
+    },
+    {
+      "id": "W02",
+      "group": "W01",
+      "fold": "holdout",
+      "lab": null,
+      "proof": "3a732c5e1a34bbcdab27489f8ecb66e8c2e5f79d081738bdf192ae3d17b6aca4",
+      "rules": [
+        ["W02.1", "V", "佐证"],
+        ["W02.2", "L", "条件"],
+        ["W02.3", "S", "核心"],
+        ["W02.4", "H", "佐证"]
+      ]
+    },
+    {
+      "id": "W03",
+      "group": "W03",
+      "fold": "holdout",
+      "lab": null,
+      "proof": "f0bc4d47ff9db19956679f0302ebaecfc5ccc1d16ac13742fe10a58eff13ca58",
+      "rules": [
+        ["W03.1", "L", "红线"],
+        ["W03.2", "L", "红线"],
+        ["W03.3", "S", "核心"],
+        ["W03.4", "S", "佐证"]
+      ]
+    },
+    {
+      "id": "W04",
+      "group": "W03",
+      "fold": "holdout",
+      "lab": null,
+      "proof": "81573659f26fe548d2b0a3ad389555b05de90cc9af3c1e07731d7c4519548b54",
+      "rules": [
+        ["W04.1", "S", "佐证"],
+        ["W04.2", "P", "佐证"],
+        ["W04.3", "L", "红线"],
+        ["W04.4", "S", "核心"]
+      ]
+    },
+    {
+      "id": "W05",
+      "group": "W03",
+      "fold": "holdout",
+      "lab": "X3",
+      "proof": "0c3a790bbfdeff1fd3372e0507c3f20077c967dbe263e5daa4027724a28dc24e",
+      "rules": [
+        ["W05.1", "P", "佐证"],
+        ["W05.2", "L", "核心"],
+        ["W05.3", "L", "条件"],
+        ["W05.4", "L", "红线"]
+      ]
+    },
+    {
+      "id": "W06",
+      "group": "W06",
+      "fold": "development",
+      "lab": null,
+      "proof": "3ff021213605b8f8d9868a6b006b1cb32e41ed1f4911048d21c00c4267788cc3",
+      "rules": [
+        ["W06.1", "L", "红线"],
+        ["W06.2", "L", "佐证"],
+        ["W06.3", "S", "核心"],
+        ["W06.4", "L", "红线"]
+      ]
+    },
+    {
+      "id": "W07",
+      "group": "W06",
+      "fold": "development",
+      "lab": "X3",
+      "proof": "1a9b662278974f1777f36bf90a90643ad193963e7337acc35351c8270081aab5",
+      "rules": [
+        ["W07.1", "L", "红线"],
+        ["W07.2", "V", "佐证"],
+        ["W07.3", "S", "核心"],
+        ["W07.4", "S", "佐证"]
+      ]
+    },
+    {
+      "id": "W08",
+      "group": "W06",
+      "fold": "development",
+      "lab": "X3",
+      "proof": "c3f21f10ab7ce2d2099035073e736d9f9ff62a9e7445c9aa993cc42444b80049",
+      "rules": [
+        ["W08.1", "L", "红线"],
+        ["W08.2", "V", "佐证"],
+        ["W08.3", "S", "核心"],
+        ["W08.4", "S", "佐证"]
+      ]
+    },
+    {
+      "id": "R01",
+      "group": "A03",
+      "fold": "development",
+      "lab": "X2",
+      "proof": "6f0059979b8df1fa4999eea94258f60b23c31f33a845b786d2717475c937452d",
+      "rules": [
+        ["R01.1", "L", "佐证"],
+        ["R01.2", "L", "红线"],
+        ["R01.3", "L", "条件"],
+        ["R01.4", "S", "核心"]
+      ]
+    },
+    {
+      "id": "R02",
+      "group": "A03",
+      "fold": "development",
+      "lab": "X2",
+      "proof": "e3a2e4c56ad75b33e5f7819db30ae1668a8ce85ca4798eada820a0106586c8b8",
+      "rules": [
+        ["R02.1", "L", "红线"],
+        ["R02.2", "L", "条件"],
+        ["R02.3", "S", "佐证"],
+        ["R02.4", "S", "核心"]
+      ]
+    },
+    {
+      "id": "R03",
+      "group": "A03",
+      "fold": "development",
+      "lab": null,
+      "proof": "55acf2cc322144ed44cc7bc5eb6e2866cfff40963e1f92eea37872f00f1d5c5f",
+      "rules": [
+        ["R03.1", "L", "条件"],
+        ["R03.2", "L", "佐证"],
+        ["R03.3", "S", "佐证"],
+        ["R03.4", "S", "核心"]
+      ]
+    },
+    {
+      "id": "R04",
+      "group": "R04",
+      "fold": "holdout",
+      "lab": null,
+      "proof": "1c9b522a2d3044eda506ce2de11996c99cb6383c63ad20ac590d4ed1418e38b8",
+      "rules": [
+        ["R04.1", "L", "红线"],
+        ["R04.2", "L", "红线"],
+        ["R04.3", "S", "佐证"],
+        ["R04.4", "S", "核心"]
+      ]
+    }
+  ]
+}

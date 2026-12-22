@@ -11,7 +11,7 @@ const book = z.object({
   id: z.string().regex(sha256),
   title: text,
   importedAt: z.iso.datetime(),
-  kind: z.enum(['pdf', 'txt', 'web']),
+  kind: z.enum(['pdf', 'txt', 'web', 'epub']),
 });
 const hit = z.object({
   kind: z.literal('library'),

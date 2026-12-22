@@ -13,6 +13,7 @@ struct TextPageView: UIViewRepresentable {
     let kind: Passage.Kind
     let jump: SourceJump?
     var passages: [Passage] = []
+    var onOpenMark: (Passage) -> Void = { _ in }
     let onSelect: (Passage?) -> Void
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
@@ -22,9 +23,12 @@ struct TextPageView: UIViewRepresentable {
         view.isSelectable = true
         view.alwaysBounceVertical = true
         view.textContainerInset = UIEdgeInsets(top: 26, left: 20, bottom: 34, right: 20)
-        view.backgroundColor = ReadingStyle.pageColor
+        view.backgroundColor = .clear
         view.adjustsFontForContentSizeCategory = true
         view.delegate = context.coordinator
+        let tap = UITapGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.open(_:)))
+        tap.cancelsTouchesInView = false
+        view.addGestureRecognizer(tap)
         return view
     }
 
@@ -34,7 +38,9 @@ struct TextPageView: UIViewRepresentable {
         coordinator.updating = true
         defer { coordinator.updating = false }
         let descriptor = UIFontDescriptor.preferredFontDescriptor(withTextStyle: .body, compatibleWith: view.traitCollection)
-        let font = UIFont(descriptor: descriptor.withDesign(.serif) ?? descriptor, size: descriptor.pointSize * 1.1)
+        let size = descriptor.pointSize * 1.1
+        let font = BookPaper.regular.flatMap { UIFont(name: $0, size: size) }
+            ?? UIFont(descriptor: descriptor.withDesign(.serif) ?? descriptor, size: size)
         let newPage = coordinator.page != page || view.text != text
         let restyle = newPage || coordinator.fontSize != font.pointSize
         if restyle {
@@ -43,7 +49,7 @@ struct TextPageView: UIViewRepresentable {
             style.lineSpacing = font.pointSize * 0.33
             style.paragraphSpacing = font.pointSize * 0.3
             view.attributedText = NSAttributedString(string: text, attributes: [
-                .font: font, .foregroundColor: UIColor.label, .paragraphStyle: style
+                .font: font, .foregroundColor: ReadingStyle.typeColor, .paragraphStyle: style
             ])
             coordinator.fontSize = font.pointSize
             if !newPage { view.selectedRange = previous }
@@ -59,10 +65,12 @@ struct TextPageView: UIViewRepresentable {
             $0.page == page && $0.fits(view.textStorage.length)
         }) : nil
         if let range = destination?.range, !ranges.contains(range) { ranges.append(range) }
-        if restyle || coordinator.highlightedRanges != ranges {
+        if restyle || coordinator.highlightedRanges != ranges || coordinator.inks != passages.map(\.highlightHex) {
+            coordinator.inks = passages.map(\.highlightHex)
             view.textStorage.removeAttribute(.backgroundColor, range: NSRange(location: 0, length: view.textStorage.length))
             for range in ranges {
-                view.textStorage.addAttribute(.backgroundColor, value: ReadingStyle.discussionHighlight, range: range)
+                let hex = passages.first { $0.spans.contains(.init(page: page, range: range)) }?.highlightHex
+                view.textStorage.addAttribute(.backgroundColor, value: HighlightColor.ink(hex), range: range)
             }
             coordinator.highlightedRanges = ranges
         }
@@ -81,6 +89,17 @@ struct TextPageView: UIViewRepresentable {
         var fontSize: CGFloat = 0
         var page: Int?
         var highlightedRanges: [NSRange] = []
+        var inks: [String?] = []
+        @objc func open(_ sender: UITapGestureRecognizer) {
+            guard let view = sender.view as? UITextView,
+                  let position = view.closestPosition(to: sender.location(in: view)) else { return }
+            let positionIndex = view.offset(from: view.beginningOfDocument, to: position)
+            if let mark = parent.passages.first(where: { mark in
+                mark.kind == parent.kind && mark.spans.contains { span in
+                    span.page == parent.page && NSLocationInRange(positionIndex, span.range)
+                }
+            }) { parent.onOpenMark(mark) }
+        }
         var lastJump: UUID?
         init(_ parent: TextPageView) { self.parent = parent }
         func textViewDidChangeSelection(_ textView: UITextView) {
@@ -144,6 +163,7 @@ struct PDFReaderView: UIViewRepresentable {
     var navigationEnabled = true
     var passages: [Passage] = []
     var onOpenMark: (Passage) -> Void = { _ in }
+    var onEdgeTurn: (Int) -> Void = { _ in }
     let onSelect: (Passage?) -> Void
     let onPage: (Int) -> Void
 
@@ -153,13 +173,20 @@ struct PDFReaderView: UIViewRepresentable {
         view.displayMode = paired ? .twoUp : singlePage ? .singlePage : .singlePageContinuous
         view.displaysAsBook = false
         view.displayDirection = singlePage || paired ? .horizontal : .vertical
-        view.backgroundColor = ReadingStyle.pageColor
+        view.backgroundColor = ReadingStyle.desk
         view.autoScales = true
         let coordinator = context.coordinator
         let tap = UITapGestureRecognizer(target: coordinator, action: #selector(Coordinator.tappedMark(_:)))
         tap.delegate = coordinator
         tap.cancelsTouchesInView = false
         view.addGestureRecognizer(tap)
+        let monitor = UILongPressGestureRecognizer(target: coordinator, action: #selector(Coordinator.track(_:)))
+        monitor.minimumPressDuration = 0
+        monitor.delegate = coordinator
+        monitor.cancelsTouchesInView = false
+        monitor.delaysTouchesBegan = false
+        monitor.delaysTouchesEnded = false
+        view.addGestureRecognizer(monitor)
         for direction in [UISwipeGestureRecognizer.Direction.left, .right] {
             let swipe = UISwipeGestureRecognizer(target: coordinator, action: #selector(Coordinator.swipe(_:)))
             swipe.direction = direction
@@ -186,6 +213,7 @@ struct PDFReaderView: UIViewRepresentable {
         let marksChanged = view.document !== document || coordinator.parent.passages != passages ||
             coordinator.parent.jump?.id != jump?.id
         let clearJump = coordinator.parent.jump != nil && jump == nil
+        if old.selectionReset != selectionReset { coordinator.resetDrag() }
         coordinator.parent = self
         coordinator.updating = true
         if clearJump || old.selectionReset != selectionReset || old.page != page { view.clearSelection() }
@@ -204,6 +232,7 @@ struct PDFReaderView: UIViewRepresentable {
     static func dismantleUIView(_ view: ReaderPDFView, coordinator: Coordinator) {
         view.didLayout = nil
         coordinator.clearAnnotations()
+        coordinator.resetDrag()
     }
 
     final class Coordinator: NSObject, UIGestureRecognizerDelegate {
@@ -211,6 +240,102 @@ struct PDFReaderView: UIViewRepresentable {
         private weak var overlay: UIView?
         private var forward = true
         private var previousSize: CGSize = .zero
+        private var edgeTask: Task<Void, Never>?
+        private var commit: Task<Void, Never>?
+        private var pressed = false
+        private var direction = 0
+        private var locked = false
+        private var crossed = false
+        private var current: Passage?
+        private var initial: Passage.Span?
+
+        func resetDrag() {
+            edgeTask?.cancel()
+            commit?.cancel()
+            pressed = false
+            direction = 0
+            locked = false
+            crossed = false
+            initial = nil
+            current = nil
+        }
+
+        private func persistWhenReleased() {
+            commit?.cancel()
+            guard !pressed, let value = current else { return }
+            let reset = parent.selectionReset
+            commit = Task { @MainActor [weak self] in
+                do { try await Task.sleep(for: .milliseconds(320)) } catch { return }
+                guard let self, !self.pressed, self.parent.selectionReset == reset,
+                      self.current == value else { return }
+                self.resetDrag()
+                self.parent.onSelect(value)
+            }
+        }
+
+        @objc func track(_ recognizer: UILongPressGestureRecognizer) {
+            guard let view = recognizer.view as? PDFView else { return }
+            switch recognizer.state {
+            case .began:
+                pressed = true
+                commit?.cancel()
+            case .ended:
+                edgeTask?.cancel()
+                pressed = false
+                direction = 0
+                locked = false
+                persistWhenReleased()
+            case .cancelled, .failed:
+                resetDrag()
+            case .changed:
+                guard pressed, let current, !pending, parent.navigationEnabled,
+                      view.scaleFactor <= view.scaleFactorForSizeToFit * 1.02 else { return }
+                let point = recognizer.location(in: view)
+                let edge = min(34, max(23, view.bounds.width * 0.06))
+                let step = point.x < edge ? -1 : point.x > view.bounds.width - edge ? 1 : 0
+                if step == 0 {
+                    edgeTask?.cancel()
+                    direction = 0
+                    locked = false
+                    guard crossed, let start = initial, let leaf = view.page(for: point, nearest: false),
+                          let raw = leaf.string as NSString? else { return }
+                    let index = leaf.characterIndex(at: view.convert(point, to: leaf))
+                    guard index >= 0, index < raw.length else { return }
+                    let end = Passage.Span(page: parent.document.index(for: leaf), range: raw.rangeOfComposedCharacterSequence(at: index))
+                    if let joined = ReaderLayout.pdfRange(from: start, through: end, document: parent.document) {
+                        self.current = joined
+                        let selection = joined.pdfSelection(in: parent.document)
+                        selection.color = ReadingStyle.discussionHighlight
+                        view.highlightedSelections = [selection]
+                    }
+                    return
+                }
+                guard !locked, direction != step, let start = initial ?? current.spans.first else { return }
+                direction = step
+                edgeTask?.cancel()
+                edgeTask = Task { @MainActor [weak self, weak view] in
+                    do { try await Task.sleep(for: .milliseconds(420)) } catch { return }
+                    guard let self, let view, self.pressed, self.direction == step else { return }
+                    let width = self.parent.paired ? 2 : 1
+                    let next = self.parent.page + width * step
+                    let document = self.parent.document
+                    guard next >= start.page / width * width, next < document.pageCount,
+                          let raw = document.page(at: next)?.string,
+                          !raw.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
+                    let last = step > 0 ? next - 1 : self.parent.page - 1
+                    guard let leaf = document.page(at: last), let text = leaf.string as NSString?, text.length > 0 else { return }
+                    let span = Passage.Span(page: last, range: text.rangeOfComposedCharacterSequence(at: text.length - 1))
+                    guard let joined = ReaderLayout.pdfRange(from: start, through: span, document: document) else { return }
+                    self.current = joined
+                    self.initial = start
+                    self.locked = true
+                    self.crossed = true
+                    view.clearSelection()
+                    self.parent.onEdgeTurn(next)
+                }
+            default: break
+            }
+        }
 
         func prepareTurn(_ view: PDFView, forward: Bool) {
             overlay?.removeFromSuperview()
@@ -275,7 +400,7 @@ struct PDFReaderView: UIViewRepresentable {
                         let box = region.bounds.intersection(page.bounds(for: .cropBox))
                         guard !box.isNull, !box.isEmpty else { continue }
                         let mark = PDFAnnotation(bounds: box, forType: .highlight, withProperties: nil)
-                        mark.color = ReadingStyle.discussionHighlight
+                        mark.color = HighlightColor.ink(passage.highlightHex)
                         page.addAnnotation(mark)
                         annotations.append((mark, passage))
                     }
@@ -283,7 +408,7 @@ struct PDFReaderView: UIViewRepresentable {
                 }
                 let selection = passage.pdfSelection(in: parent.document)
                 guard !selection.pages.isEmpty else { return nil }
-                selection.color = ReadingStyle.discussionHighlight
+                selection.color = HighlightColor.ink(passage.highlightHex)
                 return selection
             }
         }
@@ -364,9 +489,12 @@ struct PDFReaderView: UIViewRepresentable {
             }
         }
         @objc func selected(_ note: Notification) {
-            guard !updating else { return }
+            guard !updating, !crossed, !parent.singlePage || !pending else { return }
             guard let view = note.object as? PDFView, let selection = view.currentSelection,
-                  let quote = selection.string, !quote.isEmpty else { parent.onSelect(nil); return }
+                  let quote = selection.string, !quote.isEmpty else {
+                if !pressed { resetDrag() }
+                return
+            }
             var spans: [Passage.Span] = []
             for page in selection.pages {
                 let index = parent.document.index(for: page)
@@ -379,7 +507,10 @@ struct PDFReaderView: UIViewRepresentable {
             passage.regions = Passage.regions(of: selection, in: parent.document)
             passage.includeNeighbors(firstText: selection.pages.first?.string ?? "",
                                      lastText: selection.pages.last?.string ?? "")
-            parent.onSelect(passage)
+            if parent.singlePage {
+                current = passage
+                persistWhenReleased()
+            } else { parent.onSelect(passage) }
         }
         @objc func moved(_ note: Notification) {
             guard !parent.singlePage, !updating, !pending, let view = note.object as? PDFView, let page = view.currentPage else { return }

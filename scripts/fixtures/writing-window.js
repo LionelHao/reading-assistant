@@ -107,10 +107,20 @@ export async function checkWritingWindow(invoke, capture, checkSpread) {
       range.setEnd(text, 4);
       globalThis.getSelection().removeAllRanges();
       globalThis.getSelection().addRange(range);
-      await until(() => !find('#writing-selection').hidden);
+      await until(() =>
+        [...globalThis.CSS.highlights.keys()].some((key) => key.startsWith('personal-mark-')),
+      );
+      if (!find('#writing-selection').hidden || !find('.hl-tools').hidden)
+        throw Error('选完应自动保存，不弹出工具栏');
+      const rect = range.getClientRects()[0];
+      p.dispatchEvent(
+        new globalThis.MouseEvent('click', { bubbles: true, clientX: rect.left + 2, clientY: rect.top + 3 }),
+      );
+      if (find('.hl-tools').hidden) throw Error('点击已存划线后未显示工具');
+      find('.hl-tools [aria-label="更多划线操作"]').click();
+      [...doc.querySelectorAll('.hl-panel button')].find((b) => b.textContent === '在全文讨论').click();
       const button = (name) =>
         [...doc.querySelectorAll('#writing-view button')].find((b) => b.textContent === name);
-      button('划线讨论').click();
       const size = find('#writing-chat .discussion-size');
       size.click();
       if (find('#writing-send').textContent !== '发送' || size.getAttribute('aria-expanded') !== 'true')
@@ -261,11 +271,20 @@ export async function checkWritingWindow(invoke, capture, checkSpread) {
     globalThis.getSelection().removeAllRanges();
     globalThis.getSelection().addRange(range);
     const deadline = Date.now() + 3000;
-    while (find('#writing-selection').hidden) {
+    while (
+      ![...globalThis.CSS.highlights.values()].some((group) =>
+        [...group].some((selection) => selection.toString() === text),
+      )
+    ) {
       if (Date.now() > deadline) throw Error('末幅无法划线讨论');
       await frame();
     }
-    find('#writing-selection button').click();
+    const rect = range.getClientRects()[0];
+    ending().dispatchEvent(
+      new globalThis.MouseEvent('click', { bubbles: true, clientX: rect.left + 3, clientY: rect.top + 3 }),
+    );
+    find('.hl-tools [aria-label="更多划线操作"]').click();
+    [...doc.querySelectorAll('.hl-panel button')].find((b) => b.textContent === '在全文讨论').click();
     await frame();
     await frame();
     if (

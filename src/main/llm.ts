@@ -1,5 +1,6 @@
 import './ai/observability/bootstrap.ts';
 import { startModelMetrics } from './ai/observability/metrics.ts';
+import { visibleText } from './ai/models/visible-text.ts';
 import { ReadingChatModel } from './ai/models/reading-chat-model.ts';
 import { toChatMessage } from './ai/models/messages.ts';
 import { ModelEventStream } from './stream.ts';
@@ -33,6 +34,14 @@ async function produceEvents(request: ModelRequest, stream: ModelEventStream): P
   let text = '';
   let usage: Usage | undefined;
   let reason: unknown;
+  const filter = promptId === 'agent.answer' || promptId === 'agent.shared' || promptId === 'writing.discuss'
+    ? visibleText() : undefined;
+  function emit(delta: string) {
+    if (!delta) return;
+    if (!text) metrics.firstText();
+    text += delta;
+    stream.push({ type: 'text_delta', delta });
+  }
   const calls = new Map<number, ToolCall>();
   const textBlocks = (): AssistantMessage['content'] => (text ? [{ type: 'text', text }] : []);
   let message: AssistantMessage;
@@ -50,12 +59,7 @@ async function produceEvents(request: ModelRequest, stream: ModelEventStream): P
       onOpen: () => stream.push({ type: 'start' }),
     });
     for await (const chunk of chunks) {
-      const delta = chunk.text;
-      if (delta) {
-        if (!text) metrics.firstText();
-        text += delta;
-        stream.push({ type: 'text_delta', delta });
-      }
+      emit(filter ? filter(chunk.text) : chunk.text);
       // LangChain 同时提供解析后的 tool_calls。只从原始分片取参，避免容错解析修复了无效 JSON。
       for (const part of chunk.tool_call_chunks ?? []) {
         const index = part.index;
@@ -87,6 +91,7 @@ async function produceEvents(request: ModelRequest, stream: ModelEventStream): P
     if (reason !== 'stop' && reason !== 'length' && reason !== 'tool_calls') {
       throw new Error('模型未能完成回复，请重试。');
     }
+    if (filter) emit(filter('', true));
     const content = textBlocks();
     if (reason === 'tool_calls') {
       for (const [index, call] of [...calls].sort(([a], [b]) => a - b)) {

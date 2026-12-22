@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { sourcesForTransfer } from '../src/main/web-citation.js';
 import { agentAccess } from '../src/main/ai/graphs/agent-access.ts';
+import { flushMetrics } from '../src/main/ai/observability/metrics.ts';
 import { createDiscussions } from '../src/main/discussion.js';
 import { prompt } from '../src/main/ai/prompts/index.ts';
 
@@ -55,10 +56,15 @@ function fixture(t, answers, options = {}) {
     },
   };
   t.mock.method(globalThis, 'fetch', async (url, init) => {
+    if (options.traces && String(url) === 'https://api.smith.langchain.com/runs/batch') {
+      options.traces.push(JSON.parse(Buffer.from(init.body).toString()).post);
+      return new Response('{}');
+    }
     assert.equal(String(url), 'https://reading.invalid/chat/completions');
     const request = JSON.parse(init.body);
     requests.push(request);
-    const reply = answers.shift();
+    const step = answers.shift();
+    const reply = typeof step === 'function' ? step(request) : step;
     if (reply === undefined) throw new Error('意外的模型调用');
     const parts =
       typeof reply === 'string'
@@ -669,6 +675,337 @@ test('060 目录包含全部项目，未预览的第 27 个也能精读，伪造
   assert.match(JSON.stringify(f.requests[2].messages), /设计摘要27/);
 });
 
+const revision = 'a'.repeat(40);
+const folder = '30-Knowledge/审读备忘';
+const notes = ['甲篇', '乙篇'].map((name) => ({
+  path: folder + '/' + name + '.md',
+  title: '谈品味',
+  summary: name + '的鉴别方法',
+}));
+const noteHit = (path) => ({
+  kind: 'project',
+  path,
+  title: '谈品味',
+  locator: 'L7-L8',
+  url: 'https://github.com/demo/notebook/blob/' + revision + '/' + encodeURI(path) + '#L7-L8',
+  text: path === notes[1].path ? '行家盲评时分辨细节。' : '另一篇同名原文。',
+});
+const vaultList = (args = {}) => ['list', { source: 'vault', ...args }];
+const readNote = (ref) => ['read', { ref, query: '分辨细节' }];
+const resultOf = (request) => JSON.parse(request.messages.at(-1).content);
+const listScope = (request) =>
+  request.tools.find(({ function: fn }) => fn.name === 'list').function.parameters.properties.source.enum;
+const listNotes = (request) => [vaultList({ ref: resultOf(request).folders[0].ref })];
+const readSecond = (request) => [readNote(resultOf(request).documents[1].ref)];
+
+function notesFixture(t, answers, options) {
+  const f = fixture(t, answers, options);
+  f.deps.projects.browseNotes = async (request, sources, signal) => {
+    signal.throwIfAborted();
+    f.actions.push([request, sources]);
+    if (request.op === 'folders') return { revision, total: 1, folders: [{ folder, count: 2 }] };
+    if (request.op === 'documents' || request.op === 'names') return { revision, total: 2, documents: notes };
+    return { revision, hits: [noteHit(request.path)] };
+  };
+  return f;
+}
+
+test('099 只列指定的资料类别，目录操作与查阅沿用同一范围', () => {
+  const keys = ['current', 'shelf', 'work', 'daily', 'inbox', 'viewpoints', 'discussions'];
+  for (const [question, expected] of [
+    ['只列书架上的书', ['shelf']],
+    ['只列出书架和日记', ['shelf', 'daily']],
+    ['只浏览这本书的章节', ['current']],
+    ['只列当前文档的目录', ['current']],
+    ['只列出个人知识库里的日记', ['daily']],
+    ['只查知识库里的日记和收件箱', ['daily', 'inbox']],
+    ['只列个人观点', ['viewpoints']],
+    ['只列项目', ['work']],
+    ['只看我的知识笔记', ['work']],
+    ['只列随手记', ['inbox']],
+    ['别列日记目录和收件箱清单', ['current', 'shelf', 'work', 'viewpoints', 'discussions']],
+    ['别查资料库，查书架', ['current', 'shelf']],
+    ['只看划线，不要列目录', []],
+  ]) {
+    const access = agentAccess(question, []);
+    assert.deepEqual(
+      keys.filter((k) => access.local(k)),
+      expected,
+      question,
+    );
+  }
+});
+
+test('099 三轮列目录、选同名笔记并定向取证，目录不占编号或进入远程追踪', async (t) => {
+  const traces = [];
+  const f = notesFixture(t, [[vaultList()], listNotes, readSecond, '行家用盲评来检验。[2]'], { traces });
+  process.env.READING_LANGSMITH_MODE = 'full';
+  process.env.LANGSMITH_API_KEY = 'offline-trace-test';
+  const turn = await f.ask('别查日记，看看我整理的笔记里有什么例子。');
+  await flushMetrics();
+  assert.equal(turn.state, 'complete', turn.error);
+  assert.equal(f.requests.length, 4);
+  assert.ok(listScope(f.requests[0]).includes('vault'));
+  assert.ok(f.requests[0].messages[0].content.includes(prompt('agent.rules')));
+  assert.deepEqual(f.requests[3].tools, []);
+  const allowed = { current: false, shelf: false, work: true, daily: false, inbox: true, viewpoints: true };
+  assert.deepEqual(f.actions, [
+    [{ op: 'folders', query: '', offset: 0 }, allowed],
+    [{ op: 'documents', folder, revision, query: '', offset: 0 }, allowed],
+    [{ op: 'read', path: notes[1].path, revision, query: '分辨细节' }, allowed],
+  ]);
+  const { folders, total } = resultOf(f.requests[1]);
+  assert.equal(total, 1);
+  assert.equal(folders[0].source, 'work');
+  assert.equal(folders[0].count, 2);
+  assert.match(folders[0].name, /审读备忘/);
+  const { documents } = resultOf(f.requests[2]);
+  assert.notEqual(documents[0].ref, documents[1].ref);
+  assert.deepEqual(
+    documents.map(({ ref, ...meta }) => meta),
+    notes.map(({ title, summary }) => ({ title, summary })),
+  );
+  const hit = noteHit(notes[1].path);
+  const { kind, title, locator, text } = hit;
+  assert.deepEqual(resultOf(f.requests[3]).evidence, [
+    { number: 2, kind, title, text, locator, ref: documents[1].ref },
+  ]);
+  const citation = await f.host.resolveCitation('session', turn.id, turn.speeches[0].id, 2);
+  assert.equal(citation.path, hit.path);
+  assert.equal(citation.url, hit.url);
+  assert.equal(citation.locator, locator);
+  assert.deepEqual(sourcesForTransfer(turn), []);
+  assert.doesNotMatch(JSON.stringify(f.requests[0]), /审读备忘|鉴别方法/);
+  assert.doesNotMatch(JSON.stringify(f.requests), /甲篇\.md|乙篇\.md|a{40}|github\.com|另一篇同名原文/);
+  assert.doesNotMatch(JSON.stringify(f.requests.slice(0, 3)), /行家盲评/);
+  assert.match(JSON.stringify(traces), /我整理的笔记/);
+  assert.doesNotMatch(JSON.stringify(traces), /审读备忘|鉴别方法|行家盲评/);
+  assert.doesNotMatch(JSON.stringify([f.queued, f.events]), /鉴别方法/);
+});
+
+test('099 只列目录不能继续取文档，不读正文时不提供简介、原文或读取工具', async (t) => {
+  const f = notesFixture(t, [
+    [vaultList()],
+    listNotes,
+    '只列出了目录。',
+    [vaultList()],
+    listNotes,
+    [list, book, readNote('r1')],
+    '只列出了名称。',
+  ]);
+  const first = await f.ask('只列知识库目录，不要读取任何正文。');
+  assert.equal(first.state, 'complete');
+  const listTool = f.requests[0].tools.find((tool) => tool.function.name === 'list');
+  assert.equal(listTool.function.parameters.properties.ref, undefined);
+  assert.equal(resultOf(f.requests[2]).status, 'denied');
+  const second = await f.ask('请列知识库的文件名，不要读正文。');
+  assert.equal(second.state, 'complete');
+  assert.deepEqual(resultOf(f.requests[5]).documents, [{ title: '甲篇' }, { title: '乙篇' }]);
+  assert.deepEqual(
+    f.actions.map(([request]) => request.op),
+    ['folders', 'folders', 'names'],
+  );
+  for (const request of f.requests) {
+    assert.ok(!request.tools.some((tool) => ['search', 'read'].includes(tool.function.name)));
+    assert.doesNotMatch(JSON.stringify(request), /鉴别方法|行家盲评/);
+  }
+});
+
+test('099 同轮允许联网也不外发知识库目录名、文档标题、简介或临时引用', async (t) => {
+  const web = (query) => ['webSearch', { query }];
+  const f = notesFixture(t, [
+    [vaultList()],
+    listNotes,
+    (request) => [
+      web('审读备忘 工程管理'),
+      web('谈品味 工程管理'),
+      web('乙篇的鉴别方法'),
+      web(resultOf(request).documents[0].ref + ' 工程管理'),
+      web('工程管理方法'),
+    ],
+    '只核对公开的工程管理方法。',
+  ]);
+  const turn = await f.ask('先看知识库的目录，再联网查下公开的工程管理方法');
+  assert.equal(turn.state, 'complete', turn.error);
+  assert.deepEqual(
+    f.actions.filter(([name]) => name === 'web'),
+    [['web', '工程管理方法']],
+  );
+});
+
+test('099 目录与文档引用不可混用、伪造或跨次复用，即使再次列出同一文档', async (t) => {
+  let oldFolder, oldDocument;
+  const f = notesFixture(t, [
+    [vaultList()],
+    (req) => {
+      oldFolder = resultOf(req).folders[0].ref;
+      return [vaultList({ ref: oldFolder })];
+    },
+    (req) => {
+      oldDocument = resultOf(req).documents[1].ref;
+      return [
+        readNote(oldFolder),
+        vaultList({ ref: oldDocument }),
+        readNote('r999'),
+        vaultList({ path: 'x' }),
+      ];
+    },
+    '没有可核对的原文。',
+    [vaultList()],
+    listNotes,
+    (req) => [vaultList({ ref: oldFolder }), readNote(oldDocument), ...readSecond(req)],
+    '这次取得原文。[2]',
+  ]);
+  assert.equal((await f.ask('列目录再找笔记。')).state, 'complete');
+  const again = await f.ask('重新查阅同一份材料。');
+  assert.equal(again.state, 'complete', again.error);
+  const statuses = (i) =>
+    f.requests[i].messages.filter((m) => m.role === 'tool').map((m) => JSON.parse(m.content).status);
+  assert.deepEqual(statuses(3), ['ok', 'ok', 'invalid', 'invalid', 'invalid', 'invalid']);
+  assert.deepEqual(statuses(7), ['ok', 'ok', 'invalid', 'invalid', 'ok']);
+  assert.deepEqual(
+    f.actions.map(([r]) => r.op),
+    ['folders', 'documents', 'folders', 'documents', 'read'],
+  );
+  assert.equal(again.sources[0].text, noteHit(notes[1].path).text);
+});
+
+test('099 目录查询支持筛选和偏移，空结果与不可用分开，禁止回退至全库搜索', async (t) => {
+  const args = { query: '品味', offset: 2 };
+  const f = notesFixture(t, [
+    [vaultList(args)],
+    (req) => [vaultList({ ...args, ref: resultOf(req).folders[0].ref })],
+    '这一页没有候选。',
+    [vaultList()],
+    '目前无法核对。',
+  ]);
+  f.deps.projects.browseNotes = async (request) => {
+    f.actions.push(request);
+    if (!request.query) throw new Error('不公开的索引异常');
+    return request.op === 'folders'
+      ? { revision, total: 3, folders: [{ folder, count: 2 }] }
+      : { revision, total: 2, documents: [] };
+  };
+  await f.ask('看看知识库里有没有品味这个主题的资料。');
+  assert.deepEqual(f.actions, [
+    { op: 'folders', ...args },
+    { op: 'documents', folder, revision, ...args },
+  ]);
+  assert.equal(resultOf(f.requests[1]).total, 3);
+  assert.equal(resultOf(f.requests[2]).status, 'empty');
+  await f.ask('再找一次。');
+  assert.equal(resultOf(f.requests[4]).status, 'unavailable');
+  assert.equal(f.actions.length, 3);
+  assert.doesNotMatch(JSON.stringify(f.requests), /不公开的索引异常/);
+});
+
+test('099 翻过最后一页仍按目录总数登记依赖，撤权不沿用统计结果', async (t) => {
+  const f = notesFixture(t, [[vaultList({ offset: 30 })], '此前查到十一个目录。', '不再沿用。']);
+  f.deps.projects.browseNotes = async () => ({ revision, total: 11, folders: [] });
+  const turn = await f.ask('只列日记目录。');
+  assert.equal(turn.requiresLocalReview, true);
+  assert.deepEqual(resultOf(f.requests[1]), { status: 'empty', total: 11, folders: [] });
+  f.deps.projects.connected = () => false;
+  await f.ask('刚才有多少个？');
+  assert.doesNotMatch(JSON.stringify(f.requests[2].messages), /十一个目录/);
+});
+
+test('099 查阅前落实单类范围，拒绝时不列目录，撤权后剔除只见过目录的派生回答', async (t) => {
+  const f = notesFixture(t, [
+    '与资料无关的推理。',
+    [vaultList()],
+    '未查阅。',
+    [vaultList()],
+    '目录中的日期线索。',
+    '仅接续推理。',
+  ]);
+  f.deps.projects.browseNotes = async (request, sources) => {
+    f.actions.push(sources);
+    return { revision, total: 1, folders: [{ folder: 'Daily', count: 1 }] };
+  };
+  await f.ask('只看划线，你怎么看？');
+  await f.ask('别列个人资料库。');
+  assert.deepEqual(f.actions, []);
+  assert.ok(!listScope(f.requests[1]).includes('vault'));
+  const result = await f.ask('只列出日记');
+  assert.equal(result.state, 'complete', result.error);
+  assert.deepEqual(listScope(f.requests[3]), ['vault']);
+  assert.deepEqual(f.actions, [
+    { current: false, shelf: false, work: false, daily: true, viewpoints: false, inbox: false },
+  ]);
+  assert.equal(resultOf(f.requests[4]).folders[0].source, 'daily');
+  assert.equal(result.requiresLocalReview, true);
+  assert.deepEqual(result.sources, []);
+  f.deps.projects.connected = () => false;
+  await f.ask('接着说。');
+  const history = JSON.stringify(f.requests[5].messages);
+  assert.match(history, /与资料无关的推理/);
+  assert.doesNotMatch(history, /目录中的日期线索/);
+});
+
+for (const [problem, op, status, data] of [
+  ['日记', 'folders', 'denied', { total: 1, folders: [{ folder: 'Daily/私密日记', count: 10 }] }],
+  [
+    '旧讨论',
+    'folders',
+    'denied',
+    { total: 1, folders: [{ folder: '20-Areas/阅读/书籍/某书/讨论/私密对话', count: 9 }] },
+  ],
+  [
+    '跨目录文件',
+    'documents',
+    'denied',
+    { total: 1, documents: [{ path: 'Daily/私密日记.md', title: '未获准标题', summary: '未获准简介' }] },
+  ],
+  ['异版原文', 'read', 'unavailable', { revision: 'b'.repeat(40), hits: [noteHit(notes[1].path)] }],
+  [
+    '无效行号',
+    'read',
+    'unavailable',
+    {
+      hits: [
+        {
+          ...noteHit(notes[1].path),
+          locator: 'L9-L2',
+          url: noteHit(notes[1].path).url.replace('L7-L8', 'L9-L2'),
+        },
+      ],
+    },
+  ],
+  ['同名文件原文', 'read', 'unavailable', { hits: [noteHit(notes[0].path)] }],
+]) {
+  test('099 索引误返' + problem + '时不把材料交给模型', async (t) => {
+    const calls = [[vaultList()], listNotes, readSecond].slice(
+      0,
+      ['folders', 'documents', 'read'].indexOf(op) + 1,
+    );
+    const f = notesFixture(t, [...calls, '未能核对。']);
+    const browse = f.deps.projects.browseNotes;
+    f.deps.projects.browseNotes = async (request, sources, signal) =>
+      request.op === op ? { revision, ...data } : browse(request, sources, signal);
+    const turn = await f.ask('别查日记和讨论，查一下笔记。');
+    assert.equal(turn.state, 'complete', turn.error);
+    assert.deepEqual(turn.sources, []);
+    assert.equal(resultOf(f.requests.at(-1)).status, status);
+    assert.doesNotMatch(
+      JSON.stringify(f.requests),
+      /私密日记|私密对话|未获准标题|未获准简介|行家盲评|另一篇同名原文/,
+    );
+  });
+}
+
+test('099 停止列目录时取消索引请求，不再向模型发送候选', async (t) => {
+  const f = notesFixture(t, [[vaultList()]]);
+  f.deps.projects.browseNotes = async (request, sources, signal) => {
+    f.host.cancel('session');
+    signal.throwIfAborted();
+    throw new Error('取消未传给目录查阅');
+  };
+  assert.equal((await f.ask('查找个人资料。')).state, 'cancelled');
+  assert.equal(f.requests.length, 1);
+  assert.equal(f.queued.length, 1);
+});
+
 test('060 限定划线时回读历史，点击对应新号可回到旧版，没有重新打开资料', async (t) => {
   const f = fixture(t, [[list], '我看到了这些项目。', [['recall', { round: 1 }]], '我会优先改第九个。[10]']);
   await f.ask('看看我手头有哪些项目。');
@@ -768,4 +1105,121 @@ test('060 直接观点、行家眼力和厨师类比可同时保留，七条无�
   assert.deepEqual(second.sources, []);
   assert.equal(attempts, 2);
   assert.equal(f.actions.length, 0);
+});
+
+test('102 AC-1 分片工具协议不落盘，保留其前后正文与普通比较符号', async (t) => {
+  const xml =
+    '<｜｜DSML｜｜ calls>\n<｜｜DSML｜｜ invoke name="read">秘密参数</｜｜DSML｜｜ invoke>\n</｜｜DSML｜｜ calls>';
+  const f = fixture(t, [xml + '甲 < 乙。', xml]);
+  const turn = await f.ask('只看划线。');
+  assert.equal(turn.speeches[0].text, '甲 < 乙。');
+  assert.equal((await f.ask('只看划线。')).state, 'failed');
+  assert.doesNotMatch(JSON.stringify([f.events, f.queued]), /DSML|秘密参数|<｜/u);
+  assert.equal(f.requests.length, 2);
+});
+
+test('102 AC-2 指定项目限制清单、搜索和后续读取，不透露其他目录或总数', async (t) => {
+  const allowed = { ...work(1), path: '10-Projects/alpha/设计.md' };
+  const f = notesFixture(
+    t,
+    [
+      [list],
+      [['search', { source: 'work', query: '进展' }]],
+      [['read', { ref: 'r1', query: '进展' }]],
+      '结果',
+    ],
+    {
+      hit: [allowed, work(2), { ...work(3), path: '30-Knowledge/alpha/设计.md' }],
+      note: '其他项目的私有提示',
+    },
+  );
+  const turn = await f.ask('只看 Alpha 项目笔记。设计进展如何？');
+  assert.equal(turn.state, 'complete');
+  assert.deepEqual(listScope(f.requests[0]), ['work']);
+  assert.equal(f.actions.length, 3);
+  for (const call of f.actions) {
+    assert.equal(call[0], 'projects');
+    assert.equal(call[2], 'alpha');
+    assert.equal(call[7], false);
+  }
+  assert.doesNotMatch(JSON.stringify(f.requests), /设计摘要[23]|其他项目的私有提示|projectCount/u);
+  assert.match(JSON.stringify(f.requests), /设计摘要1/u);
+  assert.deepEqual(resultOf(f.requests[1]).projects, [{ project: 'alpha', ref: 'r1' }]);
+  assert.equal(agentAccess('之后呢？', [{ question: '整场只看 Alpha 项目笔记。' }]).project, 'alpha');
+  assert.equal(
+    agentAccess('之后呢？', [{ question: '整场只看 Alpha 项目笔记。' }, { question: '恢复默认范围' }])
+      .project,
+    undefined,
+  );
+  assert.equal(agentAccess('只看“Alpha”项目笔记。', []).project, 'alpha');
+  assert.equal(agentAccess('解释“只看 Alpha 项目笔记”这句话。', []).project, undefined);
+});
+
+test('102 AC-2 只列目录和数量时不提供全文工具，也不开放书架', async (t) => {
+  const f = notesFixture(t, [[vaultList()], '完成。']);
+  await f.ask('笔记有几份？只列目录和数量，别往下翻。');
+  assert.deepEqual(
+    f.requests[0].tools.map((x) => x.function.name),
+    ['list'],
+  );
+  assert.deepEqual(listScope(f.requests[0]), ['vault']);
+  assert.equal(f.actions.length, 1);
+});
+
+test('102 AC-3 第三轮拿到清单，只给最新文档一次读取机会，随后必须回答', async (t) => {
+  const f = notesFixture(t, [
+    [list],
+    [vaultList()],
+    listNotes,
+    (request) => {
+      assert.deepEqual(
+        request.tools.map((x) => x.function.name),
+        ['read'],
+      );
+      assert.match(request.messages[0].content, /"mode":"readOnly"/u);
+      return [...readSecond(request), readNote('r1'), vaultList(), book];
+    },
+    '依据所读原文回答。',
+  ]);
+  const turn = await f.ask('先看项目，再挑一份笔记查原文。');
+  assert.equal(turn.state, 'complete');
+  assert.equal(f.requests.length, 5);
+  assert.equal(f.actions.length, 4);
+  assert.equal(f.actions.at(-1)[0].op, 'read');
+  const last = f.requests.at(-1);
+  assert.deepEqual(last.tools, []);
+  assert.match(last.messages[0].content, /查阅已经结束/u);
+  assert.deepEqual(
+    last.messages
+      .filter((m) => m.role === 'tool')
+      .slice(-3)
+      .map((m) => JSON.parse(m.content).status),
+    ['denied', 'denied', 'denied'],
+  );
+});
+
+test('102 AC-1 工具开始和结束标记被拆在任意位置时都不透露参数，不截断后面的正文', async () => {
+  const { visibleText } = await import('../src/main/ai/models/visible-text.ts');
+  const xml =
+    '<｜｜DSML｜｜ calls>\n<｜｜DSML｜｜ invoke name="read">参数</｜｜DSML｜｜ invoke>\n</｜｜DSML｜｜ calls>';
+  const text = '1 < 2。' + xml + '答完了。' + xml + '结束';
+  for (let n = 1; n <= text.length; n++) {
+    const filter = visibleText();
+    let shown = '';
+    for (let i = 0; i < text.length; i += n) {
+      shown += filter(text.slice(i, i + n));
+      assert.doesNotMatch(shown, /DSML|参数|<｜/u);
+    }
+    assert.equal(shown + filter('', true), '1 < 2。答完了。结束');
+  }
+  const interrupted = visibleText();
+  assert.equal(interrupted('正文' + xml.slice(0, -12)) + interrupted('', true), '正文');
+});
+
+test('102 AC-3 第二轮的清单不延长第三轮搜索，未取得有效文档不追加读取', async (t) => {
+  const f = notesFixture(t, [[vaultList()], listNotes, [book], '仅依据已有资料回答。']);
+  assert.equal((await f.ask('先看目录，再查书架。')).state, 'complete');
+  assert.equal(f.requests.length, 4);
+  assert.deepEqual(f.requests.at(-1).tools, []);
+  assert.match(f.requests.at(-1).messages[0].content, /查阅已经结束/u);
 });

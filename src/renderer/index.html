@@ -19,6 +19,8 @@
     <link rel="stylesheet" href="./spread.css">
     <link rel="stylesheet" href="./pdf-spread.css">
     <link rel="stylesheet" href="./vault/workspace.css">
+    <link rel="stylesheet" href="./highlights/workspace.css">
+    <script type="module" src="./highlights/desktop.js"></script>
     <script src="./index.js" defer></script>
     <script type="module" src="./shelf.js"></script>
     <script type="module" src="./sync-panel.js"></script>
@@ -378,7 +380,7 @@
       </form>
       <button id="choose-files" class="file-import" type="button" hidden>
         <span>选择 TXT、EPUB 或 PDF</span>
-        <small>可以多选，也可拖入文件。未加密的 EPUB 仅在本机保存。</small>
+        <small>可以多选，也可拖入文件。未加密的 EPUB 沿用书架和知识库同步设置。</small>
         <small class="originals-note">原件另存到「桌面/阅读助理原件」，删书后仍保留。</small></button>
       <p id="shelf-status" role="status" aria-live="polite"></p>
       <button id="verify-wechat" type="button" hidden>打开微信验证窗口</button>

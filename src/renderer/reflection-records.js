@@ -1,3 +1,5 @@
+import { bindSource } from './highlights/sources.js';
+import { highlightUI, highlightEntry } from './highlights/workspace.js';
 import { renderDiscussionReply } from './discussion-markdown.js';
 import { createResearchPanel } from './research-panel.js';
 import {
@@ -76,6 +78,16 @@ export function recordsUI({ snapshot, page, change, research, compose, session, 
     );
     const reply = element('article', 'discussion-reply reflection-reply');
     reply.innerHTML = renderDiscussionReply(review.reply || '本次没有可展示的回复。');
+    const markable = review.reply && !invalid.length && review.state !== 'streaming';
+    if (markable)
+      bindSource(reply, {
+        kind: 'review',
+        sourceId: id,
+        title: reviewName(review).slice(0, 512),
+        version: review.createdAt,
+        author: states[review.state],
+      });
+    if (markable && highlightUI()) metadata.append(highlightEntry('review', id));
     reply.addEventListener('click', (event) => {
       const link = event.target.closest('a');
       if (link) {

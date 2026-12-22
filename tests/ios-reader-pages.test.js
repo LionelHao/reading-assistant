@@ -65,6 +65,29 @@ function reader(t, content = '') {
 const config = { font: 19, columns: 1, offset: 0, motion: 'none' };
 const source = '0123456789'.repeat(5) + '尾页';
 
+test('094 AC-2 切换书心样式不重建正文，双页与单页保留同一原文和选区', (t) => {
+  const { article, update, select, last, highlights } = reader(t);
+  const paper = article.closest('#spread');
+  update({ ...config, sections: [source], columns: 2, motion: 'slide', offset: 14 });
+  assert.equal(paper.dataset.columns, '2');
+  assert.equal(paper.dataset.motion, 'slide');
+  const node = article.firstChild;
+  select(12, 16);
+  const selected = last('select');
+  const layout = last('layout');
+  update({ motion: 'curl', marks: [selected] });
+  assert.equal(paper.dataset.motion, 'curl');
+  assert.equal(last('layout'), layout);
+  assert.equal(article.firstChild, node);
+  assert.equal([...highlights.get('discussion-marks')][0].toString(), selected.text);
+  update({ font: 23, columns: 1, motion: 'none' });
+  assert.equal(paper.dataset.columns, '1');
+  assert.equal(paper.dataset.motion, 'none');
+  assert.equal(last('layout').anchor, 12);
+  assert.equal(last('select').text, source.slice(12, 16));
+  assert.equal(article.textContent, source);
+});
+
 test('087 AC-3 TXT 原文保留 CRLF 和 UTF-16 位置，重排、滑动和点边翻页都对齐左页', (t) => {
   const { article, update, last, pointer } = reader(t);
   const sections = ['📚\r\n<img>', source];
@@ -141,4 +164,96 @@ test('087 AC-4 图文保留行内格式，按上下文恢复重复引文，黄�
   pointer('click', 40);
   assert.equal(last('open').index, 0);
   assert.equal(last('turn').page, 0);
+});
+
+test('093 EPUB 重排保留 UTF-16 位置，插图与章节使用独立节点，原文不作 HTML 解析', t => {
+  const { article, update, last } = reader(t);
+  const sections = ['清晨📖', '\n\n<script>示例</script>'];
+  const image = 'data:image/png;base64,AA==';
+  const blocks = [{end:4, heading:true}, {image:0, alt:'书页'}, {end:sections.join('').length}];
+  update({...config, sections, epub:{blocks, images:[image]}});
+  assert.equal(article.textContent, sections.join(''));
+  assert.equal(article.querySelector('h2').textContent, sections[0]);
+  assert.equal(article.querySelector('img').src, image);
+  assert.equal(article.querySelector('script'), null);
+  assert.equal(last('layout').starts.length, 3);
+});
+
+test('096 同一段 EPUB 代码可在单页与双页换行，选段仍按旧正文定位', t => {
+  const { article, update, highlights, last } = reader(t);
+  const source = '前文📚\n\nif ok:\n\nreturn 1\n\nnext()\n\n后文';
+  const blocks = [
+    { end: 4 },
+    { end: 12, code: {continued:false, gaps:[]} },
+    { end: 22, code: {continued:true, gaps:[{at:0,space:'    '}]} },
+    { end: 30, code: {continued:false, gaps:[]} },
+    { end: 34 },
+  ];
+  const ref = { start:14, end:22, text:'return 1' };
+  update({...config, sections:[source], epub:{blocks, images:[]}, marks:[ref]});
+  assert.equal(article.textContent,source);
+  assert.equal(article.querySelectorAll('pre > code').length,2);
+  assert.equal(article.querySelector('pre [data-space="\\a     "]')?.dataset.space,'\n    ');
+  assert.equal(article.querySelector('p:last-child').textContent.trim(),'后文');
+  const document = article.ownerDocument;
+  const range = document.createRange();
+  range.selectNodeContents(article.querySelector('code'));
+  const selection = document.getSelection();
+  selection.addRange(range);
+  document.dispatchEvent(new document.defaultView.Event('selectionchange'));
+  const hit = last('select');
+  assert.equal(hit.text, source.slice(hit.start,hit.end));
+  assert.equal(hit.text.trim(), 'if ok:\n\nreturn 1');
+  const copy = new document.defaultView.Event('copy', { bubbles:true, cancelable:true });
+  const clipboard = new Map();
+  copy.clipboardData = { setData: (type, value) => clipboard.set(type, value) };
+  article.querySelector('code').dispatchEvent(copy);
+  assert.equal(clipboard.get('text/plain'), 'if ok:\n    return 1');
+  assert.equal(copy.defaultPrevented,true);
+  selection.removeAllRanges();
+  update({ font:23, columns:2, jump:ref });
+  const selected = [...highlights.get('reading-source')][0];
+  assert.equal(selected.toString(), ref.text);
+  assert.ok(selected.startContainer.parentElement.closest('pre'));
+});
+
+test('101 AC-1 松手保存一次，原生拖动期间不抢先落线，颜色只接受十六进制', async (t) => {
+  const { update, select, last, pointer, highlights } = reader(t);
+  update({ ...config, sections: [source] });
+  pointer('pointerdown', 60);
+  select(2, 4);
+  await new Promise((done) => setTimeout(done, 370));
+  assert.equal(last('save'), undefined);
+  select(2, 8);
+  pointer('pointerup', 95);
+  await new Promise((done) => setTimeout(done, 370));
+  assert.equal(last('save').text, '234567');
+  update({ marks: [{ ...last('save'), color:'#F29787' }, { start:9,text:'9',color:'red;}' }] });
+  assert.equal([...highlights.get('personal-F29787')][0].toString(), '234567');
+  assert.equal([...highlights.get('discussion-marks')][0].toString(), '9');
+  update({ marks: [] });
+  assert.equal(highlights.has('personal-F29787'), false);
+});
+
+test('101 AC-2 外缘停留连续翻幅，返回正文才能再次翻页，回拖缩短成一条', async (t) => {
+  const { update, select, last, pointer } = reader(t);
+  update({ ...config, sections: [source] });
+  pointer('pointerdown', 60);
+  select(4, 8);
+  const hold = async (x) => {
+    pointer('pointermove', x);
+    await new Promise((done) => setTimeout(done, 470));
+    return last('turn').page;
+  };
+  assert.equal(await hold(797), 1);
+  assert.equal(await hold(798), 1);
+  pointer('pointermove', 100);
+  assert.equal(await hold(797), 2);
+  pointer('pointermove', 100);
+  assert.equal(await hold(2), 1);
+  assert.equal(last('save'), undefined);
+  pointer('pointerup', 150);
+  await new Promise((done) => setTimeout(done, 370));
+  assert.equal(last('save').text, source.slice(4,20));
+  assert.equal(last('save').start, 4);
 });

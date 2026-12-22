@@ -182,7 +182,7 @@ struct PersonalRAGClient {
         guard result.version == 1, result.books.count <= 2048, result.projects.count <= 256,
               Set(result.books.map(\.id)).count == result.books.count,
               Set(result.projects).count == result.projects.count,
-              result.books.allSatisfy({ Evidence.digest($0.id) && ["pdf", "txt", "web"].contains($0.kind)
+              result.books.allSatisfy({ Evidence.digest($0.id) && ["pdf", "txt", "web", "epub"].contains($0.kind)
                   && !$0.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && $0.title.utf16.count <= 2048 }),
               result.projects.allSatisfy({ name in
                   !name.isEmpty && name.utf16.count <= 255 && !name.hasPrefix(".") &&

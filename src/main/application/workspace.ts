@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { highlightCommand, submitted } from './highlight-input.ts';
 import { companionRequest } from './companion-input.ts';
 import { digest, RagError } from './personal-rag.ts';
 
@@ -6,6 +7,9 @@ export const workspaceRequest = z.strictObject({
   requestId: z.uuid(),
   session: z.uuid(),
   method: z.enum([
+    'highlights:read',
+    'highlights:change',
+    'highlights:ask',
     'workspace:status',
     'settings:companions',
     'sync:viewpoints',
@@ -73,7 +77,11 @@ export function checkWorkspaceRequest(data: unknown) {
   if (!parsed.success) throw new RagError('invalid_request');
   const { method, args } = parsed.data;
   const id = z.uuid();
+  const qualityOwner = z.union([z.strictObject({ work: id }), z.strictObject({ highlight: id })]);
   const contracts = {
+    'highlights:read': z.tuple([]),
+    'highlights:change': z.tuple([highlightCommand]),
+    'highlights:ask': z.tuple([submitted]),
     'workspace:status': z.tuple([]),
     'settings:companions': z.tuple([]),
     'sync:viewpoints': z.tuple([]),
@@ -101,8 +109,8 @@ export function checkWorkspaceRequest(data: unknown) {
     'writing:progress': z.tuple([id]),
     'writing:cancel': z.tuple([id]),
     'writing:ask': z.tuple([z.unknown()]),
-    'quality:read': z.tuple([z.strictObject({ work: id })]),
-    'quality:change': z.tuple([z.strictObject({ work: id }), z.unknown()]),
+    'quality:read': z.tuple([qualityOwner]),
+    'quality:change': z.tuple([qualityOwner, z.unknown()]),
   };
   for (const [key, validator] of Object.entries(contracts)) {
     if (key === method && !validator.safeParse(args).success) throw new RagError('invalid_request');

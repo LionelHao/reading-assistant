@@ -2,7 +2,7 @@ import js from '@eslint/js';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
-const typed = ['src/main/**/*.ts'];
+const typed = ['src/main/**/*.ts', 'evals/natural/**/*.ts'];
 export default [
   {
     files: [

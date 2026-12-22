@@ -47,6 +47,9 @@ export function registerReaderIpc(services, rendererUrl) {
     };
   }
   const actions = {
+    'highlights:read': () => services.highlights.read(),
+    'highlights:change': (_, command) => services.highlights.change(command),
+    'highlights:ask': (_, draft) => services.highlights.ask(draft),
     ...writingActions(services.writing),
     ...vaultActions(services.vault),
     'settings:companions': () => companionSettings.status(),
@@ -108,9 +111,15 @@ export function registerReaderIpc(services, rendererUrl) {
       await library.setStarred(id, starred);
       return library.list();
     },
-    'library:remove': async (_event, id) => {
+    'library:remove': async (_event, id, options) => {
+      if (
+        options !== undefined &&
+        (typeof options?.keepHighlights !== 'boolean' || Object.keys(options).length !== 1)
+      )
+        throw new Error('请核对要保留的个人划线。');
       await sync.removeDocument(id, async () => {
-        await library.remove(id);
+        await library.remove(id, options !== undefined);
+        await services.highlights?.detach(id, options?.keepHighlights ?? true);
         chapterStudy.remove(id);
         shelf.cancelBook(id);
         void refreshShelf();

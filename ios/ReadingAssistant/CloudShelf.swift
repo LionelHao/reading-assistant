@@ -8,11 +8,24 @@ import UniformTypeIdentifiers
 struct CloudBook: Codable {
     let id, kind, title, created: String
     var article: ArticleMetadata? = nil
+    var epub: EpubMetadata? = nil
+    var marks: [ShelfMark]? = nil
     var rag: String? = nil
     let size: Int64
+    var validEpub: Bool {
+        kind == "epub" && PersonalRAGClient.Evidence.digest(id) && !title.isEmpty &&
+            size > 0 && size <= 128 * 1024 * 1024 && (epub.map {
+                PersonalRAGClient.Evidence.digest($0.digest) && $0.size > 0 && $0.size <= 256 * 1024 * 1024
+            } ?? false)
+    }
     var pdf: Bool { kind == "pdf" }
     var valid: Bool { id.utf8.count == 64 && id.utf8.allSatisfy { (48...57).contains($0) || (97...102).contains($0) }
         && (["pdf", "txt"].contains(kind) || kind == "web" && article?.digest.utf8.count == 64) && !title.isEmpty && size > 0 }
+}
+
+struct ShelfMark: Codable, Equatable {
+    let session: String
+    let anchor: CloudReference
 }
 
 struct CloudReference: Codable, Identifiable, Equatable {
@@ -93,6 +106,22 @@ enum ShelfFiles {
         var errors: [String] = []
         var catalogCount = 0
         var access = MobileCatalog()
+        var updatedMarks = Set<UUID>()
+    }
+    static let marksChanged = Notification.Name("cloudShelf.marksChanged")
+    static func markFile(_ id: UUID) -> URL { Documents.directory(id).appending(path: "marks-v1.json") }
+    static func marks(_ id: UUID) throws -> [ShelfMark] {
+        let url = markFile(id)
+        guard FileManager.default.fileExists(atPath: url.path) else { return [] }
+        return try JSONDecoder().decode([ShelfMark].self, from: Data(contentsOf: url))
+    }
+
+    // A local eviction must survive the periodic download loop without
+    // publishing a shared exclusion or changing the catalogue's permissions.
+    static let detachedIDsKey = "reader.detachedBookIDs.local.v1"
+    static let localRemovalKey = "reader.removedBooks.local.v1"
+    static func removedBooks(in defaults: UserDefaults = .standard) -> [String: String] {
+        defaults.dictionary(forKey: localRemovalKey) as? [String: String] ?? [:]
     }
     static let bookmarkKey = "cloudPilotDirectory.v1"
     private static let removedTurnsKey = "cloudShelf.removedTurns.v1"
@@ -178,6 +207,10 @@ enum ShelfFiles {
     static func download(_ book: CloudBook, from dir: URL) throws -> UUID {
         let fm = FileManager.default
         let id = syncUUID(book.id)
+        if book.validEpub {
+            try EpubSnapshot.install(book, from: dir, id: id)
+            return id
+        }
         if book.kind == "web" {
             try ArticleSnapshot.install(book,from:dir,id:id)
             return id
@@ -201,19 +234,38 @@ enum ShelfFiles {
     }
 
     static func exchange(folder: URL, locals: [Local], outgoing: [UUID: [CloudEvent]],
-                         known: Set<String>, excluded: Set<String>, projectFile: URL = OfflineRAG.projects) throws -> Changes {
+                         known: Set<String>, excluded: Set<String>, projectFile: URL = OfflineRAG.projects,
+                         localRemovals: Set<String> = []) throws -> Changes {
         let manifest = try catalog(in: folder)
         let root = folder.appending(path: "books-v1", directoryHint: .isDirectory)
         let fm = FileManager.default
         let blockDir = root.appending(path: "excluded", directoryHint: .isDirectory)
         try fm.createDirectory(at: blockDir, withIntermediateDirectories: true)
         var blocked = Set(try list(blockDir).map { $0.trimmingCharacters(in: CharacterSet(charactersIn: ".")).components(separatedBy: ".").first ?? "" })
-        for id in excluded.intersection(manifest.books.map(\.id)) where !blocked.contains(id) {
+        var changes = Changes()
+        var books = manifest.books
+        // A pending EPUB download must not delay the original v1 exchange.
+        do {
+            if isPresent("epubs-v1.json", in: try list(root)) {
+                let bytes = try PilotFiles.read(root.appending(path: "epubs-v1.json"), limit: 16_777_216)
+                let extra = try JSONDecoder().decode(Catalog.self, from: bytes)
+                guard extra.version == 1 else { throw ReadingError.message("EPUB 目录版本不符。") }
+                var seen = Set(books.map(\.id))
+                for book in extra.books {
+                    guard book.validEpub, seen.insert(book.id).inserted else {
+                        changes.errors.append("EPUB 条目信息无效。")
+                        continue
+                    }
+                    books.append(book)
+                }
+            }
+        } catch { changes.errors.append("EPUB：" + error.localizedDescription) }
+        for id in excluded.intersection(books.map(\.id)) where !blocked.contains(id) {
             try PilotFiles.put(Data("{}".utf8), at: blockDir.appending(path: id + ".json"))
             blocked.insert(id)
         }
-        var changes = Changes()
-        changes.access = MobileCatalog(manifest: manifest, blocked: blocked)
+        changes.access = MobileCatalog(manifest: Catalog(version: 1, books: books, projects: manifest.projects),
+                                       blocked: blocked)
         var downloadedProjects: String?
         var checkedProjects: MobileProjectTransfer?
         if let digest = manifest.projects {
@@ -227,16 +279,28 @@ enum ShelfFiles {
             do { changes.localIDs[try contentID(local)] = local.id }
             catch { changes.errors.append(error.localizedDescription) }
         }
-        for book in manifest.books where !blocked.contains(book.id) {
+        for book in books where !blocked.contains(book.id) && !localRemovals.contains(book.id) {
             changes.catalogCount += 1
             do {
                 let dir = root.appending(path: book.id, directoryHint: .isDirectory)
                 let local: UUID
-                if let stored = changes.localIDs[book.id] { local = stored }
-                else {
+                if let stored = changes.localIDs[book.id] {
+                    local = stored
+                    if book.kind == "epub" {
+                        do { try EpubSnapshot.refreshLayout(book, from: dir, id: stored) }
+                        catch { changes.errors.append(book.title + "排版：" + error.localizedDescription) }
+                    }
+                } else {
                     local = try download(book, from: dir)
                     changes.downloads.append(Download(book: book, id: local))
                     changes.localIDs[book.id] = local
+                }
+                if book.kind == "epub", let marks = book.marks {
+                    // An explicit empty array clears standalone marks after a first reply.
+                    if try marks != self.marks(local) {
+                        try JSONEncoder().encode(marks).write(to: markFile(local), options: .atomic)
+                        changes.updatedMarks.insert(local)
+                    }
                 }
                 if let digest = book.rag {
                     do { try OfflineRAG.receive(dir.appending(path:"rag-v1.json"), into:OfflineRAG.bookFile(local), digest:digest) }
@@ -362,7 +426,7 @@ enum ShelfFiles {
 
 
 @MainActor final class CloudShelf: ObservableObject {
-    @Published var status = "打开 App 后，Mac 书架中的文章、PDF 和 TXT 会自动下载。"
+    @Published var status = "打开 App 后，Mac 书架中的文章、PDF、EPUB 和 TXT 会自动下载。"
     @Published var running = false
     @Published var removing = false
     @Published private(set) var connected: Bool
@@ -399,13 +463,14 @@ enum ShelfFiles {
             let local = books.map { ShelfFiles.Local(id:$0.id, pdf:$0.isPDF) }
             let exclusions = Set(defaults.stringArray(forKey:ShelfFiles.excludedKey) ?? [])
             let (outgoing, known) = try snapshot(db, books:books)
+            let removed = Set(ShelfFiles.removedBooks(in: defaults).keys)
             let (changes, renewed) = try await Task.detached {
                 var stale = false
                 let folder = try URL(resolvingBookmarkData:bookmark, options:[], relativeTo:nil, bookmarkDataIsStale:&stale)
                 guard folder.startAccessingSecurityScopedResource() else { throw ReadingError.message("请重新选择 iCloud 书架目录。") }
                 defer { folder.stopAccessingSecurityScopedResource() }
                 let renewed = stale ? try folder.bookmarkData(options:.minimalBookmark, includingResourceValuesForKeys:nil, relativeTo:nil) : nil
-                let changes = try ShelfFiles.exchange(folder:folder, locals:local, outgoing:outgoing, known:known, excluded:exclusions)
+                let changes = try ShelfFiles.exchange(folder:folder, locals:local, outgoing:outgoing, known:known, excluded:exclusions, localRemovals:removed)
                 return (changes, renewed)
             }.value
             if let renewed { defaults.set(renewed, forKey: ShelfFiles.bookmarkKey) }
@@ -428,13 +493,20 @@ enum ShelfFiles {
             let row = Book(context:db)
             row.id = download.id; row.title = meta.title; row.added = ShelfFiles.date(meta.created) ?? .now
             row.isPDF = meta.pdf; row.page = 0
-            do { try db.save() } catch { db.delete(row); throw error }
+            try saveBook(row, digest: meta.id, in: db)
+        }
+        for id in changes.updatedMarks {
+            NotificationCenter.default.post(name: ShelfFiles.marksChanged, object: id)
         }
         var applied = known.union(ShelfFiles.removedTurns(in: defaults))
         for event in changes.events where !applied.contains(event.turn.id) {
             guard let id = localIDs[event.document], let date = ShelfFiles.date(event.turn.createdAt) else { continue }
             // Never originate another device's turn, even if the original event is temporarily missing.
-            let payload = try JSONEncoder().encode(SavedTurn(receiving: event))
+            var saved = SavedTurn(receiving: event)
+            if EpubSnapshot.exists(id) {
+                saved.passage = ShelfFiles.locate(event.anchor, local: id, pdf: false)
+            }
+            let payload = try JSONEncoder().encode(saved)
             let row = Discussion(context:db)
             row.bookID = id; row.created = date; row.passageData = payload
             row.question = event.turn.question; row.answer = event.turn.reply; row.completed = event.turn.state == "complete"
@@ -479,7 +551,38 @@ enum ShelfFiles {
         return (outgoing,known)
     }
 
-    func removeFromPhone(_ book:Book, db:NSManagedObjectContext) async throws {
+    /// Offline imports have random local IDs. A content-identical reimport
+    /// can reattach their conversations without changing the original turns.
+    func saveBook(_ book: Book, digest: String, in db: NSManagedObjectContext) throws {
+        var detached = defaults.dictionary(forKey: ShelfFiles.detachedIDsKey) as? [String: String] ?? [:]
+        var relinked: [(Discussion, UUID)] = []
+        do {
+            if let old = detached[digest].flatMap(UUID.init(uuidString:)), old != book.id {
+                let request = NSFetchRequest<Discussion>(entityName: "Discussion")
+                request.predicate = NSPredicate(format: "bookID == %@", old as NSUUID)
+                for chat in try db.fetch(request) {
+                    relinked.append((chat, old))
+                    chat.bookID = book.id
+                }
+            }
+            try db.save()
+        } catch {
+            for (chat, old) in relinked { chat.bookID = old }
+            db.delete(book)
+            throw error
+        }
+        if detached.removeValue(forKey: digest) != nil { defaults.set(detached, forKey: ShelfFiles.detachedIDsKey) }
+        restoreDownload(digest)
+    }
+
+    func restoreDownload(_ digest: String) {
+        var hidden = ShelfFiles.removedBooks(in: defaults)
+        hidden.removeValue(forKey: digest)
+        defaults.set(hidden, forKey: ShelfFiles.localRemovalKey)
+    }
+
+    func removeFromPhone(_ book:Book, db:NSManagedObjectContext, exclude: Bool = true,
+                         cancelMarks: Set<String> = []) async throws {
         guard !removing else { throw ReadingError.message("正在移除另一本书。") }
         removing = true
         defer { removing = false }
@@ -492,20 +595,45 @@ enum ShelfFiles {
         let chats = try db.fetch(query)
         let fm = FileManager.default, dir = Documents.directory(book.id)
         let trash = dir.deletingLastPathComponent().appending(path:".remove-" + book.id.uuidString)
-        try fm.moveItem(at:dir,to:trash)
+        let localList = ShelfFiles.removedBooks(in: defaults)
+        let original = cancelMarks.isEmpty ? nil : try HighlightArchive.load()
+        if let original {
+            var changed = original
+            let ids = Set(changed.marks.filter { $0.sourceId == hash && $0.active }.map(\.id))
+            guard ids == cancelMarks else { throw ReadingError.message("划线已有变化，请重新确认。") }
+            changed.remove(ids, keepThought: true)
+            try changed.save()
+        }
         let old = Array(excluded)
-        excluded.insert(hash)
-        defaults.set(Array(excluded), forKey:ShelfFiles.excludedKey)
+        do { try fm.moveItem(at:dir,to:trash) }
+        catch { try original?.save(); throw error }
         do {
-            for chat in chats { db.delete(chat) }
+            if exclude {
+                excluded.insert(hash)
+                defaults.set(Array(excluded), forKey:ShelfFiles.excludedKey)
+                for chat in chats { db.delete(chat) }
+            } else {
+                var hidden = localList
+                hidden[hash] = book.title
+                defaults.set(hidden, forKey: ShelfFiles.localRemovalKey)
+            }
             db.delete(book)
             try db.save()
         } catch {
             db.rollback()
             try fm.moveItem(at:trash,to:dir)
             defaults.set(old, forKey:ShelfFiles.excludedKey)
+            defaults.set(localList, forKey: ShelfFiles.localRemovalKey)
+            try original?.save()
             throw error
         }
+        if !exclude {
+            var detached = defaults.dictionary(forKey: ShelfFiles.detachedIDsKey) as? [String: String] ?? [:]
+            detached[hash] = local.id.uuidString
+            defaults.set(detached, forKey: ShelfFiles.detachedIDsKey)
+        }
+        defaults.removeObject(forKey: ReaderPosition.key(local.id))
+        defaults.removeObject(forKey: "reader.progress." + local.id.uuidString)
         try fm.removeItem(at:trash)
         seenSources[local.id] = nil
     }
@@ -516,15 +644,27 @@ struct CloudShelfSection: View {
     @Environment(\.managedObjectContext) private var db
     @State private var choosing = false
     var body: some View {
-        Section("iCloud 云盘 · 书架同步") {
-            Button(shelf.connected ? "更换书架目录" : "选择书架目录") { choosing = true }
+        Section {
             if shelf.connected {
-                Button(shelf.running ? "正在同步…" : "立即检查") { Task { await shelf.refresh(db) } }.disabled(shelf.running)
-                Text(shelf.status).font(.footnote)
-            } else {
-                Text("选择一次云盘中的「阅读助理同步试点」文件夹，即可自动接收 Mac 文章、书籍和相关讨论。").font(.footnote)
+                Button { Task { await shelf.refresh(db) } } label: {
+                    HStack {
+                        if shelf.running { ProgressView() } else { ReadingStyle.icon("retry") }
+                        Text(shelf.running ? "正在同步…" : "立即检查")
+                    }
+                }.disabled(shelf.running || shelf.removing)
             }
+            Button { choosing = true } label: {
+                HStack {
+                    ReadingStyle.icon(shelf.connected ? "folder" : "cloud")
+                    Text(shelf.connected ? "更换书架目录" : "选择书架目录")
+                }
+            }
+        } header: {
+            Text("iCloud 云盘 · 书架同步").textCase(nil)
+        } footer: {
+            if shelf.connected { Text(shelf.status).foregroundStyle(ReadingStyle.muted) }
         }
+        .listRowBackground(ReadingStyle.surface)
         .sheet(isPresented: $choosing) {
             CloudConnectionView(shelf: shelf, firstUse: false) { choosing = false }
         }
@@ -541,48 +681,23 @@ struct CloudConnectionView: View {
     @State private var connecting = false
     @State private var failure: String?
 
-    private var heading: String {
-        if folder != nil { return "使用这个书架？" }
-        if shelf.connected { return "更换 iCloud 书架" }
-        return UIDevice.current.userInterfaceIdiom == .pad ? "在 iPad 上阅读" : "在 iPhone 上阅读"
-    }
-
     var body: some View {
         GeometryReader { bounds in
             ScrollView {
-                VStack(spacing: 20) {
-                    Image("ShelfBook").resizable().scaledToFit()
-                        .frame(maxWidth: min(318, max(0, bounds.size.width - 56) * 0.76), maxHeight: bounds.size.height * 0.25)
-                        .accessibilityHidden(true)
-                    Text(heading).font(ReadingStyle.heading(29))
-                        .multilineTextAlignment(.center).accessibilityAddTraits(.isHeader)
+                VStack(spacing: 18) {
                     if let folder {
                         confirmation(folder)
                     } else {
-                        Text("如果已经在 Mac 上使用阅读助理，\n请在 iCloud 云盘里选择同一个「阅读助理同步试点」文件夹。")
-                            .multilineTextAlignment(.center)
-                            .font(.callout).foregroundStyle(ReadingStyle.muted).lineSpacing(5)
-                        if let failure { Text(failure).font(.callout).foregroundStyle(.red) }
-                        Button { failure = nil; choosing = true } label: {
-                            HStack {
-                                ReadingStyle.icon("cloud")
-                                Text("选择 iCloud 书架")
-                            }.frame(maxWidth: .infinity, minHeight: 50)
-                        }.buttonStyle(ReadingAction())
-                        Button { onFinish() } label: {
-                            Text(firstUse ? "只在本机阅读" : "取消")
-                                .foregroundStyle(ReadingStyle.accent).frame(maxWidth: .infinity, minHeight: 50)
-                        }
+                        introduction(bounds.size)
                     }
                 }
-                .frame(maxWidth: 418).padding(28)
+                .frame(maxWidth: folder == nil ? 340 : 440).padding(24)
                 .frame(maxWidth: .infinity, minHeight: bounds.size.height)
             }
         }
         .foregroundStyle(ReadingStyle.ink)
         .tint(ReadingStyle.accent)
-        .background(LinearGradient(colors: [ReadingStyle.wash, ReadingStyle.paper, ReadingStyle.paper],
-                                   startPoint: .top, endPoint: .bottom).ignoresSafeArea())
+        .background(ReadingStyle.paper.ignoresSafeArea())
         .interactiveDismissDisabled(connecting)
         .fileImporter(isPresented: $choosing, allowedContentTypes: [.folder]) { result in
             switch result {
@@ -593,20 +708,53 @@ struct CloudConnectionView: View {
         }
     }
 
+    @ViewBuilder private func introduction(_ size: CGSize) -> some View {
+        if firstUse {
+            Image("ShelfBook").resizable().scaledToFit()
+                .frame(maxWidth: min(316, size.width * 0.66), maxHeight: size.height * 0.24)
+                .accessibilityHidden(true)
+            Text("阅读助理").font(ReadingStyle.heading(34, relativeTo: .largeTitle))
+                .tracking(3).multilineTextAlignment(.center).accessibilityAddTraits(.isHeader)
+                .padding(.bottom, min(48, size.height * 0.04))
+        } else {
+            Text(shelf.connected ? "更换 iCloud 书架" : "iCloud 书架")
+                .font(ReadingStyle.heading(28)).multilineTextAlignment(.center)
+                .accessibilityAddTraits(.isHeader)
+        }
+        if let failure { Text(failure).font(.callout).foregroundStyle(.red) }
+        VStack(spacing: 10) {
+            Text("请选择「阅读助理同步试点」文件夹")
+                .font(.footnote).foregroundStyle(ReadingStyle.muted).multilineTextAlignment(.center)
+            Button { failure = nil; choosing = true } label: {
+                HStack {
+                    ReadingStyle.icon("cloud")
+                    Text("选择 iCloud 书架")
+                }.frame(maxWidth: .infinity, minHeight: 50)
+            }.buttonStyle(ReadingAction())
+            Button(action: onFinish) {
+                Text(firstUse ? "只在本机阅读" : "取消")
+                    .foregroundStyle(ReadingStyle.accent).frame(maxWidth: .infinity, minHeight: 44)
+                    .contentShape(Rectangle())
+            }
+        }
+    }
+
     private func confirmation(_ url: URL) -> some View {
         Group {
+            Text("使用这个书架？").font(ReadingStyle.heading(28))
+                .multilineTextAlignment(.center).accessibilityAddTraits(.isHeader)
             HStack(spacing: 14) {
-                ReadingStyle.icon("folder", size: 28)
-                Text(url.lastPathComponent)
+                ReadingStyle.icon("folder").foregroundStyle(ReadingStyle.accent)
+                Text(verbatim: url.lastPathComponent).font(.headline)
             }
-            .frame(maxWidth: .infinity, alignment: .leading).padding(17)
-            .background(ReadingStyle.surface, in: RoundedRectangle(cornerRadius: 14))
-            .overlay(RoundedRectangle(cornerRadius: 14).stroke(ReadingStyle.rule))
+            .frame(maxWidth: .infinity, alignment: .leading).padding(14)
+            .background(ReadingStyle.wash, in: RoundedRectangle(cornerRadius: 12))
             VStack(alignment: .leading, spacing: 14) {
-                scope("book", "下载书架里的 PDF、TXT、网页和已有项目检索快照，支持离线阅读与查阅。")
-                scope("discussion", "接收已有讨论，回传这些资料上符合条件的已完成问答。移动设备共用排除名单。")
-                scope("shield", "阅读位置、星标和模型设置留在本机。个人检索服务需单独授权。")
-            }.font(.callout).lineSpacing(4).frame(maxWidth: .infinity, alignment: .leading)
+                scope("book", "下载 PDF、TXT、EPUB 原件与图文、网页和已有项目检索快照。")
+                scope("discussion", "接收讨论，回传书架内符合条件的已完成问答。移动设备共用排除名单。")
+                scope("shield", "阅读位置、星标和模型设置只留本机。个人检索需另行授权。")
+            }.font(.callout).lineSpacing(3).frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.vertical, 4)
             if let failure { Text(failure).font(.callout).foregroundStyle(.red) }
             Button { connect(url) } label: {
                 HStack {

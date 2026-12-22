@@ -1,3 +1,5 @@
+import { bindSource, rangeOf } from '../highlights/sources.js';
+import { highlightUI } from '../highlights/workspace.js';
 import { element, button } from '../reflection-fields.js';
 import { renderManuscript, manuscriptCaret, manuscriptSelection, manuscriptRange } from './markdown.js';
 
@@ -187,7 +189,7 @@ export function showManuscript(paper, work) {
 export function bindManuscript(
   paper,
   prose,
-  { work, menu, locked, choose, active, protect, notice, tables },
+  { work, menu, locked, choose, active, protect, notice, tables, reveal },
 ) {
   // 超高表格在页内滚动，收放讨论后仍应能看到刚才划选的行。
   const grids = Array.from(prose.querySelectorAll('table'));
@@ -230,6 +232,40 @@ export function bindManuscript(
       }
     }
   };
+  const automatic = !!highlightUI();
+  if (automatic) {
+    bindSource(
+      prose,
+      { kind: 'work', sourceId: work.id, title: work.title, version: String(work.version) },
+      {
+        reveal,
+        actions(mark) {
+          if (mark.parts.length !== 1) return [];
+          const range = rangeOf(prose, mark.parts[0]);
+          if (!range) return [];
+          // The reader stores displayed offsets. Re-check against the original
+          // manuscript before allowing any protected write or replacement.
+          const selected = window.getSelection();
+          selected.removeAllRanges();
+          selected.addRange(range);
+          const selection = manuscriptSelection(prose);
+          if (selection && !selection.exact) rememberSelection(prose, work, selection, range);
+          selected.removeAllRanges();
+          if (!selection || selection.text.length > 8000) return [];
+          const items = [['在全文讨论', () => choose(selection, 'discuss')]];
+          if (!locked) {
+            items.push(['建议改写', () => choose(selection, 'suggest')]);
+            if (selection.exact && !protectedSelection(work, selection)) {
+              items.push(['直接改写', () => choose(selection, 'rewrite')]);
+              if (!work.protectedText.includes(selection.text))
+                items.push(['保护原文', () => protect(selection.text)]);
+            }
+          }
+          return items;
+        },
+      },
+    );
+  }
   let selecting = false;
   // 拖选跨栏文字时不让浮层遮住尚未落定的选区。
   prose.addEventListener('pointerdown', (event) => {
@@ -243,7 +279,7 @@ export function bindManuscript(
     update();
   }
   function update() {
-    if (selecting) return;
+    if (automatic || selecting) return;
     menu.hidden = true;
     const selection = manuscriptSelection(prose);
     if (!selection) return;

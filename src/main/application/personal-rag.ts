@@ -75,7 +75,7 @@ export const search = z
       (s.scope !== 'current' || !s.documents || s.documents.every((id) => id === s.currentDocument)),
   );
 export type Search = z.infer<typeof search>;
-export type Book = { id: string; title: string; kind: 'txt' | 'web' | 'pdf'; rag: string };
+export type Book = { id: string; title: string; kind: 'txt' | 'web' | 'pdf' | 'epub'; rag: string };
 export type Evidence = Source & { id: string; version: string; indexVersion: string; method: string };
 export type Permission = (source: 'current' | 'shelf' | 'work') => boolean;
 

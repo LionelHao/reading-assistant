@@ -126,6 +126,68 @@ test('个人库共享同一份目录、链接和日历，单栏保留面板，�
   assert.equal(point(), first);
 });
 
+test('092 AC-5 · 面板与目录历史保持一致，关联和图谱菜单可往返且不写草稿', async (t) => {
+  const { window, $, click, commits, writes } = await setup(t);
+  const pane = '.pane-switch select';
+  async function choose(selector, value) {
+    const menu = $(selector);
+    menu.value = value;
+    assert.equal(menu.value, value);
+    menu.dispatchEvent(new window.Event('change', { bubbles: true }));
+    await tick();
+  }
+  assert.equal($(pane).getAttribute('aria-label'), '面板与工具');
+  assert.equal($('.pane-switch button:not([hidden])'), null);
+  await choose(pane, 'pane:side');
+  assert.equal($('.vault-window').dataset.pane, 'side');
+  click('list:0');
+  await tick();
+  assert.equal($(pane).value, 'pane:work');
+  await choose('.chips select', 'sub:0:0');
+  assert.equal($('.chips select').value, 'sub:0:0');
+  click('open:0');
+  await tick();
+  assert.equal($('.sheet h1').textContent, '甲');
+  await choose(pane, 'pane:rail');
+  await choose('.line-tabs select', 'tab:out');
+  assert.equal($(pane).value, 'pane:rail');
+  assert.equal($('.line-tabs select').value, 'tab:out');
+  assert.equal($('.status [data-a="back"]').disabled, false);
+  click('back');
+  await tick();
+  assert.equal($('.chips select').value, 'sub:0:0');
+  click('back');
+  click('back');
+  await tick();
+  assert.equal($(pane).value, 'pane:side');
+  click('forward');
+  await tick();
+  assert.equal($(pane).value, 'pane:work');
+  await choose(pane, 'graph');
+  const total = $('.graph').querySelectorAll('.nd').length;
+  await choose('.legend select', 'filter:1');
+  assert.equal($('.graph').querySelectorAll('.nd').length, 1);
+  await choose('.legend select', 'filter:-1');
+  assert.equal($('.graph').querySelectorAll('.nd').length, total);
+  await choose(pane, 'today');
+  assert.ok($('.dates'));
+  const destinations = '.topline nav select';
+  assert.equal($(destinations).value, '');
+  await choose(destinations, 'today');
+  assert.ok($('.dates'));
+  assert.equal($(destinations).value, '');
+  await choose(destinations, 'home');
+  click('list:0');
+  await tick();
+  click('open:0');
+  await tick();
+  assert.ok($('.sheet h1'));
+  await choose(destinations, 'home');
+  assert.ok($('.entries'));
+  assert.deepEqual(writes, []);
+  assert.deepEqual(commits, []);
+});
+
 test('链接越界和撤权后隐藏原目录，快捷键不可找回旧内容，可重试或返回书架', async (t) => {
   const { window, $, click, api, exits } = await setup(t);
   const open = api.vaultOpen;

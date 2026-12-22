@@ -1,3 +1,5 @@
+import { bindSource } from './highlights/sources.js';
+import { highlightEntry, highlightUI } from './highlights/workspace.js';
 import { citationNumbers } from '../shared/citations.js';
 import { lookupLabels } from './lookup-status.js';
 import { createCompanionPicker } from './companion-picker.js';
@@ -75,9 +77,8 @@ function discussionCard(source, close) {
 }
 
 /** 让历史讨论和当前选区共用同一对话面板。 */
-export function createDiscussionPanel({ openSource, onVisibility, onPreview, onChanged, sameAnchor, getBooks, writing }) {
+export function createDiscussionPanel({ openSource, onVisibility, onPreview, onChanged, sameAnchor, getBooks, writing, getBookOffsets }) {
   let documentId;
-  let localOnly = false;
   let trigger;
   let creating = false;
   let session;
@@ -93,7 +94,7 @@ export function createDiscussionPanel({ openSource, onVisibility, onPreview, onC
   const companions = createCompanionPicker(prompt);
   const quality = createDiscussionQualityPanel(panel, messages);
   const layout = createDiscussionLayout(panel, messages);
-  const showExcerpt = createDiscussionExcerpt(id => getBooks?.()?.find(item => item.id === id), origin);
+  const showExcerpt = createDiscussionExcerpt(id => getBooks?.()?.find(item => item.id === id), origin, getBookOffsets);
   closeButton.before(layout.toggle);
   const reflection = createReflectionPanel(window.readingAssistant, { getBooks, openSource, writing });
   const expandViewpoint = document.querySelector('#archive-write');
@@ -110,6 +111,12 @@ export function createDiscussionPanel({ openSource, onVisibility, onPreview, onC
   let preview;
   let citationRevision = 0;
 
+  const pendingQuestions = new Map();
+  prompt.addEventListener('input', () => {
+    if (!session?.id) return;
+    if (prompt.value.trim()) pendingQuestions.set(session.id, prompt.value);
+    else pendingQuestions.delete(session.id);
+  });
   const settings = window.readingAssistant.settings;
   settings?.onCompanionsChanged?.(async () => {
     if (panel.hidden) return;
@@ -252,6 +259,28 @@ export function createDiscussionPanel({ openSource, onVisibility, onPreview, onC
       preview,
     });
 
+    const source = {
+      sourceId: session.id,
+      turnId: turn.id,
+      title: session.turns[0]?.question?.slice(0, 65) || '讨论',
+    };
+    if (turn.question)
+      bindSource(node.querySelector('.discussion-question'), { ...source, kind: 'mine', author: '我' });
+    if (turn.state !== 'streaming') {
+      if (turn.speeches?.length) {
+        node.querySelectorAll('.companion-speech').forEach((entry, i) => {
+          const speech = turn.speeches[i];
+          if (speech?.text)
+            bindSource(entry.querySelector('.discussion-reply'), {
+              ...source,
+              kind: 'reply',
+              version: speech.id,
+              author: speech.name,
+            });
+        });
+      } else if (turn.reply)
+        bindSource(node.querySelector('.discussion-reply'), { ...source, kind: 'reply', author: '伙伴' });
+    }
     if (!agent && turn.sources.length && turn.reply) {
       const cited = citationNumbers(turn.reply);
       const references = document.createElement('div');
@@ -350,6 +379,23 @@ export function createDiscussionPanel({ openSource, onVisibility, onPreview, onC
     deleteButton.disabled = deleting || creating || marking || Boolean(active);
     const replies = [];
     messages.replaceChildren(...(session?.turns || []).map((turn, index) => renderTurn(turn, index, replies)));
+    const highlights = highlightUI();
+    if (highlights && !panel.hidden) {
+      const actions = panel.querySelector('.discussion-origin-actions');
+      actions.querySelector('.hl-entries')?.remove();
+      if (session?.id) {
+        const entry = highlightEntry('discussion', session.id);
+        entry.lastElementChild.before(
+          highlights.chat.existing(
+            session.id,
+            prompt,
+            () => document.getElementById('companion-switch')?.dataset.speaker,
+            () => close(false),
+          ),
+        );
+        actions.append(entry);
+      }
+    }
     quality.update(session, replies, panel.hidden);
     messages.scrollTop = follow ? messages.scrollHeight : previousScroll;
     renderArchive();
@@ -386,6 +432,8 @@ export function createDiscussionPanel({ openSource, onVisibility, onPreview, onC
       deleting = deleteCancel.disabled = deleteConfirm.disabled = false;
     }
     deleteDialog.close();
+    pendingQuestions.delete(id);
+    void highlightUI()?.refresh();
     onChanged(owner);
     if (session?.id === id) {
       session = undefined;
@@ -415,7 +463,7 @@ export function createDiscussionPanel({ openSource, onVisibility, onPreview, onC
       window.dispatchEvent(new CustomEvent('reading-archive-focus', { detail: jobId }));
     }
     archive.hidden = !offered && !approved;
-    offerArchive.hidden = localOnly || !session?.turns.length || Boolean(offered) || running.has(session?.id);
+    offerArchive.hidden = !session?.turns.length || Boolean(offered) || running.has(session?.id);
     archiveApprove.hidden = archiveDecline.hidden = !offered;
     archiveLink.hidden = true;
     if (expandViewpoint) expandViewpoint.hidden = true;
@@ -479,7 +527,7 @@ export function createDiscussionPanel({ openSource, onVisibility, onPreview, onC
     onPreview?.(saved);
     suggestionId = undefined;
     companions.restore(companionSettings, saved.turns);
-    prompt.value = '';
+    prompt.value = pendingQuestions.get(session.id) || '';
     history.value = session.id;
     status.textContent = settingsError;
     render();
@@ -672,7 +720,6 @@ export function createDiscussionPanel({ openSource, onVisibility, onPreview, onC
     const markOnly = session.anchor.highlighted && !session.turns.length;
     document.querySelector('#delete-discussion-title').textContent = markOnly ? '删除这处标记？' : '删除这条讨论？';
     document.querySelector('#delete-discussion-description').textContent = markOnly ? '这处高亮将从原文移除。' :
-      localOnly ? '将删除本机的整条讨论及原文标记。' :
       '将删除本机的整条讨论及原文标记，并同步删除个人知识库中对应的讨论记录和提炼观点。';
     if (!markOnly) {
       document.querySelector('#delete-discussion-description').textContent += '本机保存的质量标注也会移除。';
@@ -748,6 +795,7 @@ export function createDiscussionPanel({ openSource, onVisibility, onPreview, onC
     if (!text || !session || ask.disabled) return;
     const options = companions.request();
     if (!options) return;
+    pendingQuestions.delete(session.id);
     prompt.value = '';
     void send(text, undefined, options);
   });
@@ -810,7 +858,6 @@ export function createDiscussionPanel({ openSource, onVisibility, onPreview, onC
       documentId = item?.id;
       openButton.disabled = !documentId;
       if (keepThread) return;
-      localOnly = item?.kind === 'epub';
       close(false);
       session = undefined;
       deleted = undefined;

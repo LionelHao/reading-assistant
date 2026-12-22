@@ -71,7 +71,7 @@ struct MobileCatalog: Codable, Equatable {
     init(manifest: ShelfFiles.Catalog, blocked: Set<String>) {
         received = true
         excluded = blocked.filter { PersonalRAGClient.Evidence.digest($0) }
-        for item in manifest.books where item.valid {
+        for item in manifest.books where item.valid || item.validEpub {
             known.insert(item.id)
             if !excluded.contains(item.id) { formats[item.id] = item.kind }
         }
@@ -210,9 +210,9 @@ struct MobileRetrieval {
     }
 
     func prepare(question: String, origin: OfflineRAG.LocalBook, passage: Passage,
-                 books: [OfflineRAG.LocalBook]) async throws -> Outcome {
+                 books: [OfflineRAG.LocalBook], selectionOnly: Bool = false) async throws -> Outcome {
         try Task.checkCancellation()
-        let scope = try OfflineRAG.scope(question, script: script)
+        let scope = selectionOnly ? "selection" : try OfflineRAG.scope(question, script: script)
         let catalog = try MobileCatalog.load(defaults: defaults)
         let current = try ShelfFiles.contentID(.init(id: origin.id, pdf: origin.pdf))
         guard catalog.permitsLocal(current) else { throw PersonalRAGError.revoked }
@@ -227,13 +227,14 @@ struct MobileRetrieval {
             }
             let context = try OfflineRAG.prepare(question: question, origin: origin, passage: passage,
                                                  books: permitted, script: script, projectFile: projects,
-                                                 allowProjects: catalog.permitsProjects(projects))
+                                                 allowProjects: scope != "selection" && catalog.permitsProjects(projects),
+                                                 selectionOnly: selectionOnly)
             try Task.checkCancellation()
             guard try MobileCatalog.load(defaults: defaults) == catalog else { throw PersonalRAGError.revoked }
             if route == .fallback && Self.suspension(defaults: defaults).active { throw PersonalRAGError.revoked }
             let privateSources = context.sources.contains { $0.kind == "library" && $0.document != current &&
                 $0.document.map { catalog.formats[$0] == nil } == true }
-            return Outcome(context: context, route: route, localOnly: privateSources)
+            return Outcome(context: context, route: route, localOnly: selectionOnly || privateSources)
         }
 
         guard settings.mode != .local, scope != "selection" else {

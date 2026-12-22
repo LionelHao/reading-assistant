@@ -1,5 +1,6 @@
 import * as z from 'zod/mini';
 import { mountVault } from '../vault/workspace.js';
+import { installPickers } from './choices.js';
 
 const oid = z.string().check(z.regex(/^[0-9a-f]{40}$/u));
 const text = z.string();
@@ -80,6 +81,18 @@ function remoteVault(api) {
   };
 }
 
+// Keep history reachable on the directory and related panes, too. Move the
+// existing controls so shared navigation still owns their state and actions.
+function arrangeVault(root) {
+  const footer = root.querySelector('.status');
+  if (!footer) return;
+  const history = root.querySelectorAll('.bar :is([data-a="back"], [data-a="forward"])');
+  if (history.length) footer.prepend(...history);
+  const index = root.querySelector('.bar [data-a^="open:"]');
+  const catalog = root.querySelector('.tbl:has(.entries)');
+  if (index && catalog) catalog.prepend(index);
+}
+
 export function openVault(api, exit, feedback) {
   const root = document.createElement('div');
   root.id = 'vaultWorkspace';
@@ -99,9 +112,25 @@ export function openVault(api, exit, feedback) {
       feedback(error.message);
       return;
     }
+    disconnect();
     workspace.destroy();
     root.remove();
     exit();
   });
+  const disconnect = installPickers(
+    root.querySelector('.vault-window'),
+    [
+      {
+        selector: '.pane-switch',
+        label: '面板与工具',
+        destinations: '.topline nav button:not([data-a="quick"])',
+      },
+      { selector: '.topline nav', label: '前往', commands: ':scope > button:not([data-a="quick"])' },
+      { selector: '.tbl > .chips', label: '全部目录' },
+      { selector: '.line-tabs', label: '关联方式' },
+      { selector: '.legend', label: '图谱分类' },
+    ],
+    arrangeVault,
+  );
   return workspace.ready;
 }

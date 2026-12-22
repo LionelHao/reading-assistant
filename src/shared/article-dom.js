@@ -58,5 +58,84 @@ globalThis.ReadingArticle = (() => {
     range.setEnd(last.node,end-last.start);
     return range;
   }
-  return {selection,locate};
+  // Generated whitespace isn't included by native copying. Expand only gaps
+  // inside the selection, without changing the indexed text used for anchors.
+  function formattedCode(range) {
+    const content = range.cloneContents();
+    const gaps = content.querySelectorAll('[data-space]');
+    if (!gaps.length) return null;
+    for (const gap of gaps) {
+      const space = gap.dataset.space;
+      if (!/^[ \t\n]*$/u.test(space)) return null;
+      const separator = gap.hasAttribute('data-paragraph') && gap.closest('pre')?.previousSibling;
+      gap.replaceWith((separator ? '\n\n' : '') + space);
+    }
+    return content.textContent;
+  }
+
+  globalThis.document?.addEventListener('copy', event => {
+    const selection = event.currentTarget.getSelection();
+    if (!event.clipboardData || selection?.rangeCount !== 1 || selection.isCollapsed) return;
+    const range = selection.getRangeAt(0);
+    const node = range.commonAncestorContainer;
+    const parent = node.nodeType === 1 ? node : node.parentElement;
+    if (!parent?.closest('.source-epub, #saved-article.epub')) return;
+    const text = formattedCode(range);
+    if (text === null) return;
+    event.clipboardData.setData('text/plain', text);
+    event.preventDefault();
+  });
+
+  // Code gaps paint only whitespace. Keep the corresponding canonical characters
+  // in the DOM for ranges, including the two separators between old br paragraphs.
+  function appendCode(root, value, layout) {
+    if (!layout || typeof layout.continued !== 'boolean' || !Array.isArray(layout.gaps)) return null;
+    const doc = root.ownerDocument;
+    const prefix = value.startsWith('\n\n') ? '\n\n' : '';
+    const text = value.slice(prefix.length);
+    const prior = root.lastElementChild;
+    const join = layout.continued && prior?.matches('pre.epub-code');
+    const pre = join ? prior : doc.createElement('pre');
+    const code = join ? prior.firstElementChild : doc.createElement('code');
+    const content = doc.createDocumentFragment();
+    function gap(space, original) {
+      const node = doc.createElement('span');
+      node.dataset.space = space;
+      if (original === prefix && prefix && !join) node.dataset.paragraph = '';
+      if (original) {
+        const source = doc.createElement('span');
+        source.hidden = true;
+        source.textContent = original;
+        node.append(source);
+      }
+      content.append(node);
+    }
+    let cursor = 0;
+    let leading = join ? '\n' : '';
+    let last = -1;
+    for (const entry of layout.gaps) {
+      const at = entry?.at;
+      if (!Number.isSafeInteger(at) || at <= last || (at && text[at] !== ' ') ||
+          typeof entry.space !== 'string' || !/^[ \t\n]+$/u.test(entry.space)) return null;
+      last = at;
+      if (at === 0) {
+        leading += entry.space;
+        continue;
+      }
+      if (!cursor && (prefix || leading)) gap(leading, prefix);
+      content.append(text.slice(cursor, at));
+      gap(entry.space, ' ');
+      cursor = at + 1;
+    }
+    if (!cursor && (prefix || leading)) gap(leading, prefix);
+    content.append(text.slice(cursor));
+    code.append(content);
+    if (!join) {
+      pre.className = 'epub-code';
+      pre.append(code);
+      root.append(pre);
+    }
+    return pre;
+  }
+  return {selection,locate,appendCode};
 })();

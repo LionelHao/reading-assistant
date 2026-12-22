@@ -1,3 +1,5 @@
+import { bindSource } from './highlights/sources.js';
+
 const $ = selector => document.querySelector(selector);
 const service = window.readingAssistant.chapterStudy;
 const panel = $('#chapter-study-panel');
@@ -24,12 +26,13 @@ export function createChapterStudyPanel({ openSource, onVisibility }) {
   let contentKey = '';
   let optionsKey = '';
 
-  function renderEntries(title, entries) {
+  function renderEntries(title, chapter, section) {
+    const entries = chapter?.[section];
     if (!entries?.length) return;
     const heading = document.createElement('h3');
     heading.textContent = title;
     const list = document.createElement('ul');
-    for (const entry of entries) {
+    for (const [index, entry] of entries.entries()) {
       const item = document.createElement('li');
       if (entry.title) {
         const label = document.createElement('strong');
@@ -38,6 +41,13 @@ export function createChapterStudyPanel({ openSource, onVisibility }) {
       }
       const paragraph = document.createElement('p');
       paragraph.textContent = entry.text;
+      // 只记录解读的已完成版本。引文按钮仍然回原页，不把原书正文带入解读。
+      if (chapter.state === 'ready' && chapter.key) {
+        bindSource(paragraph, {
+          kind: 'reply', sourceId: 'chapter:' + documentId, title: chapter.title,
+          version: chapter.key, turnId: section + ':' + index, author: '章节解读',
+        });
+      }
       item.append(paragraph);
       if (entry.aliases?.length) {
         const aliases = document.createElement('p');
@@ -94,16 +104,17 @@ export function createChapterStudyPanel({ openSource, onVisibility }) {
     if (key === contentKey) return;
     contentKey = key;
     content.replaceChildren();
-    renderEntries('章节摘要', current?.summary);
-    renderEntries('知识点', current?.points);
+    renderEntries('章节摘要', current, 'summary');
+    renderEntries('知识点', current, 'points');
   }
 
-  async function refresh() {
+  async function refresh(requested) {
     const version = revision;
     try {
       const data = await service.view(documentId);
       if (version !== revision) return;
       snapshot = data;
+      if (requested) selected = data.chapters.find(chapter => chapter.key === requested)?.chapter;
     } catch (failure) {
       if (version !== revision) return;
       error = failure.message;
@@ -153,7 +164,7 @@ export function createChapterStudyPanel({ openSource, onVisibility }) {
   return {
     get visible() { return !panel.hidden; },
     close,
-    open(id, page) {
+    open(id, page, requested) {
       documentId = id;
       currentPage = page;
       snapshot = selected = undefined;
@@ -166,7 +177,7 @@ export function createChapterStudyPanel({ openSource, onVisibility }) {
       onVisibility(true);
       render();
       $('#close-chapter-study').focus();
-      void refresh();
+      return refresh(requested);
     },
   };
 }

@@ -14,6 +14,7 @@ export function createWriting({
   sync,
   publisher,
   companionRegistry,
+  highlightAccess,
   modelSettings,
 }) {
   if (process.env.READING_WRITING_DISABLED === '1') return null;
@@ -32,6 +33,7 @@ export function createWriting({
       publication,
       ...createWritingSources({ library, shelf, portable, projects, store, sync }),
       partner: companionRegistry.get,
+      highlightAccess,
       async generate(input) {
         await modelSettings.ready;
         return runWriting(input);

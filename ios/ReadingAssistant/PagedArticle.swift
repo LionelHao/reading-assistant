@@ -1,6 +1,37 @@
 import SwiftUI
 import WebKit
 
+// WKWebView runs in a separate process and cannot see UIAppFonts. Match two
+// complete URLs only, so neither document needs read access to the bundle.
+final class PaperAssets: NSObject, WKURLSchemeHandler {
+    static func resource(for url: URL) -> (file: String, mime: String)? {
+        switch url.absoluteString {
+        case "book-paper://font/serif.otf": ("NotoSerifSC-VF.otf", "font/otf")
+        case "book-paper://texture/fibres.png": ("fibres.png", "image/png")
+        default: nil
+        }
+    }
+
+    func webView(_ webView: WKWebView, start task: WKURLSchemeTask) {
+        guard let url = task.request.url, let resource = Self.resource(for: url),
+              let file = BookPaper.file(resource.file),
+              let response = HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil,
+                  headerFields: ["Content-Type": resource.mime, "Access-Control-Allow-Origin": "*"]) else {
+            task.didFailWithError(URLError(.fileDoesNotExist))
+            return
+        }
+        do {
+            let data = try Data(contentsOf: file, options: .mappedIfSafe)
+            task.didReceive(response)
+            task.didReceive(data)
+            task.didFinish()
+        } catch { task.didFailWithError(URLError(.cannotOpenFile)) }
+    }
+
+    // Synchronous delivery leaves no background work to cancel.
+    func webView(_ webView: WKWebView, stop task: WKURLSchemeTask) {}
+}
+
 struct FlowLeaf: Equatable {
     let start: Int
     let preview: String
@@ -9,7 +40,7 @@ struct FlowLeaf: Equatable {
 struct FlowRequest {
     let id = UUID()
     let action: Action
-    enum Action { case page(Int), extend, cancel }
+    enum Action { case page(Int), extend(Passage), cancel }
 }
 
 // DOM text ranges and the existing TXT section model both count UTF-16 units. A display
@@ -66,6 +97,7 @@ struct FlowText {
 }
 
 struct PagedArticle: UIViewRepresentable {
+    let epub: EpubSnapshot?
     let html: String?
     let sections: [String]
     let fontSize: Int
@@ -85,6 +117,7 @@ struct PagedArticle: UIViewRepresentable {
 
     func makeUIView(context: Context) -> WKWebView {
         let config = WKWebViewConfiguration()
+        config.setURLSchemeHandler(PaperAssets(), forURLScheme: "book-paper")
         config.websiteDataStore = .nonPersistent()
         config.defaultWebpagePreferences.allowsContentJavaScript = false
         config.dataDetectorTypes = []
@@ -166,6 +199,7 @@ struct PagedArticle: UIViewRepresentable {
             var ref: [String: Any] = ["text": passage.quote, "sourcePrefix": passage.preceding ?? "",
                                       "sourceSuffix": passage.following ?? ""]
             if let offset = text.offset(for: passage) { ref["start"] = offset }
+            if let hex = passage.highlightHex { ref["color"] = hex }
             return ref
         }
 
@@ -174,6 +208,7 @@ struct PagedArticle: UIViewRepresentable {
             var input: [String: Any] = [:]
             if !loaded {
                 input["offset"] = max(0, parent.initialOffset)
+                if let epub = parent.epub { input["epub"] = epub.layout }
                 if parent.html == nil { input["sections"] = parent.sections }
             }
             if lastColumns != parent.columns || lastFont != parent.fontSize {
@@ -195,7 +230,9 @@ struct PagedArticle: UIViewRepresentable {
                 lastRequest = request.id
                 switch request.action {
                 case .page(let page): input["page"] = page
-                case .extend: input["extend"] = true
+                case .extend(let previous):
+                    input["resume"] = reference(previous)
+                    input["extend"] = true
                 case .cancel: input["cancel"] = true
                 }
             }
@@ -229,7 +266,7 @@ struct PagedArticle: UIViewRepresentable {
             case "turn":
                 if let page = input["page"] as? Int, page >= 0, page < leafCount,
                    let anchor = input["anchor"] as? Int, anchor >= 0 { parent.onTurn(page, anchor) }
-            case "select":
+            case "save":
                 guard let quote = input["text"] as? String, let start = input["start"] as? Int,
                       let passage = text.selection(start: start, quote: quote, before: input["sourcePrefix"] as? String,
                                                    after: input["sourceSuffix"] as? String)

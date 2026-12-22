@@ -1,3 +1,5 @@
+import { bindSource } from '../highlights/sources.js';
+import { highlightUI, highlightEntry } from '../highlights/workspace.js';
 import { btn, esc, find, icon, indexPath, journal, modal, quickPath, ref, tool } from './ui.js';
 import { catalog } from './catalog.js';
 import { createEditor } from './editor.js';
@@ -127,6 +129,19 @@ export function mountVault(root, api, onExit) {
         : '') +
       page() +
       status();
+    if (highlightUI()) {
+      const current = $('article.copy') && notes[view.id];
+      const entry = highlightEntry('note', current?.path);
+      if (touch) $('.status').prepend(entry);
+      else $('.topline .push').after(entry);
+      if (current)
+        bindSource($('article.copy'), {
+          kind: 'note',
+          sourceId: current.path,
+          version: current.oid,
+          title: current.title,
+        });
+    }
     if (data.locked) {
       for (const key of ['edit', 'new', 'quick', 'resume']) {
         for (const b of el.querySelectorAll('[data-a="' + key + '"]')) b.disabled = true;
@@ -462,13 +477,34 @@ export function mountVault(root, api, onExit) {
     }
   });
 
+  const ui = highlightUI();
+  const ready = load();
+  if (ui) {
+    ui.vault = {
+      async open(mark) {
+        await ready;
+        if (disposed || !notes || busy || el.querySelector('dialog[open]')) return false;
+        const i = notes.findIndex((n) => n.path === mark.sourceId && n.oid === mark.version);
+        if (i < 0) return false;
+        open(i);
+        return true;
+      },
+      async leave() {
+        if (busy) return false;
+        await onExit();
+        return disposed;
+      },
+    };
+    ui.onVault?.();
+  }
   return {
-    ready: load(),
+    ready,
     async flush() {
       await editor?.flush();
     },
     destroy() {
       disposed = true;
+      if (ui) ui.vault = null;
       observer?.disconnect();
       editor?.destroy();
       el.remove();

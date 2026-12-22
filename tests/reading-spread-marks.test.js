@@ -3,7 +3,7 @@ import test from 'node:test';
 import { JSDOM } from 'jsdom';
 import { createReadingMarks } from '../src/renderer/reading-marks.js';
 
-function fixture(t) {
+function fixture(t, personal = {}) {
   const { window } = new JSDOM(`<main tabindex="0"><article class="source-pdf">
     <section class="pdf-page" data-page="3"><canvas></canvas><div class="textLayer"><span class="markedContent"><span>左🌙</span><span>同一句</span></span><span>甲</span></div></section>
     <section class="pdf-page" data-page="4"><canvas></canvas><div class="textLayer"><span>右🌙</span>\n<span>同一句</span>\n<span>乙</span></div></section>
@@ -73,6 +73,7 @@ function fixture(t) {
     },
     onSelection: (value) => positions.push(value),
     onCrossPage: (message) => notices.push(message),
+    ...personal,
   });
   marks.setContext('book', 3);
   function flush() {
@@ -402,4 +403,81 @@ test('075 AC-1 网页表格中被遮挡的字不在相邻栏留下可点击标�
   flush();
   assert.equal(layer.childElementCount, 0);
   assert.equal(positions.at(-1), null);
+});
+
+test('096 Mac 跨行选取代码时，划线和引用仍可在移动端逐字核对', (t) => {
+  const { window, body, marks, select, highlights } = fixture(t);
+  body.className = 'source-epub';
+  body.replaceChildren('前文📚');
+  const code = globalThis.ReadingArticle.appendCode(body, '\n\nif ok:', { continued: false, gaps: [] });
+  globalThis.ReadingArticle.appendCode(body, '\n\nreturn 1', {
+    continued: true,
+    gaps: [{ at: 0, space: '    ' }],
+  });
+  marks.setContext('epub');
+  // Native selection skips hidden separators and CSS-generated indentation.
+  t.mock.method(window.getSelection(), 'toString', () => 'if ok:return 1');
+  const anchor = select(code.firstChild.childNodes[1], code.firstChild.lastChild);
+  assert.equal(anchor.text, 'if ok:\n\nreturn 1');
+  assert.equal(anchor.start, 6);
+  assert.equal(anchor.text, body.textContent.slice(anchor.start, anchor.end));
+  marks.preview(anchor);
+  assert.equal([...highlights.get('reading-preview')][0].toString(), anchor.text);
+});
+
+test('101 AC-1/2 Mac 在正文松手自动保存多段，原位显示色标，点线才展开，失效后不误定位', (t) => {
+  const saved = [];
+  const opened = [];
+  const {window, pane, marks, layer, flush, left, right, select, positions} = fixture(t, {
+    onSave: parts => saved.push({id:'personal',sourceId:'book',parts,hex:'#76BF9E'}),
+    getPersonal: () => saved,
+    onPersonal: (ids, from, page) => opened.push([ids, from.dataset.highlight, page]),
+  });
+  const event = type => new window.MouseEvent(type, {button:0,bubbles:true,detail:1,clientX:45,clientY:45});
+  left.parentElement.dispatchEvent(event('pointerdown'));
+  select(left, right);
+  assert.equal(saved.length, 0);
+  window.dispatchEvent(event('pointerup'));
+  assert.deepEqual(saved[0].parts, [
+    {page:3, start:3, end:7, text:'同一句甲'},
+    {page:4, start:0, end:7, text:'右🌙\n同一句'},
+  ]);
+  assert.equal(window.getSelection().isCollapsed, true);
+  assert.equal(positions.filter(Boolean).length, 0);
+  marks.reflow();
+  flush();
+  assert.equal(layer.querySelectorAll('[data-discussion]').length, 0);
+  assert.equal(layer.firstElementChild.style.getPropertyValue('--reading-color'),'#76BF9E');
+  assert.deepEqual([...new Set([...layer.children].map(n=>n.dataset.page))], ['3','4']);
+  pane.dispatchEvent(event('click'));
+  assert.equal(opened.length,0);
+  pane.dispatchEvent(event('pointerdown'));
+  pane.dispatchEvent(event('click'));
+  assert.deepEqual(opened, [[['personal'],'personal',3]]);
+  saved[0].parts[0].text = '同一句乙';
+  marks.reflow();
+  flush();
+  assert.equal(layer.childElementCount, 0);
+  assert.equal(marks.revealPersonal(saved[0]), false);
+  left.parentElement.dispatchEvent(event('pointerdown'));
+  select(left,right);
+  window.dispatchEvent(event('pointercancel'));
+  assert.equal(saved.length, 1);
+});
+
+test('101 AC-1 双击扩到句界，长选区保留全文，不套用旧讨论的 4000 字限制', (t) => {
+  const saved = [];
+  const {window, marks, body, select} = fixture(t, {onSave:parts=>saved.push(parts)});
+  const n = window.document.createTextNode('之前。今天有风吗？明天。' + '甲'.repeat(4100));
+  body.replaceChildren(n);
+  marks.setContext('flow');
+  body.dispatchEvent(new window.MouseEvent('pointerdown'));
+  body.dispatchEvent(new window.MouseEvent('mousedown', {detail:2}));
+  window.getSelection().setBaseAndExtent(n,3,n,5);
+  window.dispatchEvent(new window.MouseEvent('pointerup'));
+  assert.deepEqual(saved[0], [{page:null,start:3,end:9,text:'今天有风吗？'}]);
+  body.dispatchEvent(new window.MouseEvent('pointerdown'));
+  select(n);
+  window.dispatchEvent(new window.MouseEvent('pointerup'));
+  assert.equal(saved[1][0].text,n.data);
 });

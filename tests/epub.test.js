@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { copyFile, mkdtemp, readFile, readdir, rm, truncate, writeFile } from 'node:fs/promises';
+import { copyFile, mkdtemp, readFile, readdir, rm, stat, truncate, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
@@ -92,37 +92,87 @@ test('EPUB 失败时不发表残缺条目或留下解压文件', async (t) => {
   assert.deepEqual(await readdir(join(root, 'documents')), []);
 });
 
-test('已有同步授权时 EPUB 入架、重启补扫和讨论均不触发发布', async (t) => {
+test('095 EPUB 补齐划线与终态，知识库开关、提炼审批和回顾独立生效', async (t) => {
   const { root, file, library } = await fixture(t);
+  const { item } = await library.addFile(file);
   const writes = [];
-  const sessions = [];
-  const store = { all: async () => sessions };
+  const anchor = { scope:'selection', text:'清晨', start:0, end:2, highlighted:true };
+  const createdAt = new Date().toISOString();
+  const turn = { id: crypto.randomUUID(), question:'测试', reply:'答复', state:'complete', createdAt,
+    sources:[{number:1, kind:'library', document:item.id, text:'私有摘录', localOnly:true}] };
+  const session = { id:crypto.randomUUID(), document:item.id, createdAt, anchor, turns:[] };
+  const store = { all: async () => [session] };
   const publisher = {
     snapshot: async () => ({ projects: [] }),
-    publish: async (input) => writes.push(input),
+    publish: async (input) => {
+      writes.push(input);
+      return {status:'published', files:input.files.map(({path})=>({path}))};
+    },
   };
-  const sync = createArchiveSync({ database: ':memory:', library, publisher, discussionStore: store });
-  await sync.configure(true);
-  const { item } = await library.addFile(file);
+  const sync = createArchiveSync({ database: ':memory:', library, publisher, discussionStore: store,
+    distill: async () => ({ title:'获批观点', markdown:'清晨随想' }) });
   const portable = createPortableRag(library);
-  assert.equal(portable.allowsDocument(item.id, item.id), true);
   assert.equal(portable.allowsDocument('another', item.id), false);
-  const turn = { id: 'test', question: '测试', state: 'complete' };
-  const session = { id: 'local', document: item.id, turns: [turn] };
-  sessions.push(session);
-  sync.enqueueDocument(item.id);
-  sync.enqueueDiscussion(session, turn);
+  const cloud = join(root, 'cloud', 'books-v1');
+  const shelf = createCloudShelf(join(root, 'cloud'), library, store, undefined, portable);
+  const manifest = async () => JSON.parse(await readFile(join(cloud, 'epubs-v1.json')));
+  await shelf.refresh();
+  assert.equal(portable.allowsDocument('another', item.id), true);
+  assert.deepEqual((await manifest()).books[0].marks, [{session:session.id, anchor}]);
+  session.turns.push(turn);
+  await shelf.refresh();
+  await shelf.refresh();
+  const event = JSON.parse(await readFile(join(cloud, item.id, turn.id + '.json')));
+  assert.deepEqual(event.turn.sources, []);
+  assert.equal(event.session, session.id);
+  assert.deepEqual((await manifest()).books[0].marks, []);
+  assert.deepEqual(JSON.parse(await readFile(join(cloud, 'catalog.json'))).books, []);
   await sync.start();
   await sync.run();
-  assert.equal(sync.documentStatus(item.id).state, 'disabled');
-  assert.throws(() => sync.approve(session), /暂不支持/);
-  assert.deepEqual(sync.status().jobs, []);
   assert.deepEqual(writes, []);
-  await createCloudShelf(join(root, 'cloud'), library, store).refresh();
-  const cloud = join(root, 'cloud', 'books-v1');
-  assert.deepEqual((await readdir(cloud)).sort(), ['catalog.json', 'excluded']);
-  assert.deepEqual(JSON.parse(await readFile(join(cloud, 'catalog.json'), 'utf8')), {
-    version: 1,
-    books: [],
-  });
+  await sync.configure(true);
+  await sync.run();
+  await sync.start();
+  await sync.run();
+  assert.equal(sync.documentStatus(item.id).state, 'published');
+  assert.equal(writes.length, 2);
+  assert.ok(writes[0].files.some(f=>f.path.endsWith('/全文.txt') && f.bytes.toString().includes('银杏叶')));
+  assert.ok(!writes[1].files[0].bytes.toString().includes('私有摘录'));
+  assert.deepEqual(sync.viewpoints(), []);
+  const approval = {...session, sessionId:session.id, approvedAt:createdAt, through:turn.id};
+  sync.approve(approval);
+  sync.approve(approval);
+  await sync.run();
+  assert.equal(writes.length, 3);
+  assert.equal(sync.viewpoints()[0].title, '获批观点');
+  assert.equal(sync.researchTurns()[0].token, turn.id);
+});
+
+test('093 已有十二本自动补齐、重启不重写、缺件重试、共享排除和新增', async t => {
+  const { root, file, library } = await fixture(t);
+  const folder = join(root, 'cloud');
+  const cloud = join(folder, 'books-v1');
+  const catalog = async () => JSON.parse(await readFile(join(cloud, 'epubs-v1.json'))).books;
+  const refresh = () => createCloudShelf(folder, createLibrary(root), { all: async () => [] }).refresh();
+  const add = async i => {
+    await writeEpub(file, { 'OPS/b.xhtml': '<html><body><p>第' + i + '本</p></body></html>' });
+    return (await library.addFile(file)).item.id;
+  };
+  const ids = [];
+  for (let i = 0; i < 12; i++) ids.push(await add(i));
+  await refresh();
+  assert.deepEqual((await catalog()).map(b => b.id), [...ids].sort());
+  const snapshot = join(cloud, ids[0], 'epub-v1.json');
+  const before = await stat(snapshot);
+  await refresh();
+  assert.equal((await stat(snapshot)).ino, before.ino);
+  await truncate(snapshot);
+  await writeFile(join(cloud, 'excluded', '.' + ids[1] + '.json.icloud'), '{}');
+  const newID = await add(12);
+  await truncate(library.originalPath(newID));
+  assert.match((await refresh()).message, /待重试/);
+  assert.deepEqual(await readFile(snapshot), await readFile(library.bodyPath(ids[0])));
+  await copyFile(file, library.originalPath(newID));
+  await refresh();
+  assert.deepEqual((await catalog()).map(b => b.id), [ids[0], ...ids.slice(2), newID].sort());
 });

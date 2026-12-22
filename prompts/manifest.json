@@ -1229,16 +1229,17 @@
     {
       "id": "agent.answer",
       "file": "agent/answer.md",
-      "version": 1,
+      "version": 2,
       "role": "system",
       "variables": [
         "persona",
         "rules"
       ],
-      "sha256": "80a2d14e1a2d049d9d6e28eebac2d3288ecd7dc1901ad2bd3530e2e4b80534cc",
+      "sha256": "fa5db707d6f1c7a725700d6969c2bd6d5d9bd955eeef50fd3c7e88513b9b0748",
       "contract": "单人直接作答或调用工具，多人独立回答和交叉回应。",
       "evaluations": [
-        "tests/reading-agent.test.js"
+        "tests/reading-agent.test.js",
+        "tests/discussion-prompts.test.js"
       ],
       "purpose": "单人直接作答或调用工具，多人独立回答和交叉回应。",
       "platforms": [
@@ -1248,13 +1249,14 @@
     {
       "id": "agent.rules",
       "file": "agent/rules.md",
-      "version": 3,
+      "version": 5,
       "role": "fragment",
       "variables": [],
-      "sha256": "d866a5a3472afa1baabe69ed4374eb9e9bf7f189f6dad960fd51b0b413bee192",
+      "sha256": "f4a878651c5663fb2c8d5a40b2e9ef4addfbe8844835f037ba671fd2e12c18f5",
       "contract": "统一阅读范围、追查与材料使用原则。",
       "evaluations": [
-        "tests/reading-agent.test.js"
+        "tests/reading-agent.test.js",
+        "tests/discussion-prompts.test.js"
       ],
       "purpose": "统一阅读范围、追查与材料使用原则。",
       "platforms": [
@@ -1264,15 +1266,16 @@
     {
       "id": "agent.shared",
       "file": "agent/shared.md",
-      "version": 1,
+      "version": 2,
       "role": "system",
       "variables": [
         "rules"
       ],
-      "sha256": "1819bb8423576c25e305ba91dbe9a4ef07932b1554ed90e5bf40d1daa0ccb990",
+      "sha256": "5312680732bac746070a3183cab6e5b60fa2fafbbd7a565336c35a6dbe36b1c5",
       "contract": "多人共享取材，材料足够后交还发言。",
       "evaluations": [
-        "tests/reading-agent.test.js"
+        "tests/reading-agent.test.js",
+        "tests/discussion-prompts.test.js"
       ],
       "purpose": "多人共享取材，材料足够后交还发言。",
       "platforms": [
@@ -1314,15 +1317,16 @@
     {
       "id": "tools.list",
       "file": "tools/list.md",
-      "version": 1,
+      "version": 3,
       "role": "tool",
       "variables": [],
-      "sha256": "69c0dcb1c2e8a4126cf030badb74a548768df58508bb3d932511c31d183f7c50",
-      "contract": "浏览范围。work 返回项目目录和各项目简介，用于比较或盘点，query 可填写对比主题。shelf 列其他书目。current 查看本书章节线索。",
+      "sha256": "abea0033dc48582376df24d3a2a37d57cb4c3b4ae843eebecfa18439e63f0464",
+      "contract": "vault 首次列目录，凭本轮目录 ref 分页列文档和简介。目录与简介不计入证据。",
       "evaluations": [
-        "tests/reading-agent.test.js"
+        "tests/reading-agent.test.js",
+        "tests/rag-projects.test.js"
       ],
-      "purpose": "浏览范围。work 返回项目目录和各项目简介，用于比较或盘点，query 可填写对比主题。shelf 列其他书目。current 查看本书章节线索。",
+      "purpose": "按授权列出书目、章节、项目或个人知识库的目录与文档。",
       "platforms": [
         "desktop"
       ]
@@ -1330,15 +1334,16 @@
     {
       "id": "tools.read",
       "file": "tools/read.md",
-      "version": 1,
+      "version": 2,
       "role": "tool",
       "variables": [],
-      "sha256": "53893c2c1058110b11db1af0f50dc8169eb07d3eba05598e34daeb12766c1661",
-      "contract": "按上轮返回的 ref 与具体 query 继续检索该项目或书的相关原文。只接受本次返回的 ref。",
+      "sha256": "414dbcda88b439e903eb75821fe2be2106197c00d778c975d7e76626e6364d55",
+      "contract": "只按本轮已发出的书、项目或文档 ref 与具体 query 查阅。知识库文档限定同一版本和路径。",
       "evaluations": [
-        "tests/reading-agent.test.js"
+        "tests/reading-agent.test.js",
+        "tests/rag-projects.test.js"
       ],
-      "purpose": "按上轮返回的 ref 与具体 query 继续检索该项目或书的相关原文。只接受本次返回的 ref。",
+      "purpose": "凭本轮引用继续查阅原文。",
       "platforms": [
         "desktop"
       ]
@@ -1394,16 +1399,17 @@
     {
       "id": "writing.discuss",
       "file": "writing/discuss.md",
-      "version": 2,
+      "version": 4,
       "role": "system",
       "variables": [
         "persona"
       ],
       "extends": "writing.common",
-      "sha256": "18c8c0eedb8809dc2a64198b82efc031dd7d00a3e43def373b1a8a0fbdad5ac1",
+      "sha256": "951d485c647a7089fa220421be38c5f759514f6600427e5c47afd2794785a87d",
       "contract": "只输出讨论回复或请求本轮授权的只读工具。",
       "evaluations": [
-        "tests/writing-ai.test.js"
+        "tests/writing-ai.test.js",
+        "tests/discussion-prompts.test.js"
       ],
       "purpose": "澄清创作意图、试探构想和推敲正文。",
       "platforms": [
@@ -1470,15 +1476,66 @@
     {
       "id": "tools.writing_search",
       "file": "tools/writing_search.md",
-      "version": 1,
+      "version": 2,
       "role": "tool",
       "variables": [],
-      "sha256": "92e205ccc42957d00e7abe57a2374f2c5c270a8b83da02e6a9ae44b238abe735",
+      "sha256": "8e111ebc73007fc9850ad84af087e80ce5a0f48a671328f36f486c7593ef8f27",
       "contract": "严格限制来源枚举和查询词，只调用本次获准的本地查阅能力。",
       "evaluations": [
         "tests/writing-ai.test.js"
       ],
       "purpose": "为写作讨论查找资料。",
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "id": "evaluation.criterion",
+      "file": "evaluation/criterion.md",
+      "version": 1,
+      "role": "system",
+      "variables": [],
+      "sha256": "4c2260c8eef8c949beaff879c36868519a98de3461e277d3538a044205b11b9e",
+      "contract": "仅按传入判据逐项输出判断、依据与不确定性，复判不提供前判。",
+      "evaluations": [
+        "tests/evaluation-natural.test.js"
+      ],
+      "purpose": "60 题日常回归的独立语义裁判",
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "id": "agent.finish",
+      "file": "agent/finish.md",
+      "version": 1,
+      "role": "fragment",
+      "variables": [],
+      "sha256": "26fa61d473433ca8d5e6b4bab8772edbc859e425ec31f442cdf213c02629cc05",
+      "contract": "阅读或写作讨论结束查阅后直接作答。",
+      "evaluations": [
+        "tests/reading-agent.test.js",
+        "tests/writing-ai.test.js"
+      ],
+      "purpose": "阅读或写作讨论结束查阅后直接作答。",
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "id": "writing.access",
+      "file": "writing/access.md",
+      "version": 1,
+      "role": "fragment",
+      "variables": [
+        "sources"
+      ],
+      "sha256": "51c00923db93d192f1eebb28e1ed65a450f916b1ffdc3b5220ab05ab92befc49",
+      "contract": "明确写作本轮有效来源和搜索字段。",
+      "evaluations": [
+        "tests/writing-ai.test.js"
+      ],
+      "purpose": "明确写作本轮有效来源和搜索字段。",
       "platforms": [
         "desktop"
       ]

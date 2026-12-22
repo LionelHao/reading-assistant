@@ -13,12 +13,38 @@ globalThis.ReadingPages = (() => {
     resize,
     selection,
     continuation,
-    touch;
+    touch,
+    drag,
+    edgeTimer,
+    saveTimer;
+  let pressed = false;
+  const painted = new Set();
   const clamp = (value, max) => Math.max(0, Math.min(value, max));
   const spread = (target) => Math.floor(clamp(target, starts.length - 1) / columns) * columns;
 
   function initialize(input) {
-    if (input.sections) {
+    if (input.epub) {
+      article.className = 'epub';
+      const source = input.sections.join('');
+      let start = 0;
+      for (const part of input.epub.blocks) {
+        if (part.image !== undefined) {
+          const image = document.createElement('img');
+          image.addEventListener('load', queueLayout, { once: true });
+          image.src = input.epub.images[part.image];
+          image.alt = part.alt;
+          article.append(image);
+        } else {
+          const value = source.slice(start, part.end);
+          if (!ReadingArticle.appendCode(article, value, part.code)) {
+            const node = document.createElement(part.heading ? 'h2' : 'p');
+            node.textContent = value;
+            article.append(node);
+          }
+          start = part.end;
+        }
+      }
+    } else if (input.sections) {
       article.className = 'plain';
       for (const part of input.sections) article.append(document.createTextNode(part));
     } else {
@@ -166,6 +192,9 @@ globalThis.ReadingPages = (() => {
   }
 
   function clearSelection() {
+    clearTimeout(saveTimer);
+    clearTimeout(edgeTimer);
+    drag = null;
     const origin = continuation?.start;
     continuation = null;
     selection = null;
@@ -216,6 +245,28 @@ globalThis.ReadingPages = (() => {
       !text.slice(hit.end, next).trim() &&
       text.slice(next, starts[page + columns + 1]).trim().length > 0;
     post('select', { ...hit, canExtend });
+    if (!pressed && !drag) scheduleSave();
+  }
+
+  // Selection events arrive for every handle movement. Wait for release
+  // and for WebKit's final selectionchange before committing one excerpt.
+  function commitSelection() {
+    if (!selection || pressed || drag || !selection.text.trim()) return;
+    const saved = selection;
+    const next = starts[page + columns];
+    const canExtend =
+      next !== undefined &&
+      saved.end <= next &&
+      !text.slice(saved.end, next).trim() &&
+      !!text.slice(next, starts[page + columns + 1]).trim();
+    continuation = null;
+    clearSelection();
+    post('save', { ...saved, canExtend });
+  }
+
+  function scheduleSave() {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(commitSelection, 320);
   }
 
   function extend() {
@@ -239,7 +290,7 @@ globalThis.ReadingPages = (() => {
   }
 
   document.addEventListener('selectionchange', () => {
-    if (!runs) return;
+    if (!runs || drag?.crossed) return;
     const current = getSelection();
     const hit = current.rangeCount ? ReadingArticle.selection(article, current.getRangeAt(0)) : null;
     if (continuation) {
@@ -247,7 +298,7 @@ globalThis.ReadingPages = (() => {
     } else if (hit || selection) reportSelection(hit);
   });
 
-  function endpoint(x, y) {
+  function endpoint(x, y, accept = finishAt) {
     const caret = document.caretPositionFromPoint?.(x, y);
     const range = caret ? null : document.caretRangeFromPoint?.(x, y);
     const node = caret?.offsetNode ?? range?.startContainer;
@@ -257,9 +308,9 @@ globalThis.ReadingPages = (() => {
     for (const index of [local - 1, local]) {
       if (index < 0 || index >= node.length) continue;
       const hit = run.offset + index;
-      const box = rangeAt(hit, hit + 1)?.getClientRects()[0];
+      const box = Array.from(rangeAt(hit, hit + 1)?.getClientRects() ?? []).find((r) => r.width > 0);
       if (box && x >= box.left && x <= box.right && y >= box.top && y <= box.bottom) {
-        finishAt(hit + (/^[\uD800-\uDBFF]$/.test(text[hit]) ? 2 : 1));
+        accept(hit + (/^[\uD800-\uDBFF]$/.test(text[hit]) ? 2 : 1));
         return;
       }
     }
@@ -267,6 +318,10 @@ globalThis.ReadingPages = (() => {
 
   // Keep long press and selection handles with WebKit, including a drag across two columns.
   function pointerDown(e) {
+    if (e.isPrimary && !e.target.closest('table')) {
+      pressed = true;
+      clearTimeout(saveTimer);
+    }
     touch =
       e.isPrimary && !selection && !continuation && !e.target.closest('table')
         ? { x: e.clientX, y: e.clientY, time: e.timeStamp }
@@ -274,10 +329,85 @@ globalThis.ReadingPages = (() => {
   }
   let swipeTime = -Infinity;
   paper.addEventListener('pointerdown', pointerDown);
+  function paintDrag(end) {
+    if (!drag || end <= drag.start) return;
+    const range = rangeAt(drag.start, end);
+    if (!range) return;
+    highlight('continuation', [range]);
+    reportSelection(ReadingArticle.selection(article, range));
+  }
+
+  function moveDrag(x, y) {
+    if (!pressed || !selection || continuation) return;
+    const edge = Math.max(23, clamp(Math.round(paper.clientWidth * 0.06), 34));
+    const direction = x >= paper.clientWidth - edge ? 1 : x <= edge ? -1 : 0;
+    if (!direction) {
+      clearTimeout(edgeTimer);
+      if (drag) {
+        drag.direction = 0;
+        drag.locked = false;
+        if (drag.crossed) endpoint(x, y, paintDrag);
+      }
+      return;
+    }
+    drag ??= { start: selection.start, crossed: false };
+    if (drag.locked || drag.direction === direction) return;
+    drag.direction = direction;
+    clearTimeout(edgeTimer);
+    edgeTimer = setTimeout(() => {
+      if (!drag || !pressed || !selection) return;
+      const next = page + direction * columns;
+      if (next < spread(columnAt(drag.start)) || next >= starts.length) return;
+      const through = direction > 0 ? next + 1 : page;
+      const from = direction > 0 ? columnAt(drag.start) : next;
+      for (let i = from; i < through; i++) {
+        if (!text.slice(starts[i], starts[i + 1]).trim()) return;
+      }
+      drag.crossed = true;
+      drag.locked = true; // Leave the edge before requesting another turn.
+      getSelection().removeAllRanges();
+      anchor = starts[next];
+      display(next);
+      post('turn', { page, anchor });
+      const end = direction > 0 ? anchor : (starts[next + columns] ?? text.length);
+      paintDrag(end);
+      if (motion !== 'none' && paper.animate) {
+        paper.animate([{ transform: 'translateX(' + 100 * direction + '%)' }, { transform: 'none' }],
+          { duration: 260, easing: 'ease-out' });
+      }
+    }, 420);
+  }
+
+  function finishDrag() {
+    clearTimeout(edgeTimer);
+    const crossed = drag?.crossed;
+    pressed = false;
+    drag = null;
+    if (crossed) {
+      // Native selection is already collapsed after a cross-page drag. Commit
+      // before WebKit's delayed empty selectionchange can clear the excerpt.
+      swipeTime = performance.now();
+      commitSelection();
+    } else scheduleSave();
+  }
+
+  paper.addEventListener('pointermove', (e) => {
+    if (e.isPrimary) moveDrag(e.clientX, e.clientY);
+  });
   paper.addEventListener('pointercancel', () => {
     touch = null;
+    finishDrag();
   });
+  // On iOS a native long press may take ownership of the pointer stream.
+  paper.addEventListener('touchmove', (e) => {
+    if (e.touches.length !== 1 || !selection || e.target.closest('table')) return;
+    pressed = true;
+    moveDrag(e.touches[0].clientX, e.touches[0].clientY);
+  }, { passive: true });
+  paper.addEventListener('touchend', finishDrag);
+  paper.addEventListener('touchcancel', finishDrag);
   paper.addEventListener('pointerup', (e) => {
+    finishDrag();
     const origin = touch;
     touch = null;
     if (
@@ -321,17 +451,50 @@ globalThis.ReadingPages = (() => {
 
   function update(input) {
     if (!runs) initialize(input);
-    if (input.motion) motion = input.motion;
+    if (input.motion) {
+      motion = input.motion;
+      paper.dataset.motion = motion;
+    }
     if (input.font || input.columns) {
       font = input.font;
       columns = input.columns;
+      paper.dataset.columns = String(columns);
       layout();
     }
     if (input.marks) {
+      for (const name of painted) highlight(name, []);
+      painted.clear();
       marks = input.marks.map(locate);
-      highlight('discussion-marks', marks.filter(Boolean));
+      const groups = new Map();
+      const plain = [];
+      marks.forEach((range, index) => {
+        if (!range) return;
+        const hex = input.marks[index].color;
+        if (!/^#[a-fA-F0-9]{6}$/.test(hex)) return plain.push(range);
+        if (!groups.has(hex)) groups.set(hex, []);
+        groups.get(hex).push(range);
+      });
+      highlight('discussion-marks', plain);
+      let style = document.getElementById('reader-personal-ink');
+      if (!style) {
+        style = document.createElement('style');
+        style.id = 'reader-personal-ink';
+        document.head.append(style);
+      }
+      style.textContent = '';
+      for (const [hex, ranges] of groups) {
+        const name = 'personal-' + hex.slice(1);
+        style.textContent += '::highlight(' + name + '){background-color:' + hex + '66;color:#24251e}';
+        highlight(name, ranges);
+        painted.add(name);
+      }
     }
     if (input.cancel) clearSelection();
+    if (input.resume) {
+      const range = locate(input.resume);
+      if (!range) return post('missing');
+      selection = ReadingArticle.selection(article, range);
+    }
     if (input.extend) extend();
     if (Number.isInteger(input.page) && starts.length) turn(input.page);
     if (input.jump === null) highlight('reading-source', []);

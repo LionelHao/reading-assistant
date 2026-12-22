@@ -51,7 +51,7 @@ export async function prepareReaderSpreads(root, project) {
         title: '河边',
         source: url,
         finalUrl: url,
-        html: '<p>' + content + '</p>',
+        html: '<h1>河边</h1><p>' + content + '</p>',
         text: content,
       })
     ).item.id,
@@ -102,7 +102,7 @@ export async function prepareReaderSpreads(root, project) {
 async function exercise(api, { action, mac }) {
   const doc = globalThis.document;
   const get = (selector) => doc.querySelector(selector);
-  const pageCount = action === 'continue' ? 4 : 3;
+  const pageCount = action === 'continue' || action.startsWith('personal-') ? 4 : 3;
   const pdfId = (await api.library.list()).items.find(
     (item) => item.kind === 'pdf' && item.pageCount === pageCount,
   ).id;
@@ -358,6 +358,91 @@ async function exercise(api, { action, mac }) {
       turn('#close-discussion');
     }
     await until(() => numbers() === '1,2' && buttons().length >= 2);
+  } else if (action.startsWith('personal-')) {
+    const ready = () => !get('.pdf-host[aria-busy="true"]');
+    function point(node, i, right = false) {
+      const range = doc.createRange();
+      range.setStart(node, i);
+      range.setEnd(node, i + 1);
+      const box = range.getBoundingClientRect();
+      return { x: Math.round(right ? box.right - 1 : box.left + 1), y: Math.round(box.top + box.height / 2) };
+    }
+    if (action === 'personal-start' || action === 'personal-back') {
+      if (action === 'personal-start') await open('pdf');
+      await until(() => numbers() === '1,2' && ready() && get(second) && !get('.pdf-window[data-extending]'));
+      const node = get(second).firstChild;
+      const mid = point(node, node.length - 1, true);
+      return [
+        point(node, 'Before. '.length),
+        mid,
+        { x: Math.round(pages()[1].getBoundingClientRect().right - 2), y: mid.y },
+      ];
+    }
+    if (action === 'personal-next') {
+      await until(() => numbers() === '3,4' && ready() && !get('.pdf-window[data-extending]'));
+      const end = point(
+        pages()[0].querySelector('.textLayer span').firstChild,
+        'arrived at dawn.'.length - 1,
+        true,
+      );
+      return [end, { x: Math.round(pages()[0].getBoundingClientRect().left + 2), y: end.y }];
+    }
+    if (action === 'personal-extended' || action === 'personal-shortened') {
+      const expected = action === 'personal-extended' ? 'arrived at dawn.' : 'The last boat';
+      await until(() =>
+        [...globalThis.CSS.highlights.get('pdf-continuation')].some((range) => range.toString() === expected),
+      );
+      return;
+    }
+    try {
+      await until(() => get('.reading-mark[data-highlight][data-page="3"]'));
+    } catch (error) {
+      throw Error(
+        error.message +
+          ' ' +
+          get('#app-feedback').textContent +
+          ' ' +
+          get('.hl-notice')?.textContent +
+          ' ' +
+          JSON.stringify((await api.highlights.read()).marks.filter((m) => m.sourceId === pdfId)),
+      );
+    }
+    const personal = (await api.highlights.read()).marks.filter(
+      (mark) => mark.kind === 'book' && mark.sourceId === pdfId,
+    );
+    const [a, b] = personal[0]?.parts || [];
+    if (
+      personal.length !== 1 ||
+      personal[0].parts.length !== 2 ||
+      a.page !== 2 ||
+      a.start !== 8 ||
+      a.text !== 'The last boat\n30' ||
+      b.page !== 3 ||
+      b.start !== 0 ||
+      b.text !== 'arrived at dawn.' ||
+      !globalThis.getSelection().isCollapsed ||
+      !get('#selection-actions').hidden ||
+      (await api.discussion.list(pdfId)).length !== 1
+    )
+      throw Error('PDF 外缘连续划线丢失页码或换行，或误建讨论 ' + JSON.stringify(personal));
+    const shared = (selector) => {
+      const node = get(selector + '[data-highlight-source="book"]');
+      if (!node) return false;
+      const shown = [...globalThis.CSS.highlights]
+        .filter(([name]) => name.startsWith('personal-mark-'))
+        .flatMap(([, ranges]) => [...ranges])
+        .filter((range) => node.contains(range.startContainer));
+      return shown.map((range) => range.toString()).join('\n') === 'The last boat\narrived at dawn.';
+    };
+    get('.reading-mark[data-discussion][data-page="3"]').click();
+    await until(() => shared('#discussion-anchor'));
+    turn('#view-excerpt');
+    await until(() => shared('#excerpt-body'));
+    get('#excerpt-done').click();
+    turn('#close-discussion');
+    await until(() => numbers() === '3,4' && ready());
+    turn('#back-to-shelf');
+    await until(() => !get('#shelf-home').hidden);
   } else if (action === 'continue') {
     const records = () => api.discussion.list(pdfId);
     const visible = (selector) => Boolean(get(selector)?.getClientRects().length);
@@ -547,9 +632,26 @@ async function exerciseFlow(api, { kind, id, prepare }) {
       { x: Math.round(end.right - 2), y: Math.round(end.top + end.height / 2) },
     ];
   }
-  await until(() => !get('#selection-actions').hidden);
-  if (selected.toString().trim() !== node.data.slice(same - 6, same + 7))
-    throw Error(kind + ' 鼠标跨栏选区与原文不符 ' + selected.toString().length);
+  // 101：真实鼠标拖选后直接保存。随后另用程序选区验证旧标注和手动续选的兼容性。
+  await until(
+    () => selected.isCollapsed && doc.querySelectorAll('.reading-mark[data-highlight]').length >= 2,
+  );
+  const snapshot = await api.highlights.read();
+  const personal = snapshot.marks.filter((mark) => mark.kind === 'book' && mark.sourceId === id);
+  const leading = doc.createRange();
+  leading.selectNodeContents(body);
+  leading.setEnd(node, 0);
+  const offset = leading.toString().length;
+  if (
+    personal.length !== 1 ||
+    personal[0].parts.length !== 1 ||
+    personal[0].parts[0].start !== offset + same - 6 ||
+    personal[0].parts[0].end !== offset + same + 7 ||
+    personal[0].parts[0].text !== node.data.slice(same - 6, same + 7) ||
+    !get('#selection-actions').hidden ||
+    (await records()).length
+  )
+    throw Error(kind + ' 鼠标跨栏划线与原文不符，或选完后误弹栏、误建讨论');
   selected.setBaseAndExtent(node, 0, node, 4001);
   await frame();
   await frame();
@@ -560,7 +662,9 @@ async function exerciseFlow(api, { kind, id, prepare }) {
     await select(...ends);
     if (!get('#continue-selection').hidden) throw Error('同屏跨页不应再续选');
     get('#highlight-selection').click();
-    await until(() => selected.isCollapsed && doc.querySelectorAll('.reading-mark').length >= 2);
+    await until(
+      () => selected.isCollapsed && doc.querySelectorAll('.reading-mark[data-discussion]').length >= 2,
+    );
   }
   const initial = await records();
   if (initial.length !== 1 || initial[0].anchor.text !== node.data.slice(same - 6, same + 7))
@@ -664,6 +768,25 @@ export async function checkReaderSpreads({ root, window, contents, invoke, check
     console.log('PDF_SPREAD_075_OK');
     await run('continue');
     console.log('PDF_CONTINUATION_078_OK');
+    const [start, mid, edge] = await run('personal-start');
+    const move = (point) =>
+      contents.sendInputEvent({ type: 'mouseMove', ...point, button: 'left', modifiers: ['leftButtonDown'] });
+    contents.sendInputEvent({ type: 'mouseDown', ...start, button: 'left', clickCount: 1 });
+    move(mid);
+    move(edge);
+    const [firstEnd, left] = await run('personal-next');
+    move(firstEnd);
+    await run('personal-extended');
+    move(left);
+    const [, back, right] = await run('personal-back');
+    move(back);
+    await run('personal-shortened');
+    move(right);
+    const [end] = await run('personal-next');
+    move(end);
+    contents.sendInputEvent({ type: 'mouseUp', ...end, button: 'left', clickCount: 1 });
+    await run('personal-end');
+    console.log('PDF_PERSONAL_101_OK');
     const ids = JSON.parse(await readFile(join(root, 'flow.json'), 'utf8'));
     for (const [kind, id] of Object.entries(ids)) {
       assert.match(id, /^[a-f0-9]{64}$/u);
